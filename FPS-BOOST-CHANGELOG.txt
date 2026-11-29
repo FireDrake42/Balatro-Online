@@ -1,0 +1,9 @@
+FPS BOOST - WHAT CHANGED
+
+Boost FPS ON:
+- Victory confetti uses 4 particles instead of 22.
+- Score pops use scale-only animation, with no filter, brightness or color animation tracks.
+
+Boost FPS OFF keeps the original effects. The switch is page-only and resets OFF on reload; the separate FPS meter is unchanged. Scoring, CRIT, timing, clocks, gameplay, XP, rewards, audio triggers and save behavior are unchanged. Bankroll is the same as before. New Bankroll project levels and the name tag are not in this ZIP.
+
+The isolated animation benchmark showed less decorative work, not a measured FPS increase: headless frame callback cadence was unchanged within the samples. Higher FPS is not guaranteed.

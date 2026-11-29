@@ -1,0 +1,2116 @@
+{
+  "formatVersion": 1,
+  "release": "Dani's Table - FPS Boost Update",
+  "archiveFilename": "Danis-Table-FPS-Boost-Update.zip",
+  "standalone": false,
+  "sent": false,
+  "deployed": false,
+  "mappedGameFiles": 287,
+  "includedGameFiles": 239,
+  "requiredExistingFiles": 48,
+  "packageDocuments": [
+    "FPS-BOOST-README.txt",
+    "FPS-BOOST-CHANGELOG.txt",
+    "FPS-BOOST-MANIFEST.json"
+  ],
+  "workerVersion": "poker-slots-fps-boost-r1-a78d97e2f9c9",
+  "changedPaths": [
+    "index.html",
+    "motion-r172.js",
+    "sw.js"
+  ],
+  "requiredUnchangedFiles": [
+    {
+      "path": "anorith-portrait.jpg",
+      "bytes": 26914,
+      "sha256": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c"
+    },
+    {
+      "path": "assets/fonts/DejaVuSans.ttf",
+      "bytes": 759720,
+      "sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280"
+    },
+    {
+      "path": "assets/fonts/DejaVuSansMono.ttf",
+      "bytes": 343140,
+      "sha256": "c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88"
+    },
+    {
+      "path": "assets/fonts/DejaVuSerif.ttf",
+      "bytes": 380660,
+      "sha256": "8f2c103bfa3fd5de71f1b92b18f21906b5a26871fb7e19a9a4c9af539c3cc7ab"
+    },
+    {
+      "path": "assets/fonts/LiberationMono-Regular.ttf",
+      "bytes": 319624,
+      "sha256": "395fa5ab8d40c8eba390ced528744ea75a7f69aabf3e68b6f925ca0e39a27370"
+    },
+    {
+      "path": "assets/fonts/LiberationSans-Regular.ttf",
+      "bytes": 410820,
+      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144"
+    },
+    {
+      "path": "assets/fonts/LiberationSerif-Regular.ttf",
+      "bytes": 393692,
+      "sha256": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65"
+    },
+    {
+      "path": "audio/r174/breath.mp3",
+      "bytes": 6725100,
+      "sha256": "95828425b68876a2988b9a868eb8c8bf8a66fe7c633a803510bb08b010384c8e"
+    },
+    {
+      "path": "audio/r174/card-draw.mp3",
+      "bytes": 12288,
+      "sha256": "61901cddb13ed3cb0833593a0e9f15df8f484081c2856542b4f4e69ec3304fe8"
+    },
+    {
+      "path": "audio/r174/casino-jazz-intro.mp3",
+      "bytes": 2858840,
+      "sha256": "856579d5105ed308389dcfe8bee2c5c735a419a75fce5747c31de23fb3bb0b09"
+    },
+    {
+      "path": "audio/r174/casino-lottery.mp3",
+      "bytes": 1331618,
+      "sha256": "9066255ab852cf2d26de0ebde73d6d2ca934c93eab4bf9ac838448061d0dfcd9"
+    },
+    {
+      "path": "audio/r174/casino.mp3",
+      "bytes": 2089795,
+      "sha256": "999c9c06c586f5d18a81f72b44c26a7a8466e9259d3a7247abe4b30114ee3af1"
+    },
+    {
+      "path": "audio/r174/chip-bet.mp3",
+      "bytes": 38400,
+      "sha256": "318a502e57c5daecdcb120efc74310226ebe41c80f2ef5b29271dea45c0dbef8"
+    },
+    {
+      "path": "audio/r174/chip-stack.mp3",
+      "bytes": 51456,
+      "sha256": "2d4acb8991d76be87dddc46dcba0e9ad549621eacb637afa71d0e664e6d4b524"
+    },
+    {
+      "path": "audio/r174/epic-game.mp3",
+      "bytes": 4235598,
+      "sha256": "4a12a462b57e43ac0e7f38cab8c71ede193b3fa9ef67df59f0b44ae672a43a29"
+    },
+    {
+      "path": "audio/r174/gameboy.mp3",
+      "bytes": 3963423,
+      "sha256": "ba80a9a3bc1b7399c9520c3753785b6b9dfe602ef02b85491a159dbec40f5d95"
+    },
+    {
+      "path": "audio/r174/las-vegas.mp3",
+      "bytes": 2341407,
+      "sha256": "501add697ec090a62c173e5cde12611d7fd96ad9e74db9f57d5255935855cbe0"
+    },
+    {
+      "path": "audio/r174/lucky-streak.mp3",
+      "bytes": 3204075,
+      "sha256": "1767ddede23a3122e92f20e9cec21e9de9c27e53d4d8a659f2fa2381d253e49e"
+    },
+    {
+      "path": "audio/r174/poker-game-night.mp3",
+      "bytes": 4392960,
+      "sha256": "02435a6f057c0468b365ffac87daf972314901674702fb73b464f5698d0d89b4"
+    },
+    {
+      "path": "audio/r174/puzzle-game-loop.mp3",
+      "bytes": 2363977,
+      "sha256": "c2dab2c408de2b6ad2f6cb4df17ad3174c29c824221409f1b1d6ee871061bf57"
+    },
+    {
+      "path": "audio/r174/rpg-battle.mp3",
+      "bytes": 3732480,
+      "sha256": "1ce70389d74b91a1bc62f0709e649ca07cd7d39a61b42c0af0546afe4f9e0b86"
+    },
+    {
+      "path": "audio/r174/upbeat-game-loop.mp3",
+      "bytes": 1229635,
+      "sha256": "e4ddf33adbc06904080b9cb21be8862f503393ced7a2a13bd707f88f079546cd"
+    },
+    {
+      "path": "audio/r174/vip-casino-7.mp3",
+      "bytes": 3561984,
+      "sha256": "b0bf0dcce78b58fce9bbc26c68d96e1b21325bb486c7f4546dc6b9aba96e8ddd"
+    },
+    {
+      "path": "deadly-roulette.mp3",
+      "bytes": 5099663,
+      "sha256": "ef6aae97cd50a21b36e2a3694619ae2263c5630e40c68d3a43490425ccd2bf11"
+    },
+    {
+      "path": "emerald-faceted-gem.svg",
+      "bytes": 1560,
+      "sha256": "7f27a26ca2f3e22e784e4bc02271a8feed22901a04392554ac826f68030ae2f9"
+    },
+    {
+      "path": "emerald-framed-portrait.png",
+      "bytes": 659793,
+      "sha256": "92c4afe2443aafa39fadc139ca0b19741ad5bd35a9c93ab32b3a6251bd1cb189"
+    },
+    {
+      "path": "george-street-shuffle.mp3",
+      "bytes": 10734389,
+      "sha256": "15ee9995e01ffe91678db6ba072ec13cf0bf258f17c01677c5367009932b9c07"
+    },
+    {
+      "path": "icon-192.png",
+      "bytes": 13079,
+      "sha256": "f09f6b6a7f734c9697a26839d01cb8306b463ef945a04edf8360de60bbf7789e"
+    },
+    {
+      "path": "icon-512.png",
+      "bytes": 37720,
+      "sha256": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711"
+    },
+    {
+      "path": "icon-apple-180.png",
+      "bytes": 12233,
+      "sha256": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59"
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 946,
+      "sha256": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880"
+    },
+    {
+      "path": "mining-by-moonlight.mp3",
+      "bytes": 8148691,
+      "sha256": "683e5638ab2b3017a89d9c9a2ab7a3b516956f9dc5651740fed3508eddd35997"
+    },
+    {
+      "path": "music-assets.js",
+      "bytes": 31977368,
+      "sha256": "df0e4458f9f75bf6426cfee39b126797d3c9986b2ad59e333abad723ca0c7c9d"
+    },
+    {
+      "path": "survey-flower.mp4",
+      "bytes": 1128375,
+      "sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451"
+    },
+    {
+      "path": "survey-video01.mp4",
+      "bytes": 324765,
+      "sha256": "98455b50f49009e87e3cb5f517d1d854d78644413ea525fd6282569cb7ba5051"
+    },
+    {
+      "path": "survey-video02.mp4",
+      "bytes": 364532,
+      "sha256": "b0da286b8b23bf7714b79ac4d4d029367c08e380cb66c233a4555fd334244d6a"
+    },
+    {
+      "path": "survey-video03.mp4",
+      "bytes": 254384,
+      "sha256": "7a2ae73a7ccf8e8c6e93ce107c9b6d450ebfc61ded19b4255485560ea65cf051"
+    },
+    {
+      "path": "survey-video04.mp4",
+      "bytes": 475181,
+      "sha256": "2641435c86717904814e519020b2343f8913fba3457345e0f64a7f5ec66a2b71"
+    },
+    {
+      "path": "survey-video05.mp4",
+      "bytes": 91215,
+      "sha256": "14aca2fcd55cdfeaa61b6249af5d843165520e7c4fceed6fc91bbb6b2498464d"
+    },
+    {
+      "path": "survey-video06.mp4",
+      "bytes": 1193028,
+      "sha256": "66b7d4484313ff1362023f5751cedc65854b9652ffe801a4063f9f24ec5aabfb"
+    },
+    {
+      "path": "survey-video07.mp4",
+      "bytes": 112552,
+      "sha256": "40d604dd8a9d038525c5ecc821007872d9f035ea9a7b9d2c37243b615a5234ad"
+    },
+    {
+      "path": "survey-video08.mp4",
+      "bytes": 218241,
+      "sha256": "59b371ff2c5ad4dd9aa21618bd3c26eb53323b838c45a5f4204bcaf70665edd3"
+    },
+    {
+      "path": "survey-video09.mp4",
+      "bytes": 324660,
+      "sha256": "af803eddc3c3fcb71d1f81082f2fc18294e1211c0057f1704d175f9e85aab9fb"
+    },
+    {
+      "path": "survey-video10.mp4",
+      "bytes": 631702,
+      "sha256": "49c949924631130c5c5e5494515bd486324c8dfc3ab1c451059b0d72bc6db454"
+    },
+    {
+      "path": "survey-video11.mp4",
+      "bytes": 363801,
+      "sha256": "a8642751cf9e349481879131bb18b9b968760c532aa4ce2a5522d1b10449d19b"
+    },
+    {
+      "path": "survey-video12.mp4",
+      "bytes": 121598,
+      "sha256": "002afc6278c970b59dfc40d15df71026e64d3e9837e8d56599fff23bce135d78"
+    },
+    {
+      "path": "yanma-portrait.jpg",
+      "bytes": 70021,
+      "sha256": "a469b20d5a5bb2066d975172ff238fa2f2dbe7f7148907024b3c4f444038d4e6"
+    },
+    {
+      "path": "your-recording-r156.m4a",
+      "bytes": 2124151,
+      "sha256": "539b7a1058fba4e614e247471f0e8948ae722fa896d0ca823b9eb762dd4f883c"
+    }
+  ],
+  "gameFiles": [
+    {
+      "path": "DEADLY-ROULETTE-LICENSE.md",
+      "bytes": 6841,
+      "sha256": "2f9cff5891f86868a39befcf0b085e877671d6142229349c737548e689b532f4",
+      "includedInUpdate": true
+    },
+    {
+      "path": "IPAD-SETUP.md",
+      "bytes": 5769,
+      "sha256": "94db7b84a10dc41082f5296195815419d884af50f88ae712ff60f7f638cc19e7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "MACLEOD-PLAYER36-LICENSES.md",
+      "bytes": 16027,
+      "sha256": "4d7ab539187a2bb61fa667c2505d7bca0c8636b19bb6ed5a3d6fc697047366a5",
+      "includedInUpdate": true
+    },
+    {
+      "path": "achievement-xp.js",
+      "bytes": 13385,
+      "sha256": "2cd63c4f591df479d76e0ee18a8d8ff5369f7739c5f292bf563bddd1cadb117c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "achievements-data.js",
+      "bytes": 11482,
+      "sha256": "9d6aae1ae853f207a18259b6bf7ba1209dff17c71e6bb8ee987949eded1c4294",
+      "includedInUpdate": true
+    },
+    {
+      "path": "anorith-portrait.jpg",
+      "bytes": 26914,
+      "sha256": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
+      "includedInUpdate": false
+    },
+    {
+      "path": "app.js",
+      "bytes": 577324,
+      "sha256": "5e11587e6cc9bb96d8a5c98ffdcaab0ac8be9d7af78da66ffe6900c46c24b4b3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "arcade-cycle-data.js",
+      "bytes": 4261,
+      "sha256": "6ea190f3146b1ee789d6f94b86c63a8750a23352777017cb8563e3ffd05a8137",
+      "includedInUpdate": true
+    },
+    {
+      "path": "assets/fonts/DEJAVU-COPYRIGHT.txt",
+      "bytes": 2734,
+      "sha256": "e180b3d65bf650dffffd71dd21b6180767b469a18dd87e1d8552be69bb9ecdf0",
+      "includedInUpdate": true
+    },
+    {
+      "path": "assets/fonts/DejaVuSans.ttf",
+      "bytes": 759720,
+      "sha256": "ae7b7855e115a5966d8b1b3f80f254ccc117ec86f9965e202ee2940453837280",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/DejaVuSansMono.ttf",
+      "bytes": 343140,
+      "sha256": "c805f9436dbc268644c1d9584f01a601a653e028e08fd74b9b949f6cf8304d88",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/DejaVuSerif.ttf",
+      "bytes": 380660,
+      "sha256": "8f2c103bfa3fd5de71f1b92b18f21906b5a26871fb7e19a9a4c9af539c3cc7ab",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/LIBERATION-COPYRIGHT.txt",
+      "bytes": 4726,
+      "sha256": "fe646bf3d73a9066cd92e305cb1d76b9f2b328567bc422708ae5bf0341dbbe0a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "assets/fonts/LiberationMono-Regular.ttf",
+      "bytes": 319624,
+      "sha256": "395fa5ab8d40c8eba390ced528744ea75a7f69aabf3e68b6f925ca0e39a27370",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/LiberationSans-Regular.ttf",
+      "bytes": 410820,
+      "sha256": "4659bc0c58c5028dd488ec928d41d9265db43d9b669fc14ca8b0832daca7b144",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/LiberationSerif-Regular.ttf",
+      "bytes": 393692,
+      "sha256": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
+      "includedInUpdate": false
+    },
+    {
+      "path": "assets/fonts/manifest.json",
+      "bytes": 1237,
+      "sha256": "d1221e5772bb220541a1e33340abc3903f8826699ae3dbac6dbdf895a84c9016",
+      "includedInUpdate": true
+    },
+    {
+      "path": "audio-additions-r174.js",
+      "bytes": 9430,
+      "sha256": "1fe7f17560c8abaca3c767ed85aa2317674ff83ae2eafa655cd2db424d79ae58",
+      "includedInUpdate": true
+    },
+    {
+      "path": "audio.js",
+      "bytes": 110163,
+      "sha256": "f7bc86552808eacaf573d5ff5bfed9235192abc77e058ec4d402f2ae5c50bb48",
+      "includedInUpdate": true
+    },
+    {
+      "path": "audio/r174/breath.mp3",
+      "bytes": 6725100,
+      "sha256": "95828425b68876a2988b9a868eb8c8bf8a66fe7c633a803510bb08b010384c8e",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/card-draw.mp3",
+      "bytes": 12288,
+      "sha256": "61901cddb13ed3cb0833593a0e9f15df8f484081c2856542b4f4e69ec3304fe8",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/casino-jazz-intro.mp3",
+      "bytes": 2858840,
+      "sha256": "856579d5105ed308389dcfe8bee2c5c735a419a75fce5747c31de23fb3bb0b09",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/casino-lottery.mp3",
+      "bytes": 1331618,
+      "sha256": "9066255ab852cf2d26de0ebde73d6d2ca934c93eab4bf9ac838448061d0dfcd9",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/casino.mp3",
+      "bytes": 2089795,
+      "sha256": "999c9c06c586f5d18a81f72b44c26a7a8466e9259d3a7247abe4b30114ee3af1",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/chip-bet.mp3",
+      "bytes": 38400,
+      "sha256": "318a502e57c5daecdcb120efc74310226ebe41c80f2ef5b29271dea45c0dbef8",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/chip-stack.mp3",
+      "bytes": 51456,
+      "sha256": "2d4acb8991d76be87dddc46dcba0e9ad549621eacb637afa71d0e664e6d4b524",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/epic-game.mp3",
+      "bytes": 4235598,
+      "sha256": "4a12a462b57e43ac0e7f38cab8c71ede193b3fa9ef67df59f0b44ae672a43a29",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/gameboy.mp3",
+      "bytes": 3963423,
+      "sha256": "ba80a9a3bc1b7399c9520c3753785b6b9dfe602ef02b85491a159dbec40f5d95",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/las-vegas.mp3",
+      "bytes": 2341407,
+      "sha256": "501add697ec090a62c173e5cde12611d7fd96ad9e74db9f57d5255935855cbe0",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/lucky-streak.mp3",
+      "bytes": 3204075,
+      "sha256": "1767ddede23a3122e92f20e9cec21e9de9c27e53d4d8a659f2fa2381d253e49e",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/poker-game-night.mp3",
+      "bytes": 4392960,
+      "sha256": "02435a6f057c0468b365ffac87daf972314901674702fb73b464f5698d0d89b4",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/puzzle-game-loop.mp3",
+      "bytes": 2363977,
+      "sha256": "c2dab2c408de2b6ad2f6cb4df17ad3174c29c824221409f1b1d6ee871061bf57",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/rpg-battle.mp3",
+      "bytes": 3732480,
+      "sha256": "1ce70389d74b91a1bc62f0709e649ca07cd7d39a61b42c0af0546afe4f9e0b86",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/upbeat-game-loop.mp3",
+      "bytes": 1229635,
+      "sha256": "e4ddf33adbc06904080b9cb21be8862f503393ced7a2a13bd707f88f079546cd",
+      "includedInUpdate": false
+    },
+    {
+      "path": "audio/r174/vip-casino-7.mp3",
+      "bytes": 3561984,
+      "sha256": "b0bf0dcce78b58fce9bbc26c68d96e1b21325bb486c7f4546dc6b9aba96e8ddd",
+      "includedInUpdate": false
+    },
+    {
+      "path": "bankroll-portrait.jpg",
+      "bytes": 18017,
+      "sha256": "dc33bfbc3b2ca114eb35711a696c47f72b7da117168f60981543cacb9c7a7798",
+      "includedInUpdate": true
+    },
+    {
+      "path": "bankroll-pricing.js",
+      "bytes": 3925,
+      "sha256": "e7e97ab81bdc272cffa223f028dfb9f4518c237f2a6b53ff2f0e7d0d2a5690e1",
+      "includedInUpdate": true
+    },
+    {
+      "path": "bankroll-ui.js",
+      "bytes": 12729,
+      "sha256": "24d5d8bc8c0bd1b1bf0c60322c096620969bc8d7f8ffd4e97f5c934b95a010ea",
+      "includedInUpdate": true
+    },
+    {
+      "path": "bankroll.css",
+      "bytes": 4097,
+      "sha256": "4d646eddb4f8b2f2b83431a40ce0304a4362f9035737ca9105842dc76544dfe5",
+      "includedInUpdate": true
+    },
+    {
+      "path": "bankroll.js",
+      "bytes": 5800,
+      "sha256": "a9326b9651f2e30a277c81a833c4d4be50aadeced65a78af9f5ca8f9a86f4b17",
+      "includedInUpdate": true
+    },
+    {
+      "path": "battery-controller.js",
+      "bytes": 10470,
+      "sha256": "d0200293eaa25215692ac4e5cd46170bb3714f3268def4e670ec08e9b61d4304",
+      "includedInUpdate": true
+    },
+    {
+      "path": "battery-display.js",
+      "bytes": 2654,
+      "sha256": "a21302fed85e56666be6e4b1a16ae9da32ef86275c7ec8264daf5ef638e497c5",
+      "includedInUpdate": true
+    },
+    {
+      "path": "battery-ui.js",
+      "bytes": 21918,
+      "sha256": "f2c9a69c0ae5ecb6a4873de69ed7476d27eb7ecb2e0c0ef441d2794d50111705",
+      "includedInUpdate": true
+    },
+    {
+      "path": "battery.css",
+      "bytes": 10362,
+      "sha256": "3c5b3b020747c8b21ee27c7fc788bbab7c0e8eb2f30618903b8b77c4bf8e891e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "battery.js",
+      "bytes": 11165,
+      "sha256": "4ef5acc896451dfec6598679a793c7538ecf5577efd7c6a1505828658a18711f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "cap-levels.css",
+      "bytes": 1549,
+      "sha256": "63a995f6e13c8a1c9dc160bc1dfdd94cc36c5f85863aa87730122d36f509d844",
+      "includedInUpdate": true
+    },
+    {
+      "path": "cloud-save-r172.js",
+      "bytes": 64467,
+      "sha256": "74067e6d628b5759a21e57f26e672abbe244b60f96781934a32166681c969366",
+      "includedInUpdate": true
+    },
+    {
+      "path": "cloud-save.js",
+      "bytes": 61775,
+      "sha256": "18c45155514b2c41cea782aba3ae2cd4b96a6e0594739cb4c9bede919f36dd23",
+      "includedInUpdate": true
+    },
+    {
+      "path": "collection-tracking.js",
+      "bytes": 3663,
+      "sha256": "8e0ed02004acfbd21395d92172d7a786fec753737ee0a1e337533115af38e21d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "combo-lab.css",
+      "bytes": 4250,
+      "sha256": "de7b584212e4b0f686009ed18440e971910a72cb0d0ed9e725c3ee31366b7d42",
+      "includedInUpdate": true
+    },
+    {
+      "path": "combo-lab.html",
+      "bytes": 5548,
+      "sha256": "689051e16e766f84176dc182839a978dfaa27611c131bc101d73665f300a9dec",
+      "includedInUpdate": true
+    },
+    {
+      "path": "combo-lab.js",
+      "bytes": 6329,
+      "sha256": "767ab71c4bb8b280b7d776e4d0347e50fd0e5b196d2e2452cebcf13485298598",
+      "includedInUpdate": true
+    },
+    {
+      "path": "compound-interest-proof-r167-f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f.js",
+      "bytes": 16533,
+      "sha256": "f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "compound-interest-proof.js",
+      "bytes": 15862,
+      "sha256": "55e43ac3a6fd20539610dafee9c8352c2b4e25762bec99058642c5ec3ea9ff45",
+      "includedInUpdate": true
+    },
+    {
+      "path": "crit-effects.css",
+      "bytes": 2535,
+      "sha256": "0df6b7161077543b94f29eb57609a1313112aedc9f12569f66c268fa14b9add8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "custom-images.css",
+      "bytes": 5368,
+      "sha256": "f84b57268bed06be1530d9de2dc61d4cc49f2243616a2c121e478a86ee66865d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "custom-images.js",
+      "bytes": 23222,
+      "sha256": "80b6ff96e6886453f29f3adb0bf32e5046ec40ac1c8a8063a734bc1555b0cfcb",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-streak-ui-r168.js",
+      "bytes": 24344,
+      "sha256": "c5728ce9b99223cf420c7ccac5396e779c9fa9a4f47e13c32a004483ff9f9cd6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-streak-ui.js",
+      "bytes": 23436,
+      "sha256": "e5a8ecccdceb40302d40e097025646c5876c3dfb9008c300473a4f77f38a7a61",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-streak.css",
+      "bytes": 7473,
+      "sha256": "6f70fe48bf0349c64d4586864b2a4ace24b61b4a57c037059c30f4fb74fd54dc",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-streak.js",
+      "bytes": 6469,
+      "sha256": "d53321825c292f12846a72e9a96294d8fd729dffe96d490c738b8f64191e8c4d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-tasks-ui-r168.js",
+      "bytes": 23225,
+      "sha256": "3ddb735fd52a4f3ec571b9b98eaf8b0df167ef1488928d94b7749b8fd4450807",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-tasks-ui.js",
+      "bytes": 23165,
+      "sha256": "a041f47059600a13a8de02f2682577a18807e3af15e6b8d0d303f26ef43fdc82",
+      "includedInUpdate": true
+    },
+    {
+      "path": "daily-tasks.js",
+      "bytes": 15084,
+      "sha256": "15594b9bea72731a5b07c63cbb02e76d8dfa144f1088dcf82768544abcc6a275",
+      "includedInUpdate": true
+    },
+    {
+      "path": "darts-501.js",
+      "bytes": 7943,
+      "sha256": "9c1ca83e3939dfe258e8f3ebcb9b7270c17277825b217e7fbc5f93b1d1497894",
+      "includedInUpdate": true
+    },
+    {
+      "path": "darts-native.js",
+      "bytes": 15999,
+      "sha256": "ddc20c014aab0a20789ed5117171c065e8f87869a1b92334e98803cdc4c09cb0",
+      "includedInUpdate": true
+    },
+    {
+      "path": "darts-ui.js",
+      "bytes": 8683,
+      "sha256": "fa20d219f987a234e2f19efe74654b92e32a9a2793531c95a12d9df571324ae0",
+      "includedInUpdate": true
+    },
+    {
+      "path": "deadly-roulette.mp3",
+      "bytes": 5099663,
+      "sha256": "ef6aae97cd50a21b36e2a3694619ae2263c5630e40c68d3a43490425ccd2bf11",
+      "includedInUpdate": false
+    },
+    {
+      "path": "effect-text.css",
+      "bytes": 2077,
+      "sha256": "85711d83790f431011d3e634284636d786f4732f13e0caee06e714d39104c457",
+      "includedInUpdate": true
+    },
+    {
+      "path": "effect-text.js",
+      "bytes": 1288,
+      "sha256": "59fb7c8fd10e950b942258b1ae5ffb9e47aec018b16c76071f5b19c99136cfc0",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-actions.js",
+      "bytes": 15770,
+      "sha256": "9669334d98839a71351a5d6e5c5715c1a2e5ef9503d13e73a6966fa535e5a4df",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-adviser.js",
+      "bytes": 669079,
+      "sha256": "5496afe74493487115cab6fc0d4b61ca03836aecd594801ef2aec76a626e2505",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-asset.js",
+      "bytes": 3802,
+      "sha256": "42ac7cfebb197df1caa54fde226a8d1767c7199924e0689672bcd3e2155761e3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-attentive.css",
+      "bytes": 1612,
+      "sha256": "e6ce67593e78ce429ced7c1e8310737d95322571e98be81aaacf770db1b65bf2",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-attentive.js",
+      "bytes": 12725,
+      "sha256": "4a8fe4bf07eb9a259cd88aa4574880894a7864dc5d628962c9a03f76e412ad1f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-blackjack-actions.js",
+      "bytes": 10353,
+      "sha256": "d5ebbf7bb95db4573ad0a6f1c01be9d2284e71e0783dbfa92c39e6e0bbdfdd95",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-blackjack-ui.js",
+      "bytes": 26151,
+      "sha256": "ae97751ed330c31bf2de9381e7e2085581058c4548ee5cffefdd72133a2becbd",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-blackjack.css",
+      "bytes": 15938,
+      "sha256": "5359fc13cb7a51b5a3faaf8b441f350f0cc9ab4247e4669988e0f943d00e9aea",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-blackjack.js",
+      "bytes": 17528,
+      "sha256": "b29f0900aad6e3600925c78a538271dcf091257f69ae86baa56bf640a5a320de",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-card-frames.js",
+      "bytes": 3821,
+      "sha256": "63abd75ab2b79647bc264d013c50a64b95730b5ef205c34237f26da6b2865095",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-cardgame-dialogue.js",
+      "bytes": 17905,
+      "sha256": "e714ff86cb03e7d6db43a009c8be6b89d114b73640cc04c32770e136a5f777f0",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-chat.js",
+      "bytes": 8985,
+      "sha256": "dcb2d6f6ff3cb409364a699463e87b3919defe4fa6d1dc0878e43e2dea95024c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-chill-actions.js",
+      "bytes": 11626,
+      "sha256": "b8105cf145b04e73e81fe45b3587d2fd403dde60316da31df850ca63b031bf88",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-chill-games.js",
+      "bytes": 16926,
+      "sha256": "a75ed37c72b38f71a8e84b2af3f6403e5881ab265a396f3db82f17167029165e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-chill-ui.js",
+      "bytes": 9954,
+      "sha256": "5a2ff8fdfc0217f7db1894f68361c38aa16ead9cd31a0682abeb7a58581a2284",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-chill.css",
+      "bytes": 5965,
+      "sha256": "0408b1fe1a2db6ecce6443cd6247cf82c58029b696474623faab5059ed63447d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-conduct.js",
+      "bytes": 3479,
+      "sha256": "89c8aceef9fe39fdd6db23cb3c181b23543923372b761fe034571eb928a20fdd",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-faceted-gem.svg",
+      "bytes": 1560,
+      "sha256": "7f27a26ca2f3e22e784e4bc02271a8feed22901a04392554ac826f68030ae2f9",
+      "includedInUpdate": false
+    },
+    {
+      "path": "emerald-framed-portrait.png",
+      "bytes": 659793,
+      "sha256": "92c4afe2443aafa39fadc139ca0b19741ad5bd35a9c93ab32b3a6251bd1cb189",
+      "includedInUpdate": false
+    },
+    {
+      "path": "emerald-friendship.js",
+      "bytes": 14846,
+      "sha256": "aee47d6e74fcf7054d41f5d6a9619123d1fa6f64831196b4711ef64b6cae2cc1",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker-actions.js",
+      "bytes": 15144,
+      "sha256": "e1ce5ebe69a9cd341780afae7f4fa9d96757cb1fe93f27ccd7f792fa19aecd19",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker-events.js",
+      "bytes": 6508,
+      "sha256": "337b4c373fc2b9c43a2994c98435084632f7bfa391b751b80abacef8844af863",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker-profile.js",
+      "bytes": 6380,
+      "sha256": "1da65eed5719a79813bd6a2e24a06ac0bb3bc0ccd09ebf93aaa6b611fefb275a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker-ui.js",
+      "bytes": 18091,
+      "sha256": "a49b9335620c8217b6ea98f08608bc95a7941fc71bb7534f4ce0c15c3bc931ae",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker.css",
+      "bytes": 14282,
+      "sha256": "d94a13ec8f1d395f0a001f58fcc73cb462a859ca0d24350dd5710a0d95941d78",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-poker.js",
+      "bytes": 19251,
+      "sha256": "3a01579e72ddbe2c604ed6231d29f2103750d8c34a108f9e47b825cc3ab0d212",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-progress.js",
+      "bytes": 20108,
+      "sha256": "78e8af53f715c039b2cb4048a081f008a4be29951054272b95800edb0abe984e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-roadmap.js",
+      "bytes": 8508,
+      "sha256": "dc3ea1d89b2345999d26a4e82434896423f6eaf6a62f2dfb0b57d2f8da706639",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-runtime.js",
+      "bytes": 8769,
+      "sha256": "130ef85d86336ecd961a88c7f5ddb791397f5a6d91dbc5d52d25af93835028af",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-slots-actions.js",
+      "bytes": 14104,
+      "sha256": "e534bc1b2c5e479c615a7b0b9b16896723fe993e6436f0f1ebe8dbb61882bdc7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-slots-lock-audio.js",
+      "bytes": 3762,
+      "sha256": "e28f4a8f637a7c577aacfd8d65ddc63c9b34de819e1d9a17bcbb216faadf9408",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-slots-ui.js",
+      "bytes": 19830,
+      "sha256": "a249780c8c6a1eee28f473bdd49e02afba21439924acceb05afc757ec47390b3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-slots.css",
+      "bytes": 12695,
+      "sha256": "299ebe1eb84b9c293e791d33d8361c32b307e4e86b75acb9cdb83b92e24a2178",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-slots.js",
+      "bytes": 22413,
+      "sha256": "e21dc4393c295f58a9de8e8b2e1bcb855cf9277f37bb0e69eb7ac7faa6663fd8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-strict-poker-actions.js",
+      "bytes": 10469,
+      "sha256": "c6f53ca48a1e8cc0791f397a2eeba13259c6ce06ef45b158eec7b04dc42deacb",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-strict-poker-ui.js",
+      "bytes": 10017,
+      "sha256": "08fce488d16346a2a2f46486c9915e7178fc2214a2065549b36a2c2e5edb8cca",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-strict-poker.css",
+      "bytes": 9735,
+      "sha256": "8522f16ae4432419465a22ddd5b86e5371e75c2bc4bc24fd7965ae1d491d5c03",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-strict-poker.js",
+      "bytes": 19380,
+      "sha256": "2663a506c5960480e6deaa40e3d673d76a63e1969977d2d374f730bc5a2e0d0c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-survey.css",
+      "bytes": 3849,
+      "sha256": "9fc5503b54910aef7f4829a92d4b6447b6c96108934f0b9ac5fe6fe4a360b22a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-survey.js",
+      "bytes": 5197,
+      "sha256": "049f0c334f4027fe289143a042120e25de970c04f772416941c5a854fce40bb3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-text-quirks.js",
+      "bytes": 4597,
+      "sha256": "95610b5b86b1d15b7c0b61172794714fd9002e6a59bb6dfe594581dc0c8915a9",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-typewriter.js",
+      "bytes": 4287,
+      "sha256": "2e312aeb085746d287522abcc868ea90d27f810a0858ef09c9664a9775a9a525",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-ui-r168.js",
+      "bytes": 56021,
+      "sha256": "ffa3a608843fef193ac9371d2997d3b6b17deba2fdb77e313fef27713d78f227",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-ui.js",
+      "bytes": 54100,
+      "sha256": "b8baa42975f06b015267d52207c87d18af2bd77289872920846ecba286f157cc",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald-workshop.js",
+      "bytes": 14857,
+      "sha256": "5046f08004991aec96e17e4052d4c6cbf1361393bf06d8a2698f412b3a936aad",
+      "includedInUpdate": true
+    },
+    {
+      "path": "emerald.css",
+      "bytes": 15798,
+      "sha256": "55f21c2c97e17feaa226ca00cb5de7da3c7d94c2f9680242066717442721f28f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "engine.js",
+      "bytes": 204959,
+      "sha256": "2a92d760cd62595fa9a563cb0e1808365ffdfe4ab485b5aa47fd11e68fcf85e6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "exp-interest-r167-1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6.js",
+      "bytes": 31192,
+      "sha256": "1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "exp-interest.js",
+      "bytes": 30670,
+      "sha256": "ad57252019a2ad20e40e2cef74b904a505fc244a6ab4b1233ec00dbeed83abfe",
+      "includedInUpdate": true
+    },
+    {
+      "path": "expansion-host-r168.js",
+      "bytes": 16547,
+      "sha256": "a5ca3732ef3c096b17711859e0ba9ac010ecc229aacbe98dfb4cf2a62210dd29",
+      "includedInUpdate": true
+    },
+    {
+      "path": "expansion-host.js",
+      "bytes": 16036,
+      "sha256": "a0a101997af3de4a223348efe39c8db39913f98777609e7e40d8f07c3877c70b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "expansion-profile.js",
+      "bytes": 9989,
+      "sha256": "327a3b0e475a72c8d2fe2f21d04974fbcdacc042658424c99059e761a8091b79",
+      "includedInUpdate": true
+    },
+    {
+      "path": "expansion-rewards.js",
+      "bytes": 12359,
+      "sha256": "24120a878253b912ba65689390f3f6ba6046b705dda64530159b5a029310d179",
+      "includedInUpdate": true
+    },
+    {
+      "path": "expansion.css",
+      "bytes": 1581,
+      "sha256": "4eee2cdc05b08b7368db97a9fc361f2de126041ae7f6663f9da49a6094601596",
+      "includedInUpdate": true
+    },
+    {
+      "path": "faucet-activity.css",
+      "bytes": 2363,
+      "sha256": "cdda4e6bca8c09239e41a42a42de8077711db210d6c793c5482757be5e544d23",
+      "includedInUpdate": true
+    },
+    {
+      "path": "faucet-chat-authority.js",
+      "bytes": 15317,
+      "sha256": "9269b43292ec79909ba104a4ad73ae01844ea1bbe3d1fe7aeeb02bd7728a9805",
+      "includedInUpdate": true
+    },
+    {
+      "path": "faucet-graph.js",
+      "bytes": 14808,
+      "sha256": "a972ef51011d163f2983aeef005dfcf0621c487a432aca530cf62cf690752fa7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "feature-power-r168.js",
+      "bytes": 3821,
+      "sha256": "7f28fa189ada390dc57aa0500facb9361ab0c7d856ed5170aa8f087caabcefd6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "feature-power.js",
+      "bytes": 3738,
+      "sha256": "6461a938efb7fdaeb4cb61d26251b38a1a432b6d6d08dcc107e050de3914f379",
+      "includedInUpdate": true
+    },
+    {
+      "path": "five-jokers.css",
+      "bytes": 2610,
+      "sha256": "75cbf1d4ca722663eb33427c4b449214536e60b4b990d6def56651514fb47eb6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "fonts.css",
+      "bytes": 1096,
+      "sha256": "9c396cecb6fad3c9c77d829fa4e31282c2cdc4c55180c4799dc83c9aa55707f7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "food-bar.js",
+      "bytes": 9357,
+      "sha256": "316202689f8c185c7670ed35e68080a9fe16d664092d92bf80a9d42410fe903b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "food-catalog.js",
+      "bytes": 16437,
+      "sha256": "a3c730064093a260c5898a3190c78abbf3200e581747b039ffe9d05c3219664c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "food-effects.js",
+      "bytes": 16849,
+      "sha256": "75dfddede9e7cbd97e9b4da4b7df25db8ba71479646a74dcf9ef7705de4c77d3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "foods.css",
+      "bytes": 4620,
+      "sha256": "3c862b8772185cf29144474e40f92b7fc6c1be0a0a8f6d1978fb3aaf57db0955",
+      "includedInUpdate": true
+    },
+    {
+      "path": "frenzy.js",
+      "bytes": 6000,
+      "sha256": "bd443b50dd4b4977198a44644d0e1c896fc2dd897b26187a1534914f35a2d895",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-audio-data.js",
+      "bytes": 10135,
+      "sha256": "5cae5792c3c40f93ef4d892022c1ba5f7ee66c97be8ed66445186f90b2e90db7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-offers-ui-r168.js",
+      "bytes": 15253,
+      "sha256": "319dd73380a520f3dd9da2f4cf05a469f5a72a28ffb75061809c1e959647d2fe",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-offers-ui.js",
+      "bytes": 14669,
+      "sha256": "aa44bb8ab18ea698f11d3527984430167635d42c6229e2ce0ad1945b3c164511",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-offers.css",
+      "bytes": 7317,
+      "sha256": "94701453cbd9de5f6b09796f1f8e99bd54ee42e2248bc5b4597d30c78755506c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-offers.js",
+      "bytes": 36524,
+      "sha256": "c84f6d9386b9aa4747d09e5f4644e22e22f25a1fb7ef46d6340c8b1bff6337cd",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-polish.css",
+      "bytes": 6935,
+      "sha256": "cb0b36ab7b8e96629bcc8b923cee254cb2ea557402453016ea9e1d772b03459f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-speed-presentation.js",
+      "bytes": 1383,
+      "sha256": "47477681c6d885c3cb2db18f9e4b7eafb89e31f0d61c00567f9a8656cefef9df",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-speed.css",
+      "bytes": 274,
+      "sha256": "3f35a053032d7ada12d3912edd2d4200f1c888e2ba8fc98f108d618b137f989d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "game-speed.js",
+      "bytes": 2875,
+      "sha256": "8ea1b7f7523e90f969851636efe56b55fbbb075d9b658ca0464ad405b4ab5350",
+      "includedInUpdate": true
+    },
+    {
+      "path": "george-street-shuffle.mp3",
+      "bytes": 10734389,
+      "sha256": "15ee9995e01ffe91678db6ba072ec13cf0bf258f17c01677c5367009932b9c07",
+      "includedInUpdate": false
+    },
+    {
+      "path": "i18n-authored.js",
+      "bytes": 6462,
+      "sha256": "0e98b723ccf3f7254fe2712bd05335ac3a3a21cb8082a31b87d5b9646e434067",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n-bindings.js",
+      "bytes": 102615,
+      "sha256": "ca0470ba038d10fca932e724cc39af3baab87313abbd0d2dc0f5e2eec1ebe0ba",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n-en-US.js",
+      "bytes": 355168,
+      "sha256": "f3e8fb18ec8f6928e2d9922063924f63a5491b512c6216e0685b3daa6c619426",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n-es.js",
+      "bytes": 400502,
+      "sha256": "ca3d977e5afe530c739a91a231a12d8a50f1aacd266a12193c44b3f6b4d7cac8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n-fr.js",
+      "bytes": 399558,
+      "sha256": "6cedd33e6c0cddde6b73ad1f3d727cc1274b08bf19c78991e277a10a9f710749",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n-r168.js",
+      "bytes": 27582,
+      "sha256": "2f37fc79492a7356b1a78bcc28061d6a07bbda60854b4be39711f77c5bf7e57e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "i18n.js",
+      "bytes": 27333,
+      "sha256": "8f90192160074f31378a3a060cc42d1d111e2852411e55053f9b7f0ba1f75cec",
+      "includedInUpdate": true
+    },
+    {
+      "path": "icon-192.png",
+      "bytes": 13079,
+      "sha256": "f09f6b6a7f734c9697a26839d01cb8306b463ef945a04edf8360de60bbf7789e",
+      "includedInUpdate": false
+    },
+    {
+      "path": "icon-512.png",
+      "bytes": 37720,
+      "sha256": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
+      "includedInUpdate": false
+    },
+    {
+      "path": "icon-apple-180.png",
+      "bytes": 12233,
+      "sha256": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
+      "includedInUpdate": false
+    },
+    {
+      "path": "icon.svg",
+      "bytes": 946,
+      "sha256": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
+      "includedInUpdate": false
+    },
+    {
+      "path": "index.html",
+      "bytes": 68281,
+      "sha256": "06a53a6ef6c10ceb195b5291d5ff549ba791f3ce3d8ab235d8819ef694193a58",
+      "includedInUpdate": true
+    },
+    {
+      "path": "interest-graphs-r168.js",
+      "bytes": 23010,
+      "sha256": "08a1046fd19c1f1e63c22aeff9ddfec124a8b0c74b07200b1230d81619e4e12d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "interest-graphs.css",
+      "bytes": 6589,
+      "sha256": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
+      "includedInUpdate": true
+    },
+    {
+      "path": "interest-graphs.js",
+      "bytes": 22083,
+      "sha256": "ce1b84e442ab79f481e946dd86b2074fd727bf05c6cd2648e6e157aff06dd1be",
+      "includedInUpdate": true
+    },
+    {
+      "path": "interest-legacy.js",
+      "bytes": 2586,
+      "sha256": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "interest-settings.js",
+      "bytes": 2755,
+      "sha256": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
+      "includedInUpdate": true
+    },
+    {
+      "path": "joker-art.css",
+      "bytes": 1369,
+      "sha256": "b9f66357fb3dfe99b12ca16064a5e65113b562b9e504aeafb79ec26075f1ae7c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "joker-art.js",
+      "bytes": 84986,
+      "sha256": "bde83c35b666f940b5195d11cc52eb91694ade093d58a8c432e2dbc8680ffbd7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "late-level-costs.js",
+      "bytes": 1065,
+      "sha256": "6bcdc613dea17f730ddf3d697664c31adfa8fe7e1f5c4261709227c139ce7fd5",
+      "includedInUpdate": true
+    },
+    {
+      "path": "late-level-rules-r168.js",
+      "bytes": 2995,
+      "sha256": "728da24ae584689edb2d762466e385116afe0af2e2fb34cc116f9540edf4e2b1",
+      "includedInUpdate": true
+    },
+    {
+      "path": "late-level-rules.js",
+      "bytes": 3009,
+      "sha256": "eba3519a38547c3468e55c4b72702269170d66d011f636085508a91b58a4db51",
+      "includedInUpdate": true
+    },
+    {
+      "path": "late-levels.css",
+      "bytes": 3312,
+      "sha256": "e6c166e438edd88513aefe5b7fb9b2ee37c2f271888b5cd13967dca10197feab",
+      "includedInUpdate": true
+    },
+    {
+      "path": "late-music-data.js",
+      "bytes": 16666,
+      "sha256": "4b3ee02154dc1fa41793b3a19d607af7c16de55cbc384a5612857935273742dd",
+      "includedInUpdate": true
+    },
+    {
+      "path": "level100-choice.js",
+      "bytes": 1981,
+      "sha256": "148661eac1a997e9943cd06143eea670f049438627b1e5155db322e08b38d6f6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "levels-enhancements-r168.js",
+      "bytes": 4283,
+      "sha256": "bf3bf3824ae6807e4dd291e6fbbf9e168644e6d5504e1af3db383d802d1eb569",
+      "includedInUpdate": true
+    },
+    {
+      "path": "levels-enhancements.js",
+      "bytes": 4337,
+      "sha256": "b2df44ee647f46cd8d88132b8a2130c67c1a1cc8f5abd9f83a832013010c863c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "levels-expansion.css",
+      "bytes": 5082,
+      "sha256": "2005cbd7d56e9708ea9607edebc06dae0fcb48369a1a52515221bc40e614fd09",
+      "includedInUpdate": true
+    },
+    {
+      "path": "levels-ui-r172.js",
+      "bytes": 151665,
+      "sha256": "95e66214f6f23020bdc1e83791ee9d99951a0c42ea9f52a194f7f722f5bba5bb",
+      "includedInUpdate": true
+    },
+    {
+      "path": "levels-ui.js",
+      "bytes": 151121,
+      "sha256": "6b77340316d695b282aa0c2e1f0a34ffae83e112a78e9d930a61c204af2ecb73",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manifest.webmanifest",
+      "bytes": 670,
+      "sha256": "8f7fbb449c2ddf39b40d6649f1bd3195dafe651e95808d49123f7d9c6e4b74a7",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-recovery-host.js",
+      "bytes": 18417,
+      "sha256": "6609dd0416cb5237ad1c07fa86a81afac9239d1ee7c42fe51a1e62d8a564fa05",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-recovery.css",
+      "bytes": 2013,
+      "sha256": "faa94ac5d46803e5ac16325ff10d53776af5eeb55f3be2b3e052bc7f71f70d10",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-recovery.html",
+      "bytes": 24800,
+      "sha256": "8c258042677b8a66e014f3221fbc8a38640aafd453c3fc53ec266001a48fd633",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-restoration-model.js",
+      "bytes": 6105,
+      "sha256": "dd0b96d02d7f12b9867c0ae37b2e59ae998bd59a0ae792188f6a66c90b97a8a5",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-restoration-storage.js",
+      "bytes": 16168,
+      "sha256": "e3aaea7daed7500dd6af59ba2236845003b5fee9f900c9471ffda469309ae4ee",
+      "includedInUpdate": true
+    },
+    {
+      "path": "manual-restoration-transaction.js",
+      "bytes": 6305,
+      "sha256": "12c548b9453101a6261d37bee3fe20ec42ae5724680068dfe8f42eac45c7bb03",
+      "includedInUpdate": true
+    },
+    {
+      "path": "mining-by-moonlight.mp3",
+      "bytes": 8148691,
+      "sha256": "683e5638ab2b3017a89d9c9a2ab7a3b516956f9dc5651740fed3508eddd35997",
+      "includedInUpdate": false
+    },
+    {
+      "path": "motion-r172.js",
+      "bytes": 16514,
+      "sha256": "4ef47f75376663e803041acc04c40f5a73374d1861dfc62681bbde3e362aff93",
+      "includedInUpdate": true
+    },
+    {
+      "path": "moving-panels-r168.js",
+      "bytes": 19043,
+      "sha256": "ab48015300ae1e94d92900514e045b54aa00bf98c0ed26881364aa0729e41db3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "moving-panels.css",
+      "bytes": 2663,
+      "sha256": "107571e69768040680c3a32770471e11f4e8a78331e44c0a0dcc5b8905c08398",
+      "includedInUpdate": true
+    },
+    {
+      "path": "moving-panels.js",
+      "bytes": 18453,
+      "sha256": "6dda66dc4d2ee6aede602696d21f858c93e90aefdcc2a4138f967e9ca31123aa",
+      "includedInUpdate": true
+    },
+    {
+      "path": "music-assets.js",
+      "bytes": 31977368,
+      "sha256": "df0e4458f9f75bf6426cfee39b126797d3c9986b2ad59e333abad723ca0c7c9d",
+      "includedInUpdate": false
+    },
+    {
+      "path": "music-data.js",
+      "bytes": 27850,
+      "sha256": "5b8e82045d03315914a75c6fb0bde5fd882180efe23fbdcf97318b4f30e50d1f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-ending-recovery.js",
+      "bytes": 13115,
+      "sha256": "8438df44ce6d626ddb8a0eef039d60216b0727e4a27685777a34e32e6849d9d8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-feature-transaction.js",
+      "bytes": 14559,
+      "sha256": "4f1ae2d80dcebefd5ec5588cd49a87448d3bde74ad2c32d7feb0257d1e452f8b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-observed-work.js",
+      "bytes": 5346,
+      "sha256": "dfc3a5be063455f8f734714fd4623a81f0e7d3ea2b6cb2504a9d8e42b6956c04",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-player-xp-r168.js",
+      "bytes": 13020,
+      "sha256": "4ef036c65eaa1d279d75616c31878c6436e4535f27fcbba0c31ad7a4bb0e388e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-player-xp.js",
+      "bytes": 12779,
+      "sha256": "6e084df5f7efe049456c47cc26ce8f81c84bb06c736ccc8cf0da8456f8e82fbc",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-profile-host-r172.js",
+      "bytes": 38783,
+      "sha256": "42728a5045424f02cd584718ae4ec502cc4f9a8bedfe4aa9f09ffac3e9a7418b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-profile-host.js",
+      "bytes": 33648,
+      "sha256": "027e834980c2e4a5c91b0c1d28d271fa4fb67f7b75894dcddedac11264d5d322",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-quiet-story-ui.js",
+      "bytes": 10719,
+      "sha256": "69036b585e924cd861f2bc694beb9ac073dbd23f9d9307e9f4f577bce35dcc7f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-quiet-story.css",
+      "bytes": 6534,
+      "sha256": "7143b4008f0bb5fa637f79410f1655cbd48854581d50a772f1255aff026721ac",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-quiet-story.js",
+      "bytes": 9943,
+      "sha256": "28a60a893d603b417c92c82ce69c7e6668a9372eb806091314194016b7385858",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-speech.js",
+      "bytes": 13315,
+      "sha256": "47923d657b1aa91b152f58708cb70bf3fbed1901f4bfb54a6928cc93f47f1769",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-tutorial-ui.js",
+      "bytes": 7815,
+      "sha256": "845ad823a160cd8d518f1bbf0d3f819cd26c0cee0f38557627d0d7ad1a268f73",
+      "includedInUpdate": true
+    },
+    {
+      "path": "native-tutorial.css",
+      "bytes": 2798,
+      "sha256": "f10b1e832f75248b7951aa9a2d7c7ea6656258b8c77b4596026a3d88b92a1cc9",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/circuit-weaver.html",
+      "bytes": 14766,
+      "sha256": "8a3bbeabec3d2f67ab5f3e762ebb031c2d2de4c53d0ddd22ca196342aa6a1d4a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/dodge-slimes.html",
+      "bytes": 14758,
+      "sha256": "032616f8c92b5c841baaf3783b812ac4f70351052dc3cab38d5d2ea4f9438209",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/dragon-drill.html",
+      "bytes": 14758,
+      "sha256": "8c1048ae52b5ba52f9426c9908407adfe8375e60f6e4998487cc8306a8935290",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/emerald-clicker.html",
+      "bytes": 14770,
+      "sha256": "dd32148ac22f3977dd7d9786745ddda4e36103ae531702e96f7755484c4f2530",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/game-engine.js",
+      "bytes": 25643,
+      "sha256": "e09885f1d7445780ad82fbaa63b549231e9c3f139b2ab2608df7bc9cba5d90ec",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/game-renderer.js",
+      "bytes": 11780,
+      "sha256": "c637fdd4730a6fd0d6f01426b84563b30095ea747c8a0845f12f2ea8558b59b8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/game-runtime.js",
+      "bytes": 20914,
+      "sha256": "04f0ff7ed5c0f5e95de90d40a9c6c7cc2a0ff2d837c4372b15cbdfa7cc98d902",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/game.css",
+      "bytes": 8572,
+      "sha256": "b0f37a370fea85551358a34e49455d60fbda51689ee9dbc41c86df05cc62234e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/idle-dice.html",
+      "bytes": 14797,
+      "sha256": "06d0c68b57f0ca4a947ec233123b401722099a3f94d940b176445b9d3bb696aa",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/lantern-guard.html",
+      "bytes": 14813,
+      "sha256": "1a0d5c4080aad62e9ff675a1ba486f576a41f4a393ab2531cc573e6ef2180dad",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/money-idle-maker.html",
+      "bytes": 14774,
+      "sha256": "ce835862db6f8ff047330213e2f2bdcba31d265a39eb9f5d60555f013e885be6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/mossbound-critters.html",
+      "bytes": 14782,
+      "sha256": "b693f28e77a83111a8d2533248fed82858accb0430cbbff3c58380355e51e38b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/prism-stack.html",
+      "bytes": 14754,
+      "sha256": "5b4c845fc81e934e022b8fc56c57c7a5b262e33a3810f7aee0d80fdb4fbec051",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/profile-xp-host.js",
+      "bytes": 9890,
+      "sha256": "1074a790f0570c3e0ff06a1e19c25e99525b98fcd13a3f16a20017b78f811382",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/rocket-hit.html",
+      "bytes": 14750,
+      "sha256": "2259647903f6722de07b73cb478fad403124a547d86189591c4c31c74bfab43a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/snake.html",
+      "bytes": 14781,
+      "sha256": "da19b5fac919a8e3bbcc2c726df307783182d4e4f551a4a35181d95c4b446bd6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "originalgames/star-harbor.html",
+      "bytes": 14754,
+      "sha256": "d14635ea1386e145d7d6fc83379b75749ce5e5834d3de5bb8e902c010f304d8e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "passive-money-controller-r168.js",
+      "bytes": 47936,
+      "sha256": "a446929f3cad612428fa842b22c7b599f2511008eaa49a1c329833b67b2fd92b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "passive-money-controller.js",
+      "bytes": 47874,
+      "sha256": "0c71c9c89dacf3cf786d878c984ab533a72cc18871d72a0a14ed9f0bd354ba54",
+      "includedInUpdate": true
+    },
+    {
+      "path": "passive-money.js",
+      "bytes": 37049,
+      "sha256": "0937ccd394de4ba882110c172f2f432063b9f3704c6fcea110265a73d1b75be3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "passive-xp.js",
+      "bytes": 51750,
+      "sha256": "e750e5d70329ec8ee30d0008161cb8c236b98d693ed863812b47e72051537fa2",
+      "includedInUpdate": true
+    },
+    {
+      "path": "player-identity.js",
+      "bytes": 2809,
+      "sha256": "70e684115e4ea56015879374f1644943616c36481bee2e3b7084d777bf8e2df8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "poker-commit-audio-r174.js",
+      "bytes": 4376,
+      "sha256": "a6746076a2e72d7c6c92a9bd25f58fadbe9bbf6fdf2b148a50afc65156a0f2fc",
+      "includedInUpdate": true
+    },
+    {
+      "path": "poker-levels.js",
+      "bytes": 1392,
+      "sha256": "019b6614995601591614a8573cfed01fb6f0be3e04c43289ca442bbae183da21",
+      "includedInUpdate": true
+    },
+    {
+      "path": "potions-ui-r168.js",
+      "bytes": 62068,
+      "sha256": "2a59c830eb6e936110d31a6ce230a09c4ae80ee310fb30d61eb97550de40bd9d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "potions-ui.js",
+      "bytes": 61396,
+      "sha256": "647db43e8fdf2d5cd7e8b934d19420a71740bd0a3772b5c20bf9cc8cfa2f8ed6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "potions.css",
+      "bytes": 6545,
+      "sha256": "5e989e503929329a5dbdc8c5f3e7dc39362414a36578bb945b7fb67b87c9bb4e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "potions.js",
+      "bytes": 14788,
+      "sha256": "b5cba063beef71fdc859815dbe80c1ae81c4ebbd65d1be3792e0163a6bc1aa84",
+      "includedInUpdate": true
+    },
+    {
+      "path": "power-boundary.js",
+      "bytes": 16082,
+      "sha256": "883434a1fe4ae1e0ba1543a3fbeaea5887dd4de71dde05a86dff4fa480090492",
+      "includedInUpdate": true
+    },
+    {
+      "path": "power-settings-ui-r168.js",
+      "bytes": 10148,
+      "sha256": "f470bddbf3c52b01eb476793acf66a8ea05616837dd85bcdd811349f9491f320",
+      "includedInUpdate": true
+    },
+    {
+      "path": "power-settings-ui-r170.js",
+      "bytes": 10217,
+      "sha256": "7fbc9c73ab38f4c03e6365cc0d9c2977e44559f4951d48b4723d6c8359cc603d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "power-settings-ui.css",
+      "bytes": 1429,
+      "sha256": "3dfc1d0c5f06a70a74eec84ef0027f657dcbc7e1bc714129623115c48df2b2f2",
+      "includedInUpdate": true
+    },
+    {
+      "path": "power-settings-ui.js",
+      "bytes": 10148,
+      "sha256": "6b4979f4bc2a3657c382f046c8d6c62053b96444489d88deb8b5d798b4b4af3a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "progression.js",
+      "bytes": 81180,
+      "sha256": "ebc4effd5598109ccc17a8a2056acdbb29c4f9fcd5757c9a0e24cb53df2e2e24",
+      "includedInUpdate": true
+    },
+    {
+      "path": "pwa.js",
+      "bytes": 5254,
+      "sha256": "892fe6f5a3a4c1936fe531ef312fc8042417b61b8ebf04e4ae9e7315752a99cd",
+      "includedInUpdate": true
+    },
+    {
+      "path": "run-wallet.js",
+      "bytes": 5065,
+      "sha256": "ca5f164f47978602bd1209e24a1a40e56ff35a1b2ba17757a0004656f211f294",
+      "includedInUpdate": true
+    },
+    {
+      "path": "save-slots-r172.js",
+      "bytes": 22431,
+      "sha256": "03cbdac43b5e29e25a614ca71736530d05f9d21303a8194468e56cdad8fcd0f3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "save-slots.js",
+      "bytes": 21915,
+      "sha256": "4b1dbeb29fafc7f8f92e9d41fac6ea6f528e4ccb0c4dd00dfee2e97e170dda53",
+      "includedInUpdate": true
+    },
+    {
+      "path": "session-fps-r168.js",
+      "bytes": 5574,
+      "sha256": "eb8ef3f7730bd53a9d834ec02290bb0ffd295cba4a9673224eb20572a4df9475",
+      "includedInUpdate": true
+    },
+    {
+      "path": "session-fps.js",
+      "bytes": 4959,
+      "sha256": "ea3a54b450c24a18db641969204adcc6fe7c12c8ff6b63ebda352d5d1880d82c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "stats.js",
+      "bytes": 85536,
+      "sha256": "1d7cd98c4bb1775f68b9fbb67f7534cc0de56a17607851ddc6786713ffafd509",
+      "includedInUpdate": true
+    },
+    {
+      "path": "stock-market-data.js",
+      "bytes": 4581,
+      "sha256": "cbf3a0152118cd305b4432a4d41b81d6a1763deb67cc3a906b133a11e3ece542",
+      "includedInUpdate": true
+    },
+    {
+      "path": "stock-market-ui.js",
+      "bytes": 36178,
+      "sha256": "0d7a51556b9092edbac8d9ed8080bcb499ee732612e02a342a1addfb2cf900bf",
+      "includedInUpdate": true
+    },
+    {
+      "path": "stock-market.css",
+      "bytes": 5167,
+      "sha256": "e12ea9ff23cd08fb33310b282ceb3bc804bb1c4f693c6caac11076f0acbb7a04",
+      "includedInUpdate": true
+    },
+    {
+      "path": "stock-market.js",
+      "bytes": 10328,
+      "sha256": "c1b6d6de5b14bb31ef42e32edfa9040c7608340ca6749152de497c20cc2d1aea",
+      "includedInUpdate": true
+    },
+    {
+      "path": "style-r168.css",
+      "bytes": 121789,
+      "sha256": "b76e7553f155162aadd6f1c61a3a18ffa90f07d2cbb526c25055acae94715ef3",
+      "includedInUpdate": true
+    },
+    {
+      "path": "style.css",
+      "bytes": 118463,
+      "sha256": "4a28a18bfbdf42b4b1098040b45c3ec9389fc3ca3a55cb622745875f6a3d5440",
+      "includedInUpdate": true
+    },
+    {
+      "path": "survey-flower.mp4",
+      "bytes": 1128375,
+      "sha256": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-runner.js",
+      "bytes": 109080,
+      "sha256": "24de22fcbaf8d4965d49466fcf26c2d11af66174b379c56102de0669fb9961f8",
+      "includedInUpdate": true
+    },
+    {
+      "path": "survey-video01.mp4",
+      "bytes": 324765,
+      "sha256": "98455b50f49009e87e3cb5f517d1d854d78644413ea525fd6282569cb7ba5051",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video02.mp4",
+      "bytes": 364532,
+      "sha256": "b0da286b8b23bf7714b79ac4d4d029367c08e380cb66c233a4555fd334244d6a",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video03.mp4",
+      "bytes": 254384,
+      "sha256": "7a2ae73a7ccf8e8c6e93ce107c9b6d450ebfc61ded19b4255485560ea65cf051",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video04.mp4",
+      "bytes": 475181,
+      "sha256": "2641435c86717904814e519020b2343f8913fba3457345e0f64a7f5ec66a2b71",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video05.mp4",
+      "bytes": 91215,
+      "sha256": "14aca2fcd55cdfeaa61b6249af5d843165520e7c4fceed6fc91bbb6b2498464d",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video06.mp4",
+      "bytes": 1193028,
+      "sha256": "66b7d4484313ff1362023f5751cedc65854b9652ffe801a4063f9f24ec5aabfb",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video07.mp4",
+      "bytes": 112552,
+      "sha256": "40d604dd8a9d038525c5ecc821007872d9f035ea9a7b9d2c37243b615a5234ad",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video08.mp4",
+      "bytes": 218241,
+      "sha256": "59b371ff2c5ad4dd9aa21618bd3c26eb53323b838c45a5f4204bcaf70665edd3",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video09.mp4",
+      "bytes": 324660,
+      "sha256": "af803eddc3c3fcb71d1f81082f2fc18294e1211c0057f1704d175f9e85aab9fb",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video10.mp4",
+      "bytes": 631702,
+      "sha256": "49c949924631130c5c5e5494515bd486324c8dfc3ab1c451059b0d72bc6db454",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video11.mp4",
+      "bytes": 363801,
+      "sha256": "a8642751cf9e349481879131bb18b9b968760c532aa4ce2a5522d1b10449d19b",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-video12.mp4",
+      "bytes": 121598,
+      "sha256": "002afc6278c970b59dfc40d15df71026e64d3e9837e8d56599fff23bce135d78",
+      "includedInUpdate": false
+    },
+    {
+      "path": "survey-videos.js",
+      "bytes": 5894,
+      "sha256": "7a894aa287a40640056b9e64039a532422a7b3285b2b2f8d69dca0450259a16a",
+      "includedInUpdate": true
+    },
+    {
+      "path": "surveys-ui-r172.js",
+      "bytes": 89376,
+      "sha256": "35ae73e349289506d445c5bd66b2eeb45e1d1b81c8d87ee115c0b77b019522d2",
+      "includedInUpdate": true
+    },
+    {
+      "path": "surveys-ui.js",
+      "bytes": 89086,
+      "sha256": "d66ccda3494b2c6c64b30b64815a73d17a6c47eddc68062ffc3beee42545673b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "surveys.css",
+      "bytes": 20553,
+      "sha256": "662a31d0b10670cfbfbcd1a1b575b80b977e2ac7949c9c778838eb7c03860a1e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "surveys.js",
+      "bytes": 54571,
+      "sha256": "ab0894eec98899efacf6a4041640fab059792c49a5b1c0bfc04b92d7b8ad03b6",
+      "includedInUpdate": true
+    },
+    {
+      "path": "sw.js",
+      "bytes": 46525,
+      "sha256": "80b9317f99fdf558e5387cf310089674fde3e8df8089540afeb1bf2437bfe95d",
+      "includedInUpdate": true
+    },
+    {
+      "path": "table-app-r167.js",
+      "bytes": 577534,
+      "sha256": "f4f5e89221528464fbdc8d138de8ea63bccfa4b4793a40b9be1b740c7f59db94",
+      "includedInUpdate": true
+    },
+    {
+      "path": "table-app-r168.js",
+      "bytes": 598685,
+      "sha256": "55f2fd1539908e6c49a29a82a202394bca78c1e47e088d178c54547d98fc6761",
+      "includedInUpdate": true
+    },
+    {
+      "path": "table-app-r172.js",
+      "bytes": 624310,
+      "sha256": "018bcb961a7c395c42659fbe75f0a25bae2990feb934bfd1e1e29bd4e2f77d9e",
+      "includedInUpdate": true
+    },
+    {
+      "path": "table-audio-r156.js",
+      "bytes": 120034,
+      "sha256": "6ead6547729f385ca085a6a0e9351c4968f44b946f34f055000e4e54b91d7a88",
+      "includedInUpdate": true
+    },
+    {
+      "path": "text-customization.js",
+      "bytes": 9118,
+      "sha256": "91164d3c3a1dfc6a6bb06b29a7b41badb92f703aba7433c9a9529c5e8cb25756",
+      "includedInUpdate": true
+    },
+    {
+      "path": "tutorial-native-model.js",
+      "bytes": 19807,
+      "sha256": "de3377b1283cf44182165878a831dde8e393f4c44324735ae2ce5947b6016b05",
+      "includedInUpdate": true
+    },
+    {
+      "path": "tutorial-native-policy.js",
+      "bytes": 2198,
+      "sha256": "fd5a205a9ea7a543a358b6a611927962d2c62db6327e1cc83ee45759f2578733",
+      "includedInUpdate": true
+    },
+    {
+      "path": "view-options-r172.js",
+      "bytes": 6892,
+      "sha256": "3de0feed991050e117bb3014428758a3092b41994bf68a2209b3008342869e4c",
+      "includedInUpdate": true
+    },
+    {
+      "path": "xp-cost-policy.js",
+      "bytes": 31226,
+      "sha256": "a2421a5fb0b379154983c271775d67e98b98108d0c727494d1a6806d92e1919f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "yanma-anorith-native.js",
+      "bytes": 22027,
+      "sha256": "dbc253c17bc40a0b1b52c5fd698645cc0c0a2680b122cb8c42606e92951db871",
+      "includedInUpdate": true
+    },
+    {
+      "path": "yanma-anorith-ui-r172.js",
+      "bytes": 21972,
+      "sha256": "956ee386a47a7e79ec43e80596e089ed9aa64342b56853aaee33c10ae697420b",
+      "includedInUpdate": true
+    },
+    {
+      "path": "yanma-anorith.js",
+      "bytes": 8159,
+      "sha256": "ba4b4a1620629bb448aa849ab97b07dfb83ccfade640753511fd1a5089ae9c15",
+      "includedInUpdate": true
+    },
+    {
+      "path": "yanma-companion.css",
+      "bytes": 5621,
+      "sha256": "a3835d3be65a5354bb65183c852dfaf47a4490bebd767ccdbdc1a15d9d9d1b03",
+      "includedInUpdate": true
+    },
+    {
+      "path": "yanma-portrait.jpg",
+      "bytes": 70021,
+      "sha256": "a469b20d5a5bb2066d975172ff238fa2f2dbe7f7148907024b3c4f444038d4e6",
+      "includedInUpdate": false
+    },
+    {
+      "path": "your-recording-r156.m4a",
+      "bytes": 2124151,
+      "sha256": "539b7a1058fba4e614e247471f0e8948ae722fa896d0ca823b9eb762dd4f883c",
+      "includedInUpdate": false
+    },
+    {
+      "path": "youtube-music.css",
+      "bytes": 2278,
+      "sha256": "978f74bf5d110a57460418f9f54fcd9db5a3462be118fe5b3551ddd655cd2b0f",
+      "includedInUpdate": true
+    },
+    {
+      "path": "youtube-music.js",
+      "bytes": 17956,
+      "sha256": "881c25efed14ecc97669c750180e34991ff6128fffd074dc431bfb1bc5fd3cc7",
+      "includedInUpdate": true
+    }
+  ],
+  "provenance": {
+    "sourceMapSHA256": "2ab908a80403b60eb337c8a086759997888721c998180218adf4fa90a719bf81",
+    "parentR5MapSHA256": "b753f3190b4f3447e7b943ab00b6b81f5bde394bb14c6c89a701a8f56765b392",
+    "parentR5SourceSealSHA256": "909d5dda7cd281fda88273998c8cd50958e2e37f83f3971ca8202c0700137909",
+    "requiredFileListSHA256": "1e43c7fe4a69f7068227615f4e749d6cc180d9215c75848391faf37ab46fb91b",
+    "previousXpUpdateSHA256": "020981160cfb897136a69fcdcb03eb93d04d098440fdc0e00f6801b59dcad003",
+    "previousBankrollUpdateSHA256": "41759fb4b1513a390e208828becfc87633c17dcdaf3f30704e66f3fe2564e89a",
+    "regressionProofSHA256": "94238e9aa2f5bf401a60bdc4049e83c232e985759a9aba099d747f94cc4e175b",
+    "staticGraphSHA256": "c78a19a58f50df15d4e879ef72a057814a7d49023a0988718885e6c2ed76e9f3",
+    "componentBenchmarkSHA256": "1bad3d898894f1a773e85bbf6cd32b9fb9440596a4b4d2e4d46ba6416df446b4",
+    "posthocCapturedAcceptanceSHA256": "4515ab467b77c68a7517dab755f6bfb7fce1449a24139b492011c0d058fe4a78",
+    "retainedRawNativeEvidenceSHA256": "0af25d3cddf62dba47bd59693b77e937173ed246cd6ea37669e2bf9cf6bbe456",
+    "sourceSealSHA256": "6bbfe76886ca7fb60322efec7e8ca7f2bebec1bc57f100284956d2f2187885c8"
+  },
+  "verification": {
+    "staticGraph": {
+      "mappedGameFiles": 287,
+      "pages": 15,
+      "SRI": 1018,
+      "content_query_pins": 114,
+      "data_sha256": 98,
+      "named_query_values": 55,
+      "observerRawURLs": 138,
+      "unchangedObserverIDs": 127,
+      "workerRequired": 271,
+      "workerOptional": 13
+    },
+    "regression": {
+      "passed": 54,
+      "inheritedTests": 47,
+      "motionTests": 7,
+      "failed": 0,
+      "skipped": 0,
+      "unchangedDiagnosticCounts": {
+        "XP": 7,
+        "journal": 2
+      }
+    },
+    "nativeChrome": {
+      "status": "POSTHOC_CAPTURED_ACCEPTANCE",
+      "browser": "Chrome 156.0.8078.47",
+      "fullSmokePassed": false,
+      "retainedSmokeExitCode": 1,
+      "newBrowserRuns": 0,
+      "exactNativeBoots": 2,
+      "scriptsPerBoot": 138,
+      "styleSheetsPerBoot": 36,
+      "SRIPinsPerBoot": 68,
+      "nativeSlotWritable": true,
+      "trustedInitialBoostSequence": [
+        "ON",
+        "OFF",
+        "ON"
+      ],
+      "initialBoostClassAndARIAExact": true,
+      "rawProfileRunSettingsExactAroundEachToggle": true,
+      "separateFPSMeterStillRunning": true,
+      "realReloadBoostClassAndApiOff": true,
+      "reloadSettingsButtonARIA": "not reached; unverified",
+      "jobPreserved": {
+        "ledgerVersion": 1,
+        "revision": 1,
+        "durationMs": 21600000,
+        "elapsedMs": 1128,
+        "remainingMs": 21598872,
+        "originalStartRetained": true,
+        "trustedSlotReopenAndOriginalRunResume": true
+      },
+      "reloadTimeChange": {
+        "onlyProfilePath": "/advancedStats/visibleSeconds",
+        "comparisons": [
+          {
+            "beforeSeconds": 0.0175,
+            "afterSeconds": 0.7065,
+            "deltaSeconds": 0.6890000000000001,
+            "upperBoundSeconds": 3.4173000001907345
+          },
+          {
+            "beforeSeconds": 0.0175,
+            "afterSeconds": 0.7142999997138977,
+            "deltaSeconds": 0.6967999997138977,
+            "upperBoundSeconds": 3.4173000001907345
+          }
+        ],
+        "additionalChooserToWritableSeconds": 0.007799999713897665,
+        "everyOtherProfileByteRestoredByRestoringOnlyTheNumber": true,
+        "runAndSettingsRawExact": true
+      },
+      "capturedErrors": {
+        "csp": 0,
+        "runtime": 0,
+        "route": 0,
+        "deniedRequests": 0,
+        "websockets": 0
+      },
+      "retainedNoise": {
+        "mappedCardDrawFetchAborts": 2,
+        "serviceWorkerBlockWarnings": 2,
+        "assessment": "Captured logs inspected after the fact; original final in-browser noise assertions were not reached."
+      },
+      "scriptFailure": "An extra byte-for-byte PROFILE assertion between the chooser and reopened slot rejected normal visible-time accrual; the two requested pre-reload comparisons independently check out."
+    },
+    "componentBenchmark": {
+      "scope": "Isolated decorative motion only",
+      "boostOnPairs": 3,
+      "boostOffPairs": 1,
+      "frameCallbacksPerWindow": {
+        "ON": 479,
+        "OFF": 480
+      },
+      "sameCallbackCountWithinEachPair": true,
+      "victoryParticlesBeforeAfter": [
+        22,
+        4
+      ],
+      "scorePopPropertiesWhenOn": [
+        "transform"
+      ],
+      "unchangedSettledScreenshot": true,
+      "rAFCadenceGainObserved": false,
+      "longTasksObserved": 0
+    },
+    "limits": [
+      "The browser check used a fresh synthetic save with service workers blocked, not a live save.",
+      "No physical FPS gain, audio playback, live-site, service-worker runtime, or PWA behavior was verified.",
+      "No Bankroll project levels or name tag."
+    ]
+  }
+}
