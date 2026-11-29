@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'poker-slots-bankroll-r5-31338b955742';
+const VERSION = 'poker-slots-fps-boost-r1-a78d97e2f9c9';
 const EXPECTED_HASHES = Object.freeze({
   "compound-interest-proof-r167-f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f.js": "f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f",
   "exp-interest-r167-1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6.js": "1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6",
@@ -126,7 +126,7 @@ const EXPECTED_HASHES = Object.freeze({
   "icon-512.png": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
   "icon-apple-180.png": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
   "icon.svg": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
-  "index.html": "cf0444ea346dc62288182c7ebac0c93a0dbe362170fe1ad93b1aa7e71834c0ef",
+  "index.html": "06a53a6ef6c10ceb195b5291d5ff549ba791f3ce3d8ab235d8819ef694193a58",
   "interest-legacy.js": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
   "interest-settings.js": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
   "joker-art.css": "b9f66357fb3dfe99b12ca16064a5e65113b562b9e504aeafb79ec26075f1ae7c",
@@ -147,7 +147,7 @@ const EXPECTED_HASHES = Object.freeze({
   "manual-restoration-storage.js": "e3aaea7daed7500dd6af59ba2236845003b5fee9f900c9471ffda469309ae4ee",
   "manual-restoration-transaction.js": "12c548b9453101a6261d37bee3fe20ec42ae5724680068dfe8f42eac45c7bb03",
   "mining-by-moonlight.mp3": "683e5638ab2b3017a89d9c9a2ab7a3b516956f9dc5651740fed3508eddd35997",
-  "motion-r172.js": "2a08107f3f27248ac9f7bb76cf4d0bf18b8e142c91bdacd7d64ab6ad73c29c21",
+  "motion-r172.js": "4ef47f75376663e803041acc04c40f5a73374d1861dfc62681bbde3e362aff93",
   "moving-panels.css": "107571e69768040680c3a32770471e11f4e8a78331e44c0a0dcc5b8905c08398",
   "moving-panels.js": "6dda66dc4d2ee6aede602696d21f858c93e90aefdcc2a4138f967e9ca31123aa",
   "music-assets.js": "df0e4458f9f75bf6426cfee39b126797d3c9986b2ad59e333abad723ca0c7c9d",
