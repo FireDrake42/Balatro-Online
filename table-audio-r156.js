@@ -45,10 +45,10 @@
   const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
   const GAME_AUDIO = root.BOGameAudioData;
   const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
-    'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'battery_charge',
+    'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'money_loss', 'battery_charge',
     'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
-    joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1, battery_charge: 0.8,
+    joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1, money_loss: 0.1, battery_charge: 0.8,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16,
     slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -481,6 +481,7 @@
     if(name==='poker_select'||name==='poker_unselect'||name==='poker_level_up')return pokerSound(graph,name,at,options);
     if(name==='interest_critical')return interestCriticalSound(graph,at,options);
     if(name==='money_gain')return moneyGainSound(graph,at,options);
+    if(name==='money_loss')return moneyLossSound(graph,at,options);
     if(name==='battery_charge')return batteryChargeSound(graph,at,options);
     if(name==='slots_lock_left'||name==='slots_lock_middle'||name==='slots_lock_right')return slotsLockSound(graph,name,at,options);
     if(name==='faucet_tick')return faucetTickSound(graph,at,options);
@@ -1699,6 +1700,13 @@
     return v;
   }
   function moneyGain(bank) { return sfx('money_gain',{bank}); }
+  function moneyLossSound(target,at,options) {
+    const v=voice(target,'fx',at,0,.12),intensity=unit(options&&options.intensity,1);
+    tone(target,v,at,64,.11,.11*intensity,'triangle',1400,.005,.3);
+    tone(target,v,at+.052,57,.16,.073*intensity,'sine',1000,.005,.4);
+    return v;
+  }
+  function moneyLoss() { return sfx('money_loss'); }
   // Original positive critical-CI motif: bright rising G/B/D/E, not the XP chime.
   // Ordinary SFX bus keeps trusted gesture/mute/hidden/volume/resource guards.
   function interestCriticalSound(target,at,options){const v=voice(target,'fx',at,0,.14),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [79,83,86,88].entries()){tone(target,v,at+i*.055,midi,.20,.075*intensity,'triangle',3700,.003,.25);tone(target,v,at+i*.055,midi-12,.16,.025*intensity,'sine',2300,.004,.2);}return v;}
@@ -1864,6 +1872,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, pokerSample, moneyGain, batteryCharge, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss, batteryCharge, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

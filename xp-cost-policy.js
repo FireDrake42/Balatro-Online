@@ -72,6 +72,20 @@ count(bonus);
 const n=(BigInt(base)+BigInt(declaredPxp))*1000n+BigInt(bonus);
 check(n<=BMAX*1000n,'cumulative Poker source overflow');
 return n}
+ // The first accepted post-update Poker receipt fixes this boundary.
+ function pokerRate(state,inherited=null){if(!own(state,'pxpRate'))return inherited;
+ const rate=state.pxpRate;
+ check(inherited===null,'a Poker cutover cannot replace its inherited prefix');
+ fields(rate,['version','prefixSerial']);
+ check(rate.version===1,'Poker rate version');
+ count(rate.prefixSerial,state.base.completedRounds,add(state.base.completedRounds,state.receipts.length)-1);
+ return rate}
+ function pokerCreditMilli(category,bonus,reduced){const base=BigInt(P.PAYOUTS[category].pxp)*1000n,b=BigInt(count(bonus));
+ if(!reduced)return [base,b];
+ check(base%5n===0n&&b%5n===0n,'Poker skill credit cannot be represented in milli-PXP');
+ return [base/5n,b/5n]}
+ function pokerPaidMilli(base,declaredPxp,bonus){const n=base+BigInt(count(declaredPxp))*1000n+bonus;
+ check(n>=0n&&n<=BMAX*1000n,'paid Poker XP exceeds capacity');return n}
  function curve(f,unit){check(f===null||Number.isInteger(f)&&f>=1&&f<=39,'curve frontier');
 let out=[0n];
 for(let outgoing=1;
@@ -89,6 +103,30 @@ return {level:i+1,totalPXP:Number(n)/1000,floor,next,required,progress,remaining
  function slotsInfo(total10,policy){count(total10);
 const c=curve(frontierOf(policy,'slots'),10),n=BigInt(total10),i=indexFor(n,c),max=i===39,start10=Number(c[i]),next10=max?null:Number(c[i+1]),required10=max?0:next10-start10,progress10=total10-start10;
 return {level:i+1,capped:max,totalSxp10:total10,start10,next10,remaining10:max?0:required10-progress10,percent:max?100:100*progress10/required10,speedFactor:(101-(i+1))/100,thresholds:c.map(v=>Number(v)/10)}}
+ // Compare paid fiftieths against the *original tenths-priced* cost curve.
+ function slotsInfo50(n,policy){const c=curve(frontierOf(policy,'slots'),10).map(v=>v*5n),i=indexFor(n,c),max=i===39;
+ return {level:i+1,capped:max,totalSxp10:Number(n)/5,totalSxp50:String(n),totalSxp:Number(n)/50,start10:Number(c[i])/5,next10:max?null:Number(c[i+1])/5,remaining10:max?0:Number(c[i+1]-n)/5,percent:max?100:100*Number(n-c[i])/Number(c[i+1]-c[i]),speedFactor:(100-i)/100,...(policy?{thresholds:c.map(v=>Number(v)/50)}:{})}}
+ // Test both boosted and ordinary counts on each side of a saved boundary.
+ function slotsCovers(later,earlier){return SIDS.every(k=>later.xpBoosted[k]>=earlier.xpBoosted[k]&&later.counts[k]-later.xpBoosted[k]>=earlier.counts[k]-earlier.xpBoosted[k])}
+ function slotsPrefix10(s){if(!own(s,'sxpRate'))return null;
+ const r=s.sxpRate;
+ fields(r,['version','prefixSerial','counts','xpBoosted']);
+ check(r.version===1,'Slots rate version');
+ count(r.prefixSerial,0,s.spinsSettled-1);
+ counterMap(r.counts,SIDS);counterMap(r.xpBoosted,SIDS);
+ let serial=0n,raw=0n;
+ for(const k of SIDS){const c=BigInt(r.counts[k]),x=BigInt(r.xpBoosted[k]);
+ check(x<=c&&(!['none','triple-emerald','triple-seven'].includes(k)||x===0n),'Slots cutover boosted count');
+ serial+=c;raw+=BigInt(SLOT_PAYOUTS[k].sxp10)*(c+5n*x)}
+ check(serial===BigInt(r.prefixSerial)&&slotsCovers(s,r),'Slots cutover is not a prefix of settled source counts');
+ return raw}
+ function slotsPaid50(raw10,declared10,prefix){const raw=BigInt(count(raw10)),d=BigInt(count(declared10));
+ check(typeof prefix==='bigint'&&prefix>=0n&&prefix<=raw,'Slots cutover exceeds current or quoted earned XP');
+ return raw+4n*prefix+5n*d}
+ function assertSlotsRateAnchor(s,n){if(!n)return true;
+ if(own(n,'sxpRate'))check(own(s,'sxpRate')&&equal(s.sxpRate,n.sxpRate),'Slots cutover differs from saved cost anchor');
+ else if(own(s,'sxpRate'))check(s.sxpRate.prefixSerial>=n.spinsSettled&&slotsCovers(s.sxpRate,n),'Slots cutover would reprice original cost history');
+ return true}
  function bonusFor(category,matched,level){check(IDS.includes(category)&&typeof matched==='boolean'&&(!matched||category!=='none')&&Number.isInteger(level)&&level>=1&&level<=40,'bonus receipt');
 const b=P.PAYOUTS[category],out={};
 for(const k of MONEY){const key=k.slice(0,-5),v=b[key]+(matched?(key==='xp'?100:key==='fp'?5:0):0);
@@ -97,38 +135,42 @@ count(out[k])}return out}
  function scaleCoinsMilli(value,n=10){count(value);
 check([10,17].includes(n),'coin numerator');
 return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
+ function replayPokerRows(state,policy,prefix){
+ const current=clone(state.base),bonus=prefix?{...prefix.bonus}:Object.fromEntries(MONEY.map(k=>[k,0]));
+ const rate=pokerRate(state,prefix?.rate||null),d=own(current,'manualRestoration')?MR.amount(current,'pokerPxp'):0,thresholds=curve(frontierOf(policy,'poker'),1000);
+ let coinCreditsMilli=prefix?.coinCreditsMilli||0,baseMilli=prefix?.baseMilli??BigInt(current.totalPXP)*1000n,bonusMilli=prefix?.bonusMilli??0n;
+ for(const r of state.receipts){fields(r,['serial','category','matchedTarget','level','coinNumerator']);
+ const level=indexFor(pokerPaidMilli(baseMilli,d,bonusMilli),thresholds)+1;
+ check(r.serial===current.completedRounds+1&&r.level===level&&[10,17].includes(r.coinNumerator),'Poker bonus serial/level');
+ const b=bonusFor(r.category,r.matchedTarget,r.level),base=P.PAYOUTS[r.category].coins*1000;
+ const [pxp,extra]=pokerCreditMilli(r.category,b.pxpMilli,!!rate&&r.serial>rate.prefixSerial);
+ baseMilli+=pxp;bonusMilli+=extra;
+ coinCreditsMilli=add(coinCreditsMilli,scaleCoinsMilli(base+b.coinsMilli,r.coinNumerator)-base);
+ for(const k of MONEY)bonus[k]=add(bonus[k],b[k]);
+ current.totalPXP=add(current.totalPXP,P.PAYOUTS[r.category].pxp);
+ current.completedRounds=add(current.completedRounds,1);
+ current.results[r.category]=add(current.results[r.category],1);
+ if(r.matchedTarget)current.matchedTargets=add(current.matchedTargets,1)}
+ check(equal(bonus,state.bonus)&&coinCreditsMilli===state.coinCreditsMilli,'Poker bonus replay aggregate');
+ return {current,bonus,coinCreditsMilli,rate,baseMilli,bonusMilli}}
  function replayLegacy(state){data(state);
-fields(state,['version','base','receipts','bonus','coinCreditsMilli']);
-check(state.version===1&&Array.isArray(state.receipts)&&state.receipts.length<=20000,'legacy bonus version/capacity');
-checkHeader(state.base);
-counterMap(state.bonus,MONEY);
-count(state.coinCreditsMilli);
-const current=clone(state.base),bonus=Object.fromEntries(MONEY.map(k=>[k,0]));
-let coins=0;
-for(const r of state.receipts){fields(r,['serial','category','matchedTarget','level','coinNumerator']);
-const d=own(current,'manualRestoration')?MR.amount(current,'pokerPxp'):0,level=pokerInfo(pokerUnits(current.totalPXP,d,bonus.pxpMilli).toString(),null).level;
-check(r.serial===current.completedRounds+1&&r.level===level&&[10,17].includes(r.coinNumerator),'legacy bonus serial/level');
-const b=bonusFor(r.category,r.matchedTarget,r.level),base=P.PAYOUTS[r.category].coins*1000;
-coins=add(coins,scaleCoinsMilli(base+b.coinsMilli,r.coinNumerator)-base);
-for(const k of MONEY)bonus[k]=add(bonus[k],b[k]);
-current.totalPXP=add(current.totalPXP,P.PAYOUTS[r.category].pxp);
-current.completedRounds=add(current.completedRounds,1);
-current.results[r.category]=add(current.results[r.category],1);
-if(r.matchedTarget)current.matchedTargets=add(current.matchedTargets,1)}check(equal(bonus,state.bonus)&&coins===state.coinCreditsMilli,'legacy bonus replay aggregate');
-return {current,bonus,coinCreditsMilli:coins}}
+ fields(state,['version','base','receipts','bonus','coinCreditsMilli'].concat(own(state,'pxpRate')?['pxpRate']:[]));
+ check(state.version===1&&Array.isArray(state.receipts)&&state.receipts.length<=20000,'legacy bonus version/capacity');
+ checkHeader(state.base);counterMap(state.bonus,MONEY);count(state.coinCreditsMilli);
+ return replayPokerRows(state,null)}
  function pokerAnchor(p){const present=own(p,'emeraldPoker');
 if(!present)return {present:false,native:null,declared:{present:false,value:null},legacyBonus:{present:false,value:null},totalMilli:'0',openedLevel:1,firstEligibleOutgoing:2};
 const s=p.emeraldPoker;
 check(P.validate(s),'original native Poker');
 const h=header(s),native={completedRounds:h.completedRounds,totalPXP:h.totalPXP,matchedTargets:h.matchedTargets,results:h.results},d=optionalOf(s,'manualRestoration'),legacyBonus=optionalOf(p,'pokerLevelRewards');
-let bonus=0;
-if(legacyBonus.present){const r=replayLegacy(legacyBonus.value);
-check(equal(r.current,h),'original bonus source/header');
-bonus=r.bonus.pxpMilli}const n=pokerUnits(s.totalPXP,declared(d,'pokerPxp'),bonus),openedLevel=pokerInfo(n.toString(),null).level;
+let n=pokerUnits(s.totalPXP,declared(d,'pokerPxp'),0);
+ if(legacyBonus.present){const r=replayLegacy(legacyBonus.value);
+ check(equal(r.current,h),'original bonus source/header');
+ n=pokerPaidMilli(r.baseMilli,declared(d,'pokerPxp'),r.bonusMilli)}const openedLevel=pokerInfo(n,null).level;
 return {present:true,native,declared:d,legacyBonus,totalMilli:n.toString(),openedLevel,firstEligibleOutgoing:openedLevel===40?null:openedLevel+1}}
  function slotsAnchor(p){if(!own(p,'emeraldSlots'))return {present:false,native:null,declared:{present:false,value:null},total10:0,openedLevel:1,firstEligibleOutgoing:2};
-const s=p.emeraldSlots,d=optionalOf(s,'manualRestoration'),total10=add(s.totals.sxp10,declared(d,'slotsSxp10')),openedLevel=slotsInfo(total10,null).level;
-return {present:true,native:{spinsStarted:s.spinsStarted,spinsSettled:s.spinsSettled,counts:clone(s.counts),xpBoosted:clone(s.xpBoosted),coinsBoosted:clone(s.coinsBoosted),totals:clone(s.totals),lastSerial:s.last?.serial??null,pendingSerial:s.pending?.serial??null},declared:d,total10,openedLevel,firstEligibleOutgoing:openedLevel===40?null:openedLevel+1}}
+const s=p.emeraldSlots,d=optionalOf(s,'manualRestoration'),d10=declared(d,'slotsSxp10'),total10=add(s.totals.sxp10,d10),prefix=slotsPrefix10(s),openedLevel=(prefix===null?slotsInfo(total10,null):slotsInfo50(slotsPaid50(s.totals.sxp10,d10,prefix),null)).level;
+return {present:true,native:{spinsStarted:s.spinsStarted,spinsSettled:s.spinsSettled,counts:clone(s.counts),xpBoosted:clone(s.xpBoosted),coinsBoosted:clone(s.coinsBoosted),totals:clone(s.totals),lastSerial:s.last?.serial??null,pendingSerial:s.pending?.serial??null,...(prefix===null?{}:{sxpRate:clone(s.sxpRate)})},declared:d,total10,openedLevel,firstEligibleOutgoing:openedLevel===40?null:openedLevel+1}}
  function potionPrice(n){count(n,1);
 return safe((BigInt(n)*9n+9n)/10n)}
  function futurePrice(n){count(n,1);
@@ -193,19 +235,19 @@ optional(a.legacyBonus);
 let n=0n;
 if(!a.present){check(a.native===null&&!a.declared.present&&!a.legacyBonus.present,'missing Poker source remains absent')}else{fields(a.native,['completedRounds','totalPXP','matchedTargets','results']);
 checkHeader(a.native);
-let bonus=0;
-if(a.legacyBonus.present){const old=replayLegacy(a.legacyBonus.value),h={...clone(a.native),...(a.declared.present?{manualRestoration:clone(a.declared.value)}:{})};
-check(equal(old.current,h),'Poker prefix/header binding');
-bonus=old.bonus.pxpMilli}n=pokerUnits(a.native.totalPXP,d,bonus)}const level=pokerInfo(n.toString(),null).level;
+n=pokerUnits(a.native.totalPXP,d,0);
+ if(a.legacyBonus.present){const old=replayLegacy(a.legacyBonus.value),h={...clone(a.native),...(a.declared.present?{manualRestoration:clone(a.declared.value)}:{})};
+ check(equal(old.current,h),'Poker prefix/header binding');
+ n=pokerPaidMilli(old.baseMilli,d,old.bonusMilli)}}const level=pokerInfo(n,null).level;
 check(text(a.totalMilli)===n&&a.openedLevel===level&&a.firstEligibleOutgoing===(level===40?null:level+1),'Poker protected frontier');
 return true}
  function checkSlotsAnchor(a){fields(a,['present','native','declared','total10','openedLevel','firstEligibleOutgoing']);
 check(typeof a.present==='boolean','Slots presence');
 const d=declared(a.declared,'slotsSxp10');
-let total=0;
-if(!a.present)check(a.native===null&&!a.declared.present,'missing Slots source remains absent');
+let total=0,paid50=null;
+ if(!a.present)check(a.native===null&&!a.declared.present,'missing Slots source remains absent');
 else{const n=a.native;
-fields(n,['spinsStarted','spinsSettled','counts','xpBoosted','coinsBoosted','totals','lastSerial','pendingSerial']);
+fields(n,['spinsStarted','spinsSettled','counts','xpBoosted','coinsBoosted','totals','lastSerial','pendingSerial'].concat(own(n,'sxpRate')?['sxpRate']:[]));
 count(n.spinsStarted);
 count(n.spinsSettled);
 check(n.spinsStarted-n.spinsSettled===Number(n.pendingSerial!==null),'Slots pending serial boundary');
@@ -225,7 +267,7 @@ expected.sxp10+=BigInt(p.sxp10)*(c+5n*x);
 expected.fp10+=BigInt(p.fp10)*c;
 expected.medals10+=BigInt(p.medals10)*c;
 expected.coins100+=BigInt(p.coins10)*(10n*c+7n*b)}check(spins===BigInt(n.spinsSettled)&&Object.keys(expected).every(k=>expected[k]===BigInt(n.totals[k])),'Slots source count/payout aggregate');
-total=add(n.totals.sxp10,d)}const level=slotsInfo(total,null).level;
+total=add(n.totals.sxp10,d);const prefix=slotsPrefix10(n);if(prefix!==null)paid50=slotsPaid50(n.totals.sxp10,d,prefix)}const level=(paid50===null?slotsInfo(total,null):slotsInfo50(paid50,null)).level;
 check(a.total10===total&&a.openedLevel===level&&a.firstEligibleOutgoing===(level===40?null:level+1),'Slots protected frontier');
 return true}
  function validate(r,p){data(r);
@@ -316,8 +358,8 @@ check(p.completedRounds>=r.poker.native.completedRounds&&p.totalPXP>=r.poker.nat
 if(s)check(slots()&&slots().validate(s),'invalid actual native Slots source');
  if(r.slots.present){check(s,'original Slots is missing');
 declaredNow(s,r.slots,'slotsSxp10');
-const n=r.slots.native;
-check(s.spinsStarted>=n.spinsStarted&&s.spinsSettled>=n.spinsSettled&&SIDS.every(k=>s.counts[k]>=n.counts[k]&&s.xpBoosted[k]>=n.xpBoosted[k]&&s.coinsBoosted[k]>=n.coinsBoosted[k])&&Object.keys(n.totals).every(k=>s.totals[k]>=n.totals[k]),'Slots anchor moved backwards')}else if(s)check(!own(s,'manualRestoration'),'missing original Slots cannot acquire a declaration');
+const n=r.slots.native;assertSlotsRateAnchor(s,n);
+ check(s.spinsStarted>=n.spinsStarted&&s.spinsSettled>=n.spinsSettled&&SIDS.every(k=>s.counts[k]>=n.counts[k]&&s.xpBoosted[k]>=n.xpBoosted[k]&&s.coinsBoosted[k]>=n.coinsBoosted[k])&&Object.keys(n.totals).every(k=>s.totals[k]>=n.totals[k]),'Slots anchor moved backwards')}else if(s)check(!own(s,'manualRestoration'),'missing original Slots cannot acquire a declaration');
 if(s?.version===3){validateContract(s.costContract);
 check(s.costContract.policyId===r.policyId&&equal(s.costContract.anchor,r.slots),'whole Slots/master policy mismatch')}
  else if(s){const n=r.slots.native;check(s.spinsStarted===(n?.spinsStarted||0)&&s.spinsSettled===(n?.spinsSettled||0)&&SIDS.every(k=>s.counts[k]===(n?.counts[k]||0)&&s.xpBoosted[k]===(n?.xpBoosted[k]||0)&&s.coinsBoosted[k]===(n?.coinsBoosted[k]||0))&&Object.keys(s.totals).every(k=>s.totals[k]===(n?.totals[k]||0)),'native Slots advanced without a real v3 cost source');}
@@ -330,5 +372,5 @@ else if(a.kind==='passive'){const match=/^passive:([0-9]+):([1-9][0-9]*)$/.exec(
  check(match&&native&&Number.isSafeInteger(Number(match[1]))&&Number.isSafeInteger(Number(match[2]))&&native.startedAt>=Number(match[1])&&native.totalTicks>=Number(match[2])&&typeof native.totalXp==='number'&&Number.isFinite(native.totalXp)&&native.totalXp>=a.amount,'activation is missing its actual positive native passive cursor');}
  else check(own(profile.progression.receipts,a.id),'activation is missing its accepted native receipt');
 return true}
- return Object.freeze({POLICY,MONEY,IDS,SIDS,SLOT_PAYOUTS,data,fields,count,amount,clone,equal,optionalOf,header,checkHeader,pokerUnits,pokerInfo,slotsInfo,bonusFor,scaleCoinsMilli,replayLegacy,pokerAnchor,slotsAnchor,potionPrice,futurePrice,capture,validateSnapshot,validateSourceContext,activate,price,transition,append,validate,read,savings,contract,validateContract,validateProfile,validateMirror});
+ return Object.freeze({POLICY,MONEY,IDS,SIDS,SLOT_PAYOUTS,data,fields,count,amount,clone,equal,optionalOf,header,checkHeader,pokerUnits,pokerInfo,pokerPaidMilli,pokerCreditMilli,slotsInfo,slotsInfo50,slotsPaid50,slotsPrefix10,assertSlotsRateAnchor,bonusFor,scaleCoinsMilli,replayLegacy,replayPokerRows,pokerAnchor,slotsAnchor,potionPrice,futurePrice,capture,validateSnapshot,validateSourceContext,activate,price,transition,append,validate,read,savings,contract,validateContract,validateProfile,validateMirror});
 });
