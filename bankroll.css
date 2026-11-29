@@ -1,0 +1,46 @@
+/* Bankroll decorators affect presentation only, within the existing Bank. */
+[data-bankroll-bank]{--br-ink:#f1fbf5;--br-muted:#bfddd1;--br-panel:#12342c;--br-edge:#649782;--br-accent:#b8f3c7}
+[data-bankroll-bank].bankroll-safe:not([hidden]){
+ background-image:radial-gradient(circle at 86% 22%,transparent 0 16px,#a8c9b634 17px 18px,transparent 19px 24px,#a8c9b62a 25px 26px,transparent 27px),repeating-linear-gradient(135deg,transparent 0 17px,#071e2166 18px 19px),linear-gradient(152deg,#304849,#142e33 70%);
+ box-shadow:inset 0 0 0 2px #97c5ae66;
+}
+[data-bankroll-bank].bankroll-colours:not([hidden]){
+ --br-panel:#193b33;--br-edge:#8abf9e;--br-accent:#fff0a7;
+ background-color:#2a5648;border-color:#91bf9e;
+}
+[data-bankroll-bank].bankroll-colours>[data-bankroll-counter]{color:#fff1b0}
+[data-bankroll-bank].bankroll-colours>.tiny-label{color:#e7f9ef}
+[data-bankroll-bank].bankroll-glow>[data-bankroll-counter]{text-shadow:0 0 8px #a4ffc4ac,0 0 16px #81ffc075}
+[data-bankroll-bank].bankroll-animation>[data-bankroll-counter]{display:inline-block;transform-origin:center}
+[data-bankroll-pet],[data-bankroll-interest]{flex:1 1 100%;min-width:0;width:100%;margin-top:5px;color:var(--br-ink);text-align:start}
+[data-bankroll-pet]{padding:6px;border:1px solid var(--br-edge);border-radius:9px;background:var(--br-panel)}
+[data-bankroll-bank].bankroll-mounted{flex-wrap:wrap}
+[data-bankroll-bank][hidden]{display:none!important}
+.bankroll-toggle,.bankroll-pet button{background:#254a40;border:1px solid var(--br-edge);border-radius:7px;color:var(--br-ink);text-align:start;min-height:36px}
+.bankroll-toggle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;min-height:44px;padding:4px 7px}
+.bankroll-toggle img{flex:none;width:44px;max-width:100%;height:auto;aspect-ratio:280 / 225;object-fit:cover;border-radius:6px}
+.bankroll-toggle>span{flex:1 1 min-content;min-width:0;overflow-wrap:break-word}
+.bankroll-toggle b{color:var(--br-accent)}
+.bankroll-pet p,.bankroll-interest p{margin:5px 0 0;font-size:.79rem;line-height:1.32;overflow-wrap:anywhere}
+.bankroll-pet p:empty{display:none}
+.bankroll-pet [data-bankroll-quip],.bankroll-pet small,[data-bankroll-ticks]{color:var(--br-muted)}
+.bankroll-pet [data-bankroll-status]{font-variant-numeric:tabular-nums}
+[data-bankroll-builds]{border-top:1px solid var(--br-edge);margin-top:7px;padding:7px 0 0}
+[data-bankroll-builds] h3{font-size:.92rem;letter-spacing:0;margin:0}
+[data-bankroll-builds] ul{list-style:none;display:grid;gap:5px;padding:0;margin:6px 0}
+[data-bankroll-builds] button{width:100%;padding:4px 6px;font-size:.8rem;line-height:1.22;overflow-wrap:anywhere}
+[data-bankroll-builds] button:disabled{opacity:1;color:#d7e4de;background:#17332c;border-color:#527d6e}
+[data-bankroll-builds] button[data-bankroll-built="true"]{border-color:var(--br-accent)}
+[data-bankroll-built="true"] small span{color:var(--br-accent)}
+.bankroll-rail{display:grid;grid-template-columns:repeat(var(--bankroll-ticks,5),minmax(0,1fr));gap:2px;margin-top:5px}
+.bankroll-rail>i{height:5px;background:#34564e;border:1px solid #a5c9b8;border-radius:2px}
+.bankroll-rail>.filled{background:var(--br-accent);border-color:var(--br-accent)}
+[data-bankroll-bank] [hidden]{display:none!important}
+.bankroll-offer-price{display:inline-flex;align-items:center;flex-wrap:wrap;gap:.3em;font-variant-numeric:tabular-nums}
+.bankroll-price-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+@media(prefers-reduced-motion:reduce){[data-bankroll-bank] *,[data-bankroll-bank] button:active{animation:none!important;transition:none!important;transform:none!important}}
+@media(forced-colors:active){
+ [data-bankroll-bank] .bankroll-pet,[data-bankroll-bank] .bankroll-toggle,[data-bankroll-bank] [data-bankroll-builds] button{background:Canvas;color:CanvasText;border:1px solid currentColor}
+ [data-bankroll-bank] [data-bankroll-counter]{text-shadow:none!important}
+ .bankroll-rail>i{border-color:GrayText}.bankroll-rail>.filled{background:Highlight;border-color:Highlight;forced-color-adjust:none}
+}

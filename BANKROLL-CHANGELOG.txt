@@ -1,0 +1,18 @@
+Dani's Table - Bankroll (R5)
+
+Bankroll appears just below Bank at actual Player Level 3. It uses the requested plush portrait, has no pet levels, and has a project menu you can open by keyboard or touch. Its chatter is about fictional game money only.
+
+Projects are free, can be built in any order, and only one can run at a time:
+- SAFING ALL SAVINGS: 6 hours
+- Better Colours: 5 minutes
+- Glowing Money Counter: 20 minutes
+- Animated Money Counter: 2 hours
+- Interest Bar (Money Only): 3 hours
+- Discounts: 12 hours
+- Money Sounds: 30 seconds
+
+Building is silent. The remaining time uses real elapsed time, even while the game is closed. Finished perks are saved. After a build is confirmed saved, the game shows one "Build Complete — <project>" notice; reloading does not replay it.
+
+After Discounts is built, each eligible paid offer has a 1-in-15 chance of a discount outcome. Of those hits, 5% are pretend deals. Those prices still use fictional Bank money, not real money.
+
+Existing main Player XP rules and progress are preserved. The previous Poker and Slots change still awards one fifth as much NEW skill XP; already earned skill XP is not cut. No new Joker, Map, or HQ work is included.

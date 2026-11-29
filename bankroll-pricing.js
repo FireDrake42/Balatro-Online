@@ -1,0 +1,61 @@
+/* Shop offer annotations and exact fictional Bank arithmetic. No storage or native RNG. */
+(function(root,factory){'use strict';const node=typeof module==='object'&&module.exports,api=factory(node?require('./bankroll.js'):root.BOBankroll);if(node)module.exports=api;else root.BOBankrollPricing=api;})(typeof globalThis!=='undefined'?globalThis:this,function(BR){'use strict';
+ const KEY='bankrollOffer',TIERS=Object.freeze([10,25,40,60,90]),RANGE=2**32;
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const plain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
+ const centsOK=n=>Number.isSafeInteger(n)&&!Object.is(n,-0)&&n>=0;
+ const check=(ok,reason)=>{if(!ok)throw new TypeError('Bankroll: '+reason+'. No payment was made.');};
+ const field=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable&&own(d,'value')?d:null;};
+ function enabled(profile){
+  if(!profile||!('bankroll' in profile))return false;
+  check(BR&&plain(profile)&&field(profile,'bankroll'),'invalid source PROFILE');
+  return BR.view(profile,0).completed.includes('discounts');
+ }
+ function valid(value){
+  if(!plain(value)||Reflect.ownKeys(value).length!==2||field(value,'version')?.value!==1)return false;
+  const n=field(value,'outcome')?.value;return TIERS.includes(n)||n==='none'||n==='fake399'||n==='fake90';
+ }
+ function draw(crypto,n){
+  check(typeof crypto?.getRandomValues==='function','independent shop entropy is unavailable');
+  const u=new Uint32Array(1),limit=RANGE-RANGE%n;
+  // A bounded failure leaves the entire shop action uncommitted, not biased.
+  for(let i=0;i<128;i++){crypto.getRandomValues(u);if(u[0]<limit)return u[0]%n;}
+  check(false,'independent shop entropy failed');
+ }
+ function roll(crypto,authenticCents){
+  check(centsOK(authenticCents)&&authenticCents>0,'not a paid offer');
+  const outcome=draw(crypto,15)!==0?'none':draw(crypto,20)===0?(authenticCents===600?'fake399':'fake90'):TIERS[draw(crypto,5)];
+  return {version:1,outcome};
+ }
+ // Round exactly once, to the nearest cent; positive ties move up.
+ function rounded(cents,num,den){const d=BigInt(den);return Number((2n*BigInt(cents)*BigInt(num)+d)/(2n*d));}
+ function quote(authenticCents,offer){
+  check(centsOK(authenticCents)&&valid(offer),'invalid offer cents or outcome');
+  if(!authenticCents||offer.outcome==='none')return {cents:authenticCents,referenceCents:null};
+  if(offer.outcome==='fake399')return {cents:rounded(authenticCents,399,600),referenceCents:authenticCents};
+  if(offer.outcome==='fake90'){
+   check(centsOK(2*authenticCents),'price reference exceeds exact cents');
+   return {cents:rounded(authenticCents,1,5),referenceCents:2*authenticCents};
+  }
+  return {cents:rounded(authenticCents,100-offer.outcome,100),referenceCents:authenticCents};
+ }
+ function decimal(value){
+  const [base,exp]=String(value).split('e'),[whole,fraction='']=base.split('.');
+  const scale=fraction.length-Number(exp??0),units=BigInt(whole+fraction);
+  return scale<0?{units:units*10n**BigInt(-scale),scale:0}:{units,scale};
+ }
+ const at=(d,scale)=>d.units*10n**BigInt(scale-d.scale);
+ function debit(bank,cents){
+  check(Number.isFinite(bank)&&centsOK(cents),'invalid Bank balance or purchase cents');
+  if(cents===0)return bank;
+  // Work from the shortest round-trip decimal used by JSON, including any
+  // legacy sub-cent remainder. Never normalize the entire Bank to cents.
+  const a=decimal(bank),scale=Math.max(2,a.scale),intended=at(a,scale)-at({units:BigInt(cents),scale:2},scale);
+  const result=Number(`${intended}e-${scale}`);
+  check(Number.isFinite(result)&&result<bank,'exact Bank debit exceeds balance precision');
+  const b=decimal(result),common=Math.max(scale,b.scale);
+  check(at(b,common)===at({units:intended,scale},common),'exact Bank debit exceeds balance precision');
+  return result;
+ }
+ return Object.freeze({KEY,enabled,valid,roll,quote,debit});
+});
