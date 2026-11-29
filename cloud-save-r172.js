@@ -143,8 +143,29 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
  }
  function token(){return root?.crypto?.randomUUID?.()||'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
  function readBackup(storage){const raw=storage.getItem(BACKUP_KEY);check(raw!==null,'No pre-restore local backup is available yet.');return validateSnapshot(JSON.parse(raw));}
- function restore(storage,snapshot,options={}){
-  options.assertOwner?.();check(storage.getItem(JOURNAL_KEY)===null,'A previous restore needs recovery. Reload before restoring again.');const after=validateSnapshot(snapshot),before=capture(storage);const journal={version:1,phase:'prepared',before,after};
+ // Rebinding is an explicit administration projection, never an earning source.
+ function selectedAchievementSlot(storage,requireCurrent=true){
+  const SS=requireModel('SS','peek'),meta=SS.peek(storage),slot=meta?.slots[meta.active-1];check(slot&&(!requireCurrent||slot.profileSeen===true)&&storage.getItem(SS.JOURNAL_KEY)===null,'A confirmed current slot is required for achievement repair.');return {id:meta.active,generation:slot.generation};
+ }
+ function bindRestoredAchievement(snapshot,slot){
+  const profile=JSON.parse(snapshot.keys[PROFILE]),host=profile.achievementXp?.host;
+  if(!host||host.slot===slot.id&&host.generation===slot.generation)return snapshot;
+  const AX=requireModel('AX','rebind'),next=AX.rebind(profile,slot),keys={...snapshot.keys,[PROFILE]:JSON.stringify(next)};
+  // Do not reserialize noncanonical inputs where unrelated raw bytes would change.
+  check(JSON.stringify(profile)===snapshot.keys[PROFILE],'Achievement repair needs an exact native PROFILE image.');
+  if(keys[RUN]!==null){const run=JSON.parse(keys[RUN]);check(JSON.stringify(run)===keys[RUN],'Achievement repair needs an exact native RUN image.');run._potionProfile.achievementXp.host=copy(next.achievementXp.host);keys[RUN]=JSON.stringify(run);}
+  return validateSnapshot({...snapshot,keys});
+ }
+ // Read-only, fixed to the selected CURRENT image. APP owns locks and commit.
+ function currentAchievementRepair(storage){
+  const slot=selectedAchievementSlot(storage),SS=requireModel('SS','snapshot');SS.assertNoPendingSurvey(SS.snapshot(storage));
+  check(storage.getItem(JOURNAL_KEY)===null&&storage.getItem('danis-table.tutorial-journal.v1')===null,'An existing save journal needs recovery first.');
+  const before=validateSnapshot(capture(storage)),p=JSON.parse(before.keys[PROFILE]);
+  check(p.faucetChatAuthority?.phase!=='reserved'&&!p.passiveXp?.pokerTick,'Finish pending native work before repairing achievement XP.');
+  return {before:before.keys,after:bindRestoredAchievement(before,slot).keys};
+ }
+  function restore(storage,snapshot,options={}){
+  options.assertOwner?.();check(storage.getItem(JOURNAL_KEY)===null,'A previous restore needs recovery. Reload before restoring again.');let after=validateSnapshot(snapshot);if(options.bindSelectedAchievement===true){options.assertOwner?.();after=bindRestoredAchievement(after,selectedAchievementSlot(storage,false));}const before=capture(storage);const journal={version:1,phase:'prepared',before,after};
   try{put(storage,BACKUP_KEY,JSON.stringify(before))}catch(_){throw new Error('Not enough browser storage for a durable local backup. Nothing was replaced.');}
   let armed=false;try{put(storage,JOURNAL_KEY,JSON.stringify(journal));armed=true;options.assertOwner?.();put(storage,RESET_KEY,token());apply(storage,after,options.currentUrl);journal.phase='committed';put(storage,JOURNAL_KEY,JSON.stringify(journal));try{storage.removeItem(JOURNAL_KEY)}catch(_){/* Committed journal finishes the same after-image on reload. */}return {ok:true};}
   catch(error){if(armed){try{apply(storage,before,options.currentUrl);storage.removeItem(JOURNAL_KEY)}catch(_){/* Prepared journal deterministically rolls back before the next profile read. */}}throw Object.assign(new Error(armed?'Restore interrupted. Reload to recover the complete saved state; the local backup is retained.':'Restore could not start. Nothing was replaced.'),{reloadRequired:armed});}
@@ -253,5 +274,5 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- return Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,restore,recoverJournal,readBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ return Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,createClient,cleanAuthCallback,captureAuthCallback});
 });
