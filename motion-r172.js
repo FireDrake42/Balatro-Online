@@ -10,7 +10,7 @@ function wait(session,ms){if(session.skipped)return Promise.resolve();return new
 const boosted=()=>document.documentElement?.classList?.contains?.('fps-boost')===true;
 function pop(el,colour){if(!el)return;animate(el,boosted()?[{transform:'scale(1)'},{transform:'scale(1.11)'},{transform:'scale(1)'}]:[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.11)',filter:'brightness(1.4)',color:colour||'inherit'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:270,fill:'none',easing:'ease-out'})}
 function floating(text,target,colour){if(!target)return;const r=target.getBoundingClientRect(),el=document.createElement('div');el.className='fx-floating';el.textContent=text;el.style.cssText=`left:${r.left+r.width/2}px;top:${r.top}px;color:${colour||'#edc878'}`;document.body.append(el);const a=animate(el,[{transform:'translate(-50%,4px) scale(.8)',opacity:0},{transform:'translate(-50%,-12px) scale(1)',opacity:1,offset:.25},{transform:'translate(-50%,-55px) scale(1.05)',opacity:0}],{duration:800});if(a)a.finished.catch(()=>{}).finally(()=>el.remove());else el.remove()}
-function confetti(target){if(!target)return;const r=target.getBoundingClientRect(),count=boosted()?4:22;for(let i=0;i<count;i++){const p=document.createElement('span');p.className='fx-confetti';p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+Math.min(r.height/2,140)}px;background:${['#edc878','#91d6ac','#68b9e0','#ec8a83'][i%4]}`;document.body.append(p);const angle=(i/count)*Math.PI*2,dx=Math.cos(angle)*(70+i%5*25),dy=Math.sin(angle)*90;const a=animate(p,[{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx}px,${dy+150}px) rotate(${i*83}deg)`,opacity:0}],{duration:1100+i%4*80,easing:'cubic-bezier(.1,.6,.5,1)'});if(a)a.finished.catch(()=>{}).finally(()=>p.remove());else p.remove()}}
+function confetti(target){if(!target||boosted())return;const r=target.getBoundingClientRect(),count=22;for(let i=0;i<count;i++){const p=document.createElement('span');p.className='fx-confetti';p.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+Math.min(r.height/2,140)}px;background:${['#edc878','#91d6ac','#68b9e0','#ec8a83'][i%4]}`;document.body.append(p);const angle=(i/count)*Math.PI*2,dx=Math.cos(angle)*(70+i%5*25),dy=Math.sin(angle)*90;const a=animate(p,[{transform:'translate(0,0) rotate(0)',opacity:1},{transform:`translate(${dx}px,${dy+150}px) rotate(${i*83}deg)`,opacity:0}],{duration:1100+i%4*80,easing:'cubic-bezier(.1,.6,.5,1)'});if(a)a.finished.catch(()=>{}).finally(()=>p.remove());else p.remove()}}
 // CRIT ownership comes only from native scorer metadata, never rank/suit labels.
 // One smooth burst per physical card; every real retrigger remains in the count.
 function clearCritBursts(session){if(!session?.crit)return;for(const node of session.crit.bursts)node.remove();session.crit.bursts.clear();for(const group of session.crit.groups.values())group.target.classList.remove('fx-critical-card')}
@@ -76,10 +76,14 @@ async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,pr
    const isCrit=/\bCRIT\b/.test(line);if(i%step!==0&&i!==lines.length-1&&!isCrit)continue;
    chipsEl.textContent=fmt(chips);multEl.textContent=fmt(mult);const displayLine=formatLine?formatLine(line):line;eventEl.innerHTML=ctx.effectTextHTML?ctx.effectTextHTML(displayLine):esc(displayLine);if(increment)window.BOAudio?.sfx(increment[2]==='X'?'xmult':increment[4]==='Mult'?'mult':'chip',{pitch:Math.min(i,24),intensity:.6});
    if(isCrit)critAtLine(session,i);
-   const isMult=increment?.[4]==='Mult';pop(isMult?multEl:chipsEl,isMult?'#ffd6d2':'#c5efff');
-   const label=increment?.[1]||line;const jokerNodes=[...document.querySelectorAll('[data-context="owned"]')];for(const el of jokerNodes){const j=before.jokers[Number(el.dataset.joker)],name=j&&jokerName(j);if(name&&label.toLowerCase().includes(name.toLowerCase()))pop(el)}
-   let hit=played.find((el,n)=>{const c=cards[n],rank={11:'Jack',12:'Queen',13:'King',14:'Ace'}[c.rank]||String(c.rank),suit={S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'}[c.suit];return label.startsWith(rank+' '+suit)});if(hit)pop(hit);
-   if(isMult&&increment[2]==='X')floating((isCrit?'CRIT! ':'')+'×'+increment[3],multEl,'#edc878');
+   const isMult=increment?.[4]==='Mult';
+   const boost=boosted();
+   if(!boost){
+    pop(isMult?multEl:chipsEl,isMult?'#ffd6d2':'#c5efff');
+    const label=increment?.[1]||line;const jokerNodes=[...document.querySelectorAll('[data-context="owned"]')];for(const el of jokerNodes){const j=before.jokers[Number(el.dataset.joker)],name=j&&jokerName(j);if(name&&label.toLowerCase().includes(name.toLowerCase()))pop(el)}
+    let hit=played.find((el,n)=>{const c=cards[n],rank={11:'Jack',12:'Queen',13:'King',14:'Ace'}[c.rank]||String(c.rank),suit={S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'}[c.suit];return label.startsWith(rank+' '+suit)});if(hit)pop(hit);
+   }
+   if(isMult&&increment[2]==='X'&&(!boost||isCrit))floating((isCrit?'CRIT! ':'')+'×'+increment[3],multEl,'#edc878');
    await wait(session,Math.max(38,Math.min(135,2100/Math.min(lines.length,limit))));
   }
   finishCrit(session,eventEl);chipsEl.textContent=fmt(result.chips);multEl.textContent=fmt(result.mult);eventEl.textContent='Hand scored';

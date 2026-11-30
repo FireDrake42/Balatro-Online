@@ -282,6 +282,11 @@ body.level20-polish.reduced-motion :is(.btn,.icon-button,.sort-buttons>button):i
 .faucet-motion-off .faucet-claim-track,.faucet-motion-off .faucet-claim-track>span,.faucet-motion-off .faucet-claim-track::after{animation:none!important;transition:none!important}
 .faucet-motion-off .faucet-claim-track::after{transform:translateX(130%);opacity:.25;will-change:auto}
 @media(prefers-reduced-motion:reduce){.faucet-claim-track,.faucet-claim-track>span,.faucet-claim-track::after{animation:none!important;transition:none!important}.faucet-style-7 .faucet-claim-track::after{transform:translateX(130%);opacity:.25;will-change:auto}}
+/* Boost keeps the earned colour, border and static glow without three idle repaint loops. */
+html.fps-boost .faucet-style-7 .faucet-claim-track,
+html.fps-boost .faucet-style-7 .faucet-claim-track>span,
+html.fps-boost .faucet-style-7 .faucet-claim-track::after{animation:none!important}
+html.fps-boost .faucet-style-7 .faucet-claim-track::after{transform:translateX(130%);opacity:.25;will-change:auto}
 /* Faucet level previews share player-level reward styling without altering the fixed HUD size. */
 .faucet-level-link{appearance:none;border:0;padding:0;background:none;color:var(--green);font:inherit;font-weight:800;line-height:inherit;cursor:pointer;text-align:left;text-decoration:underline;text-underline-offset:3px}.faucet-level-link:after{content:' ›'}.faucet-level-link:focus-visible{outline:2px solid var(--gold);outline-offset:3px;border-radius:2px}
 #faucet-level-preview{min-width:0}#faucet-level-preview p,#faucet-level-preview small{overflow-wrap:anywhere}#faucet-level-preview>p{font-size:12px;line-height:1.65}#faucet-level-preview .levels-reward h3{font-size:18px;margin:8px 0}#faucet-level-preview .levels-reward small{display:block;font-size:11px;line-height:1.65;margin:8px 0}#faucet-level-preview .levels-reward .btn{margin-top:8px}#faucet-level-preview .faucet-preview-selector{display:grid;gap:10px;font-size:12px;font-weight:700;margin:16px 0 10px}.faucet-preview-selector select{min-width:0;width:100%;padding:10px;border:1px solid var(--line);border-radius:8px;background:#142f34;color:#fff;font:inherit}.faucet-preview-controls{display:flex;justify-content:space-between;gap:10px;margin-bottom:16px}.faucet-preview-controls .btn{min-width:0;white-space:normal}

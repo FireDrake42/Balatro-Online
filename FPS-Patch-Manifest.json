@@ -1,0 +1,26 @@
+{
+  "package": "Stronger FPS Boost — small patch",
+  "requiresAppliedCancelMessage": 15856,
+  "requiresCancelArchiveSHA256": "1377f99f449de9e79045d5dc12608e56eeab82aca927c1441312e4033ac143c3",
+  "requiresCancelMapSHA256": "47816b5473f718c3a6bdeb6404bbf53206b40ecbfc8ef36a4a8f65da5dfbe5f7",
+  "replaceTogether": {
+    "index.html": {
+      "sha256": "40cd16837511fcb7e4d489a2c71b3ac86ea4ea795be187aa638ee471398339fd",
+      "bytes": 68389
+    },
+    "motion-r172.js": {
+      "sha256": "2df39ca902516bbc1f7b841c263b64b7fc47a78efaad2eed4fe36fb3db70ed9f",
+      "bytes": 16584
+    },
+    "style-r168.css": {
+      "sha256": "383193eda8e2970a39745684e87d4efd0223dc6799e6dfdc18b3a66464685a01",
+      "bytes": 122191
+    },
+    "sw.js": {
+      "sha256": "5e80a0dab32adf3a77c99d947a8b4e12f60ee8f994af84faa949fef26431fb84",
+      "bytes": 53971
+    }
+  },
+  "keepOtherGameFiles": 283,
+  "workerCohort": "poker-slots-fps-stronger-r1-e2e886f8bf1d"
+}
