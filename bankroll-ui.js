@@ -20,9 +20,10 @@
   const projects=model.projects,ids=Object.keys(projects),selector=id=>`[data-bankroll-${id}]`,n=(bank,id)=>bank?.querySelector(selector(id));
   const projectButton=(bank,id)=>n(bank,`start="${id}"`);
   const mounted=new WeakSet(),safeMounted=new WeakSet(),tierClasses=new WeakMap(),tokens=new WeakMap(),plans=new WeakMap(),receipts=new WeakSet();
+  let cancelControl=null;
   let binding=null,interval=null,bank=null,opened=false,pending=null,clock=null,waiting=null,uncertain=false,feedback='',cancelMotion=null,passiveAt=-Infinity,generation=0,cueSerial=0,fxSuspended=false;
    let chatAt=-Infinity,chatText='',chatIndex=0;
-  const markup=`<section class="bankroll-pet" data-bankroll-pet aria-label="Bankroll"><button type="button" class="bankroll-toggle" data-bankroll-toggle aria-expanded="false" aria-controls="bankroll-builds"><img src="bankroll-portrait.jpg" width="280" height="225" alt=""><span><b class="bankroll-name" data-bankroll-name>Bankroll</b><br><small>Build projects</small></span></button><p data-bankroll-status role="timer" aria-live="off"></p><p data-bankroll-quip></p><p data-bankroll-mood hidden></p><section id="bankroll-builds" data-bankroll-builds aria-labelledby="bankroll-build-title" hidden><h3 id="bankroll-build-title">Build projects</h3><p>Free · one build at a time</p><p data-bankroll-menu-status role="status"></p><ul>${ids.map(id=>`<li><button type="button" data-bankroll-start="${id}"><span class="bankroll-project-name">${projects[id].name}</span><small data-bankroll-current-${id}></small><small data-bankroll-next-${id}></small></button></li>`).join('')}</ul><button type="button" data-bankroll-check hidden>Check completion</button></section></section><div class="bankroll-interest" data-bankroll-interest hidden><p data-bankroll-payout></p><div class="bankroll-rail" data-bankroll-rail aria-hidden="true"></div><p data-bankroll-ticks></p></div><section class="bankroll-interest-enhanced" data-bankroll-interest-panel aria-label="Fictional Money interest" hidden><p data-bankroll-interest-advice></p><div class="bankroll-interest-earned" data-bankroll-interest-progress role="progressbar" aria-label="Interest earned toward current cap" aria-valuemin="0" aria-valuemax="100" hidden><span data-bankroll-interest-fill aria-hidden="true"></span></div><p data-bankroll-interest-figure></p><p data-bankroll-interest-streak></p></section>`;
+  const markup=`<section class="bankroll-pet" data-bankroll-pet aria-label="Bankroll"><button type="button" class="bankroll-toggle" data-bankroll-toggle aria-expanded="false" aria-controls="bankroll-builds"><img src="bankroll-portrait.jpg" width="280" height="225" alt=""><span><b class="bankroll-name" data-bankroll-name>Bankroll</b><br><small>Build projects</small></span></button><p data-bankroll-status role="timer" aria-live="off"></p><p data-bankroll-quip></p><p data-bankroll-mood hidden></p><section id="bankroll-builds" data-bankroll-builds aria-labelledby="bankroll-build-title" hidden><h3 id="bankroll-build-title">Build projects</h3><p>Free · one build at a time</p><p data-bankroll-menu-status role="status"></p><ul>${ids.map(id=>`<li><button type="button" data-bankroll-start="${id}"><span class="bankroll-project-name">${projects[id].name}</span><small data-bankroll-current-${id}></small><small data-bankroll-next-${id}></small></button></li>`).join('')}</ul><div data-bankroll-cancel-area></div><button type="button" data-bankroll-check hidden>Check completion</button></section></section><div class="bankroll-interest" data-bankroll-interest hidden><p data-bankroll-payout></p><div class="bankroll-rail" data-bankroll-rail aria-hidden="true"></div><p data-bankroll-ticks></p></div><section class="bankroll-interest-enhanced" data-bankroll-interest-panel aria-label="Fictional Money interest" hidden><p data-bankroll-interest-advice></p><div class="bankroll-interest-earned" data-bankroll-interest-progress role="progressbar" aria-label="Interest earned toward current cap" aria-valuemin="0" aria-valuemax="100" hidden><span data-bankroll-interest-fill aria-hidden="true"></span></div><p data-bankroll-interest-figure></p><p data-bankroll-interest-streak></p></section>`;
   function scope(d){return d?.profile?{owner:d.owner,slot:d.slot,context:d.context,run:d.run?._uiId??null}:null;}
   const sameOwner=(a,b)=>!!a&&!!b&&a.owner===b.owner&&a.slot===b.slot&&a.context===b.context;
   const same=(a,b)=>sameOwner(a,b)&&a.run===b.run;
@@ -61,7 +62,20 @@
    flag(n(target,'pet'),'hidden',true);flag(n(target,'interest'),'hidden',true);
    clearAdvice(target);if(chatText)txt(n(target,'quip'),'');chatText='';
   }
+  function clearCancel(){cancelControl?.el.remove();cancelControl=null;}
+  function paintCancel(target,d,v,disabled){
+   const area=n(target,'cancel-area'),k=scope(d);
+   if(!opened||!v.active||!area?.ownerDocument){clearCancel();return;}
+   if(!same(k,cancelControl?.scope)||cancelControl?.bank!==target||cancelControl?.job!==v.job||cancelControl?.version!==v.expectedVersion||!cancelControl.el.isConnected){
+    clearCancel();const el=area.ownerDocument.createElement('button');el.type='button';el.dataset.bankrollCancel='';
+    el.textContent='Cancel Building '+projects[v.active.project].name;area.append(el);
+    cancelControl={el,bank:target,scope:k,job:v.job,revision:v.revision,version:v.expectedVersion};
+   }
+   flag(cancelControl.el,'disabled',disabled);
+  }
+  const expected=v=>({expectedRevision:v.revision,...(v.expectedVersion===3?{expectedVersion:3}:{})});
   function suspend(){
+   clearCancel();
    stopInterval();stopMotion();clearTiers(bank);fxSuspended=true;pending?.abort();opened=false;generation++;
    clearAdvice(bank);if(chatText)txt(n(bank,'quip'),'');chatText='';
    flag(n(bank,'builds'),'hidden',true);attr(n(bank,'toggle'),'aria-expanded','false');
@@ -145,7 +159,7 @@
   function paint(d,v,fromPulse=false){
    const target=host.bank(),visible=!!v&&d.bankAllowed===true&&target&&!target.hidden;
    if(bank!==target){stopMotion();clearPerks(bank);bank=target;}
-   if(!visible){stopMotion();opened=false;clearPerks(target);return;}
+   if(!visible){clearCancel();stopMotion();opened=false;clearPerks(target);return;}
    if(!mounted.has(target)){target.insertAdjacentHTML('beforeend',markup);mounted.add(target);}
    target.classList.toggle('bankroll-mounted',true);
    flag(n(target,'pet'),'hidden',false);
@@ -168,6 +182,7 @@
     txt(n(target,'next-'+id),next===null?'MAX':active?.project===id?'Building Lv '+active.level:
      (level?'Upgrade to Lv ':'Build Lv ')+next+' · '+remaining(model.durationMs(id,next),false));
    }
+   paintCancel(target,d,v,!!pending||paused||!writable);
    const check=n(target,'check');flag(check,'hidden',!due||waiting!==v.job||paused);flag(check,'disabled',!writable||!!pending);
    txt(n(target,'menu-status'),paused?'Saving is paused. Reload safely.':pending?'Confirming with the save…':feedback||(!writable?'Build controls are paused for this view.':''));
    flag(n(target,'builds'),'hidden',!opened);attr(n(target,'toggle'),'aria-expanded',String(opened));
@@ -178,23 +193,23 @@
    if(v&&(v.active||d.bankAllowed&&bank&&!bank.hidden)){if(interval===null)interval=host.every(()=>pulse(true));}
    else stopInterval();
   }
-  async function send(d,v,command){
+  async function send(d,v,command,control){
    const initial=scope(d);
    if(pending||uncertain||d.uncertain||!canBuild(d,initial))return false;
    const ctl=new AbortController();pending=ctl;feedback='';paint(d,v);
    const current=()=>{const live=host.get();return !ctl.signal.aborted&&same(initial,scope(live))&&live.visible===true&&live.ownerGood!==false;};
    let ack;
    try{
-    ack=await host.command(Object.freeze(command),ctl.signal);
+    ack=await host.command(Object.freeze(command),ctl.signal,control);
     if(ack?.committed!==true&&current()){
      if(command.kind==='complete')waiting=v.job;
-     else feedback='Build was not started. Check the saves and try again.';
+     else feedback=command.kind==='cancel'?'Build was not canceled. Check the save and try again.':'Build was not started. Check the saves and try again.';
     }
    }catch(error){
     if(sameOwner(initial,scope(host.get()))&&(error?.attempted===true||error?.reloadRequired===true))uncertain=true;
     else if(current()){
      if(command.kind==='complete')waiting=v.job;
-     else feedback='Could not start the build safely. Try again when the save is ready.';
+     else feedback=command.kind==='cancel'?'Could not cancel the build safely. Try again when the save is ready.':'Could not start the build safely. Try again when the save is ready.';
     }
    }finally{if(pending===ctl)pending=null;render();}
    if(ack?.committed!==true||!current())return false;
@@ -209,7 +224,7 @@
    const d=host.get(),v=inspect(d);paint(d,v,fromPulse);
    if(!d.visible||!v?.active&&!(v&&d.bankAllowed&&bank&&!bank.hidden)){stopInterval();return false;}
    if(v?.active?.remainingMs!==0||waiting===v.job)return false;
-   return send(d,v,{kind:'complete',expectedRevision:v.revision,expectedJob:v.job});
+   return send(d,v,{kind:'complete',...expected(v),expectedJob:v.job});
   }
   function resume(){fxSuspended=false;waiting=null;feedback='';render();return pulse();}
   function click(event){
@@ -218,10 +233,15 @@
    const el=event.target?.closest?.('button');
    if(el&&el===n(bank,'toggle')){opened=!opened;if(opened){waiting=null;feedback='';}return opened?pulse():(paint(d,v),true);}
    if(!opened||!el||el.disabled)return false;
+   if(el===cancelControl?.el){
+    const record=cancelControl;
+    if(!el.isConnected||n(bank,'cancel')!==el||record.bank!==bank||!same(record.scope,scope(d))||!v.active||record.job!==v.job||record.revision!==v.revision||record.version!==v.expectedVersion)return false;
+    return send(d,v,{kind:'cancel',...expected(v),expectedJob:record.job},el);
+   }
    if(el===n(bank,'check')){waiting=null;return pulse();}
    const id=el.dataset.bankrollStart;
    if(!ids.includes(id)||el!==projectButton(bank,id)||v.active||v.nextLevels[id]===null)return false;
-   return send(d,v,{kind:'start',project:id,expectedRevision:v.revision});
+   return send(d,v,{kind:'start',project:id,...expected(v)});
   }
   function key(event){
    if(event?.isTrusted!==true||event.key!=='Escape'||!opened||!bank||!(event.target?.closest?.(selector('pet'))===n(bank,'pet')||event.target?.closest?.(selector('builds'))===n(bank,'builds')))return;

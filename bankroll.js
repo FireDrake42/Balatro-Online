@@ -9,6 +9,7 @@
   sounds:project('Money Sounds',30000)
  });
  const names=Object.keys(projects),lastMask=(1<<names.length)-1,legacyRevision=2*names.length,lastRevision=legacyRevision*MAX_LEVEL;
+ const maxCycles=Math.floor(Number.MAX_SAFE_INTEGER/2);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const check=(ok,label)=>{if(!ok)throw new TypeError('Bankroll: '+label+'. Keep the whole save.');};
  const plain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
@@ -37,9 +38,10 @@
   const completed=names.filter(id=>out.completedMask&bit(id)).length;
   check(out.revision===2*completed+(out.active===null?0:1),'project ledger revision does not match its history');return out;
  }
- function levelState(value){
-  const out=fields(value,['version','revision','levels','active']);
-  check(out.version===2&&nat(out.revision,lastRevision)&&out.revision>0,'invalid project ledger version or counters');
+ function levelState(value,version){
+  const v3=version===3,keys=['version','revision','levels',...(v3?['cancelledBuilds']:[]),'active'];
+  const out=fields(value,keys);
+  check(out.version===version&&nat(out.revision,v3?2*maxCycles:lastRevision)&&out.revision>0,'invalid project ledger version or counters');
   out.levels=fields(out.levels,names);
   let completed=0;
   for(const id of names){const n=out.levels[id];check(nat(n,MAX_LEVEL),'invalid completed project level');completed+=n;}
@@ -47,18 +49,23 @@
    const a=fields(out.active,['project','level','startedAt']);
    check(bit(a.project)&&nat(a.level,MAX_LEVEL)&&a.level===out.levels[a.project]+1&&nat(a.startedAt,MAX_TIME-durationMs(a.project,a.level)),'invalid active project level or start time');out.active=a;
   }
-  check(out.revision===2*completed+(out.active===null?0:1),'project ledger revision does not match its history');return out;
+  const active=out.active===null?0:1;
+  // Reserve a representable terminal revision for every active attempt.
+  if(v3){check(nat(out.cancelledBuilds,maxCycles-completed-active)&&out.cancelledBuilds>0,'invalid cancelled build counter');completed+=out.cancelledBuilds;}
+  check(out.revision===2*completed+active,'project ledger revision does not match its history');return out;
  }
  function read(profile){
   const d=field(profile,KEY);if(!d)return undefined;
-  const value=d.value;return field(value,'version')?.value===2?levelState(value):legacyState(value);
+  const value=d.value,version=field(value,'version')?.value;return version===2||version===3?levelState(value,version):legacyState(value);
  }
  function actualLevel(profile){const d=field(profile,'progression'),level=d&&field(d.value,'level')?.value;check(nat(level,100)&&level>0,'actual Player level required');return level;}
  function preserves(before,after){return JSON.stringify(read(before))===JSON.stringify(read(after));}
  function command(value){
-  const kind=field(value,'kind')?.value;check(kind==='start'||kind==='complete','invalid project operation');
-  const out=fields(value,kind==='start'?['kind','expectedRevision','project']:['kind','expectedRevision','expectedJob']);
-  check(nat(out.expectedRevision,lastRevision),'invalid expected revision');
+  const kind=field(value,'kind')?.value;check(kind==='start'||kind==='complete'||kind==='cancel','invalid project operation');
+  const version=field(value,'expectedVersion'),keys=['kind','expectedRevision',kind==='start'?'project':'expectedJob'];
+  if(version){check(version.value===3,'invalid expected ledger version');keys.push('expectedVersion');}
+  const out=fields(value,keys);
+  check(nat(out.expectedRevision,version?2*maxCycles:lastRevision),'invalid expected revision');
   check(kind==='start'?bit(out.project):typeof out.expectedJob==='string'&&/^[a-z0-9-]{1,48}$/.test(out.expectedJob),'invalid project identity');return Object.freeze(out);
  }
  // Host-owned elapsed-time samples; never persist a clock from rendering or accept
@@ -72,33 +79,37 @@
  }
  const job=s=>s?.active?s.active.project+'-'+s.revision:null;
  const keyed=fn=>Object.fromEntries(names.map(id=>[id,fn(id)]));
- const levelsOf=s=>s?.version===2?s.levels:keyed(id=>s&&(s.completedMask&bit(id))?1:0);
- const activeLevel=s=>s.version===2?s.active.level:1;
+ const levelsOf=s=>s&&s.version!==1?s.levels:keyed(id=>s&&(s.completedMask&bit(id))?1:0);
+ const activeLevel=s=>s.version===1?1:s.active.level;
  function view(profile,at){
   check(nat(at),'invalid display time');const s=read(profile),eligible=actualLevel(profile)>=MIN_LEVEL,a=eligible?s?.active:null;
   const levels=levelsOf(eligible?s:undefined),completed=names.filter(id=>levels[id]>0),maxed=names.filter(id=>levels[id]===MAX_LEVEL);
   const nextLevels=keyed(id=>eligible&&levels[id]<MAX_LEVEL?levels[id]+1:null);
   const active=a?{project:a.project,level:activeLevel(s),startedAt:a.startedAt,remainingMs:Math.max(0,durationMs(a.project,activeLevel(s))-Math.max(0,at-a.startedAt))}:null;
-  return {eligible,revision:s?.revision??0,job:eligible?job(s):null,completed,active,levels,nextLevels,maxed};
+  return {eligible,revision:s?.revision??0,...(s?.version===3?{expectedVersion:3}:{}),job:eligible?job(s):null,completed,active,levels,nextLevels,maxed};
  }
  function transition(profile,input,at){
   const c=command(input),s=read(profile),revision=s?.revision??0;check(nat(at),'invalid acceptance time');
   const refuse=reason=>({accepted:false,reason});
   if(actualLevel(profile)<MIN_LEVEL)return refuse('locked');
-  if(revision!==c.expectedRevision)return refuse('stale');
+  if(revision!==c.expectedRevision||(s?.version===3)!==(c.expectedVersion===3))return refuse('stale');
   if(c.kind==='start'){
    if(s?.active)return refuse('busy');
    const project=c.project,levels=levelsOf(s),level=levels[project]+1;
    if(level>MAX_LEVEL)return refuse('maxed');
+   if(s?.version===3&&revision>=2*maxCycles)return refuse('revision-full');
    check(at<=MAX_TIME-durationMs(project,level),'start time exceeds the supported duration');
+   if(s?.version===3)return {accepted:true,state:{...s,revision:revision+1,active:{project,level,startedAt:at}}};
    // An accepted L2 start is the first write that needs the new encoding.
    if(s?.version===2||level>1)return {accepted:true,state:{version:2,revision:revision+1,levels,active:{project,level,startedAt:at}}};
    return {accepted:true,state:{version:1,revision:revision+1,completedMask:s?.completedMask??0,active:{project,startedAt:at}}};
   }
   if(!s?.active||job(s)!==c.expectedJob)return refuse('wrong-job');
+  // A due job is still cancellable until its completion commits under the owner.
+  if(c.kind==='cancel')return {accepted:true,state:{version:3,revision:revision+1,levels:levelsOf(s),cancelledBuilds:(s.cancelledBuilds??0)+1,active:null}};
   const a=s.active,level=activeLevel(s);if(at-a.startedAt<durationMs(a.project,level))return refuse('not-due');
   if(s.version===1)return {accepted:true,completed:a.project,state:{version:1,revision:revision+1,completedMask:s.completedMask|bit(a.project),active:null}};
-  return {accepted:true,completed:a.project,state:{version:2,revision:revision+1,levels:{...s.levels,[a.project]:level},active:null}};
+  return {accepted:true,completed:a.project,state:{...s,revision:revision+1,levels:{...s.levels,[a.project]:level},active:null}};
  }
  return Object.freeze({KEY,MIN_LEVEL,MAX_LEVEL,projects,durationMs,read,preserves,command,observeClock,view,transition});
 });

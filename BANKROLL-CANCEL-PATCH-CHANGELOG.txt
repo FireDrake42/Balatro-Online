@@ -1,0 +1,5 @@
+Bankroll Cancel Button — changes
+
+- Active builds now have a Cancel Building button named for the actual project. The button is disabled when the save cannot be written or a save is pending.
+- Canceling discards the current attempt only. It keeps completed levels and perks, and changes no Money or XP. Starting that level again starts a fresh full timer.
+- Adds a version 3 Bankroll ledger on the first successful cancel. Updates the matching page checks and service-worker cache so the 19 changed game files can be installed together. No other game files or media are included.
