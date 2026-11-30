@@ -1,6 +1,6 @@
 /* Pure optional Bankroll project state. No storage, money, rewards or side effects. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.BOBankroll=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
- const KEY='bankroll',MIN_LEVEL=3,MAX_TIME=8640000000000000;
+ const KEY='bankroll',MIN_LEVEL=3,MAX_LEVEL=5,MAX_TIME=8640000000000000;
  const project=(name,durationMs)=>Object.freeze({name,durationMs});
  const projects=Object.freeze({
   safe:project('SAFING ALL SAVINGS',21600000),colours:project('Better Colours',300000),
@@ -8,12 +8,16 @@
   interest:project('Interest Bar (Money Only)',10800000),discounts:project('Discounts',43200000),
   sounds:project('Money Sounds',30000)
  });
- const names=Object.keys(projects),lastMask=(1<<names.length)-1,lastRevision=2*names.length;
+ const names=Object.keys(projects),lastMask=(1<<names.length)-1,legacyRevision=2*names.length,lastRevision=legacyRevision*MAX_LEVEL;
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const check=(ok,label)=>{if(!ok)throw new TypeError('Bankroll: '+label+'. Keep the whole save.');};
  const plain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
  const nat=(n,max=MAX_TIME)=>Number.isSafeInteger(n)&&!Object.is(n,-0)&&n>=0&&n<=max;
  const bit=id=>typeof id==='string'&&own(projects,id)?1<<names.indexOf(id):0;
+ function durationMs(id,level){
+  check(bit(id)&&nat(level,MAX_LEVEL)&&level>0,'invalid project or level');
+  return projects[id].durationMs*3**(level-1)/2**(level-1);
+ }
  function fields(value,keys){
   check(plain(value),'expected a plain data record');const ds=Object.getOwnPropertyDescriptors(value),actual=Reflect.ownKeys(ds);
   check(actual.length===keys.length&&actual.every(key=>keys.includes(key)),'unexpected or missing fields');
@@ -23,9 +27,9 @@
   check(plain(value),'expected a plain record');const d=Object.getOwnPropertyDescriptor(value,key);
   if(!d)return undefined;check(d.enumerable&&own(d,'value'),'invalid '+key+' data field');return d;
  }
- function state(value){
+ function legacyState(value){
   const out=fields(value,['version','revision','completedMask','active']);
-  check(out.version===1&&nat(out.revision,lastRevision)&&out.revision>0&&nat(out.completedMask,lastMask),'invalid project ledger version or counters');
+  check(out.version===1&&nat(out.revision,legacyRevision)&&out.revision>0&&nat(out.completedMask,lastMask),'invalid project ledger version or counters');
   if(out.active!==null){
    const a=fields(out.active,['project','startedAt']),b=bit(a.project);
    check(b&&!(out.completedMask&b)&&nat(a.startedAt,MAX_TIME-projects[a.project].durationMs),'invalid active project or start time');out.active=a;
@@ -33,7 +37,22 @@
   const completed=names.filter(id=>out.completedMask&bit(id)).length;
   check(out.revision===2*completed+(out.active===null?0:1),'project ledger revision does not match its history');return out;
  }
- function read(profile){const d=field(profile,KEY);return d?state(d.value):undefined;}
+ function levelState(value){
+  const out=fields(value,['version','revision','levels','active']);
+  check(out.version===2&&nat(out.revision,lastRevision)&&out.revision>0,'invalid project ledger version or counters');
+  out.levels=fields(out.levels,names);
+  let completed=0;
+  for(const id of names){const n=out.levels[id];check(nat(n,MAX_LEVEL),'invalid completed project level');completed+=n;}
+  if(out.active!==null){
+   const a=fields(out.active,['project','level','startedAt']);
+   check(bit(a.project)&&nat(a.level,MAX_LEVEL)&&a.level===out.levels[a.project]+1&&nat(a.startedAt,MAX_TIME-durationMs(a.project,a.level)),'invalid active project level or start time');out.active=a;
+  }
+  check(out.revision===2*completed+(out.active===null?0:1),'project ledger revision does not match its history');return out;
+ }
+ function read(profile){
+  const d=field(profile,KEY);if(!d)return undefined;
+  const value=d.value;return field(value,'version')?.value===2?levelState(value):legacyState(value);
+ }
  function actualLevel(profile){const d=field(profile,'progression'),level=d&&field(d.value,'level')?.value;check(nat(level,100)&&level>0,'actual Player level required');return level;}
  function preserves(before,after){return JSON.stringify(read(before))===JSON.stringify(read(after));}
  function command(value){
@@ -52,26 +71,34 @@
   return {at:Math.max(wallAt,p.at+Math.min(MAX_TIME-p.at,mono-p.monotonicAt)),monotonicAt:mono};
  }
  const job=s=>s?.active?s.active.project+'-'+s.revision:null;
+ const keyed=fn=>Object.fromEntries(names.map(id=>[id,fn(id)]));
+ const levelsOf=s=>s?.version===2?s.levels:keyed(id=>s&&(s.completedMask&bit(id))?1:0);
+ const activeLevel=s=>s.version===2?s.active.level:1;
  function view(profile,at){
   check(nat(at),'invalid display time');const s=read(profile),eligible=actualLevel(profile)>=MIN_LEVEL,a=eligible?s?.active:null;
-  const completed=eligible&&s?names.filter(id=>s.completedMask&bit(id)):[];
-  const active=a?{...a,remainingMs:Math.max(0,projects[a.project].durationMs-Math.max(0,at-a.startedAt))}:null;
-  return {eligible,revision:s?.revision??0,job:eligible?job(s):null,completed,active};
+  const levels=levelsOf(eligible?s:undefined),completed=names.filter(id=>levels[id]>0),maxed=names.filter(id=>levels[id]===MAX_LEVEL);
+  const nextLevels=keyed(id=>eligible&&levels[id]<MAX_LEVEL?levels[id]+1:null);
+  const active=a?{project:a.project,level:activeLevel(s),startedAt:a.startedAt,remainingMs:Math.max(0,durationMs(a.project,activeLevel(s))-Math.max(0,at-a.startedAt))}:null;
+  return {eligible,revision:s?.revision??0,job:eligible?job(s):null,completed,active,levels,nextLevels,maxed};
  }
  function transition(profile,input,at){
   const c=command(input),s=read(profile),revision=s?.revision??0;check(nat(at),'invalid acceptance time');
   const refuse=reason=>({accepted:false,reason});
   if(actualLevel(profile)<MIN_LEVEL)return refuse('locked');
   if(revision!==c.expectedRevision)return refuse('stale');
-  const completedMask=s?.completedMask??0;
   if(c.kind==='start'){
-   if(s?.active)return refuse('busy');if(completedMask&bit(c.project))return refuse('already-built');
-   check(at<=MAX_TIME-projects[c.project].durationMs,'start time exceeds the supported duration');
-   return {accepted:true,state:{version:1,revision:revision+1,completedMask,active:{project:c.project,startedAt:at}}};
+   if(s?.active)return refuse('busy');
+   const project=c.project,levels=levelsOf(s),level=levels[project]+1;
+   if(level>MAX_LEVEL)return refuse('maxed');
+   check(at<=MAX_TIME-durationMs(project,level),'start time exceeds the supported duration');
+   // An accepted L2 start is the first write that needs the new encoding.
+   if(s?.version===2||level>1)return {accepted:true,state:{version:2,revision:revision+1,levels,active:{project,level,startedAt:at}}};
+   return {accepted:true,state:{version:1,revision:revision+1,completedMask:s?.completedMask??0,active:{project,startedAt:at}}};
   }
   if(!s?.active||job(s)!==c.expectedJob)return refuse('wrong-job');
-  const a=s.active;if(at-a.startedAt<projects[a.project].durationMs)return refuse('not-due');
-  return {accepted:true,completed:a.project,state:{version:1,revision:revision+1,completedMask:completedMask|bit(a.project),active:null}};
+  const a=s.active,level=activeLevel(s);if(at-a.startedAt<durationMs(a.project,level))return refuse('not-due');
+  if(s.version===1)return {accepted:true,completed:a.project,state:{version:1,revision:revision+1,completedMask:s.completedMask|bit(a.project),active:null}};
+  return {accepted:true,completed:a.project,state:{version:2,revision:revision+1,levels:{...s.levels,[a.project]:level},active:null}};
  }
- return Object.freeze({KEY,MIN_LEVEL,projects,read,preserves,command,observeClock,view,transition});
+ return Object.freeze({KEY,MIN_LEVEL,MAX_LEVEL,projects,durationMs,read,preserves,command,observeClock,view,transition});
 });

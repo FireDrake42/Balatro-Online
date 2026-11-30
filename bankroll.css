@@ -44,3 +44,121 @@
  [data-bankroll-bank] [data-bankroll-counter]{text-shadow:none!important}
  .bankroll-rail>i{border-color:GrayText}.bankroll-rail>.filled{background:Highlight;border-color:Highlight;forced-color-adjust:none}
 }
+
+/* Project milestones; keep the fixed Bankroll portrait and native button. */
+.bankroll-toggle .bankroll-name{display:inline-block;padding:2px 7px;border:1px solid var(--br-edge);border-radius:5px;background:#17352c;color:var(--br-accent);line-height:1.22}
+[data-bankroll-builds] .bankroll-project-name{display:block;font-weight:700}
+[data-bankroll-builds] small{display:block;margin-top:2px}
+[data-bankroll-builds] small:last-child{color:var(--br-accent)}
+@media(forced-colors:active){.bankroll-toggle .bankroll-name{background:Canvas;color:CanvasText;border-color:currentColor}}
+
+/* Static rainbow edge: real paid offers only, no gradient animation or timers. */
+button.btn.bankroll-real-discount[data-action]{
+ color:#f6fff9;border:2px solid #8ee2b4;background:#142923;
+ border-color:transparent;background:linear-gradient(#142923,#142923) padding-box,linear-gradient(112deg,#ffb6a6,#f8eca3,#a0ecc2,#9ddfff,#d1baff,#ffb6db) border-box;
+ box-shadow:0 0 8px #9ce8c66e;animation:none;transition:none;
+}
+.bankroll-real-price{gap:.3em .55em;line-height:1.35}
+.bankroll-real-price>span{white-space:nowrap}
+.bankroll-price-percentage{color:#d2ffda}
+@media(forced-colors:active){
+ button.btn.bankroll-real-discount[data-action]{color:ButtonText;background:ButtonFace;border-color:ButtonText;box-shadow:none}
+ .bankroll-price-percentage{color:ButtonText}
+}
+
+/* Completed project tiers. No global theme or detached Bank decoration. */
+[data-bankroll-bank]:is(.bankroll-safe-lv2,.bankroll-safe-lv3,.bankroll-safe-lv4,.bankroll-safe-lv5):not([hidden]){
+ background-image:repeating-linear-gradient(135deg,transparent 0 12px,#a3cfbe16 13px 14px),linear-gradient(156deg,#244642,#12262c 63%,#1d3637);
+}
+[data-bankroll-bank].bankroll-safe-lv5:not([hidden]){
+ background-image:radial-gradient(ellipse at 50% 100%,#76d9a223,transparent 68%),repeating-linear-gradient(135deg,transparent 0 12px,#a3cfbe16 13px 14px),linear-gradient(156deg,#2d5149,#132a31 60%,#29413f);
+}
+[data-bankroll-bank]>.bankroll-safe-ornaments{
+ display:flex;flex:1 1 100%;flex-wrap:wrap;align-items:center;justify-content:center;gap:.45rem;order:1;
+ padding:.22rem .35rem;border-block:1px solid #83bc9b70;pointer-events:none;
+}
+[data-bankroll-bank]:is(.bankroll-safe-lv3,.bankroll-safe-lv4,.bankroll-safe-lv5)>:is([data-bankroll-pet],[data-bankroll-interest]){order:2}
+.bankroll-safe-ornaments>i{display:block;inline-size:.7rem;block-size:.62rem;border:1px solid #fff8;border-radius:2px}
+.bankroll-safe-ornaments>.bankroll-safe-gold{inline-size:.9rem;background:linear-gradient(164deg,#fff2a2 0 35%,#d7a13e 36% 100%)}
+.bankroll-safe-ornaments>.bankroll-safe-diamond{inline-size:.55rem;block-size:.55rem;background:#d3f8ff;transform:rotate(45deg)}
+.bankroll-safe-ornaments>.bankroll-safe-emerald{background:linear-gradient(145deg,#99ffcb 28%,#37b786 29% 67%,#137957 68%);border-radius:35% 12%}
+[data-bankroll-bank]:is(.bankroll-safe-lv4,.bankroll-safe-lv5)>[data-bankroll-counter]{
+ padding:.12em .36em;border:1px solid #98c8b2;border-radius:.35em;background-color:#102b28;
+ font-weight:800;font-variant-numeric:tabular-nums;max-inline-size:100%;overflow-wrap:anywhere;
+}
+[data-bankroll-bank].bankroll-safe-lv5>[data-bankroll-counter]{border-style:double;border-width:3px;border-color:#bfe8b3}
+[data-bankroll-bank] .bankroll-safe-seal{
+ padding:.1em .45em;border:3px double #d2e79e;border-radius:.3em;color:#effbd7;background:#294b3e;
+ text-transform:uppercase;font-weight:800;letter-spacing:.12em;font-size:.64em;overflow-wrap:anywhere;
+}
+
+/* Contrast step, labelled shapes and outlines; inherit the chosen typeface. */
+[data-bankroll-bank].bankroll-colours-lv2{--br-panel:#12352d;--br-edge:#87c5a2;--br-accent:#ffefa3;--br-counter:#ffefb3;--br-outline:#a1c9a9;--br-line:1px solid}
+[data-bankroll-bank].bankroll-colours-lv3{--br-panel:#10322b;--br-edge:#9bd8ae;--br-accent:#fff3ad;--br-counter:#fff3c5;--br-outline:#b2dcaf;--br-line:1px dashed}
+[data-bankroll-bank].bankroll-colours-lv4{--br-panel:#0e2e26;--br-edge:#b3e8bc;--br-accent:#fff6be;--br-counter:#fff8d6;--br-outline:#c5efbc;--br-line:2px solid}
+[data-bankroll-bank].bankroll-colours-lv5{--br-panel:#0c2a23;--br-edge:#cdf3c7;--br-accent:#fff9ce;--br-counter:#fffbe6;--br-outline:#e3ffd8;--br-line:3px double}
+[data-bankroll-bank]:is(.bankroll-colours-lv2,.bankroll-colours-lv3,.bankroll-colours-lv4,.bankroll-colours-lv5):not([hidden]){background-color:#15382f;border-color:var(--br-edge);--br-muted:#e0f2e8}
+[data-bankroll-bank]:is(.bankroll-colours-lv2,.bankroll-colours-lv3,.bankroll-colours-lv4,.bankroll-colours-lv5)>[data-bankroll-counter]{color:var(--br-counter);outline:var(--br-line) var(--br-outline);outline-offset:2px;border-radius:.25em}
+[data-bankroll-bank]:is(.bankroll-colours-lv2,.bankroll-colours-lv3,.bankroll-colours-lv4,.bankroll-colours-lv5)>.tiny-label{color:#f3fff4;text-decoration:underline;text-underline-offset:.18em}
+[data-bankroll-bank]:is(.bankroll-colours-lv4,.bankroll-colours-lv5) .bankroll-project-name{font-weight:800}
+
+/* Static aura on the counter; it doesn't replace the Bank's inset edge or outline. */
+[data-bankroll-bank].bankroll-glow-lv2{--br-lume:0 0 9px #9effbdaf,0 0 17px #8dffb976;--br-aura:0 0 0 1px #98f7b447,0 0 9px #95ffba34}
+[data-bankroll-bank].bankroll-glow-lv3{--br-lume:0 0 10px #a2ffc3c7,0 0 18px #8dffb98d;--br-aura:0 0 0 2px #98f7b450,0 0 11px #95ffba47}
+[data-bankroll-bank].bankroll-glow-lv4{--br-lume:0 0 11px #b7ffcbdb,0 0 19px #93ffbda2;--br-aura:0 0 0 2px #a9ffc369,0 0 14px #95ffba63}
+[data-bankroll-bank].bankroll-glow-lv5{--br-lume:0 0 12px #c0ffd5e5,0 0 21px #a8ffc8b3;--br-aura:0 0 0 2px #bcffd07a,0 0 0 4px #98f7b42c,0 0 16px #a8ffc878}
+[data-bankroll-bank]:is(.bankroll-glow-lv2,.bankroll-glow-lv3,.bankroll-glow-lv4,.bankroll-glow-lv5)>[data-bankroll-counter]{text-shadow:var(--br-lume);box-shadow:var(--br-aura);border-radius:.25em}
+
+/* Motion layers are finite WAAPI effects; CSS never animates a tier in idle. */
+[data-bankroll-bank].bankroll-money-shift{position:relative;isolation:isolate}
+[data-bankroll-bank].bankroll-money-shift>[data-bankroll-counter]{position:relative;z-index:1}
+[data-bankroll-bank]>.bankroll-money-particles{position:absolute;inset-inline-end:.12rem;inset-block-start:.1rem;inline-size:min(20%,2.4em);block-size:1.8em;pointer-events:none;z-index:0;overflow:hidden}
+.bankroll-money-particles>i{position:absolute;inset-inline-end:.1em;inset-block-start:.62em;color:#d9ffe9;font-weight:800;font-style:normal;line-height:1;font-size:.75em;text-shadow:0 1px 2px #162c25;opacity:0}
+.bankroll-money-particles.bankroll-money-loss>i{color:#ffcfbe;text-shadow:0 1px 2px #35201c}
+@media(prefers-reduced-motion:reduce){[data-bankroll-bank]>.bankroll-money-particles{display:none}}
+@media(forced-colors:active){
+ [data-bankroll-bank]:is(.bankroll-safe-lv2,.bankroll-safe-lv3,.bankroll-safe-lv4,.bankroll-safe-lv5):not([hidden]){background-image:none;background-color:Canvas}
+ [data-bankroll-bank]:is(.bankroll-colours-lv2,.bankroll-colours-lv3,.bankroll-colours-lv4,.bankroll-colours-lv5):not([hidden]){background-color:Canvas;border-color:CanvasText}
+ [data-bankroll-bank]:is(.bankroll-colours-lv2,.bankroll-colours-lv3,.bankroll-colours-lv4,.bankroll-colours-lv5)>[data-bankroll-counter]{color:CanvasText;outline-color:CanvasText}
+ [data-bankroll-bank]:is(.bankroll-glow-lv2,.bankroll-glow-lv3,.bankroll-glow-lv4,.bankroll-glow-lv5)>[data-bankroll-counter]{box-shadow:none;border-inline-end:2px solid Highlight}
+ [data-bankroll-bank]:is(.bankroll-safe-lv4,.bankroll-safe-lv5)>[data-bankroll-counter],[data-bankroll-bank] .bankroll-safe-seal{background:Canvas;color:CanvasText;border-color:CanvasText}
+ [data-bankroll-bank]>.bankroll-safe-ornaments,.bankroll-safe-ornaments>i{border-color:CanvasText}.bankroll-safe-ornaments>i{background:Canvas}
+ .bankroll-money-particles>i,.bankroll-money-particles.bankroll-money-loss>i{color:CanvasText;text-shadow:none}
+}
+
+/* Read-only Interest Lv2–4 presentation; no animation or new focus targets. */
+[data-bankroll-bank]>.bankroll-interest-enhanced{
+ flex:1 1 100%;min-width:0;width:100%;margin-top:5px;padding:7px 8px;
+ border:1px solid var(--br-edge);border-radius:8px;background:var(--br-panel);color:var(--br-ink);text-align:start;
+}
+.bankroll-interest-enhanced p{margin:4px 0 0;font-size:.79rem;line-height:1.35;overflow-wrap:anywhere}
+.bankroll-interest-enhanced p:first-child{margin:0}
+.bankroll-interest-enhanced [data-bankroll-interest-figure]{color:var(--br-accent);font-weight:700;font-variant-numeric:tabular-nums}
+.bankroll-interest-enhanced p:empty{display:none}
+.bankroll-interest-earned{height:10px;margin-top:5px;overflow:hidden;border:1px solid var(--br-edge);border-radius:5px;background:#0d2721}
+.bankroll-interest-earned>span{display:block;height:100%;width:var(--bankroll-interest-fill,0%);background:var(--br-accent)}
+.bankroll-pet [data-mood]{padding:4px 6px;border-inline-start:2px solid var(--br-edge);color:var(--br-ink)}
+.bankroll-pet [data-mood="bright"],.bankroll-pet [data-mood="beaming"]{border-color:var(--br-accent);color:var(--br-accent)}
+@media(forced-colors:active){
+ [data-bankroll-bank]>.bankroll-interest-enhanced,.bankroll-interest-earned{background:Canvas;color:CanvasText;border-color:CanvasText}
+ .bankroll-interest-earned>span{background:Highlight;forced-color-adjust:none}
+ .bankroll-interest-enhanced [data-bankroll-interest-figure],.bankroll-pet [data-mood]{color:CanvasText;border-color:CanvasText}
+}
+
+/* Confirmed Bankroll watcher — scoped to the five Emerald Home tables. */
+#app #home-content :is(#emerald-blackjack-table,#emerald-baccarat-table,#emerald-high-low-table,#emerald-poker-table,#emerald-strict-poker-table) > .bankroll-emerald-watcher {
+ margin:.4rem 0 .55rem;
+ padding-inline-start:.65rem;
+ border-inline-start:2px solid currentColor;
+ font-size:.875rem;
+ line-height:1.45;
+ font-weight:600;
+ color:inherit;
+ overflow-wrap:anywhere;
+}
+@media (forced-colors: active) {
+ #app #home-content :is(#emerald-blackjack-table,#emerald-baccarat-table,#emerald-high-low-table,#emerald-poker-table,#emerald-strict-poker-table) > .bankroll-emerald-watcher {
+  color:CanvasText;
+  border-inline-start-color:CanvasText;
+ }
+}

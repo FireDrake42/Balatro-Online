@@ -1,16 +1,17 @@
 /* Shop offer annotations and exact fictional Bank arithmetic. No storage or native RNG. */
 (function(root,factory){'use strict';const node=typeof module==='object'&&module.exports,api=factory(node?require('./bankroll.js'):root.BOBankroll);if(node)module.exports=api;else root.BOBankrollPricing=api;})(typeof globalThis!=='undefined'?globalThis:this,function(BR){'use strict';
  const KEY='bankrollOffer',TIERS=Object.freeze([10,25,40,60,90]),RANGE=2**32;
+ const HIT=Object.freeze([0,15,10,6,6,5]),FAKE=Object.freeze([0,20,10,0,0,0]);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const plain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
  const centsOK=n=>Number.isSafeInteger(n)&&!Object.is(n,-0)&&n>=0;
  const check=(ok,reason)=>{if(!ok)throw new TypeError('Bankroll: '+reason+'. No payment was made.');};
  const field=(o,k)=>{const d=Object.getOwnPropertyDescriptor(o,k);return d?.enumerable&&own(d,'value')?d:null;};
- function enabled(profile){
-  if(!profile||!('bankroll' in profile))return false;
-  check(BR&&plain(profile)&&field(profile,'bankroll'),'invalid source PROFILE');
-  return BR.view(profile,0).completed.includes('discounts');
+ function level(profile){
+  try{return BR&&plain(profile)&&field(profile,'bankroll')?BR.view(profile,0).levels.discounts:0;}
+  catch(_){return 0;}
  }
+ function enabled(profile){return level(profile)>0;}
  function valid(value){
   if(!plain(value)||Reflect.ownKeys(value).length!==2||field(value,'version')?.value!==1)return false;
   const n=field(value,'outcome')?.value;return TIERS.includes(n)||n==='none'||n==='fake399'||n==='fake90';
@@ -22,9 +23,15 @@
   for(let i=0;i<128;i++){crypto.getRandomValues(u);if(u[0]<limit)return u[0]%n;}
   check(false,'independent shop entropy failed');
  }
- function roll(crypto,authenticCents){
+ function realPercent(offer){
+  if(!valid(offer))return null;
+  const value=field(offer,'outcome').value;return TIERS.includes(value)?value:null;
+ }
+ function roll(crypto,authenticCents,tier=1){
   check(centsOK(authenticCents)&&authenticCents>0,'not a paid offer');
-  const outcome=draw(crypto,15)!==0?'none':draw(crypto,20)===0?(authenticCents===600?'fake399':'fake90'):TIERS[draw(crypto,5)];
+  check(Number.isInteger(tier)&&tier>=1&&tier<=5,'invalid completed Discount level');
+  const outcome=draw(crypto,HIT[tier])!==0?'none':FAKE[tier]&&draw(crypto,FAKE[tier])===0?
+   (authenticCents===600?'fake399':'fake90'):TIERS[draw(crypto,tier===5?4:TIERS.length)];
   return {version:1,outcome};
  }
  // Round exactly once, to the nearest cent; positive ties move up.
@@ -57,5 +64,5 @@
   check(at(b,common)===at({units:intended,scale},common),'exact Bank debit exceeds balance precision');
   return result;
  }
- return Object.freeze({KEY,enabled,valid,roll,quote,debit});
+ return Object.freeze({KEY,enabled,level,valid,realPercent,roll,quote,debit});
 });

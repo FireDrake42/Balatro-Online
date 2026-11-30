@@ -1,0 +1,10 @@
+BANKROLL PROJECTS - WHAT CHANGED
+
+Seven free projects now run from Level 1 to 5. Build them in order within each project, with just one build running across all projects. Each next level takes 1.5 times as long as the previous one. The menu shows the current level, next level and build time, or MAX. Bankroll has a name tag and keeps the original portrait.
+
+- SAFING ALL SAVINGS upgrades the Bank's look with trim, ornaments and a Level 5 seal. Better Colours makes the counter and labels stand out. Glowing Money Counter adds a stronger steady glow.
+- Animated Money Counter adds a small bounce when a balance change is saved, with decorative particles at higher levels. Money Sounds adds different cues for money gained and lost and respects mute.
+- Interest Bar shows your fictional Money interest estimate and progress toward the cap from Level 2. From Level 3, five max-interest payouts in a row raise the next cap by 10%; the higher cap does not increase payouts at low balances. Level 4 adds a Bankroll mood display.
+- Higher Discounts levels improve the chance of a real in-game price cut. Level 5 does not create new 90% offers; already saved 90% offers still work.
+
+Boost FPS still cuts victory confetti from 22 particles to 4 and keeps score pops scale-only. It now also skips decorative money highlighting and makes the upgraded Bankroll counter bounce shorter and smaller, with no particles. It does not change the amounts, build clocks or separate FPS meter. More FPS is not guaranteed.
