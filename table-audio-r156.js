@@ -1690,23 +1690,38 @@
   }
   // New, isolated original chime. Existing coin/chip/XP voices and options above
   // are untouched. The caller confirms an actual positive award, not this layer.
+  const bankrollMoneyTier=tier=>Number.isInteger(tier)&&tier>=2&&tier<=5;
+  function bankrollMoneySound(target,at,options,rising,shift=0){
+    // One existing bounded FX voice per change. A short filtered strike leads
+    // an ascending open chime or a descending soft clack, never extra volume.
+    const tier=options.bankrollTier,v=voice(target,'fx',at,0,.10),intensity=unit(options.intensity,1);
+    const notes=rising?
+      [[0,69,.073,.086,'triangle',3200],[.029,76,.092,.058,'sine',3100],[.058,81,.135,.035,'sine',3800],[.082,85,.110,.024,'triangle',4300],[.112,88,.096,.017,'sine',4600],[.124,93,.072,.012,'sine',4800]]:
+      [[0,62,.063,.082,'triangle',2100],[.027,57,.080,.054,'triangle',1650],[.049,50,.119,.041,'sine',1300],[.072,45,.097,.021,'triangle',1200],[.094,43,.102,.015,'sine',1000],[.113,38,.090,.010,'sine',860]];
+    for(const [delay,midi,length,level,shape,cutoff] of notes.slice(0,tier+1))
+      tone(target,v,at+delay,midi+shift*.55,length,level*intensity,shape,cutoff,.0025,.22);
+    return v;
+  }
   function moneyGainSound(target, at, options) {
     const bank=options && options.bank;
     if(!Number.isFinite(bank))return null;
     const logarithm=Math.log1p(Math.max(0,bank)),shift=18*logarithm/(logarithm+20);
+    if(bankrollMoneyTier(options.bankrollTier))return bankrollMoneySound(target,at,options,true,shift);
     const v=voice(target,'fx',at,0,.12),intensity=unit(options.intensity,1);
     for(const [offset,midi,length,level,shape]of [[0,67,.12,.13,'sine'],[.035,74,.14,.075,'triangle'],[.07,79,.16,.04,'sine']])
       tone(target,v,at+offset,midi+shift,length,level*intensity,shape,2200,.003,.4);
     return v;
   }
-  function moneyGain(bank) { return sfx('money_gain',{bank}); }
+  function moneyGain(bank,tier=1) { return sfx('money_gain',bankrollMoneyTier(tier)?{bank,bankrollTier:tier}:{bank}); }
   function moneyLossSound(target,at,options) {
+    if(bankrollMoneyTier(options?.bankrollTier))return bankrollMoneySound(target,at,options,false);
     const v=voice(target,'fx',at,0,.12),intensity=unit(options&&options.intensity,1);
     tone(target,v,at,64,.11,.11*intensity,'triangle',1400,.005,.3);
     tone(target,v,at+.052,57,.16,.073*intensity,'sine',1000,.005,.4);
     return v;
   }
   function moneyLoss() { return sfx('money_loss'); }
+  function bankrollMoneyLoss(tier=1) { return bankrollMoneyTier(tier)?sfx('money_loss',{bankrollTier:tier}):moneyLoss(); }
   // Original positive critical-CI motif: bright rising G/B/D/E, not the XP chime.
   // Ordinary SFX bus keeps trusted gesture/mute/hidden/volume/resource guards.
   function interestCriticalSound(target,at,options){const v=voice(target,'fx',at,0,.14),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [79,83,86,88].entries()){tone(target,v,at+i*.055,midi,.20,.075*intensity,'triangle',3700,.003,.25);tone(target,v,at+i*.055,midi-12,.16,.025*intensity,'sine',2300,.004,.2);}return v;}
@@ -1872,6 +1887,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss, batteryCharge, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, batteryCharge, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

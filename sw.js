@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'poker-slots-fps-boost-r1-a78d97e2f9c9';
+const VERSION = 'poker-slots-bankroll-levels-r1-a53d02e52b0b';
 const EXPECTED_HASHES = Object.freeze({
   "compound-interest-proof-r167-f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f.js": "f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f",
   "exp-interest-r167-1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6.js": "1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6",
@@ -22,7 +22,7 @@ const EXPECTED_HASHES = Object.freeze({
   "assets/fonts/LiberationSerif-Regular.ttf": "705903ae1382f0150f115d6f10a30f5b2f3d6ade649c474afe6366c39174fb65",
   "assets/fonts/manifest.json": "d1221e5772bb220541a1e33340abc3903f8826699ae3dbac6dbdf895a84c9016",
   "audio.js": "f7bc86552808eacaf573d5ff5bfed9235192abc77e058ec4d402f2ae5c50bb48",
-  "table-audio-r156.js": "6ead6547729f385ca085a6a0e9351c4968f44b946f34f055000e4e54b91d7a88",
+  "table-audio-r156.js": "5feb7aae595e2dc4045512013b27a3e1058202bf1722c5952bb6b770d897fecf",
   "battery-controller.js": "d0200293eaa25215692ac4e5cd46170bb3714f3268def4e670ec08e9b61d4304",
   "battery-display.js": "a21302fed85e56666be6e4b1a16ae9da32ef86275c7ec8264daf5ef638e497c5",
   "battery-ui.js": "f2c9a69c0ae5ecb6a4873de69ed7476d27eb7ecb2e0c0ef441d2794d50111705",
@@ -32,7 +32,7 @@ const EXPECTED_HASHES = Object.freeze({
   "cloud-save.js": "18c45155514b2c41cea782aba3ae2cd4b96a6e0594739cb4c9bede919f36dd23",
   "collection-tracking.js": "8e0ed02004acfbd21395d92172d7a786fec753737ee0a1e337533115af38e21d",
   "combo-lab.css": "de7b584212e4b0f686009ed18440e971910a72cb0d0ed9e725c3ee31366b7d42",
-  "combo-lab.html": "689051e16e766f84176dc182839a978dfaa27611c131bc101d73665f300a9dec",
+  "combo-lab.html": "062b9dbbeca7b763d8902447ab4b3fd8b9156101d1d29c70b17ae7365426367f",
   "combo-lab.js": "767ab71c4bb8b280b7d776e4d0347e50fd0e5b196d2e2452cebcf13485298598",
   "compound-interest-proof.js": "55e43ac3a6fd20539610dafee9c8352c2b4e25762bec99058642c5ec3ea9ff45",
   "crit-effects.css": "0df6b7161077543b94f29eb57609a1313112aedc9f12569f66c268fa14b9add8",
@@ -94,7 +94,7 @@ const EXPECTED_HASHES = Object.freeze({
   "emerald-ui.js": "b8baa42975f06b015267d52207c87d18af2bd77289872920846ecba286f157cc",
   "emerald-workshop.js": "5046f08004991aec96e17e4052d4c6cbf1361393bf06d8a2698f412b3a936aad",
   "emerald.css": "55f21c2c97e17feaa226ca00cb5de7da3c7d94c2f9680242066717442721f28f",
-  "engine.js": "2a92d760cd62595fa9a563cb0e1808365ffdfe4ab485b5aa47fd11e68fcf85e6",
+  "engine.js": "dcf92fe66114ad08f6c7b6d4fa4ad88fdf4a739081d5bb6433cca63742ba3540",
   "exp-interest.js": "ad57252019a2ad20e40e2cef74b904a505fc244a6ab4b1233ec00dbeed83abfe",
   "expansion-host.js": "a0a101997af3de4a223348efe39c8db39913f98777609e7e40d8f07c3877c70b",
   "expansion-profile.js": "327a3b0e475a72c8d2fe2f21d04974fbcdacc042658424c99059e761a8091b79",
@@ -107,7 +107,7 @@ const EXPECTED_HASHES = Object.freeze({
   "fonts.css": "9c396cecb6fad3c9c77d829fa4e31282c2cdc4c55180c4799dc83c9aa55707f7",
   "food-bar.js": "316202689f8c185c7670ed35e68080a9fe16d664092d92bf80a9d42410fe903b",
   "food-catalog.js": "a3c730064093a260c5898a3190c78abbf3200e581747b039ffe9d05c3219664c",
-  "food-effects.js": "75dfddede9e7cbd97e9b4da4b7df25db8ba71479646a74dcf9ef7705de4c77d3",
+  "food-effects.js": "b47889be002de47a5ef79b05428ec854061c394115cea5ab5a371297b5d119fb",
   "foods.css": "3c862b8772185cf29144474e40f92b7fc6c1be0a0a8f6d1978fb3aaf57db0955",
   "frenzy.js": "bd443b50dd4b4977198a44644d0e1c896fc2dd897b26187a1534914f35a2d895",
   "game-audio-data.js": "5cae5792c3c40f93ef4d892022c1ba5f7ee66c97be8ed66445186f90b2e90db7",
@@ -126,7 +126,7 @@ const EXPECTED_HASHES = Object.freeze({
   "icon-512.png": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
   "icon-apple-180.png": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
   "icon.svg": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
-  "index.html": "06a53a6ef6c10ceb195b5291d5ff549ba791f3ce3d8ab235d8819ef694193a58",
+  "index.html": "c29e835a9dcf7335e2e35b8ee162c93ccc0a99bbd51245ed4ecb93bd04efd918",
   "interest-legacy.js": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
   "interest-settings.js": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
   "joker-art.css": "b9f66357fb3dfe99b12ca16064a5e65113b562b9e504aeafb79ec26075f1ae7c",
@@ -142,7 +142,7 @@ const EXPECTED_HASHES = Object.freeze({
   "manifest.webmanifest": "8f7fbb449c2ddf39b40d6649f1bd3195dafe651e95808d49123f7d9c6e4b74a7",
   "manual-recovery-host.js": "6609dd0416cb5237ad1c07fa86a81afac9239d1ee7c42fe51a1e62d8a564fa05",
   "manual-recovery.css": "faa94ac5d46803e5ac16325ff10d53776af5eeb55f3be2b3e052bc7f71f70d10",
-  "manual-recovery.html": "8c258042677b8a66e014f3221fbc8a38640aafd453c3fc53ec266001a48fd633",
+  "manual-recovery.html": "7ea5b79e3c9f61a3193c332d9638c3ed161553f68b2aaa2997aa7bec87bf9979",
   "manual-restoration-model.js": "dd0b96d02d7f12b9867c0ae37b2e59ae998bd59a0ae792188f6a66c90b97a8a5",
   "manual-restoration-storage.js": "e3aaea7daed7500dd6af59ba2236845003b5fee9f900c9471ffda469309ae4ee",
   "manual-restoration-transaction.js": "12c548b9453101a6261d37bee3fe20ec42ae5724680068dfe8f42eac45c7bb03",
@@ -162,23 +162,23 @@ const EXPECTED_HASHES = Object.freeze({
   "native-speech.js": "47923d657b1aa91b152f58708cb70bf3fbed1901f4bfb54a6928cc93f47f1769",
   "native-tutorial-ui.js": "845ad823a160cd8d518f1bbf0d3f819cd26c0cee0f38557627d0d7ad1a268f73",
   "native-tutorial.css": "f10b1e832f75248b7951aa9a2d7c7ea6656258b8c77b4596026a3d88b92a1cc9",
-  "originalgames/circuit-weaver.html": "8a3bbeabec3d2f67ab5f3e762ebb031c2d2de4c53d0ddd22ca196342aa6a1d4a",
-  "originalgames/dodge-slimes.html": "032616f8c92b5c841baaf3783b812ac4f70351052dc3cab38d5d2ea4f9438209",
-  "originalgames/dragon-drill.html": "8c1048ae52b5ba52f9426c9908407adfe8375e60f6e4998487cc8306a8935290",
-  "originalgames/emerald-clicker.html": "dd32148ac22f3977dd7d9786745ddda4e36103ae531702e96f7755484c4f2530",
+  "originalgames/circuit-weaver.html": "291dfe43ef30a2f1657f86f0e1c8f04ce19a8eb18e1015464478f0cfd4ff10d7",
+  "originalgames/dodge-slimes.html": "86bc1d5f8d84fd765c98fbd37b8d7d88b276a13dfcbbd7f4282966b8293bc7ce",
+  "originalgames/dragon-drill.html": "937a88fd0fb1812070bd0949242f68bb47ab82e970f29d1702a19b2ad6adff3a",
+  "originalgames/emerald-clicker.html": "53c06571f796611d07f5be9bbd3d110096c6ee1869024d8840dd7424794a4c94",
   "originalgames/game-engine.js": "e09885f1d7445780ad82fbaa63b549231e9c3f139b2ab2608df7bc9cba5d90ec",
   "originalgames/game-renderer.js": "c637fdd4730a6fd0d6f01426b84563b30095ea747c8a0845f12f2ea8558b59b8",
   "originalgames/game-runtime.js": "04f0ff7ed5c0f5e95de90d40a9c6c7cc2a0ff2d837c4372b15cbdfa7cc98d902",
   "originalgames/game.css": "b0f37a370fea85551358a34e49455d60fbda51689ee9dbc41c86df05cc62234e",
-  "originalgames/idle-dice.html": "06d0c68b57f0ca4a947ec233123b401722099a3f94d940b176445b9d3bb696aa",
-  "originalgames/lantern-guard.html": "1a0d5c4080aad62e9ff675a1ba486f576a41f4a393ab2531cc573e6ef2180dad",
-  "originalgames/money-idle-maker.html": "ce835862db6f8ff047330213e2f2bdcba31d265a39eb9f5d60555f013e885be6",
-  "originalgames/mossbound-critters.html": "b693f28e77a83111a8d2533248fed82858accb0430cbbff3c58380355e51e38b",
-  "originalgames/prism-stack.html": "5b4c845fc81e934e022b8fc56c57c7a5b262e33a3810f7aee0d80fdb4fbec051",
+  "originalgames/idle-dice.html": "1ac8ff488f644a88c60af97da7a0dc7beadf3e65c110c840ca677c3189c49a4c",
+  "originalgames/lantern-guard.html": "037a484a15fc9841fa644561c105c44f92eb0e52f425e8261c97e1fb44fde890",
+  "originalgames/money-idle-maker.html": "9dd6d55da5c3f1e0b5cf585275934dbb7da820fdb0d2fb039276950f15241e57",
+  "originalgames/mossbound-critters.html": "1750355c79b95d536e6d5d1a78654c8d85d6c79a4ed9e44ab1ac2f23ac8408a6",
+  "originalgames/prism-stack.html": "a579581188d10111db92527e8e9f7d73ecdcfacebd4efcc0fef7cf43ebbfc56a",
   "originalgames/profile-xp-host.js": "1074a790f0570c3e0ff06a1e19c25e99525b98fcd13a3f16a20017b78f811382",
-  "originalgames/rocket-hit.html": "2259647903f6722de07b73cb478fad403124a547d86189591c4c31c74bfab43a",
-  "originalgames/snake.html": "da19b5fac919a8e3bbcc2c726df307783182d4e4f551a4a35181d95c4b446bd6",
-  "originalgames/star-harbor.html": "d14635ea1386e145d7d6fc83379b75749ce5e5834d3de5bb8e902c010f304d8e",
+  "originalgames/rocket-hit.html": "477a2251d546f3e8b79cec5946a4d6edd05e2dea2f703292e4934ec44d63f84d",
+  "originalgames/snake.html": "3bc5da455637885c5e3fdac644a9e9022bed4d52a362e7a26a1146224feb98bb",
+  "originalgames/star-harbor.html": "f6b440603b8051176eec6f363c974cfb704e93f925338500f8fa7932968821cd",
   "passive-money-controller.js": "0c71c9c89dacf3cf786d878c984ab533a72cc18871d72a0a14ed9f0bd354ba54",
   "passive-money.js": "0937ccd394de4ba882110c172f2f432063b9f3704c6fcea110265a73d1b75be3",
   "passive-xp.js": "e750e5d70329ec8ee30d0008161cb8c236b98d693ed863812b47e72051537fa2",
@@ -227,7 +227,7 @@ const EXPECTED_HASHES = Object.freeze({
   "game-speed.js": "8ea1b7f7523e90f969851636efe56b55fbbb075d9b658ca0464ad405b4ab5350",
   "native-observed-work.js": "dfc3a5be063455f8f734714fd4623a81f0e7d3ea2b6cb2504a9d8e42b6956c04",
   "./yanma-anorith.js": "ba4b4a1620629bb448aa849ab97b07dfb83ccfade640753511fd1a5089ae9c15",
-  "./yanma-anorith-native.js": "dbc253c17bc40a0b1b52c5fd698645cc0c0a2680b122cb8c42606e92951db871",
+  "./yanma-anorith-native.js": "19ddad4f7d473bb5b3e4c803fc3fcfd676ef775ee0701f2b8abaead594c5a582",
   "./yanma-anorith-ui-r172.js": "956ee386a47a7e79ec43e80596e089ed9aa64342b56853aaee33c10ae697420b",
   "./yanma-portrait.jpg": "a469b20d5a5bb2066d975172ff238fa2f2dbe7f7148907024b3c4f444038d4e6",
   "./anorith-portrait.jpg": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
@@ -237,7 +237,7 @@ const EXPECTED_HASHES = Object.freeze({
   "./interest-graphs.css": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
   "./interest-graphs.js": "ce1b84e442ab79f481e946dd86b2074fd727bf05c6cd2648e6e157aff06dd1be",
   "./session-fps.js": "ea3a54b450c24a18db641969204adcc6fe7c12c8ff6b63ebda352d5d1880d82c",
-  "cloud-save-r172.js": "74067e6d628b5759a21e57f26e672abbe244b60f96781934a32166681c969366",
+  "cloud-save-r172.js": "9c5945f4438cea451365d0a96b78a081460f0a7611a18f6bcb98e249b3e9bb34",
   "daily-streak-ui-r168.js": "c5728ce9b99223cf420c7ccac5396e779c9fa9a4f47e13c32a004483ff9f9cd6",
   "daily-tasks-ui-r168.js": "3ddb735fd52a4f3ec571b9b98eaf8b0df167ef1488928d94b7749b8fd4450807",
   "emerald-ui-r168.js": "ffa3a608843fef193ac9371d2997d3b6b17deba2fdb77e313fef27713d78f227",
@@ -251,7 +251,7 @@ const EXPECTED_HASHES = Object.freeze({
   "levels-ui-r172.js": "95e66214f6f23020bdc1e83791ee9d99951a0c42ea9f52a194f7f722f5bba5bb",
   "moving-panels-r168.js": "ab48015300ae1e94d92900514e045b54aa00bf98c0ed26881364aa0729e41db3",
   "native-player-xp-r168.js": "4ef036c65eaa1d279d75616c31878c6436e4535f27fcbba0c31ad7a4bb0e388e",
-  "native-profile-host-r172.js": "42728a5045424f02cd584718ae4ec502cc4f9a8bedfe4aa9f09ffac3e9a7418b",
+  "native-profile-host-r172.js": "4a46fc19ea9dd1fb45b421d5999e4f481f2ea756804d9d2e4ad9f8858d7714c3",
   "passive-money-controller-r168.js": "a446929f3cad612428fa842b22c7b599f2511008eaa49a1c329833b67b2fd92b",
   "potions-ui-r168.js": "2a59c830eb6e936110d31a6ce230a09c4ae80ee310fb30d61eb97550de40bd9d",
   "power-settings-ui-r168.js": "f470bddbf3c52b01eb476793acf66a8ea05616837dd85bcdd811349f9491f320",
@@ -261,7 +261,7 @@ const EXPECTED_HASHES = Object.freeze({
   "surveys-ui-r172.js": "35ae73e349289506d445c5bd66b2eeb45e1d1b81c8d87ee115c0b77b019522d2",
   "table-app-r168.js": "55f2fd1539908e6c49a29a82a202394bca78c1e47e088d178c54547d98fc6761",
   "view-options-r172.js": "3de0feed991050e117bb3014428758a3092b41994bf68a2209b3008342869e4c",
-  "table-app-r172.js": "018bcb961a7c395c42659fbe75f0a25bae2990feb934bfd1e1e29bd4e2f77d9e",
+  "table-app-r172.js": "fb3db0a731c741dfb525f4c6ba8ea54ddb99605667f25a9d358a20dda65c860d",
   "power-settings-ui-r170.js": "7fbc9c73ab38f4c03e6365cc0d9c2977e44559f4951d48b4723d6c8359cc603d",
   "audio-additions-r174.js": "1fe7f17560c8abaca3c767ed85aa2317674ff83ae2eafa655cd2db424d79ae58",
   "poker-commit-audio-r174.js": "a6746076a2e72d7c6c92a9bd25f58fadbe9bbf6fdf2b148a50afc65156a0f2fc",
@@ -269,10 +269,10 @@ const EXPECTED_HASHES = Object.freeze({
   "audio/r174/chip-bet.mp3": "318a502e57c5daecdcb120efc74310226ebe41c80f2ef5b29271dea45c0dbef8",
   "audio/r174/chip-stack.mp3": "2d4acb8991d76be87dddc46dcba0e9ad549621eacb637afa71d0e664e6d4b524",
   "bankroll-portrait.jpg": "dc33bfbc3b2ca114eb35711a696c47f72b7da117168f60981543cacb9c7a7798",
-  "bankroll-pricing.js": "e7e97ab81bdc272cffa223f028dfb9f4518c237f2a6b53ff2f0e7d0d2a5690e1",
-  "bankroll-ui.js": "24d5d8bc8c0bd1b1bf0c60322c096620969bc8d7f8ffd4e97f5c934b95a010ea",
-  "bankroll.css": "4d646eddb4f8b2f2b83431a40ce0304a4362f9035737ca9105842dc76544dfe5",
-  "bankroll.js": "a9326b9651f2e30a277c81a833c4d4be50aadeced65a78af9f5ca8f9a86f4b17"
+  "bankroll-pricing.js": "b9f62344398748ad2165e283605bda76f359161b17a288910be01d55f218f040",
+  "bankroll-ui.js": "474faeb8cc6d79f905f8ae507e12e512eb942cd84c492bbd8244315b3b67b8e7",
+  "bankroll.css": "6544554bf9491c8f2aa9c3e8f7fca9de9ccb791511bf038cc122a270a01297da",
+  "bankroll.js": "95a1abcbe038d85bc1cc7b2fb0022d601ed4d55551aaa57e68b7f370e81ff00d"
 });
 const FILES = Object.freeze([
   "compound-interest-proof-r167-f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f.js",
@@ -551,6 +551,7 @@ const BASE = new URL('./', self.registration.scope);
 const PREFIX = 'poker-table-pwa-v1|' + encodeURIComponent(BASE.pathname) + '|';
 const CACHE = PREFIX + VERSION;
 const URLS = new Map(FILES.map(name => [new URL(name, BASE).href, name]));
+const QUERY_URLS = new Map([["achievements-data.js?mr=manual-recovery-55-v1","achievements-data.js"],["arcade-cycle-data.js?mr=manual-recovery-55-v1","arcade-cycle-data.js"],["bankroll-pricing.js?mr=manual-recovery-55-v1&br=b9f62344398748ad","bankroll-pricing.js"],["bankroll-pricing.js?three=b9f62344398748ad","bankroll-pricing.js"],["bankroll.js?mr=manual-recovery-55-v1&br=95a1abcbe038d85b","bankroll.js"],["bankroll.js?three=95a1abcbe038d85b","bankroll.js"],["battery-display.js?mr=manual-recovery-55-v1","battery-display.js"],["battery.js?mr=manual-recovery-55-v1&three=4ef5acc896451dfe","battery.js"],["collection-tracking.js?mr=manual-recovery-55-v1","collection-tracking.js"],["combo-lab.css?three=de7b584212e4b0f6","combo-lab.css"],["combo-lab.js?three=767ab71c4bb8b280","combo-lab.js"],["compound-interest-proof.js?compound=55e43ac3a6fd2053","compound-interest-proof.js"],["custom-images.js?mr=manual-recovery-55-v1","custom-images.js"],["daily-streak.js?mr=manual-recovery-55-v1","daily-streak.js"],["daily-tasks.js?mr=manual-recovery-55-v1&three=15594b9bea72731a","daily-tasks.js"],["darts-501.js?mr=manual-recovery-55-v1","darts-501.js"],["darts-native.js?mr=manual-recovery-55-v1","darts-native.js"],["emerald-adviser.js?r32=5496afe74493","emerald-adviser.js"],["emerald-asset.js?r45=42ac7cfebb19","emerald-asset.js"],["emerald-blackjack-ui.js?r45=ae97751ed330","emerald-blackjack-ui.js"],["emerald-blackjack.js?mr=manual-recovery-55-v1","emerald-blackjack.js"],["emerald-chat.js?r32=dcb2d6f6ff3c","emerald-chat.js"],["emerald-chill-games.js?mr=manual-recovery-55-v1&three=a75ed37c72b38f71","emerald-chill-games.js"],["emerald-chill-ui.js?r45=5a2ff8fdfc02","emerald-chill-ui.js"],["emerald-friendship.js?mr=manual-recovery-55-v1","emerald-friendship.js"],["emerald-poker-events.js?mr=manual-recovery-55-v1&three=337b4c373fc2b9c4","emerald-poker-events.js"],["emerald-poker-profile.js?mr=manual-recovery-55-v1","emerald-poker-profile.js"],["emerald-poker-ui.js?r32=a49b9335620c","emerald-poker-ui.js"],["emerald-poker.js?mr=manual-recovery-55-v1","emerald-poker.js"],["emerald-progress.js?r32=78e8af53f715","emerald-progress.js"],["emerald-progress.js?r45=78e8af53f715","emerald-progress.js"],["emerald-roadmap.js?r32=dc3ea1d89b23","emerald-roadmap.js"],["emerald-roadmap.js?r45=dc3ea1d89b23","emerald-roadmap.js"],["emerald-runtime.js?r32=130ef85d8633","emerald-runtime.js"],["emerald-slots-actions.js?r32=e534bc1b2c5e","emerald-slots-actions.js"],["emerald-slots-ui.js?r32=a249780c8c6a","emerald-slots-ui.js"],["emerald-slots.js?mr=manual-recovery-55-v1","emerald-slots.js"],["emerald-strict-poker.js?mr=manual-recovery-55-v1","emerald-strict-poker.js"],["emerald-text-quirks.js?r34=95610b5b86b1","emerald-text-quirks.js"],["emerald-typewriter.js?r38=2e312aeb0857","emerald-typewriter.js"],["emerald-workshop.js?mr=manual-recovery-55-v1&three=5046f08004991aec","emerald-workshop.js"],["emerald.css?r45q11=55f21c2c97e1","emerald.css"],["engine.js?r32=dcf92fe66114","engine.js"],["engine.js?three=dcf92fe66114ad08","engine.js"],["exp-interest.js?mr=manual-recovery-55-v1","exp-interest.js"],["expansion-profile.js?mr=manual-recovery-55-v1","expansion-profile.js"],["expansion-rewards.js?mr=manual-recovery-55-v1","expansion-rewards.js"],["food-catalog.js?mr=manual-recovery-55-v1","food-catalog.js"],["food-catalog.js?three=a3c730064093a260","food-catalog.js"],["food-effects.js?mr=manual-recovery-55-v1","food-effects.js"],["food-effects.js?three=b47889be002de47a","food-effects.js"],["frenzy.js?mr=manual-recovery-55-v1","frenzy.js"],["frenzy.js?three=bd443b50dd4b4977","frenzy.js"],["game-offers.js?mr=manual-recovery-55-v1","game-offers.js"],["game-speed-presentation.js?gs50=47477681c6d8","game-speed-presentation.js"],["game-speed.css?gs50=3f35a053032d","game-speed.css"],["game-speed.js?gs50=8ea1b7f7523e","game-speed.js"],["i18n-authored.js?i18nc=0e98b723ccf3f725","i18n-authored.js"],["i18n-en-US.js?r32=f3e8fb18ec8f","i18n-en-US.js"],["i18n-es.js?r32=ca3d977e5afe","i18n-es.js"],["i18n-fr.js?r32=6cedd33e6c0c","i18n-fr.js"],["interest-graphs.css?r32=8c90f5035c2b","interest-graphs.css"],["interest-legacy.js?compound=18563f1d3218eec9","interest-legacy.js"],["interest-settings.js?mr=manual-recovery-55-v1","interest-settings.js"],["late-level-costs.js?mr=manual-recovery-55-v1","late-level-costs.js"],["manual-recovery-host.js?mr=manual-recovery-55-v1&cap=empty-cap-ledger-r1","manual-recovery-host.js"],["manual-restoration-model.js?mr=manual-recovery-55-v1","manual-restoration-model.js"],["manual-restoration-storage.js?mr=manual-recovery-55-v1","manual-restoration-storage.js"],["manual-restoration-transaction.js?r32=12c548b94531","manual-restoration-transaction.js"],["motion-r172.js?r172=4ef47f753766","motion-r172.js"],["native-ending-recovery.js?mr=manual-recovery-55-v1","native-ending-recovery.js"],["native-feature-transaction.js?mr=manual-recovery-55-v1","native-feature-transaction.js"],["native-observed-work.js?r139=dfc3a5be0634","native-observed-work.js"],["native-quiet-story.js?mr=manual-recovery-55-v1","native-quiet-story.js"],["native-speech.js?three=47923d657b1aa91b","native-speech.js"],["originalgames/game-engine.js?mr=manual-recovery-55-v1","originalgames/game-engine.js"],["passive-money.js?gs50=0937ccd394de","passive-money.js"],["passive-money.js?mr=manual-recovery-55-v1&three=0937ccd394de4ba8","passive-money.js"],["passive-money.js?three=0937ccd394de4ba8","passive-money.js"],["passive-xp.js?gs50=e750e5d70329","passive-xp.js"],["passive-xp.js?mr=manual-recovery-55-v1&three=e750e5d70329ec8e","passive-xp.js"],["player-identity.js?mr=manual-recovery-55-v1","player-identity.js"],["poker-levels.js?mr=manual-recovery-55-v1","poker-levels.js"],["potions.js?mr=manual-recovery-55-v1","potions.js"],["potions.js?three=b5cba063beef71fd","potions.js"],["power-boundary.js?mr=manual-recovery-55-v1","power-boundary.js"],["progression.js?mr=manual-recovery-55-v1&three=ebc4effd5598109c","progression.js"],["progression.js?ya=ebc4effd5598","progression.js"],["run-wallet.js?mr=manual-recovery-55-v1&three=ca5f164f47978602","run-wallet.js"],["run-wallet.js?three=ca5f164f47978602","run-wallet.js"],["stats.js?mr=manual-recovery-55-v1","stats.js"],["stock-market-data.js?mr=manual-recovery-55-v1","stock-market-data.js"],["stock-market.js?mr=manual-recovery-55-v1","stock-market.js"],["survey-runner.js?mr=manual-recovery-55-v1","survey-runner.js"],["survey-videos.js?mr=manual-recovery-55-v1","survey-videos.js"],["surveys.js?mr=manual-recovery-55-v1","surveys.js"],["text-customization.js?mr=manual-recovery-55-v1","text-customization.js"],["tutorial-native-model.js?mr=manual-recovery-55-v1","tutorial-native-model.js"],["tutorial-native-policy.js?mr=manual-recovery-55-v1","tutorial-native-policy.js"],["tutorial-native-policy.js?three=fd5a205a9ea7a543","tutorial-native-policy.js"],["xp-cost-policy.js?all3=a2421a5fb0b37915","xp-cost-policy.js"],["yanma-anorith-native.js?r32=19ddad4f7d47","yanma-anorith-native.js"],["yanma-anorith-ui-r172.js?r172=956ee386a47a","yanma-anorith-ui-r172.js"],["yanma-anorith.js?ya=ba4b4a162062","yanma-anorith.js"],["yanma-companion.css?r45q11=a3835d3be65a","yanma-companion.css"]].map(([u, name]) => [new URL(u, BASE).href, new URL(name, BASE).href]));
 const INDEX = new URL('index.html', BASE).href;
 // An optional audio-only asset, deliberately absent from install/repair FILES.
 const RECORDING_URL = new URL('your-recording-r156.m4a', BASE).href;
@@ -727,7 +728,9 @@ self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
   const url = new URL(request.url);
-  if (url.origin !== BASE.origin || url.search || url.username || url.password) return;
+  if (url.origin !== BASE.origin || url.username || url.password) return;
+  const aliased = url.search && !request.headers.has('range') && (request.destination === 'script' || request.destination === 'style') ? QUERY_URLS.get(url.href) : null;
+  if (url.search && !aliased) return;
   if (url.href === RECORDING_URL) {
     // The native decoder requests one full GET; allow unrelated clients' ranges through.
     if (!request.headers.has('range')) event.respondWith(recordingResponse(request));
@@ -740,7 +743,7 @@ self.addEventListener('fetch', event => {
   }
   if (ADDED_EFFECTS.has(url.href) && request.headers.has('range')) return;
   // Only the literal root URL aliases index.html. Unknown paths, saves, and requests are untouched.
-  const key = url.href === BASE.href ? INDEX : url.href;
+  const key = aliased || (url.href === BASE.href ? INDEX : url.href);
   if (!URLS.has(key)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
