@@ -40,7 +40,6 @@ body.blackjack-table-open{background-color:#071e1d;background-image:radial-gradi
 #emerald-blackjack-table .blackjack-speaker{color:#b6ffd1}
 #emerald-blackjack-table .blackjack-result{text-align:center;overflow-wrap:anywhere;line-height:1.5}
 #emerald-blackjack-table .blackjack-controls button{min-height:44px}
-.battery-active #emerald-blackjack-table .blackjack-playing-portrait,.battery-active #emerald-blackjack-table .blackjack-companion-bars{position:relative;z-index:72}
 @media(max-width:520px){#emerald-blackjack-table{padding:8px;border-radius:18px}#emerald-blackjack-table .blackjack-felt{border-width:12px;padding:12px 5px}#emerald-blackjack-table .blackjack-felt::before{inset:-12px;background-size:30px 18px,30px 18px,15px 30px,15px 30px}#emerald-blackjack-table .blackjack-seat{padding:12px 6px}#emerald-blackjack-table .blackjack-identity{align-items:center}#emerald-blackjack-table .blackjack-dialogue{padding:12px 8px}#emerald-blackjack-table .blackjack-companion-bars{font-size:11px}#emerald-blackjack-table .blackjack-progress>div:first-child{justify-content:center;text-align:center}#emerald-blackjack-table .blackjack-progress>div:first-child>span{flex-basis:100%}}
 @media(prefers-reduced-motion:reduce){#emerald-blackjack-table .blackjack-felt::before{animation:none;transition:none}}
 

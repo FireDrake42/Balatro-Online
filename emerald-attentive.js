@@ -3,7 +3,6 @@
 (function(root,factory){'use strict';const api=factory(typeof module==='object'&&module.exports?require('./emerald-friendship'):root.BOEmeraldFriendship);if(typeof module==='object'&&module.exports)module.exports=api;else root.BOEmeraldAttentive=api;})(typeof globalThis!=='undefined'?globalThis:this,function(F){'use strict';
  const finite=n=>typeof n==='number'&&Number.isFinite(n),games=['blackjack','baccarat','high-low'];
  const TEXT=Object.freeze({
-  low:['My fictional game battery is at {percent}%. Could you charge it when convenient? The recovery controls still work at zero.','Mi batería ficticia del juego está al {percent} %. ¿Puedes cargarla cuando te venga bien? Los controles de recuperación siguen disponibles a cero.','Ma batterie fictive du jeu est à {percent} %. Pourrais-tu la charger quand cela te convient ? Les commandes de récupération restent disponibles à zéro.'],
   frenzyTen:['Exactly 10 scoring-card triggers left until Frenzy!','¡Faltan exactamente 10 activaciones de cartas que puntúan para Frenzy!','Encore exactement 10 déclenchements de cartes marquantes avant Frenzy !'],
   frenzyActive:['FRENZY!!! LETS GO!!! WE ARE THE BEST!!!','FRENZY!!! LETS GO!!! WE ARE THE BEST!!!','FRENZY!!! LETS GO!!! WE ARE THE BEST!!!'],
   poly:['A face-up Polychrome {kind}! I’m pointing to the visible one, not predicting a draw.','¡Una {kind} policroma boca arriba! Señalo la que se ve; no predigo una carta futura.','Une {kind} polychrome face visible ! Je montre celle qui est visible, sans prédire une pioche.'],
@@ -30,7 +29,6 @@
    // Activation timestamps stay fixed across countdown paints and scored plays.
    const activation={priority:90,stamp:String(s.frenzy?.startedAt)+':'+String(s.frenzy?.expiresAt)};
    if(scoring){add('frenzy-active','frenzyActive',{},activation);return out}
-  if(finite(s.batteryPercent)&&s.batteryPercent>=0&&s.batteryPercent<=20)add('battery-low','low',{percent:Math.floor(s.batteryPercent)},{priority:100});
   const f=s.frenzy||{},required=finite(f.required)?f.required:finite(f.meterMax)?f.meterMax:null;if(s.level>=33&&s.page==='game'){if(active)add('frenzy-active','frenzyActive',{},activation);else if(required!==null&&required-f.charge===10)add('frenzy-ten','frenzyTen',{}, {priority:85})}
   if(s.page==='game'&&s.run){const r=s.run;for(const c of Array.isArray(r.hand)?r.hand:[]){if(!c||c.faceDown||c.hidden)continue;if(['poly','polychrome'].includes(c.edition)&&(typeof c.id==='string'||Number.isSafeInteger(c.id))){add('polychrome:card:'+c.id,'poly',{kind:s.language==='es'?'carta':s.language==='fr'?'carte':'card'},{priority:70,target:{kind:'card',id:String(c.id)}});break}}
    for(const j of Array.isArray(r.jokers)?r.jokers:[]){if(!j||j.faceDown||j.hidden)continue;if(['poly','polychrome'].includes(j.edition)&&(typeof j.uid==='string'||Number.isSafeInteger(j.uid))){add('polychrome:joker:'+j.uid,'poly',{kind:'Joker'},{priority:70,target:{kind:'joker',id:String(j.uid)}});break}}

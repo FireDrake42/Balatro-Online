@@ -5,7 +5,7 @@
 (function(root,factory){'use strict';const node=typeof module==='object'&&module.exports,api=factory(node?require('./emerald-poker'):root.BOEmeraldPoker,node?require('./emerald-asset'):root.BOEmeraldPortrait,node?require('./poker-levels'):root.BOPokerLevels,node?require('./emerald-cardgame-dialogue'):root.BOCardgameDialogue,node?()=>require('./emerald-slots-ui'):()=>root.BOEmeraldSlotsUI);if(node)module.exports=api;else root.BOEmeraldPokerUI=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P,Portrait,Levels,D,getSlotsUI){'use strict';
  const EN=Object.freeze({
   title:'Emerald’s Poker',eyebrow:'Emerald’s table · no wagers',leave:'Leave · your table is saved',
-  bank:'Current poker Bank',noRun:'No active poker run',native:'Native player XP bonuses and caps apply once. Compound interest, Passive Money and the fictional battery keep their existing eligibility rules.',
+  bank:'Current poker Bank',noRun:'No active poker run',native:'Native player XP bonuses and caps apply once. Compound Interest and Passive Money keep their existing eligibility rules.',
   friendship:'Friendship Lv {level}',ownLevel:'Emerald Lv {level}',pokerLevel:'Poker Lv {level}',totalFP:'MAX · {total} total FP',
   pxp:'{total} cumulative PXP · next {next}',pxpMax:'{total} cumulative PXP · MAX',faucetMultiplier:'×{multiplier} Poker rewards · never faucet coins',
   levels:'All 40 Poker levels · cumulative PXP and reward bonuses',level:'Level',required:'Cumulative PXP',multiplier:'Poker rewards',inferred:'Exact supplied EMB cumulative requirements. The initial Poker cap and photos stop at 40; player levels remain separate.',

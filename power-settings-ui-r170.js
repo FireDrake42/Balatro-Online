@@ -24,7 +24,7 @@
     zero: 'Actual Level 100 earns 0 XP from interest. Your saved interval/rate choice is retained.',
     featureTitle: 'Feature power · Level 20',
     featureLocked: 'Feature switches unlock at Level 20. Saved choices are retained while locked.',
-    featureHelp: 'Checked means explicitly enabled in your saved choices. Low Power may pause background activity without unchecking these switches.',
+    featureHelp: 'Checked means enabled in your saved choices. Saving and recovery are not affected.',
     featureInterest: 'Compound Interest',
     featurePassiveMoney: 'Passive Money',
     featurePassiveXp: 'Passive XP',
@@ -33,14 +33,7 @@
     featureStatistics: 'Statistics',
     featureSurveys: 'Surveys',
     featureMarket: 'Market',
-    life: 'Saved OFF: {count}/8 · Game battery bonus: +{percent}% fictional duration · ×{factor}',
-    lifeRules: 'From Level 51, these eight switches can slow the fictional game battery drain (3% each, up to 24%). No effect on device charge or charging speed.',
-    lowPowerOn: 'Low Power is on.',
-    lowPowerOff: 'Low Power is off.',
-    lowPowerRules: 'Low Power pauses Compound Interest, Passive Money, Passive XP and background Market activity. It keeps your saved choices and history.',
-    essentials: 'These switches never disable essential charging, battery drain, saving or recovery. Their existing timing rules still apply; no history is deleted.'
   });
-  const UPDATED=Object.freeze(['featureTitle','featureLocked','life','lifeRules']);
   const FEATURES = Object.freeze({
     interest: 'featureInterest', passiveMoney: 'featurePassiveMoney', passiveXp: 'featurePassiveXp',
     username: 'featureUsername', cardGames: 'featureCardGames', statistics: 'featureStatistics',
@@ -50,29 +43,28 @@
     char => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[char]));
   function label(key, params = {}) {
     const full = 'powerSettings.' + key;
-    const translated = UPDATED.includes(key) ? null : root.BOTranslation?.t?.(full, params);
+    const translated = root.BOTranslation?.t?.(full, params);
     const source = typeof translated === 'string' && translated && translated !== full ? translated : EN[key];
     return source.replace(/\{([A-Za-z][A-Za-z0-9_]*)\}/g,
       (all, name) => Object.prototype.hasOwnProperty.call(params, name) ? String(params[name]) : all);
   }
   function binding(key, params) {
-    return UPDATED.includes(key)?'':' data-i18n="powerSettings.' + key + '"' +
+    return ' data-i18n="powerSettings.' + key + '"' +
       (params ? ' data-i18n-params="' + esc(JSON.stringify(params)) + '"' : '');
   }
-    const _powerNumericFields=Object.freeze({"row":["level"],"rowLocked":["level"],"native":["ms","percent"],"choice":["ms","percent"],"life":["count","percent","factor"]});
+    const _powerNumericFields=Object.freeze({"row":["level"],"rowLocked":["level"],"native":["ms","percent"],"choice":["ms","percent"]});
   function powerDisplayParams(key,params){const fields=_powerNumericFields[key],H=root.BOI18nAuthored;if(!fields||!params||typeof H?.numberParameter!=='function'||root.BOI18nCatalogs?.['en-US']?.['powerSettings.'+key]!==EN[key])return params;const out={...params};for(const field of fields){const value=params[field];if((typeof value!=='number'||!Number.isFinite(value))&&(typeof value!=='string'||!/^\d+(?:\.\d+)?$/.test(value)))return params;const number=H.numberParameter(value);if(!number||typeof number!=='object'||number.kind!=='authored-number')return params;out[field]=number}return out}
 function message(tag, key, params, attrs = '') {
     params = powerDisplayParams(key, params);
     return '<' + tag + attrs + binding(key, params) + '>' + esc(label(key, params)) + '</' + tag + '>';
   }
   function project(profile, prefs) {
-    // The helpers inspect only known own data fields; unrelated prefs, charge,
+    // The helpers inspect only known own data fields; unrelated prefs,
     // XP, usernames and autosave revisions are neither serialized nor read.
     const level = FP.level(profile), power = FP.settings(prefs), choice = IS.read(prefs);
-    const lowPower = FP.lowPower(profile), disabledCount = FP.disabledCount(profile, prefs);
     const policy = [power, choice];
-    return {level, power, choice, lowPower, disabledCount, effective: IS.effective(level, prefs),
-      policySignature: JSON.stringify(policy), signature: JSON.stringify([level, policy, lowPower])};
+    return {level, power, choice, effective: IS.effective(level, prefs),
+      policySignature: JSON.stringify(policy), signature: JSON.stringify([level, policy])};
   }
   function stamp(view) {
     return ' data-player-level="' + view.level + '" data-power-signature="' + esc(view.policySignature) + '"';
@@ -101,14 +93,12 @@ function message(tag, key, params, attrs = '') {
       const id = 'power-feature-' + key, checked = !view.power.disabled.includes(key);
       return '<label class="power-feature-row" for="' + id + '">' +
         '<input id="' + id + '" type="checkbox" data-feature-power="' + key + '"' + stamp(view) +
-        ' aria-describedby="power-feature-help power-feature-life-rules"' +
+        ' aria-describedby="power-feature-help"' +
         (checked ? ' checked' : '') + (view.level < FP.POLICY_LEVEL ? ' disabled' : '') + '>' +
         message('span', FEATURES[key]) + '</label>';
     }).join('');
   }
   function contents(view) {
-    const count = view.power.disabled.length, bonusCount = view.disabledCount;
-    const factor = (1 + .03 * bonusCount).toFixed(2);
     return message('h3', 'title', undefined, ' id="power-settings-title"') +
       (view.level>=80?'':'<fieldset class="power-interest-settings">' + message('legend', 'interestTitle') +
       message('p', view.level>=50?'interestRulesLate':'interestRules', undefined, ' id="power-interest-rules"') +
@@ -118,12 +108,7 @@ function message(tag, key, params, attrs = '') {
       '<fieldset class="power-feature-settings">' + message('legend', 'featureTitle') +
       (view.level < FP.POLICY_LEVEL ? message('p', 'featureLocked') : '') +
       message('p', 'featureHelp', undefined, ' id="power-feature-help"') +
-      '<div class="power-feature-rows">' + featureSwitches(view) + '</div>' +
-      message('output', 'life', {count, percent: bonusCount * 3, factor},
-        ' id="power-feature-life" data-disabled-feature-count="' + count + '" data-battery-life-factor="' + factor + '"') +
-      message('p', 'lifeRules', undefined, ' id="power-feature-life-rules"') + '</fieldset>' +
-      '<div class="power-policy-notes">' + message('p', view.lowPower ? 'lowPowerOn' : 'lowPowerOff') +
-      message('p', 'lowPowerRules') + message('p', 'essentials') + '</div>';
+      '<div class="power-feature-rows">' + featureSwitches(view) + '</div></fieldset>';
   }
   function render(profile, prefs) {
     const view = project(profile, prefs);

@@ -7,12 +7,12 @@
  * xpPaused() alone returns a strict boolean from ACTUAL policy, ignoring hold.
  *
  * Required host: preflight(), hold(boolean), interestPause(boolean), syncMoney(),
- * flushBattery(), syncXp(boolean), xpPaused(), resetBattery(), pause(Error).
+ * admitXpCheckpoint(), syncXp(boolean), xpPaused(), refreshMarket(), pause(Error).
  * hold ONLY assigns an idempotent parent transient flag, with no model/write.
  * Parent retains every existing owner/raw/revision/readback/global guard and
  * normalizes absent-session/ineligible controller no-ops to confirmed success.
  * Parent proves definite action refusal against POST-checkpoint owned data,
- * not stale pre-battery/pre-XP snapshots. Never infer attempt certainty here.
+ * not stale pre-checkpoint snapshots. Never infer attempt certainty here.
  *
  * Any uncertainty is permanent; no reset/resume/unpause API. After a release or
  * unconfirmed hold, ONE best-effort control-only hold(true) reassertion precedes
@@ -25,7 +25,7 @@
   else root.BOPowerBoundary = factory();
 }(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  const REQUIRED = ['preflight','hold','interestPause','syncMoney','flushBattery','syncXp','xpPaused','resetBattery','pause'];
+  const REQUIRED = ['preflight','hold','interestPause','syncMoney','admitXpCheckpoint','syncXp','xpPaused','refreshMarket','pause'];
   // Descriptor-only protocol checks never call then(), await, or invoke result
   // getters. Extra result data is opaque: never enumerate/clone/freeze it.
   function resultKind(value) {
@@ -81,14 +81,14 @@
       if (typeof value !== 'boolean') throw fault('xpPaused', value, false);
       return value;
     }
-    function finish() {
+    function finish(xpAdmitted) {
       // XP must close its skipped interval under hold, using verified ACTUAL
       // policy. Releasing the transient flag is NOT a command to bypass policy.
-      step('syncXp', [actualXpPaused()]);
+      if (xpAdmitted) step('syncXp', [actualXpPaused()]);
       step('hold', [false]);
       step('syncMoney');
       step('interestPause', [false]);
-      step('resetBattery');
+      step('refreshMarket');
     }
     function blocked() { return {ok:false,code:'uncertain',uncertain:true,held:true,holdConfirmed,stage,reason}; }
     function latch(failure, actionResult, actionConfirmed) {
@@ -114,7 +114,7 @@
       if (busy) return {ok:false,code:'busy',definite:true,stage,reason:'A power change is already in progress.'};
       if (typeof action !== 'function') return {ok:false,code:'refused',definite:true,stage:'action',reason:'A synchronous guarded policy action is required.'};
       busy = true;
-      let actionResult, actionConfirmed = false;
+      let actionResult, actionConfirmed = false; let xpAdmitted = false;
       try {
         // Preflight is nonwriting, before any boundary. Even throw/Promise is a
         // refusal here, not an excuse to acquire a hold or invoke global pause.
@@ -124,7 +124,8 @@
           step('hold', [true]);
           step('interestPause', [true]);
           step('syncMoney');
-          step('flushBattery');
+          step('admitXpCheckpoint');
+          xpAdmitted = true;
           step('syncXp', [true]);
           stage = 'action';
           let kind;
@@ -132,14 +133,14 @@
           catch (cause) { throw fault('action', actionResult, false, cause); }
           if (kind !== 'ok') throw fault('action', actionResult, kind === 'definite');
           actionConfirmed = true;
-          finish();
+          finish(xpAdmitted);
           code = 'committed'; reason = '';
           return {ok:true,code,result:actionResult};
         } catch (failure) {
           // Only pre-action/PROVEN pre-policy-write validation may clean up.
           // After action success, ANY resume failure latches, even "definite".
           if (failure.definite && !actionConfirmed) {
-            try { finish(); }
+            try { finish(xpAdmitted); }
             catch (cleanupFailure) { return latch(cleanupFailure, actionResult, actionConfirmed); }
             code = 'refused'; reason = 'Power policy validation refused before a policy write; confirmed checkpoints were retained.';
             return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failure.value};
@@ -153,8 +154,8 @@
     }
     return Object.freeze({run,status});
   }
-  // Native earning checkpoints must await the existing four-lock owner. Keep
-  // create()/run() above byte-identical: this is a SEPARATE explicit authority,
+  // Native earning checkpoints must await the existing four-lock owner. The
+  // async path is a SEPARATE explicit authority,
   // selected once by the app, not a Promise-conversion of the legacy protocol.
   function createAsync(host) {
     if (!host || !['object','function'].includes(typeof host)) throw new TypeError('A native asynchronous power-boundary host is required.');
@@ -219,12 +220,12 @@
       if (typeof value !== 'boolean') { discardPendingControl(value); throw fault('xpPaused', value, false); }
       return value;
     }
-    async function finish() {
-      await step('syncXp', [actualXpPaused()]);
+    async function finish(xpAdmitted) {
+      if (xpAdmitted) await step('syncXp', [actualXpPaused()]);
       controlHold(false);
       await step('syncMoney');
       await step('interestPause', [false]);
-      await step('resetBattery');
+      await step('refreshMarket');
     }
     function blocked() { return {ok:false,code:'uncertain',uncertain:true,held:true,holdConfirmed,stage,reason}; }
     async function latch(failure, actionResult, actionConfirmed) {
@@ -248,7 +249,7 @@
       if (busy) return {ok:false,code:'busy',definite:true,stage,reason:'A power change is already in progress.'};
       if (typeof action !== 'function') return {ok:false,code:'refused',definite:true,stage:'action',reason:'A guarded native policy action is required.'};
       // Set authority before the FIRST await, including a pending preflight.
-      busy = true; let actionResult, actionConfirmed = false;
+      busy = true; let actionResult, actionConfirmed = false; let xpAdmitted = false;
       try {
         try { await step('preflight'); }
         catch (failure) { code = 'refused'; reason = 'Power change preflight was not confirmed.'; return {ok:false,code,definite:true,stage:'preflight',reason,failure:failure.value}; }
@@ -256,17 +257,18 @@
           controlHold(true);
           await step('interestPause', [true]);
           await step('syncMoney');
-          await step('flushBattery');
+          await step('admitXpCheckpoint');
+          xpAdmitted = true;
           await step('syncXp', [true]);
           stage = 'action'; let kind;
           try { const result = await admitted(action()); actionResult = result.value; kind = result.kind; }
           catch (cause) { throw fault('action', actionResult, false, cause); }
           if (kind !== 'ok') throw fault('action', actionResult, kind === 'definite');
-          actionConfirmed = true; await finish(); code = 'committed'; reason = '';
+          actionConfirmed = true; await finish(xpAdmitted); code = 'committed'; reason = '';
           return {ok:true,code,result:actionResult};
         } catch (failure) {
           if (failure.definite && !actionConfirmed) {
-            try { await finish(); }
+            try { await finish(xpAdmitted); }
             catch (cleanupFailure) { return await latch(cleanupFailure, actionResult, actionConfirmed); }
             code = 'refused'; reason = 'Power policy validation refused before a policy write; confirmed checkpoints were retained.';
             return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failure.value};

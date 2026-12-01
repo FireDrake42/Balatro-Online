@@ -175,7 +175,7 @@
       check(!destroyed && !uncertain, uncertain ? 'uncertain' : 'destroyed', uncertain ? 'Saving is uncertain. Reload safely; do not retry or reset.' : 'This Passive Money controller was destroyed.');
       const allowed = host.assertWritable(); check(allowed !== false && !thenable(allowed), 'read-only', 'This save is not writable.');
       check(host.eligible() === true, 'ineligible', 'The selected-slot owner is not safe to commit Passive Money yet. Earned elapsed time remains in its durable cursor.');
-      check(!power().powerPaused, 'power-paused', 'Low Power or a disabled Passive Money feature pauses earnings.');
+      check(!power().powerPaused, 'power-paused', 'Passive Money is paused by your feature setting or an ongoing policy change.');
     }
     function eventContext(profile) {
       check(profile && typeof profile === 'object' && Object.getPrototypeOf(profile) === Object.prototype,

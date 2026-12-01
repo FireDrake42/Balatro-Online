@@ -580,8 +580,8 @@ body.level41-light:not(.bo-survey-page) .grain{opacity:.04}
 #faucet-hud-button[data-faucet-cd-ui="26"][data-faucet-cd-motion="true"]::after{animation:faucet-cd-breathe 2.8s ease-in-out infinite}
 #faucet-hud-button[data-faucet-cd-band="neutral"]::after{content:none}
 @keyframes faucet-cd-breathe{0%,100%{opacity:.32}50%{opacity:.62}}
-body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"],body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"],body.low-power #faucet-hud-button[data-faucet-cd-ui="26"]{transition:none}
-body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"]::after,body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"]::after,body.low-power #faucet-hud-button[data-faucet-cd-ui="26"]::after{animation:none}
+body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"],body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"]{transition:none}
+body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"]::after,body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"]::after{animation:none}
 @media(prefers-reduced-motion:reduce){#faucet-hud-button[data-faucet-cd-ui="26"]{transition:none}#faucet-hud-button[data-faucet-cd-ui="26"]::after{animation:none}}
 #faucet-cooldown-settings label{display:block;margin:8px 0 5px}#faucet-cooldown-dp{min-width:92px;min-height:40px;font-variant-numeric:tabular-nums}#faucet-cooldown-dp:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 

@@ -88,7 +88,6 @@
 #emerald-poker-table .poker-footer p{margin:12px 0}
 #emerald-poker-table .poker-footer small{display:block;font-size:11px}
 /* Only the playing portrait and companion progress cross the native zero shade. */
-.battery-active #emerald-poker-table .poker-playing-portrait,.battery-active #emerald-poker-table .poker-companion>.poker-progress{position:relative;z-index:72}
 @media(max-width:600px){
  #emerald-poker-table{padding:8px;border-radius:18px}
  #emerald-poker-table .poker-felt{border-width:12px;padding:15px 6px;border-radius:23px}

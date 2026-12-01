@@ -34,7 +34,7 @@
   function gate(c,resumeOnly=false){
    check(!paused&&!destroyed,'Slots saving is paused. Reopen safely before playing again.');check(c&&record(c.profile)&&(resumeOnly?['home','game'].includes(c.page):c.page==='home'&&c.tab==='slots'),'Open a safe current game view before settling, or the Slots table before new input.');
    check(c.gamesEnabled!==false,'Games are disabled in Feature Power. Your saved spin is kept.');
-   check((resumeOnly||!c.hidden&&!root.document?.hidden&&root.document?.visibilityState!=='hidden')&&!c.protected&&!c.suspended&&!c.animating&&!c.conductPaused&&!c.cloudRestoring&&!c.slotBusy&&!c.survey&&!c.batteryBlocked,'Slots is protected or gameplay is paused. Your saved spin is kept.');
+   check((resumeOnly||!c.hidden&&!root.document?.hidden&&root.document?.visibilityState!=='hidden')&&!c.protected&&!c.suspended&&!c.animating&&!c.conductPaused&&!c.cloudRestoring&&!c.slotBusy&&!c.survey,'Slots is protected or gameplay is paused. Your saved spin is kept.');
    const progression=data(c.profile,'progression'),actual=data(progression,'level');check(Number.isInteger(c.level)&&c.level>=50&&c.level<=100&&actual===c.level,'Slots unlocks at actual reconciled player Level50, not a cached run level.');return c;
   }
   function ownMax(profile,level){const emerald=data(profile,'emerald');if(emerald===undefined){check(!own(profile,'emerald'),'The optional Emerald ledger is invalid.');return false}check(EP.validate(emerald),'Emerald progress needs attention.');return EP.progress(emerald,level).level>=10}

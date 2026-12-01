@@ -20,7 +20,7 @@
    check(!paused&&!destroyed,'Poker saving is paused. Reopen the website before playing again.');
    check(c&&c.page==='home'&&c.tab==='poker','Open the current Poker table before acting.');
    check(c.gamesEnabled!==false,'Card games are paused in Feature Power. Your saved table is kept.');
-   check(!c.hidden&&!root.document?.hidden&&!c.protected&&!c.suspended&&!c.animating&&!c.conductPaused&&!c.cloudRestoring&&!c.slotBusy&&!c.survey&&!c.batteryBlocked,'Poker is paused while this view or save is unavailable.');
+   check(!c.hidden&&!root.document?.hidden&&!c.protected&&!c.suspended&&!c.animating&&!c.conductPaused&&!c.cloudRestoring&&!c.slotBusy&&!c.survey,'Poker is paused while this view or save is unavailable.');
    check(Number.isInteger(c.level)&&c.level>=10&&c.level<=100,'Emerald Poker needs actual player Level 10+.');
    check(EP&&P.available(EP.progress(c.profile?.emerald,c.level).level),'Poker unlocks at Emerald’s own Level 5.');
   }
