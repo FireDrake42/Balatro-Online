@@ -42,11 +42,11 @@
   const GAME_AUDIO = root.BOGameAudioData;
   const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain',
-    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', ...Object.keys(GAME_AUDIO?.sounds || {})]);
+    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16,
-    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028 };
+    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, build: 0.2 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const number = (n, fallback) => {
     try { const v = Number(n); return Number.isFinite(v) ? v : fallback; }
@@ -464,6 +464,17 @@
   });
   const trackId = (id, level) => tracksForPlayerLevel(actualPlayerLevel(level)).some(track => track.id === id) ? id : DEFAULTS.track;
 
+  // Original construction-site hit for an active Bankroll build: a hammer/nail
+  // strike (bright noise transient + metallic tick) over a wooden plank knock.
+  // Ordinary SFX guards/bus own gesture, mute, hidden and resource limits.
+  function buildSound(graph,at,options){
+    const intensity=unit(options&&options.intensity,1),v=voice(graph,'fx',at,0,0.08);
+    noise(graph,v,at,0.05,0.085*intensity,2500,0.9,true);
+    tone(graph,v,at+0.003,86,0.055,0.05*intensity,'square',3000,0.002,0.14);
+    tone(graph,v,at+0.014,45,0.17,0.07*intensity,'triangle',900,0.004,0.5);
+    tone(graph,v,at+0.028,52,0.11,0.026*intensity,'sine',700,0.006,0.4);
+    return v;
+  }
   function faucetTickSound(graph,at,options){
     const intensity=unit(options&&options.intensity,1),v=voice(graph,'fx',at,0,0.05);
     tone(graph,v,at,84,0.055,0.05*intensity,'sine',2400,0.004,0.22);
@@ -478,6 +489,7 @@
     if(name==='money_gain')return moneyGainSound(graph,at,options);
     if(name==='slots_lock_left'||name==='slots_lock_middle'||name==='slots_lock_right')return slotsLockSound(graph,name,at,options);
     if(name==='faucet_tick')return faucetTickSound(graph,at,options);
+    if(name==='build')return buildSound(graph,at,options);
     const intensity = unit(options && options.intensity, 1);
     const rawPitch = number(options && options.pitch, 0);
     const step = PENTATONIC[clamp(Math.floor(rawPitch), 0, PENTATONIC.length - 1)];

@@ -18,7 +18,7 @@
 [data-bankroll-bank][hidden]{display:none!important}
 .bankroll-toggle,.bankroll-pet button{background:#254a40;border:1px solid var(--br-edge);border-radius:7px;color:var(--br-ink);text-align:start;min-height:36px}
 .bankroll-toggle{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;width:100%;min-height:44px;padding:4px 7px}
-.bankroll-toggle img{flex:none;width:44px;max-width:100%;height:auto;aspect-ratio:280 / 225;object-fit:cover;border-radius:6px}
+.bankroll-toggle img{flex:none;width:52px;max-width:100%;height:auto;aspect-ratio:16 / 9;object-fit:cover;border-radius:6px}
 .bankroll-toggle>span{flex:1 1 min-content;min-width:0;overflow-wrap:break-word}
 .bankroll-toggle b{color:var(--br-accent)}
 .bankroll-pet p,.bankroll-interest p{margin:5px 0 0;font-size:.79rem;line-height:1.32;overflow-wrap:anywhere}
@@ -162,3 +162,34 @@ button.btn.bankroll-real-discount[data-action]{
   border-inline-start-color:CanvasText;
  }
 }
+
+/* Blue / white / green Bank backdrop. The Better Colours project level decides
+   how strongly the colour stands out; level 0 keeps the plain Bank. */
+[data-bankroll-bank]{position:relative;isolation:isolate}
+[data-bankroll-bank]::before{content:'';position:absolute;inset:0;z-index:-1;pointer-events:none;border-radius:inherit;
+ background-image:linear-gradient(148deg,#07203a 0%,#0f4470 32%,#9fc4de 49%,#e8f6ff 54%,#1a7a58 70%,#0b3a2b 100%);
+ opacity:0;transition:opacity .45s ease}
+[data-bankroll-bank][data-bankroll-colour="1"]::before{opacity:.34}
+[data-bankroll-bank][data-bankroll-colour="2"]::before{opacity:.5}
+[data-bankroll-bank][data-bankroll-colour="3"]::before{opacity:.66}
+[data-bankroll-bank][data-bankroll-colour="4"]::before{opacity:.84}
+[data-bankroll-bank][data-bankroll-colour="5"]::before{opacity:1}
+[data-bankroll-bank][data-bankroll-colour="4"]{box-shadow:inset 0 0 0 2px #b9e6d2aa}
+[data-bankroll-bank][data-bankroll-colour="5"]{box-shadow:inset 0 0 0 2px #d9fff0cc,0 0 18px #7fd8b355}
+[data-bankroll-bank][data-bankroll-colour="5"] [data-bankroll-counter]{text-shadow:0 0 10px #eafff6b0}
+@media (prefers-reduced-motion:reduce){[data-bankroll-bank]::before{transition:none}}
+
+/* Shiny Bank: a 20% roll every 10 seconds adds a short light sweep and sparkle.
+   Presentation only; it never blocks taps or changes any saved value. */
+[data-bankroll-bank].bankroll-shiny{box-shadow:inset 0 0 0 2px #ffffffb0,0 0 22px #d9ffe9aa}
+[data-bankroll-bank].bankroll-shiny::after{content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
+ border-radius:inherit;opacity:.55;mix-blend-mode:screen;
+ background-image:linear-gradient(115deg,transparent 34%,#ffffff55 44%,#ffffffee 50%,#ffffff55 56%,transparent 66%),
+  radial-gradient(circle at 22% 28%,#ffffffcc 0 2px,transparent 3px),
+  radial-gradient(circle at 68% 18%,#eafff4dd 0 1.6px,transparent 3px),
+  radial-gradient(circle at 44% 74%,#ffffffbb 0 1.8px,transparent 3px),
+  radial-gradient(circle at 82% 66%,#d8fff0cc 0 1.5px,transparent 3px);
+ background-size:300% 100%,100% 100%,100% 100%,100% 100%,100% 100%;
+ animation:bankroll-shine 2.6s ease-in-out infinite}
+@keyframes bankroll-shine{0%{background-position:130% 0,0 0,0 0,0 0,0 0}100%{background-position:-30% 0,0 0,0 0,0 0,0 0}}
+@media (prefers-reduced-motion:reduce){[data-bankroll-bank].bankroll-shiny::after{animation:none;opacity:.3}}

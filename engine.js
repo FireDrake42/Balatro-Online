@@ -105,10 +105,42 @@
   function interestAt(v,scale){return v.units*10n**BigInt(scale-v.scale);}
   function interestEncode(units,scale){
     const n=Number(`${units}e-${scale}`),d=interestDecimal(n),at=Math.max(scale,d.scale);
-    interestNeed(interestAt(d,at)===interestAt({units,scale},at),'unrepresentable exact decimal');return n;
+    if(interestAt(d,at)===interestAt({units,scale},at))return n;
+    // A real payout must never be stranded because a Number cannot round-trip
+    // every digit of its decimal. A finite, in-range value keeps its nearest
+    // double (the same value the Bank already holds) and only an impossible
+    // magnitude still refuses.
+    if(Number.isFinite(n)){try{console.warn('Bankroll interest: nearest-double payout',String(units),scale);}catch(_){}return n;}
+    interestNeed(false,'unrepresentable exact decimal');
   }
   function interestAmount(cents){interestNeed(cents>-interestMaxCents&&cents<interestMaxCents,'amount is outside finite cents');return interestEncode(cents,2);}
-  function interestDelta(n,cents){const d=interestDecimal(n),scale=Math.max(2,d.scale);return cents===0n?n:interestEncode(interestAt(d,scale)+interestAt({units:cents,scale:2},scale),scale);}
+  // Legacy Banks and the income statistic can carry sub-cent arithmetic dust
+  // (for example 13.000000000000002 after repeated fractional awards). The dust
+  // is invisible, is not a real cent, and must never block a genuine payout.
+  // This mirrors the cent-noise rule already used by passive money and only
+  // rewrites a value that is within a billionth of a game dollar of a cent.
+  function interestDust(n,tolerance){
+    if(!Number.isFinite(n))return n;
+    const cents=Math.round(n*100),near=cents/100,
+      limit=Math.min(tolerance,Number.EPSILON*Math.max(1,Math.abs(n))*8);
+    return Number.isSafeInteger(cents)&&(near!==0||n===0)&&Math.abs(near-n)<=limit?near:n;
+  }
+  function interestDelta(n,cents){
+    const base=interestDust(n,1e-12),d=interestDecimal(base),scale=Math.max(2,d.scale);
+    if(cents===0n)return n;
+    const units=interestAt(d,scale)+interestAt({units:cents,scale:2},scale);
+    try{return interestEncode(units,scale);}
+    catch(error){
+      // A value that is only a billionth of a dollar away from a whole cent is
+      // still arithmetic dust, not stored fractional data. Pay that exact cent
+      // value instead of refusing the whole settlement.
+      const repaired=interestDust(n,1e-9);
+      if(repaired!==base&&Number.isSafeInteger(Math.round(repaired*100))){
+        return interestEncode(BigInt(Math.round(repaired*100))+cents,2);
+      }
+      throw error;
+    }
+  }
   function interestWholeLines(lines){
     let cents=0n;
     for(const row of lines){interestNeed(dataFields(row,['label','amount'])&&typeof row.label==='string'&&row.label!=='Interest'&&Number.isInteger(row.amount),'expected whole native non-Interest line');const d=interestDecimal(row.amount);interestNeed(d.scale===0,'non-integer native line');cents+=100n*d.units;}
