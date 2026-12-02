@@ -147,11 +147,16 @@
    }else{attr(mood,'data-mood','');txt(mood,'');}
   }
   function paintInterestQuip(target,d,v,q,paused,fromPulse){
-   const eligible=!v.active&&!pending&&!paused&&d.visible&&d.tips===true;
-   if(v.levels.interest<3){chatText='';txt(n(target,'quip'),eligible?quips[Math.floor(host.monotonic()/24000)%quips.length]:'');return;}
-   if(!eligible||!q||q.pending){chatText='';txt(n(target,'quip'),'');return;}
+   // A running build no longer silences the Bankroll: it keeps chatting while
+   // the site is being built, and only a save in flight or a pause mutes it.
+   const eligible=!pending&&!paused&&d.visible&&d.tips===true;
+   if(!eligible){chatText='';txt(n(target,'quip'),'');return;}
    const at=host.monotonic();
+   if(v.levels.interest<3){txt(n(target,'quip'),quips[Math.floor(at/24000)%quips.length]);return;}
+   // The Bankroll keeps talking even when a quote or bill cannot be built: the
+   // chatter is flavour, never a payout promise.
    if(fromPulse&&Number.isFinite(at)&&at-chatAt>=5000){chatAt=at;chatText=interestQuips[chatIndex++%interestQuips.length];}
+   if(!chatText)chatText=quips[chatIndex++%quips.length];
    txt(n(target,'quip'),chatText);
   }
   function paint(d,v,fromPulse=false){

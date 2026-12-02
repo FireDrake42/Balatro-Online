@@ -32,7 +32,7 @@
   }
   button.addEventListener('click',event=>{try{Promise.resolve(activate(event)).catch(()=>{});}catch(_){/* Native admission owns uncertainty reporting; never retry. */}});
   // A stopped meter cannot sample via an old RAF callback, even after re-enable.
-  function schedule(ticket){raf=w.requestAnimationFrame(at=>{if(ticket!==epoch||dead||!counterEnabled)return;raf=null;if(d.hidden)return;current=meter.sample(at,level());if(at>=nextPaint){paintCounter();refreshSettings();nextPaint=at+250;}schedule(ticket);});}
+  function schedule(ticket){raf=w.requestAnimationFrame(at=>{if(ticket!==epoch||dead||!counterEnabled)return;raf=null;if(d.hidden)return;current=meter.sample(at,level());if(at>=nextPaint){paintCounter();refreshSettings();nextPaint=at+(boost?1000:250);}schedule(ticket);});}
   function stop(){epoch++;if(raf!==null)w.cancelAnimationFrame(raf);raf=null;meter.reset();current={level:current.level,fps:null};if(counterEnabled)paintCounter(true);}
   function start(){if(dead||!counterEnabled||d.hidden||raf!==null)return;meter.reset();nextPaint=0;current={level:level(),fps:null};paintCounter();schedule(epoch);}
   function visibility(){if(d.hidden)stop();else start();if(counterEnabled||button.isConnected)refreshSettings();}

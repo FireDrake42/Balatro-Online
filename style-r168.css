@@ -652,3 +652,34 @@ body.bo-basic-style{background:var(--bg)}
 .bo-basic-style :is(.panel,.hero-copy,.table-surface,.tray-wrap,.sheet){background:var(--panel);border-color:var(--line);box-shadow:none}
 .bo-basic-style.level20-polish :is(.panel,.table-surface,.tray-wrap,.sheet:not(:has(> #dialog-body > .levels-detail--enhanced))){background:var(--panel);border-color:var(--line);box-shadow:none}
 .bo-basic-style .grain,.bo-basic-style .hero-ring{display:none}
+
+/* ---- Strong FPS boost ---------------------------------------------------
+   The toggle used to only drop a handful of animations. On a slow phone the
+   real cost is the paint work underneath: shadows, glows, blurs, blend modes
+   and looping keyframes on every panel. This strips that whole layer.
+   Durations are 1ms rather than `none` so one-shot animations still land on
+   their final state instead of freezing mid-way. Decoration only: clocks,
+   XP, rewards and save behaviour are untouched. */
+html.fps-boost *,
+html.fps-boost *::before,
+html.fps-boost *::after{
+  animation-duration:1ms!important;
+  animation-delay:0s!important;
+  animation-iteration-count:1!important;
+  transition-duration:0s!important;
+  transition-delay:0s!important;
+  will-change:auto!important;
+  box-shadow:none!important;
+  text-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+  mix-blend-mode:normal!important;
+}
+html.fps-boost :is(.grain,.hero-ring,.faucet-shortcut-bubbles,.confetti,.petal,.spark,.glow) ,
+html.fps-boost [data-bankroll-bank]::before,
+html.fps-boost [data-bankroll-bank].bankroll-shiny::after{display:none!important}
+html.fps-boost :is(.panel,.sheet,.table-surface,.tray-wrap,.shop-item,.resource,.stat-box){
+  background-image:none!important;
+  filter:none!important;
+}
+html.fps-boost :is(#level-hud,.topbar,.sheet,#overlay,.dialog,#dialog-body){scroll-behavior:auto!important}
