@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'bankroll-gems-r1-b9e3a05aeeb9';
+const VERSION = 'bankroll-gems-r1-265d33868673';
 const EXPECTED_HASHES = Object.freeze({
   "./anorith-portrait.jpg": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
   "./interest-graphs.css": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
@@ -274,6 +274,21 @@ const EXPECTED_HASHES = Object.freeze({
   "youtube-music.css": "978f74bf5d110a57460418f9f54fcd9db5a3462be118fe5b3551ddd655cd2b0f",
   "youtube-music.js": "881c25efed14ecc97669c750180e34991ff6128fffd074dc431bfb1bc5fd3cc7"
 });
+
+// Heavy media stays out of install/repair on purpose. The music bundle alone is
+// ~30 MB and the songs another ~23 MB; a phone that has to write all of that
+// before the release counts as installed will hang the install and then retry
+// the whole download on every single load. These are fetched from the network
+// and cached best-effort the first time they are actually played.
+const DEFERRED = Object.freeze([
+  "deadly-roulette.mp3",
+  "george-street-shuffle.mp3",
+  "mining-by-moonlight.mp3",
+  "music-assets.js",
+  "survey-flower.mp4",
+  "survey-video06.mp4"
+]);
+const DEFERRED_URLS = new Set(DEFERRED.map(name => new URL(name, BASE).href));
 const FILES = Object.freeze([
   "compound-interest-proof-r167-f8e939515b077012d92e67266738f945af12222fca079fe63b221b9446992f9f.js",
   "exp-interest-r167-1fe45d8a96c8d32bcf809b75bf243011472f9befbb1c4aa5b09f0581ac6481a6.js",
@@ -657,7 +672,7 @@ async function digest(response, size) {
 
 async function prepareCache() {
   // Fetch and verify the whole release before writing. Mixed/partial deployments cannot install.
-  const responses = await Promise.all(FILES.map(async name => {
+  const responses = await Promise.all(FILES.filter(name => !DEFERRED.includes(name)).map(async name => {
     const url = new URL(name, BASE).href;
     const clip = ADDED_EFFECTS.get(url);
     if (clip) {
@@ -724,6 +739,17 @@ async function recordingResponse(request) {
   }
 }
 
+async function deferredResponse(request, key) {
+  const cache = await caches.open(CACHE).catch(() => null);
+  const hit = cache ? await cache.match(key).catch(() => null) : null;
+  if (hit) return hit;
+  const response = await fetch(request);
+  if (response && response.status === 200 && response.type === 'basic') {
+    cache?.put(key, response.clone()).catch(() => {});
+  }
+  return response;
+}
+
 self.addEventListener('fetch', event => {
   const request = event.request;
   if (request.method !== 'GET') return;
@@ -744,6 +770,13 @@ self.addEventListener('fetch', event => {
   if (ADDED_EFFECTS.has(url.href) && request.headers.has('range')) return;
   // Only the literal root URL aliases index.html. Unknown paths, saves, and requests are untouched.
   const key = aliased || (url.href === BASE.href ? INDEX : url.href);
+  if (DEFERRED_URLS.has(key)) {
+    // Ranges and offline copies are the browser's business for these; never let a
+    // missing media file trigger a release repair.
+    if (request.headers.has('range')) return;
+    event.respondWith(deferredResponse(request, key));
+    return;
+  }
   if (!URLS.has(key)) return;
   event.respondWith((async () => {
     const cache = await caches.open(CACHE);
