@@ -710,3 +710,27 @@ html.fps-boost-max :is(.btn,.playing-card,.shop-item,.joker,.consumable):hover{
 html.fps-boost-max .bo-browser-fps{
   contain:strict;
 }
+
+/* ULTRA is the last tier: MAX plus everything that still costs a paint or a
+   layout pass. It stays reversible and keeps the 1ms animation rule so one-shot
+   animations still land on their final state instead of freezing mid-way. */
+html.fps-boost-ultra :is(.sidebar,.tray-wrap,.round-meta,.owned-tags,.resource-grid,#interest-graphs-panel,.shop-grid,.hand,.consumable-bar){
+  content-visibility:auto;
+  contain-intrinsic-size:auto 200px;
+}
+html.fps-boost-ultra :is(.playing-card,.joker,.consumable,.shop-item,.resource,.stat-box){
+  contain:strict;
+}
+html.fps-boost-ultra :is(.glow,.spark,.confetti,.petal,.hero-ring,.grain,.faucet-shortcut-bubbles,.bankroll-shiny,.passive-up,.passive-clock-hand,.passive-money-icon),
+html.fps-boost-ultra .faucet-claim-track::after{
+  animation:none!important;
+  display:none!important;
+}
+html.fps-boost-ultra *{
+  text-rendering:optimizeSpeed!important;
+  scroll-behavior:auto!important;
+  overscroll-behavior:contain;
+}
+html.fps-boost-ultra .bo-browser-fps{
+  display:none!important;
+}

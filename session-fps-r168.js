@@ -8,7 +8,7 @@
   node.id='bo-browser-fps';node.className='bo-browser-fps';node.title='Measured browser animation frames per second; not game ticks or XP updates.';node.setAttribute('aria-label','Current player level and measured browser frames per second');
   button.type='button';button.id='bo-fps-boost';button.className='bo-fps-boost';button.setAttribute('aria-describedby','bo-fps-help');button.setAttribute('aria-pressed','false');
   let raf=null,epoch=0,dead=false,boost=0,nextPaint=0,current={level:null,fps:null};
-  const BOOST_CLASS='fps-boost',MAX_CLASS='fps-boost-max';
+  const BOOST_CLASS='fps-boost',MAX_CLASS='fps-boost-max',ULTRA_CLASS='fps-boost-ultra';
   function level(){try{return w.BOApp?.getProfile?.()?.progression?.level??null;}catch(_){return null;}}
   function available(){try{return !dead&&!d.hidden&&d.visibilityState==='visible'&&d.hasFocus()&&w.BOApp?.saveStatus?.()?.writable===true&&w.BONativePlayerXP?.status?.()?.paused===false;}catch(_){return false;}}
   function settingsHost(){
@@ -19,22 +19,27 @@
   }
   function paintCounter(paused=false){
    if(!counterEnabled||dead)return;
-   const text=(current.level===null?'Player':'Lv'+current.level)+' · '+(paused?'FPS paused':current.fps===null?'measuring FPS':Math.round(current.fps)+' browser FPS');if(node.textContent!==text)node.textContent=text;
+   const text=(current.level===null?'Player':'Lv'+current.level)+' · '+(paused?(boost===3?'FPS off (ULTRA)':'FPS paused'):current.fps===null?'measuring FPS':Math.round(current.fps)+' browser FPS');if(node.textContent!==text)node.textContent=text;
    const header=d.querySelector('.topbar');if(header&&!node.isConnected)header.appendChild(node);
   }
   function apply(){
    const root=d.documentElement;
    root.classList.toggle(BOOST_CLASS,boost>0);
-   root.classList.toggle(MAX_CLASS,boost===2);
+   root.classList.toggle(MAX_CLASS,boost>=2);
+   root.classList.toggle(ULTRA_CLASS,boost===3);
+   // ULTRA also stops the meter's own animation-frame loop: measuring the frame
+   // rate is itself work, and at this tier the point is to spend nothing on it.
+   if(boost===3){stop();paintCounter(true);}
+   else if(counterEnabled&&!d.hidden&&raf===null)start();
   }
   function refreshSettings(){
    if(dead)return;const host=settingsHost();if(!host)return;
-   const label='Boost FPS: '+(boost===2?'MAX':boost===1?'ON':'OFF');if(button.textContent!==label)button.textContent=label;button.setAttribute('aria-pressed',String(boost>0));button.setAttribute('aria-label',label+' — tap to cycle off, boost and max');button.disabled=!available();
+   const label='Boost FPS: '+(boost===3?'ULTRA':boost===2?'MAX':boost===1?'ON':'OFF');if(button.textContent!==label)button.textContent=label;button.setAttribute('aria-pressed',String(boost>0));button.setAttribute('aria-label',label+' — tap to cycle off, boost, max and ultra');button.disabled=!available();
    if(button.parentNode!==host)host.appendChild(button);
   }
   function activate(event){
    if(event.isTrusted!==true||!available())return;
-   return w.BONativePlayerXP.handle(event,()=>{if(!available())return false;boost=(boost+1)%3;apply();refreshSettings();return true;},{owner:'ui:fps-boost',sourceWindow:w});
+   return w.BONativePlayerXP.handle(event,()=>{if(!available())return false;boost=(boost+1)%4;apply();refreshSettings();return true;},{owner:'ui:fps-boost',sourceWindow:w});
   }
   button.addEventListener('click',event=>{try{Promise.resolve(activate(event)).catch(()=>{});}catch(_){/* Native admission owns uncertainty reporting; never retry. */}});
   // A stopped meter cannot sample via an old RAF callback, even after re-enable.
@@ -43,7 +48,7 @@
   function start(){if(dead||!counterEnabled||d.hidden||raf!==null)return;meter.reset();nextPaint=0;current={level:level(),fps:null};paintCounter();schedule(epoch);}
   function visibility(){if(d.hidden)stop();else start();if(counterEnabled||button.isConnected)refreshSettings();}
   function setCounterEnabled(on){if(dead||counterEnabled===(on===true))return;counterEnabled=on===true;if(counterEnabled)start();else{stop();current={level:null,fps:null};node.remove();}refreshSettings();}
-  function destroy(){if(dead)return;dead=true;stop();d.documentElement.classList.remove(BOOST_CLASS,MAX_CLASS);node.remove();button.remove();d.removeEventListener('visibilitychange',visibility);w.removeEventListener('pagehide',stop);w.removeEventListener('pageshow',visibility);delete w.__boBrowserFPSCounter;}
+  function destroy(){if(dead)return;dead=true;stop();d.documentElement.classList.remove(BOOST_CLASS,MAX_CLASS,ULTRA_CLASS);node.remove();button.remove();d.removeEventListener('visibilitychange',visibility);w.removeEventListener('pagehide',stop);w.removeEventListener('pageshow',visibility);delete w.__boBrowserFPSCounter;}
   d.addEventListener('visibilitychange',visibility);w.addEventListener('pagehide',stop);w.addEventListener('pageshow',visibility);
   const controller=Object.freeze({view:()=>({...current,paused:!counterEnabled||d.hidden,boost}),boostEnabled:()=>boost,setCounterEnabled,refreshSettings,button,destroy});w.__boBrowserFPSCounter=controller;start();return controller;
  }

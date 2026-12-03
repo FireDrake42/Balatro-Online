@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'bankroll-gems-r1-5d7411a2e104';
+const VERSION = 'bankroll-gems-r1-cb09c6dee542';
 const EXPECTED_HASHES = Object.freeze({
   "./anorith-portrait.jpg": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
   "./interest-graphs.css": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
@@ -155,7 +155,7 @@ const EXPECTED_HASHES = Object.freeze({
   "icon-512.png": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
   "icon-apple-180.png": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
   "icon.svg": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
-  "index.html": "377a73580c68108009e50b522f2a9b9a210ee3fcd8f375492b9e7690fe8e0081",
+  "index.html": "37a8634ea7d0b4e879cfaf37d0b02f355eefb271dc374635e34736d9fcdc135b",
   "interest-graphs-r168.js": "08a1046fd19c1f1e63c22aeff9ddfec124a8b0c74b07200b1230d81619e4e12d",
   "interest-legacy.js": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
   "interest-settings.js": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
@@ -237,13 +237,13 @@ const EXPECTED_HASHES = Object.freeze({
   "run-wallet.js": "ca5f164f47978602bd1209e24a1a40e56ff35a1b2ba17757a0004656f211f294",
   "save-slots-r172.js": "03cbdac43b5e29e25a614ca71736530d05f9d21303a8194468e56cdad8fcd0f3",
   "save-slots.js": "4b1dbeb29fafc7f8f92e9d41fac6ea6f528e4ccb0c4dd00dfee2e97e170dda53",
-  "session-fps-r168.js": "f37b66319978b84efc291e3399b0cf653a8bae9038b9c3428bee4096b87bbb87",
+  "session-fps-r168.js": "b1222801fbb3c710f80500942f980d350e804de2b0c16e33f34cba87804b6856",
   "stats.js": "1d7cd98c4bb1775f68b9fbb67f7534cc0de56a17607851ddc6786713ffafd509",
   "stock-market-data.js": "cbf3a0152118cd305b4432a4d41b81d6a1763deb67cc3a906b133a11e3ece542",
   "stock-market-ui.js": "0d7a51556b9092edbac8d9ed8080bcb499ee732612e02a342a1addfb2cf900bf",
   "stock-market.css": "e12ea9ff23cd08fb33310b282ceb3bc804bb1c4f693c6caac11076f0acbb7a04",
   "stock-market.js": "c1b6d6de5b14bb31ef42e32edfa9040c7608340ca6749152de497c20cc2d1aea",
-  "style-r168.css": "3bad9d30add33ffcf6df9c99b163562f399f1fbf169e1cbaf50246a93a92ca58",
+  "style-r168.css": "d8846535f465b630e59758a932b6a6d6df63300183c11ba24f8be4bfe69b7aa1",
   "style.css": "4a28a18bfbdf42b4b1098040b45c3ec9389fc3ca3a55cb622745875f6a3d5440",
   "survey-flower.mp4": "0cd83d944a6ca7822b4a8306cecc60a36e859b041f6702c6a1ad9ead78924451",
   "survey-runner.js": "24de22fcbaf8d4965d49466fcf26c2d11af66174b379c56102de0669fb9961f8",
