@@ -65,6 +65,9 @@
   // native core projection. Never use the RUN's mirrored level or a job timer.
   var bankrollSources=new WeakMap();
   const BankrollModel=typeof module==='object'&&module.exports?require('./bankroll.js'):globalThis.BOBankroll;
+  // Stage 2 materials rules. Scoring only REPORTS what dropped; the host owns the
+  // save. A missing module leaves every existing rule exactly as it was.
+  const MaterialsRules=typeof module==='object'&&module.exports?require('./bankroll-stage2.js'):globalThis.BOBankrollStage2;
   // Interest authority is independent of the old boolean Discounts scope.
   const interestActions=new WeakMap(), interestOwn=(o,k)=>o!=null&&Object.prototype.hasOwnProperty.call(o,k);
   const interestNat=(n,m=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=m&&!Object.is(n,-0);
@@ -1447,11 +1450,36 @@
     var resultLines=deal&&lines.length>250?lines.slice(0,248).concat(lines.slice(-2)):lines.slice(0,250);
     if((frenzyReceipt||batteryChips||finalScoreBoost||pokerScoreBoost)&&lines.length>250){var tail=(potion.daylightMult?1:0)+(deal?2:0)+(frenzyReceipt&&frenzyReceipt.active?1:0)+(batteryChips?1:0)+(finalScoreBoost?1:0)+(pokerScoreBoost?1:0);if(tail)resultLines=lines.slice(0,250-tail).concat(lines.slice(-tail));}
     var result={name:r.name,key:r.key,handLevel:lv+1,chips:chips,mult:mult,total:total,lines:resultLines};
+    var materials=scoreMaterials(s,scored,r);if(materials)result.materials=materials;
     if(frenzyReceipt||practiceRuns.has(s)){result.scoringTriggers=scoringTriggers;result.scoringCards=scoringCards;if(frenzyReceipt)result.frenzy=frenzyReceipt;}
     if(critEvents.length)result.critEvents=critEvents;if(critTotals)result.critTotals=critTotals;return result;
   }
   // Cash-out bonuses occur AFTER Perishable expiry. Round-end lifecycle hooks
   // (e.g. fifth-round Popcorn destruction) still resolve on the final live round.
+
+  // Materials per scoring card. Deliberately NOT drawn from the shared RNG stream:
+  // a materials roll must never shift future card draws or break a saved run. The
+  // value is a hash of the card, round and hand, so a replay of the same hand
+  // reports the same materials instead of farming a reload.
+  function materialsRoll(s,card,r,index){
+    var str=(card&&card.uid!=null?String(card.uid):card&&card.id!=null?String(card.id):'?')+'|'+(s&&s.round!=null?s.round:0)+'|'+(r&&r.key?r.key:'?')+'|'+index;
+    var h=2166136261;
+    for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return h/4294967296;
+  }
+  function scoreMaterials(s,scored,r){
+    if(!MaterialsRules||!Array.isArray(scored)||!scored.length)return null;
+    var levels={gems:0};
+    try{var v=BankrollModel?BankrollModel.view(s._potionProfile||s,0):null;if(v&&v.levels&&typeof v.levels.gems==='number')levels.gems=v.levels.gems;}catch(_){levels.gems=0;}
+    var total={gems:0,stones:0,clusters:0};
+    for(var i=0;i<scored.length;i++){
+      var c=scored[i];if(!c||c.debuffed)continue;
+      var kind=c.enhancement==='stone'?'stone':c.enhancement==='steel'?'steel':c.enhancement==='gold'?'gold':'normal';
+      var got=MaterialsRules.earnMaterials(kind,levels,function(){return materialsRoll(s,c,r,i);});
+      total.gems+=got.gems;total.stones+=got.stones;total.clusters+=got.clusters;
+    }
+    return total.gems||total.stones||total.clusters?total:null;
+  }
   function activeAtCashout(j) {return isJokerActive(j)&&!(j.perishable&&j.perishTally<=1);}
   function cashoutCount(s,id) {return s.jokers.filter(function(j){return j.id===id&&activeAtCashout(j);}).length;}
   function interestCap(s) {return owned(s,'money_tree')?20:owned(s,'seed_money')?10:5;}
