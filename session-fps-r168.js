@@ -31,10 +31,13 @@
    root.classList.toggle(ULTRA_CLASS,boost===3);
    // ULTRA also stops the meter's own animation-frame loop: measuring the frame
    // rate is itself work, and at this tier the point is to spend nothing on it.
-   if(boost===3){stop();paintCounter(true);}
-   else if(counterEnabled&&!d.hidden&&raf===null)start();
+   // The report overlay needs a live frame rate even on ULTRA, where the meter
+   // would normally stop. Measurement only; the styling tier is unchanged.
+   const measuring=!!d.querySelector('#bo-perf-overlay');
+   if(boost===3&&!measuring){stop();paintCounter(true);}
+   else if(!d.hidden&&raf===null)start();
   }
-  let renderTimes=[],lastCount=0,overlayFps=null;
+  let renderTimes=[],lastCount=0,overlayFps=null,ticks=0;
   function perfReport(){
    const stats=w.__boRenderStats||{},nav=w.navigator||{},mem=w.performance&&w.performance.memory;
    return JSON.stringify({
@@ -42,6 +45,7 @@
     boost:['off','on','max','ultra'][boost]||boost,
     fps:current.fps===null?null:Math.round(current.fps),
     fpsNow:overlayFps===null?null:Math.round(overlayFps),
+    ticks:ticks,
     level:current.level,
     render:{count:stats.count||0,lastMs:stats.last?Math.round(stats.last):null,maxMs:stats.max?Math.round(stats.max):null,recent:(()=>{const now=Date.now();renderTimes=renderTimes.filter(t=>now-t<10000);if(stats.count>lastCount){for(let i=lastCount;i<stats.count;i++)renderTimes.push(now);lastCount=stats.count;}return renderTimes.length;})()}, 
     dom:{nodes:d.getElementsByTagName('*').length,html:Math.round(d.documentElement.innerHTML.length/1024)+'KB'},
@@ -99,7 +103,7 @@
     // Independent frame sampling: the meter stops under ULTRA, and ULTRA is
     // exactly the state we want to measure.
     let frames=0,mark=-1;
-    const tick=t=>{try{if(!box.isConnected)return;frames++;if(mark<0)mark=t;else if(t-mark>=1000){overlayFps=frames*1000/(t-mark);frames=0;mark=t;}w.requestAnimationFrame(tick);}catch(_){}};
+    const tick=t=>{try{ticks++;frames++;if(mark<0)mark=t;else if(t-mark>=1000){overlayFps=frames*1000/(t-mark);frames=0;mark=t;}w.requestAnimationFrame(tick);}catch(_){}};
     w.requestAnimationFrame(tick);
    }catch(_){}
   }
