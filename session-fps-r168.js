@@ -1,7 +1,7 @@
 /* Browser presentation only. Boost is reversible, current-page-only; no saved preference. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else{root.BOBrowserFPS=api;if(root.document)api.mount(root,false);}})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
  function createMeter(){let first=null,frames=0,level=null,fps=null;return{reset(){first=null;frames=0;level=null;fps=null;},sample(at,nextLevel){if(!Number.isFinite(at)||!Number.isInteger(nextLevel)||nextLevel<1||nextLevel>100){this.reset();return{level:null,fps:null};}if(first===null||nextLevel!==level||at<first){first=at;frames=0;level=nextLevel;fps=null;}else{frames++;if(at-first>=1000){fps=frames*1000/(at-first);first=at;frames=0;}}return{level,fps};}};}
- function settingsHTML(){return '<section id="bo-fps-settings" class="bo-fps-settings" aria-labelledby="bo-fps-title"><h3 id="bo-fps-title">Performance</h3><p id="bo-fps-help" class="build-note">Boost FPS has two levels: ON removes decorative effects and makes text instant; MAX also flattens gradients, shadows and per-frame HUD work, so scrolling and big tables cost less. Game clocks, XP and rewards stay on. Current page only: resets OFF on reload. Higher FPS is not guaranteed.</p></section>';}
+ function settingsHTML(){return '<section id="bo-fps-settings" class="bo-fps-settings" aria-labelledby="bo-fps-title"><h3 id="bo-fps-title">Performance</h3><p id="bo-fps-help" class="build-note">Boost FPS has two levels: ON removes decorative effects and makes text instant; MAX also flattens gradients, shadows and per-frame HUD work, so scrolling and big tables cost less. Game clocks, XP and rewards stay on. Current page only: resets OFF on reload. Higher FPS is not guaranteed.</p><button type="button" id="bo-fps-report" class="bo-fps-boost">Copy performance report</button><pre id="bo-fps-report-out" class="build-note" hidden></pre></section>';}
  function mount(w,counterEnabled=true){
   if(w.__boBrowserFPSCounter)return w.__boBrowserFPSCounter;
   const d=w.document,meter=createMeter(),node=d.createElement('span'),button=d.createElement('button');
@@ -33,10 +33,32 @@
    if(boost===3){stop();paintCounter(true);}
    else if(counterEnabled&&!d.hidden&&raf===null)start();
   }
+  function perfReport(){
+   const stats=w.__boRenderStats||{},nav=w.navigator||{},mem=w.performance&&w.performance.memory;
+   return JSON.stringify({
+    at:new Date().toISOString(),
+    boost:['off','on','max','ultra'][boost]||boost,
+    fps:current.fps===null?null:Math.round(current.fps),
+    level:current.level,
+    render:{count:stats.count||0,lastMs:stats.last?Math.round(stats.last):null,maxMs:stats.max?Math.round(stats.max):null},
+    dom:{nodes:d.getElementsByTagName('*').length,html:Math.round(d.documentElement.innerHTML.length/1024)+'KB'},
+    viewport:{w:w.innerWidth,h:w.innerHeight,dpr:w.devicePixelRatio},
+    memory:mem?{usedMB:Math.round(mem.usedJSHeapSize/1048576),limitMB:Math.round(mem.jsHeapSizeLimit/1048576)}:null,
+    ua:String(nav.userAgent||'').slice(0,120)
+   },null,1);
+  }
+  function showReport(){
+   const out=d.querySelector('#bo-fps-report-out');if(!out)return;
+   const text=perfReport();
+   out.hidden=false;out.textContent=text;
+   try{w.navigator?.clipboard?.writeText(text).catch(()=>{});}catch(_){}
+  }
   function refreshSettings(){
    if(dead)return;const host=settingsHost();if(!host)return;
    const label='Boost FPS: '+(boost===3?'ULTRA':boost===2?'MAX':boost===1?'ON':'OFF');if(button.textContent!==label)button.textContent=label;button.setAttribute('aria-pressed',String(boost>0));button.setAttribute('aria-label',label+' — tap to cycle off, boost, max and ultra');button.disabled=!available();
    if(button.parentNode!==host)host.appendChild(button);
+   const report=d.querySelector('#bo-fps-report');
+   if(report&&!report.__boWired){report.__boWired=true;report.addEventListener('click',event=>{try{showReport();}catch(_){}});}
   }
   function activate(event){
    if(event.isTrusted!==true||!available())return;
@@ -50,7 +72,24 @@
   function visibility(){if(d.hidden)stop();else start();if(counterEnabled||button.isConnected)refreshSettings();}
   function setCounterEnabled(on){if(dead||counterEnabled===(on===true))return;counterEnabled=on===true;if(counterEnabled)start();else{stop();current={level:null,fps:null};node.remove();}refreshSettings();}
   function destroy(){if(dead)return;dead=true;stop();d.documentElement.classList.remove(BOOST_CLASS,MAX_CLASS,ULTRA_CLASS);node.remove();button.remove();d.removeEventListener('visibilitychange',visibility);w.removeEventListener('pagehide',stop);w.removeEventListener('pageshow',visibility);delete w.__boBrowserFPSCounter;}
+  // A URL-triggered report: no settings dialog, no menu hunting. Open the game
+  // once with ?perf=1 and the numbers appear on top of the table.
+  function perfOverlay(){
+   try{
+    if(!/[?&]perf=1/.test(String(w.location?.search||'')))return;
+    const box=d.createElement('div');
+    box.id='bo-perf-overlay';
+    box.setAttribute('style','position:fixed;inset:8px;z-index:2147483647;background:#101820;color:#e8f1e4;border:2px solid #7fa7a0;border-radius:10px;padding:12px;overflow:auto;font:12px/1.45 ui-monospace,monospace');
+    const pre=d.createElement('pre');pre.setAttribute('style','white-space:pre-wrap;margin:0 0 8px');pre.textContent=perfReport();
+    const close=d.createElement('button');close.type='button';close.textContent='Close';close.setAttribute('style','min-height:44px;padding:8px 16px;margin-right:8px;border-radius:8px;border:1px solid #7fa7a0;background:#173a35;color:#e8f1e4');
+    close.addEventListener('click',()=>box.remove());
+    const copy=d.createElement('button');copy.type='button';copy.textContent='Copy';copy.setAttribute('style',close.getAttribute('style'));
+    copy.addEventListener('click',()=>{try{w.navigator?.clipboard?.writeText(pre.textContent).catch(()=>{});copy.textContent='Copied';}catch(_){}});
+    box.append(pre,copy,close);(d.body||d.documentElement).appendChild(box);
+   }catch(_){}
+  }
   d.addEventListener('visibilitychange',visibility);w.addEventListener('pagehide',stop);w.addEventListener('pageshow',visibility);
+  try{perfOverlay();}catch(_){}
   const controller=Object.freeze({view:()=>({...current,paused:!counterEnabled||d.hidden,boost}),boostEnabled:()=>boost,setCounterEnabled,refreshSettings,button,destroy});w.__boBrowserFPSCounter=controller;start();return controller;
  }
  return Object.freeze({createMeter,settingsHTML,mount});
