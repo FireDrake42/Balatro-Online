@@ -193,3 +193,10 @@ button.btn.bankroll-real-discount[data-action]{
  animation:bankroll-shine 2.6s ease-in-out infinite}
 @keyframes bankroll-shine{0%{background-position:130% 0,0 0,0 0,0 0,0 0}100%{background-position:-30% 0,0 0,0 0,0 0,0 0}}
 @media (prefers-reduced-motion:reduce){[data-bankroll-bank].bankroll-shiny::after{animation:none;opacity:.3}}
+
+/* Stage 2 materials counter in the sidebar resource grid. */
+.resource.materials strong{display:flex;gap:.45em;flex-wrap:wrap;font-size:.82em;line-height:1.2}
+.resource.materials .mat{white-space:nowrap}
+.resource.materials .mat-gems{color:#c9a7ff}
+.resource.materials .mat-stones{color:#cfd6dd}
+.resource.materials .mat-clusters{color:#ff9ed2}
