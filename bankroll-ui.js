@@ -12,6 +12,61 @@
  function create(model,host){
   const projects=model.projects,ids=Object.keys(projects),selector=id=>`[data-bankroll-${id}]`,n=(bank,id)=>bank?.querySelector(selector(id));
   const projectButton=(bank,id)=>n(bank,`start="${id}"`);
+  // Stage 2: builds are paid in Gems/Stones. The price is derived from the project
+  // and the level being built, so nothing extra has to be trusted from the page.
+  const PAID_KEY='danis-table.bankroll-paid.v1';
+  let materialStore=null;
+  const stage2=()=>globalThis.BOBankrollStage2||null;
+  function materials(){
+   if(materialStore)return materialStore;
+   try{
+    const M=globalThis.BOBankrollMaterials,S=globalThis.BOBankrollMaterialsStore;
+    if(!M||!S)return null;
+    materialStore=S.create(globalThis.localStorage,M);
+   }catch(_){materialStore=null;}
+   return materialStore;
+  }
+  function buildPrice(id,level){
+   try{const R=stage2();return R&&level?R.priceAt(id,level):null}catch(_){return null}
+  }
+  function priceLabel(price){
+   if(!price)return '';
+   const parts=[];if(price.gems)parts.push(price.gems+'◆');if(price.stones)parts.push(price.stones+'●');
+   return parts.length?parts.join(' '):'';
+  }
+  function heldMaterials(){
+   const store=materials();if(!store)return null;
+   try{return store.safeRead().state}catch(_){return null}
+  }
+  function canPay(price){
+   const held=heldMaterials();if(!held||!price)return true;
+   return held.gems>=price.gems&&held.stones>=price.stones;
+  }
+  function markPaid(id,level){try{globalThis.localStorage.setItem(PAID_KEY,JSON.stringify({project:id,level}))}catch(_){}}
+  function takePaid(id,level){
+   try{
+    const raw=globalThis.localStorage.getItem(PAID_KEY);if(!raw)return null;
+    const v=JSON.parse(raw);
+    if(!v||v.project!==id||v.level!==level)return null;
+    globalThis.localStorage.removeItem(PAID_KEY);
+    return buildPrice(id,level);
+   }catch(_){return null}
+  }
+  async function chargeBuild(id,level){
+   const store=materials(),price=buildPrice(id,level);
+   if(!store||!price)return {ok:true,free:true};
+   if(!canPay(price))return {ok:false,reason:'materials'};
+   const result=await store.spend(price,{at:Date.now()});
+   if(!result||!result.ok)return {ok:false,reason:result?.code||'materials'};
+   markPaid(id,level);
+   return {ok:true,paid:price};
+  }
+  async function refundBuild(id,level){
+   const store=materials(),price=takePaid(id,level);
+   if(!store||!price)return false;
+   const result=await store.earn({gems:price.gems,stones:price.stones,clusters:0},{at:Date.now()});
+   return !!(result&&result.ok);
+  }
   const mounted=new WeakSet(),safeMounted=new WeakSet(),tierClasses=new WeakMap(),tokens=new WeakMap(),plans=new WeakMap(),receipts=new WeakSet();
   let cancelControl=null;
   let binding=null,interval=null,bank=null,opened=false,pending=null,clock=null,waiting=null,uncertain=false,feedback='',cancelMotion=null,passiveAt=-Infinity,generation=0,cueSerial=0,fxSuspended=false;
@@ -204,8 +259,10 @@
     flag(el,'disabled',disabled||next===null);
     if(el&&el.dataset.bankrollBuilt!==String(level>0))el.dataset.bankrollBuilt=String(level>0);
     txt(n(target,'current-'+id),'Current Lv '+level);
+    const price=next===null?null:buildPrice(id,next),afford=next===null||canPay(price);
+    if(!afford)flag(el,'disabled',true);
     txt(n(target,'next-'+id),next===null?'MAX':active?.project===id?'Building Lv '+active.level:
-     (level?'Upgrade to Lv ':'Build Lv ')+next+' · '+remaining(model.durationMs(id,next),false));
+     (level?'Upgrade to Lv ':'Build Lv ')+next+' · '+remaining(model.durationMs(id,next),false)+(price?' · '+priceLabel(price)+(afford?'':' (not enough materials)'):''));
    }
    paintCancel(target,d,v,!!pending||paused||!writable);
    const check=n(target,'check');flag(check,'hidden',!due||waiting!==v.job||paused);flag(check,'disabled',!writable||!!pending);
@@ -223,9 +280,15 @@
    if(pending||uncertain||d.uncertain||!canBuild(d,initial))return false;
    const ctl=new AbortController();pending=ctl;feedback='';paint(d,v);
    const current=()=>{const live=host.get();return !ctl.signal.aborted&&same(initial,scope(live))&&live.visible===true&&live.ownerGood!==false;};
-   let ack;
+   let ack,charged=null;
+   if(command.kind==='start'){
+    const paid=await chargeBuild(command.project,v.nextLevels[command.project]);
+    if(!paid.ok){pending=null;feedback=paid.reason==='materials'?'Not enough materials for that build.':'Materials could not be saved, so the build was not started.';paint(d,v);return false;}
+    if(paid.paid)charged=paid.paid;
+   }
    try{
     ack=await host.command(Object.freeze(command),ctl.signal,control);
+    if(ack?.committed!==true&&charged)await refundBuild(command.project,v.nextLevels[command.project]);
     if(ack?.committed!==true&&current()){
      if(command.kind==='complete')waiting=v.job;
      else feedback=command.kind==='cancel'?'Build was not canceled. Check the save and try again.':'Build was not started. Check the saves and try again.';
@@ -238,6 +301,9 @@
     }
    }finally{if(pending===ctl)pending=null;render();}
    if(ack?.committed!==true||!current())return false;
+   // Cancel returns exactly what was charged; completion just clears the marker.
+   if(command.kind==='cancel'&&v.active)await refundBuild(v.active.project,v.active.level);
+   if(command.kind==='complete'&&v.active)takePaid(v.active.project,v.active.level);
    if(command.kind==='complete'&&ack.completed===v.active.project){
     const confirmed=getView(host.get(),0);
     if(confirmed?.eligible&&confirmed.revision===v.revision+1&&confirmed.levels[ack.completed]===v.active.level)

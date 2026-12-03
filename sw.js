@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'bankroll-gems-r1-e515364fb174';
+const VERSION = 'bankroll-gems-r1-d81c159d7009';
 const EXPECTED_HASHES = Object.freeze({
   "./anorith-portrait.jpg": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
   "./interest-graphs.css": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
@@ -36,7 +36,7 @@ const EXPECTED_HASHES = Object.freeze({
   "bankroll-portrait.jpg": "1af23b4f4fbf77ecd235952756fb7a7082c0514f95032895ecff337f01899e8b",
   "bankroll-pricing.js": "b9f62344398748ad2165e283605bda76f359161b17a288910be01d55f218f040",
   "bankroll-stage2.js": "315434c4c46bdd88af3dde68d8713f0dc2e585072dafbba2d11dc20a3e1d3ecd",
-  "bankroll-ui.js": "706e7dd98a632f9a53a48ba9970e580a4f077ca3dd76f7d4de155321fd3b0c3f",
+  "bankroll-ui.js": "88f9a82b14560cf33f9e235a7bc4768e655c5d8666692e1be6f95a484f0afccb",
   "bankroll.css": "e6f50c92e9cbaf03c854e7da01bb2c0358aac5fdc3f4d5e9327db9ef60ea1a04",
   "bankroll.js": "e98105cca9d01228af8af272532220ce16b1f9108de30a247fd639a6681e3c2b",
   "battery-controller.js": "dd37ff6d1e146394f765edbf4cc8b1577994c7414e8954e4f4107fe1e8ccc9d8",
@@ -155,7 +155,7 @@ const EXPECTED_HASHES = Object.freeze({
   "icon-512.png": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
   "icon-apple-180.png": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
   "icon.svg": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
-  "index.html": "3cca799b424100c830f07e347eda30aac063bb2197e8aeb188cabd0173ed8a9e",
+  "index.html": "50952ecee781da215f284c65125d6e50139760462b1ba0db15a7b6d1927bbadd",
   "interest-graphs-r168.js": "08a1046fd19c1f1e63c22aeff9ddfec124a8b0c74b07200b1230d81619e4e12d",
   "interest-legacy.js": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
   "interest-settings.js": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
