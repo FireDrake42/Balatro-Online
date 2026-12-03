@@ -683,3 +683,30 @@ html.fps-boost :is(.panel,.sheet,.table-surface,.tray-wrap,.shop-item,.resource,
   filter:none!important;
 }
 html.fps-boost :is(#level-hud,.topbar,.sheet,#overlay,.dialog,#dialog-body){scroll-behavior:auto!important}
+
+/* MAX is the stronger tier of the same reversible boost: it keeps the 1ms
+   animation trick (so one-shot animations still land on their final state)
+   but removes the remaining paint work - gradients, images, rounded glow
+   edges and per-element compositing - and lets offscreen panels skip layout. */
+html.fps-boost-max *,
+html.fps-boost-max *::before,
+html.fps-boost-max *::after{
+  background-image:none!important;
+  border-radius:2px!important;
+  outline:none!important;
+  -webkit-mask-image:none!important;
+  mask-image:none!important;
+}
+html.fps-boost-max :is(.panel,.tray-wrap,.shop-item,.resource,.stat-box,.blind-panel,.sheet,.table-surface,.sidebar){
+  contain:layout paint style;
+}
+html.fps-boost-max :is(.hand,.shop-grid,.tray,.consumable-bar){
+  content-visibility:auto;
+  contain-intrinsic-size:auto 220px;
+}
+html.fps-boost-max :is(.btn,.playing-card,.shop-item,.joker,.consumable):hover{
+  transform:none!important;
+}
+html.fps-boost-max .bo-browser-fps{
+  contain:strict;
+}
