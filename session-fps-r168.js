@@ -81,11 +81,14 @@
     box.id='bo-perf-overlay';
     box.setAttribute('style','position:fixed;inset:8px;z-index:2147483647;background:#101820;color:#e8f1e4;border:2px solid #7fa7a0;border-radius:10px;padding:12px;overflow:auto;font:12px/1.45 ui-monospace,monospace');
     const pre=d.createElement('pre');pre.setAttribute('style','white-space:pre-wrap;margin:0 0 8px');pre.textContent=perfReport();
+    let timer=null;
     const close=d.createElement('button');close.type='button';close.textContent='Close';close.setAttribute('style','min-height:44px;padding:8px 16px;margin-right:8px;border-radius:8px;border:1px solid #7fa7a0;background:#173a35;color:#e8f1e4');
-    close.addEventListener('click',()=>box.remove());
+    close.addEventListener('click',()=>{box.remove();try{w.clearInterval(timer);}catch(_){}});
     const copy=d.createElement('button');copy.type='button';copy.textContent='Copy';copy.setAttribute('style',close.getAttribute('style'));
     copy.addEventListener('click',()=>{try{w.navigator?.clipboard?.writeText(pre.textContent).catch(()=>{});copy.textContent='Copied';}catch(_){}});
     box.append(pre,copy,close);(d.body||d.documentElement).appendChild(box);
+    // Live values: a one-shot snapshot is taken before the table has drawn.
+    timer=w.setInterval(()=>{try{if(!box.isConnected){w.clearInterval(timer);return;}pre.textContent=perfReport();}catch(_){}},1000);
    }catch(_){}
   }
   d.addEventListener('visibilitychange',visibility);w.addEventListener('pagehide',stop);w.addEventListener('pageshow',visibility);
