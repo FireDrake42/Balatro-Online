@@ -1,6 +1,6 @@
 /* Poker Table offline worker. Stamped by tools/stamp-offline-cache.cjs; preserve runtime guards. */
 'use strict';
-const VERSION = 'bankroll-gems-r1-cb09c6dee542';
+const VERSION = 'bankroll-gems-r1-e1b8d2fc0793';
 const EXPECTED_HASHES = Object.freeze({
   "./anorith-portrait.jpg": "2dee6b5cf1b1add0a00a1e0c7883d2ea45fa8e8a5f26abe054a42d109d24bb3c",
   "./interest-graphs.css": "8c90f5035c2b3aad0739031d7ddd545e22882daa38841f198ea7b87a08843199",
@@ -155,7 +155,7 @@ const EXPECTED_HASHES = Object.freeze({
   "icon-512.png": "6bcc710c835288fe8fddc744a503d7450bf2b571c35624612f1a1175bbb23711",
   "icon-apple-180.png": "6bd472219ed1a48c861b210e2b691d84a06ee01b972d058e45a9124d2b352d59",
   "icon.svg": "747f8f0630a98052f849ea609413065c02dc3f6fcc13cd888a3476351b1d3880",
-  "index.html": "37a8634ea7d0b4e879cfaf37d0b02f355eefb271dc374635e34736d9fcdc135b",
+  "index.html": "aa474ccfbfbd562ad314ef0beaabc380190a65d39c9a6fe3a58763ff3b046013",
   "interest-graphs-r168.js": "08a1046fd19c1f1e63c22aeff9ddfec124a8b0c74b07200b1230d81619e4e12d",
   "interest-legacy.js": "18563f1d3218eec98c39cf987c9169eceed635e8ec67e0e3fb7dee2d2875d38e",
   "interest-settings.js": "dbff95ae2e3cf7ec0eb81d5ba2fc2c98dbcb6201cc1f7cef416df9679997f602",
@@ -237,7 +237,7 @@ const EXPECTED_HASHES = Object.freeze({
   "run-wallet.js": "ca5f164f47978602bd1209e24a1a40e56ff35a1b2ba17757a0004656f211f294",
   "save-slots-r172.js": "03cbdac43b5e29e25a614ca71736530d05f9d21303a8194468e56cdad8fcd0f3",
   "save-slots.js": "4b1dbeb29fafc7f8f92e9d41fac6ea6f528e4ccb0c4dd00dfee2e97e170dda53",
-  "session-fps-r168.js": "b1222801fbb3c710f80500942f980d350e804de2b0c16e33f34cba87804b6856",
+  "session-fps-r168.js": "b63050c11a0352e7057d92c28aa8db262c284111f799eafbb173f19b58862ec9",
   "stats.js": "1d7cd98c4bb1775f68b9fbb67f7534cc0de56a17607851ddc6786713ffafd509",
   "stock-market-data.js": "cbf3a0152118cd305b4432a4d41b81d6a1763deb67cc3a906b133a11e3ece542",
   "stock-market-ui.js": "0d7a51556b9092edbac8d9ed8080bcb499ee732612e02a342a1addfb2cf900bf",
@@ -266,7 +266,7 @@ const EXPECTED_HASHES = Object.freeze({
   "surveys.js": "ab0894eec98899efacf6a4041640fab059792c49a5b1c0bfc04b92d7b8ad03b6",
   "table-app-r167.js": "f4f5e89221528464fbdc8d138de8ea63bccfa4b4793a40b9be1b740c7f59db94",
   "table-app-r168.js": "55f2fd1539908e6c49a29a82a202394bca78c1e47e088d178c54547d98fc6761",
-  "table-app-r172.js": "f7dad7c08dfc0082eaac21ea71eac1bf2a089fc81787e5db06a4476b08457fc1",
+  "table-app-r172.js": "8850f533ffd478f8c7e1f57c72cf1d19df52f617d818c6f6c8248eb593d9def0",
   "table-audio-r156.js": "14961339885ab6e82fc82cc013452b3010dbc68606dac2527e97ceb253e41864",
   "text-customization.js": "91164d3c3a1dfc6a6bb06b29a7b41badb92f703aba7433c9a9529c5e8cb25756",
   "tutorial-native-model.js": "de3377b1283cf44182165878a831dde8e393f4c44324735ae2ce5947b6016b05",

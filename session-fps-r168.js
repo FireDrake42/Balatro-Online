@@ -19,7 +19,8 @@
   }
   function paintCounter(paused=false){
    if(!counterEnabled||dead)return;
-   const text=(current.level===null?'Player':'Lv'+current.level)+' · '+(paused?(boost===3?'FPS off (ULTRA)':'FPS paused'):current.fps===null?'measuring FPS':Math.round(current.fps)+' browser FPS');if(node.textContent!==text)node.textContent=text;
+   const stats=w.__boRenderStats,render=stats&&Number.isFinite(stats.last)?' · render '+Math.round(stats.last)+'ms':'';
+   const text=(current.level===null?'Player':'Lv'+current.level)+' · '+(paused?(boost===3?'FPS off (ULTRA)':'FPS paused'):current.fps===null?'measuring FPS':Math.round(current.fps)+' browser FPS')+render;if(node.textContent!==text)node.textContent=text;
    const header=d.querySelector('.topbar');if(header&&!node.isConnected)header.appendChild(node);
   }
   function apply(){
