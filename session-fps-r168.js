@@ -23,6 +23,7 @@
    const text=(current.level===null?'Player':'Lv'+current.level)+' · '+(paused?(boost===3?'FPS off (ULTRA)':'FPS paused'):current.fps===null?'measuring FPS':Math.round(current.fps)+' browser FPS')+render;if(node.textContent!==text)node.textContent=text;
    const header=d.querySelector('.topbar');if(header&&!node.isConnected)header.appendChild(node);
   }
+  function cycle(){boost=(boost+1)%4;apply();refreshSettings();return true;}
   function apply(){
    const root=d.documentElement;
    root.classList.toggle(BOOST_CLASS,boost>0);
@@ -33,6 +34,7 @@
    if(boost===3){stop();paintCounter(true);}
    else if(counterEnabled&&!d.hidden&&raf===null)start();
   }
+  let renderTimes=[],lastCount=0;
   function perfReport(){
    const stats=w.__boRenderStats||{},nav=w.navigator||{},mem=w.performance&&w.performance.memory;
    return JSON.stringify({
@@ -40,7 +42,7 @@
     boost:['off','on','max','ultra'][boost]||boost,
     fps:current.fps===null?null:Math.round(current.fps),
     level:current.level,
-    render:{count:stats.count||0,lastMs:stats.last?Math.round(stats.last):null,maxMs:stats.max?Math.round(stats.max):null},
+    render:{count:stats.count||0,lastMs:stats.last?Math.round(stats.last):null,maxMs:stats.max?Math.round(stats.max):null,recent:(()=>{const now=Date.now();renderTimes=renderTimes.filter(t=>now-t<10000);if(stats.count>lastCount){for(let i=lastCount;i<stats.count;i++)renderTimes.push(now);lastCount=stats.count;}return renderTimes.length;})()}, 
     dom:{nodes:d.getElementsByTagName('*').length,html:Math.round(d.documentElement.innerHTML.length/1024)+'KB'},
     viewport:{w:w.innerWidth,h:w.innerHeight,dpr:w.devicePixelRatio},
     memory:mem?{usedMB:Math.round(mem.usedJSHeapSize/1048576),limitMB:Math.round(mem.jsHeapSizeLimit/1048576)}:null,
@@ -62,7 +64,7 @@
   }
   function activate(event){
    if(event.isTrusted!==true||!available())return;
-   return w.BONativePlayerXP.handle(event,()=>{if(!available())return false;boost=(boost+1)%4;apply();refreshSettings();return true;},{owner:'ui:fps-boost',sourceWindow:w});
+   return w.BONativePlayerXP.handle(event,()=>{if(!available())return false;return cycle();},{owner:'ui:fps-boost',sourceWindow:w});
   }
   button.addEventListener('click',event=>{try{Promise.resolve(activate(event)).catch(()=>{});}catch(_){/* Native admission owns uncertainty reporting; never retry. */}});
   // A stopped meter cannot sample via an old RAF callback, even after re-enable.
@@ -81,12 +83,16 @@
     box.id='bo-perf-overlay';
     box.setAttribute('style','position:fixed;inset:8px;z-index:2147483647;background:#101820;color:#e8f1e4;border:2px solid #7fa7a0;border-radius:10px;padding:12px;overflow:auto;font:12px/1.45 ui-monospace,monospace');
     const pre=d.createElement('pre');pre.setAttribute('style','white-space:pre-wrap;margin:0 0 8px');pre.textContent=perfReport();
+    const mode=d.createElement('button');mode.type='button';mode.id='bo-perf-boost';mode.setAttribute('style','min-height:44px;padding:8px 16px;margin-right:8px;border-radius:8px;border:1px solid #ffe478;background:#3a3517;color:#ffe478');
+    const paintMode=()=>{mode.textContent='Boost: '+['OFF','ON','MAX','ULTRA'][boost]+' (tap to change)';};
+    paintMode();
     let timer=null;
     const close=d.createElement('button');close.type='button';close.textContent='Close';close.setAttribute('style','min-height:44px;padding:8px 16px;margin-right:8px;border-radius:8px;border:1px solid #7fa7a0;background:#173a35;color:#e8f1e4');
     close.addEventListener('click',()=>{box.remove();try{w.clearInterval(timer);}catch(_){}});
     const copy=d.createElement('button');copy.type='button';copy.textContent='Copy';copy.setAttribute('style',close.getAttribute('style'));
     copy.addEventListener('click',()=>{try{w.navigator?.clipboard?.writeText(pre.textContent).catch(()=>{});copy.textContent='Copied';}catch(_){}});
-    box.append(pre,copy,close);(d.body||d.documentElement).appendChild(box);
+    mode.addEventListener('click',()=>{try{cycle();paintMode();}catch(_){}});
+    box.append(pre,mode,copy,close);(d.body||d.documentElement).appendChild(box);
     // Live values: a one-shot snapshot is taken before the table has drawn.
     timer=w.setInterval(()=>{try{if(!box.isConnected){w.clearInterval(timer);return;}pre.textContent=perfReport();}catch(_){}},1000);
    }catch(_){}
