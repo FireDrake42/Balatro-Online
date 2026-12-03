@@ -98,8 +98,8 @@
     timer=w.setInterval(()=>{try{if(!box.isConnected){w.clearInterval(timer);return;}pre.textContent=perfReport();}catch(_){}},1000);
     // Independent frame sampling: the meter stops under ULTRA, and ULTRA is
     // exactly the state we want to measure.
-    let frames=0,mark=0;
-    const tick=t=>{try{if(!box.isConnected)return;frames++;if(!mark)mark=t;else if(t-mark>=1000){overlayFps=frames*1000/(t-mark);frames=0;mark=t;}w.requestAnimationFrame(tick);}catch(_){}};
+    let frames=0,mark=-1;
+    const tick=t=>{try{if(!box.isConnected)return;frames++;if(mark<0)mark=t;else if(t-mark>=1000){overlayFps=frames*1000/(t-mark);frames=0;mark=t;}w.requestAnimationFrame(tick);}catch(_){}};
     w.requestAnimationFrame(tick);
    }catch(_){}
   }
