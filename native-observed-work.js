@@ -58,11 +58,25 @@
    if(!p||e.c.publicationCursor!==p.beforeCursor||c.publicationCursor!==p.afterCursor||p.beforeCursor===p.afterCursor||!witness(e.c,p.before)||!witness(c,p.after)||typeof p.take!=='function'||p.take()!==true)return false;
    e.spent=true;clear();return true;
   }
+  // A readback-only host checkpoint can change bank bytes without earning
+  // work. Keep admitted time and the original anchor, but old leases never
+  // gain authority over a different whole-bank witness.
+  function checkpoint(){
+   check(arguments.length===0,'checkpoint takes no public witness or budget');
+   if(paused||!binding)return null;
+   const before=source(),v=version;if(!before?.eligible||!witness(binding,before))return null;
+   let used=false;return ()=>{
+    check(!used,'checkpoint continuation is one-use');used=true;
+    const after=source({confirmedNative:true});
+    check(!paused&&version===v&&after?.eligible&&same(before,after),'confirmed checkpoint lost its original source');
+    if(!witness(before,after)){version++;binding=after;if(anchor)anchor.c=after;}
+   };
+  }
   function hold(){anchor=null;}
   function resume(){anchor=null;observe();}
   function reset(){clear();}
   function fail(){paused=true;anchor=null;}
-  const api=Object.freeze({observe,lease,details,assert,consume,discardOwnPublication,hold,resume,reset,fail,amount:()=>sum(queue)});brands.add(api);return api;
+  const api=Object.freeze({observe,lease,details,assert,consume,discardOwnPublication,checkpoint,hold,resume,reset,fail,amount:()=>sum(queue)});brands.add(api);return api;
  }
  root.BONativeObservedWork=Object.freeze({create,isNative:cap=>brands.has(cap)});
 })(typeof globalThis!=='undefined'?globalThis:this);
