@@ -137,6 +137,13 @@
     check(!s.timeline.length || s.timeline[s.timeline.length-1].expiresAt <= now,'Potion clock cannot move backwards.');
     s.active=e;s.timeline.push(copy(e));revise(s);return {state:s,effect:copy(e)};
   }
+  function sell(value, inventoryUid, expectedRevision) {
+    var s=writable(normalize(value));
+    check(s.revision===expectedRevision,'Your potion inventory changed. Inspect the bottle and confirm again.');
+    var index=s.inventory.findIndex(function(b){return b.uid===inventoryUid;});
+    check(index>=0,'Choose an available inventory bottle.');
+    var bottle=s.inventory.splice(index,1)[0];revise(s);return {state:s,bottle:bottle};
+  }
   function merge(value,inventoryUids,now) {
     clock(now);var s=writable(normalize(value));check(Array.isArray(inventoryUids)&&inventoryUids.length===2&&inventoryUids[0]!==inventoryUids[1],'Choose two distinct stored potions.');
     var chosen=inventoryUids.map(function(uid){var b=s.inventory.find(function(x){return x.uid===uid;});check(b,'A selected potion is no longer available.');return b;});
@@ -160,5 +167,5 @@
     if(!e || !hasEffect(e,'gaming') || e.hp===hp)return s;
     s.active.hp=hp;s.timeline[s.timeline.length-1].hp=hp;return revise(s);
   }
-  return {CATALOG:CATALOG,DROP_CATALOG:DROP_CATALOG,SHOP_CATALOG:SHOP_CATALOG,MAX_INVENTORY:MAX_INVENTORY,capacity:capacity,DURATION_MS:DURATION_MS,create:create,normalize:normalize,recover:recover,current:current,effectsAt:effectsAt,drink:drink,merge:merge,components:components,hasEffect:hasEffect,displayName:displayName,receiveDrop:receiveDrop,endActive:endActive,patchActiveHp:patchActiveHp,dayOfMonth:dayOfMonth};
+  return {CATALOG:CATALOG,DROP_CATALOG:DROP_CATALOG,SHOP_CATALOG:SHOP_CATALOG,MAX_INVENTORY:MAX_INVENTORY,capacity:capacity,DURATION_MS:DURATION_MS,create:create,normalize:normalize,recover:recover,current:current,effectsAt:effectsAt,drink:drink,sell:sell,merge:merge,components:components,hasEffect:hasEffect,displayName:displayName,receiveDrop:receiveDrop,endActive:endActive,patchActiveHp:patchActiveHp,dayOfMonth:dayOfMonth};
 });

@@ -17,18 +17,19 @@ function clearCritBursts(session){if(!session?.crit)return;for(const node of ses
 function prepareCrit(session,stage,played,result){
  const groups=new Map(),targets=new Map(played.map(el=>[el.dataset.card,el])),seen=new Set();
  if(Array.isArray(result.critEvents))for(const event of result.critEvents){
-  if(!event||!['string','number'].includes(typeof event.cardId)||!Number.isSafeInteger(event.lineIndex)||event.lineIndex<0||seen.has(event.lineIndex))continue;
-  const id=String(event.cardId),target=targets.get(id);if(!target)continue;seen.add(event.lineIndex);
-  let group=groups.get(id);if(!group){group={id,target,count:0,firstLine:event.lineIndex,shown:false};groups.set(id,group)}group.count++;group.firstLine=Math.min(group.firstLine,event.lineIndex);
+  if(!event||!['string','number'].includes(typeof event.cardId)||!Number.isSafeInteger(event.lineIndex)||event.lineIndex<0||seen.has(event.lineIndex)||(event.factor!==undefined&&event.factor!==6))continue;
+  const id=String(event.cardId),target=targets.get(id),factor=event.factor||2;if(!target)continue;
+  let group=groups.get(id);if(!group){group={id,target,count:0,firstLine:event.lineIndex,shown:false,factor};groups.set(id,group)}
+  if(group.factor!==factor)continue;seen.add(event.lineIndex);group.count++;group.firstLine=Math.min(group.firstLine,event.lineIndex);
  }
  const totals=result.critTotals,trace=result.critEvents;
- if(Array.isArray(totals)&&totals.length>0&&totals.length<=5&&Array.isArray(trace)&&trace.length===512&&seen.size===512&&trace.every((event,i)=>!i||event.lineIndex>trace[i-1].lineIndex)){
+ if(Array.isArray(totals)&&totals.length>0&&totals.length<=6&&Array.isArray(trace)&&trace.length===512&&seen.size===512&&trace.every((event,i)=>!i||event.lineIndex>trace[i-1].lineIndex)){
   const aggregate=new Map(),firsts=new Set();let total=0,valid=true;
   for(const item of totals){
    if(!item||!['string','number'].includes(typeof item.cardId)||!Number.isSafeInteger(item.firstLine)||item.firstLine<0||!Number.isSafeInteger(item.totalCount)||item.totalCount<1){valid=false;break}
-   const id=String(item.cardId),target=targets.get(id),group=groups.get(id);
-   if(!target||aggregate.has(id)||firsts.has(item.firstLine)||(group&&(item.firstLine!==group.firstLine||item.totalCount<group.count))||(!group&&item.firstLine<=trace[511].lineIndex)){valid=false;break}
-   total+=item.totalCount;firsts.add(item.firstLine);aggregate.set(id,{id,target,count:item.totalCount,firstLine:item.firstLine,shown:false});
+   const id=String(item.cardId),target=targets.get(id),group=groups.get(id),factor=item.factor||2;
+   if((item.factor!==undefined&&(factor!==6||item.totalCount!==1))||!target||aggregate.has(id)||firsts.has(item.firstLine)||(group&&(item.firstLine!==group.firstLine||item.totalCount<group.count||factor!==group.factor))||(!group&&item.firstLine<=trace[511].lineIndex)){valid=false;break}
+   total+=item.totalCount;firsts.add(item.firstLine);aggregate.set(id,{id,target,count:item.totalCount,firstLine:item.firstLine,shown:false,factor});
   }
   if(valid&&Number.isSafeInteger(total)&&total>512&&[...groups.keys()].every(id=>aggregate.has(id))){groups.clear();for(const [id,group]of aggregate)groups.set(id,group)}
  }
@@ -39,7 +40,7 @@ function critBurst(session,group,lineIndex,late){
  const card=group.target.getBoundingClientRect(),stage=crit.stage.getBoundingClientRect(),width=Math.min(76,Math.max(0,stage.width-12));if(!width||!card.width)return;
  const leftEdge=Math.max(6,-stage.left+6),rightEdge=Math.min(stage.width-6,document.documentElement.clientWidth-stage.left-6),centre=Math.max(leftEdge+width/2,Math.min(rightEdge-width/2,card.left+card.width/2-stage.left));
  const node=document.createElement('div');node.className='fx-crit-burst';node.dataset.card=group.id;node.dataset.lineIndex=String(lineIndex);node.dataset.critLate=String(late);node.setAttribute('aria-hidden','true');node.style.cssText=`left:${centre-width/2}px;top:${Math.max(6,card.top-stage.top-61)}px;width:${width}px`;
- const halo=document.createElement('span');halo.className='fx-crit-halo';const label=document.createElement('strong');label.textContent='CRIT!';const detail=document.createElement('small');detail.textContent=late?'Total '+group.count+' ×2':'×2 Mult';node.append(halo,label,detail);
+ const halo=document.createElement('span');halo.className='fx-crit-halo';const label=document.createElement('strong');label.textContent=group.factor===6?'SUPER CRIT!':'CRIT!';const detail=document.createElement('small');detail.textContent=(late?'Total '+group.count+' ':'')+'×'+group.factor+(late?'':' Mult');node.append(halo,label,detail);
  group.shown=true;crit.layer.append(node);crit.bursts.add(node);group.target.classList.add('fx-critical-card');
  const finish=()=>{node.remove();crit.bursts.delete(node);group.target.classList.remove('fx-critical-card')};
  const a=animate(node,[{transform:'translateY(4px) scale(.86)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1,offset:.2},{transform:'translateY(-2px) scale(1.02)',opacity:1,offset:.62},{transform:'translateY(-8px) scale(1.04)',opacity:0}],{duration:620/session.speed,easing:'cubic-bezier(.16,.7,.28,1)',fill:'none'});
@@ -47,12 +48,12 @@ function critBurst(session,group,lineIndex,late){
 }
 function critAtLine(session,lineIndex){if(!session.crit)return;for(const group of session.crit.groups.values())if(group.firstLine===lineIndex)critBurst(session,group,lineIndex,false)}
 function finishCrit(session,eventEl){
- const crit=session.crit;if(!crit||current!==session||!crit.stage.isConnected)return;let total=0;
+ const crit=session.crit;if(!crit||current!==session||!crit.stage.isConnected)return;let regular=0,superCount=0;
  for(const group of crit.groups.values()){
-  total+=group.count;if(!group.shown)critBurst(session,group,group.firstLine,true);
-  const card=group.target.getBoundingClientRect(),stage=crit.stage.getBoundingClientRect(),badge=document.createElement('span');badge.className='fx-crit-count';badge.dataset.card=group.id;badge.dataset.critCount=String(group.count);badge.textContent=group.count+' CRIT'+(group.count===1?'':'s');badge.setAttribute('aria-label',group.count+' actual ×2 CRIT trigger'+(group.count===1?'':'s')+' on this card');badge.style.cssText=`left:${card.left-stage.left}px;top:${Math.max(3,card.top-stage.top-20)}px;width:${card.width}px`;crit.layer.append(badge);
+  if(group.factor===6)superCount+=group.count;else regular+=group.count;if(!group.shown)critBurst(session,group,group.firstLine,true);
+  const card=group.target.getBoundingClientRect(),stage=crit.stage.getBoundingClientRect(),badge=document.createElement('span');badge.className='fx-crit-count';badge.dataset.card=group.id;badge.dataset.critCount=String(group.count);badge.textContent=group.factor===6?'SUPER CRIT':group.count+' CRIT'+(group.count===1?'':'s');badge.setAttribute('aria-label',group.count+' actual ×'+group.factor+' CRIT trigger'+(group.count===1?'':'s')+' on this card');badge.style.cssText=`left:${card.left-stage.left}px;top:${Math.max(3,card.top-stage.top-20)}px;width:${card.width}px`;crit.layer.append(badge);
  }
- const summary=document.createElement('p');summary.className='fx-crit-summary';summary.textContent='CRIT! '+total+' ×2 trigger'+(total===1?'':'s')+' across '+crit.groups.size+' card'+(crit.groups.size===1?'':'s')+'.';crit.stage.insertBefore(summary,eventEl);
+ const summary=document.createElement('p');summary.className='fx-crit-summary';summary.textContent=(regular?'CRIT! '+regular+' ×2 trigger'+(regular===1?'':'s'):'')+(regular&&superCount?' · ':'')+(superCount?'SUPER CRIT! '+superCount+' ×6 trigger'+(superCount===1?'':'s'):'')+' across '+crit.groups.size+' card'+(crit.groups.size===1?'':'s')+'.';crit.stage.insertBefore(summary,eventEl);
 }
 function capture(run,selected){return {score:run?.score||0,money:run?.money||0,phase:run?.phase,handIds:(run?.hand||[]).map(c=>String(c.id)),cards:(run?.hand||[]).filter(c=>selected.includes(String(c.id))).map(c=>({...c})),cardRects:[...document.querySelectorAll('[data-context="hand"]')].map(el=>({id:el.dataset.card,rect:el.getBoundingClientRect(),html:el.outerHTML})),jokers:(run?.jokers||[]).map(j=>({...j})),jokerUids:(run?.jokers||[]).map(j=>j.uid),scrollY:window.scrollY}}
 function entrance(kind,before,run,prefs){if(!enabled(prefs))return;const speed=Number(prefs.speed)||1;
