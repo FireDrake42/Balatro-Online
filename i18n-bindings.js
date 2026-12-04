@@ -8,7 +8,7 @@
   '#app .btn','#overlay .btn','#app [data-tab]','#app .sort-buttons button',
   '.hero-copy .eyebrow','.hero-copy h1','.hero-copy h1 span','.hero-copy > p',
   '#app .section-head h2','#app .section-head p','#app .section-head .eyebrow','#app .empty-message','#app .hint','#app .build-note','#app .tiny-label','#app .panel > h2','#app .panel > h3','#app .panel > p','#app .stat-box > small','#app .stake-choice','#app .stake-choice > small','#app .collection-entry > small','#app .collection-entry > .meta-badge','#app .mothim-attack-hint',
-  '#app .table-title > .eyebrow','#app .table-title > h2','#app .table-title > p',
+  '#app .table-title > .eyebrow','#app .table-title > h2','#app [data-hand-preview-name]','#app .table-title > p',
   '#app .resource > .tiny-label','#app .blind-panel > .tiny-label','#app .round-meta > span',
   '#app .tray-head > span','#app .clean-control-label','#app .cashout > h2','#app .cashout > .eyebrow','#app .cashout-line > span',
   '#app .shop-sidebar-title','#app .shop-sidebar-subtitle','#app .result-strip > span',
