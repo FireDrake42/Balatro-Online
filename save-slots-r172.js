@@ -19,7 +19,8 @@
  function sessionKeys(storage){const out=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(sessionKey(k))out.push(k)}return out.sort()}
  // Inspect only explicit modern headers/mode/terminal fields. Historical opaque
  // raw bytes are not a migration opportunity and must remain uninterpreted.
- function preflightRun(raw){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r)||!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1))return;const codec=typeof module==='object'&&module.exports?require('./cloud-save-r172'):root?.BOCloudSave;check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw)}
+ function runCodec(){return typeof module==='object'&&module.exports?require('./cloud-save-r172'):root?.BOCloudSave;}
+ function preflightRun(raw){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r)||!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1))return;const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw)}
  // Preserve historical opaque Settings bytes. Preflight only the explicit new typed member.
  function preflightSettings(raw){if(typeof raw!=='string')return;let s;try{s=JSON.parse(raw)}catch(_){return}if(!record(s)||!own(s,'viewOptions'))return;const codec=typeof module==='object'&&module.exports?require('./view-options-r172'):root?.BOViewOptions;check(typeof codec?.read==='function','display settings validator unavailable. Stored bytes were not changed.');codec.read(s);}
  function validateKeys(keys){check(record(keys)&&KEYS.every(k=>own(keys,k))&&Object.keys(keys).every(k=>KEYS.includes(k)||sessionKey(k)),'archive is partial or contains unsupported keys.');for(const [k,v]of Object.entries(keys))check(typeof v==='string'||v===null&&KEYS.includes(k),'archive raw values are malformed.');preflightRun(keys[KEYS[1]]);preflightSettings(keys[KEYS[2]]);return keys}
@@ -42,7 +43,34 @@
   const storage=options?.storage;check(storage&&typeof options.assertOwner==='function','a guarded storage host is required.');let bound=null,paused=false;
   const assertOwner=()=>options.assertOwner(),token=()=>{const t=options.token?options.token():root?.crypto?.randomUUID?.()||'slot-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);check(typeof t==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(t),'invalid generated identity.');return t};
   function put(key,raw){assertOwner();if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);check(storage.getItem(key)===raw,'browser storage did not confirm the complete write. Keep this tab and reload to recover.');assertOwner()}
-  function assertCurrent(){check(!paused,'profile presence could not be confirmed. Keep this tab and reload before saving again.');check(bound!==null,'choose a local slot before saving.');check(storage.getItem(JOURNAL_KEY)===null,'an interrupted exchange needs recovery. Reload before saving.');check(storage.getItem(META_KEY)===bound,'the selected slot changed in another tab. Close other game tabs and reload before saving.');preflightRun(storage.getItem(KEYS[1]));return true}
+  function assertBound(){check(!paused,'profile presence could not be confirmed. Keep this tab and reload before saving again.');check(bound!==null,'choose a local slot before saving.');check(storage.getItem(JOURNAL_KEY)===null,'an interrupted exchange needs recovery. Reload before saving.');check(storage.getItem(META_KEY)===bound,'the selected slot changed in another tab. Close other game tabs and reload before saving.');}
+  let nativeRunPreflight=null;
+  function assertCurrent(){
+   assertBound();const raw=storage.getItem(KEYS[1]),s=nativeRunPreflight;
+   if(!s){preflightRun(raw);return true;}
+   check(bound===s.meta,'the selected slot changed during native RUN preflight.');
+   const codec=runCodec();check(codec===s.codec&&codec?.validateBank===s.validator,'the native RUN validator changed. Reload before saving.');
+   check(raw===s.before||s.staged&&raw===s.after,'the native RUN changed outside the preflighted image. Reload before saving.');return true;
+  }
+  // Only the synchronous paired host opts in. These are exact immutable
+  // byte witnesses, not a parsed-object cache or permission to write. Each
+  // guard rereads Storage; the journal still enforces its narrower phase.
+  function withNativeRunPreflight(before,execute){
+   check(nativeRunPreflight===null&&typeof execute==='function'&&(before===null||typeof before==='string'),'invalid native RUN preflight scope.');
+   assertBound();check(storage.getItem(KEYS[1])===before,'the native RUN changed before preflight. Reload before saving.');
+   const codec=runCodec(),s={meta:bound,codec,validator:codec?.validateBank,before,after:null,staged:false};let stageOpen=true;
+   preflightRun(before);nativeRunPreflight=s;
+   try{
+    assertCurrent();
+    const result=execute(after=>{
+     check(nativeRunPreflight===s&&stageOpen,'the native RUN staging witness expired.');stageOpen=false;
+     check(after===null||typeof after==='string','invalid staged native RUN bytes.');
+     assertCurrent();if(after!==before)preflightRun(after);assertCurrent();
+     s.after=after;s.staged=true;
+    });
+    check(!result||typeof result.then!=='function','native RUN preflight scope must be synchronous.');return result;
+   }finally{nativeRunPreflight=null;}
+  }
   function read(){assertCurrent();return clone(validateMeta(parse(bound,'metadata')))}
   function confirmProfileWrite(raw){assertOwner();const m=read();check(typeof raw==='string'&&storage.getItem(PROFILE)===raw,'profile write has not been verified or does not match.');if(m.slots[m.active-1].profileSeen)return true;check(m.revision<Number.MAX_SAFE_INTEGER-1,'slot revision is full.');m.slots[m.active-1].profileSeen=true;m.revision++;const next=JSON.stringify(validateMeta(m));try{put(META_KEY,next);bound=next;return true}catch(error){paused=true;throw error}}
   function apply(keys){validateKeys(keys);const desired={...keys};for(const k of sessionKeys(storage))if(!own(desired,k))desired[k]=null;for(const [k,v]of Object.entries(desired))put(k,v)}
@@ -108,7 +136,7 @@
    check([1,2,3].includes(id),'choose Slot 1, 2 or 3.');assertOwner();const m=read(),next=clone(m);next.slots[id-1].generation=token();next.slots[id-1].profileSeen=false;delete next.slots[id-1].name;next.revision++;
    const active=id===m.active,keys=active?empty():snapshot(storage);if(active){assertNoPendingSurvey(snapshot(storage));keys[RESET_KEY]=token()}else next.slots[id-1].archive=empty();return {...exchange(next,keys,id===1),deleted:true,deletedSlot:id};
   }
-  return Object.freeze({initialize,recover,recoveryLocks,read,assertCurrent,confirmProfileWrite,select,rename,delete:remove,resetAll,restoreEndingBackup});
+  return Object.freeze({initialize,recover,recoveryLocks,read,assertCurrent,withNativeRunPreflight,confirmProfileWrite,select,rename,delete:remove,resetAll,restoreEndingBackup});
  }
  return Object.freeze({META_KEY,MIGRATION_KEY,JOURNAL_KEY,CLOUD_JOURNAL_KEY,SURVEY_LOCK,PROFILE,RESET_KEY,SESSION_PREFIX,KEYS,sessionKey,snapshot,peek,validateMeta,assertNoPendingSurvey,create});
 });

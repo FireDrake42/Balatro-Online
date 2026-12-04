@@ -59,15 +59,18 @@
 
    function pause(error){paused=true;reason=error.message;try{options.onPause?.(error)}catch(_){/* retain original uncertainty */}}
   function writable(){check(!paused,'saving is paused; reload before any retry');options.assertOwner();options.assertWritable({committing:!!activeGuard,recovering});}
-  function bank(key,raw){M.CS.validateBank(key,raw);options.validateBank(key,raw);if(key===PROFILE&&raw!==null)M.AX.validateProfile(JSON.parse(raw));return true;}
-  function image(image){const p=image[PROFILE]===null?null:JSON.parse(image[PROFILE]),r=image[RUN]===null?null:JSON.parse(image[RUN]);check(p!==null,'whole selected PROFILE required');M.CS.validateMirrors(p,r);M.AX.validateMirrors?.(p,r);options.validateImage(image);return true;}
+  // Pass only the schema that just succeeded on these exact witnesses. Every
+   // bank/image call (including transaction validation and recovery) runs it anew.
+   function bank(key,raw){const schema=M.CS.validateBank;schema.call(M.CS,key,raw);options.validateBank(key,raw,schema);if(key===PROFILE&&raw!==null)M.AX.validateProfile(JSON.parse(raw));return true;}
+  function image(image){const profileRaw=image[PROFILE],runRaw=image[RUN],p=profileRaw===null?null:JSON.parse(profileRaw),r=runRaw===null?null:JSON.parse(runRaw);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);return true;}
   const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),token:options.token,onPause:pause});
   function selected(c,intent){const slot=M.N.binding(c.slot);M.AX.assertHost(c.profile,slot);if(intent)check(slot.id===intent.slot?.id&&slot.generation===intent.slot?.generation,'original selected slot/generation changed');return slot;}
   async function transact(make,intent,auxiliary=false,sourceFence,preflight){
    check(typeof make==='function','detached native projector required');const queuedSlot=preflight?M.N.binding(intent.slot):selected(options.get(),intent);options.assertIntent?.(intent);
    // Serialize this owner's valid requests, not a busy/debounce gate. Capture
    // intent ownership now; read financial/source witnesses ONLY inside locks.
-   const enter=()=>{yanmaNativeHost.attempt();writable();const c=options.get(),slot=selected(c,intent),context=options.context();check(same(slot,queuedSlot),'original queued slot/generation changed');options.assertContext(context);
+   const enter=()=>{
+     const execute=stageRun=>{yanmaNativeHost.attempt();writable();const c=options.get(),slot=selected(c,intent),context=options.context();check(same(slot,queuedSlot),'original queued slot/generation changed');options.assertContext(context);
     const before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw},keys=auxiliary?[...KEYS,...M.NFT.AUX_KEYS]:KEYS;if(auxiliary)for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
     for(const key of keys)check(before[key]===null||typeof before[key]==='string','unreadable whole bank witness');check(before[PROFILE]!==null,'whole confirmed PROFILE required');if(options.validateLiveImage)check(options.validateLiveImage(c,before)===true,'whole live native image changed');else{check(same(JSON.parse(before[PROFILE]),c.profile),'whole live PROFILE changed outside its confirmed raw image');check(before[RUN]===null?c.run===null:same(JSON.parse(before[RUN]),c.run),'whole live RUN changed outside its confirmed raw image');}
     for(const key of keys)bank(key,before[key]);image(before);check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'paired native journal requires explicit recovery');
@@ -76,10 +79,13 @@
     activeGuard=guard;try{guard();const ctx={slot,at,context,before:Object.freeze({...before}),levelAtIntent:intent?.levelAtIntent??c.profile.progression.level,session:intent?.session,sequence:intent?.sequence},prepared=make({profile:copy(c.profile),run:copy(c.run)},ctx);if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared);interestProofs.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
      const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};assertBankrollPreserved(JSON.parse(before[PROFILE]),JSON.parse(after[PROFILE]));assertInterestTransition(JSON.parse(before[RUN]),JSON.parse(after[RUN]),proof);for(const key of keys)bank(key,after[key]);image(after);guard();
      if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
-     if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const publish=sourcePublications.get(prepared);sourcePublications.delete(prepared);publish?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+     stageRun?.(after[RUN]);
+      if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const publish=sourcePublications.get(prepared);sourcePublications.delete(prepared);publish?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
     }finally{activeGuard=null;}
+    };
+    return options.withRunPreflight?options.withRunPreflight(execute):execute();
    };
    const selectedMake=make,nativePermit=currentNativePermit;if(nativePermit)make=(snapshot,c)=>prepareFaucet(nativePermit,selectedMake,snapshot,c,intent);
    const job=tail.then(()=>options.withLocks(()=>{
