@@ -224,8 +224,36 @@
   add('mothim','Original fluffy orange moth with broad patterned cream wings','moth','#d1af85');
   add('big_credit_card','Premium gold bank card with embossed metal chip','gold-credit-card','#ceb17b');
   add('exp_joker','Growing luminous crystal sprout in a brass experience vessel','experience','#a4bda0');
+  var beforeDelivered=Object.keys(catalog).length;
+  add('the_army','Olive steel helmet and brass identification tags','field-helmet','#9db08d');
+  add('hi_card','Ivory ace standing high on a brass easel','high-ace','#c2aa79');
+  add('cons_mult_joker','Laboratory balance with vials and an enamel multiplier weight','lab-balance','#9eaebe');
+  add('boss_disabling_joker','Cracked red crown bound with a heavy padlock','bound-crown','#b994a9');
+  add('gift','Violet parcel with a scarlet ribbon and bow','wrapped-parcel','#cba0b0');
+  add('bat_joker','Wide-winged violet bat with chestnut ears','nocturnal-bat','#aba3c0');
+  add('bullseye','Painted archery target on a stand with a center hit','archery-stand','#c49b87');
+  add('destroyer','Cranked card shredder spilling broken suits','card-shredder','#a0afb4');
+  add('bank_interest','Riveted bank safe and ascending stacks of coins','interest-safe','#9eb9a3');
+  add('hot_dog','Toasted hot dog bun with a zigzag of mustard','mustard-roll','#d1ab83');
+  add('eternal_campfire','Amber and teal flame over crossed campfire logs','undying-embers','#c7a582');
+  add('high_quality_water','Silver-rimmed water glass and a clear falling droplet','water-tumbler','#a0c5d2');
+  add('rolling_dice','Five staggered three-dimensional dice with carved pips','five-tumbling-cubes','#a4b3ce');
+  add('deadly_roulette','Painted roulette wheel behind a toy revolver silhouette','roulette-relief','#b89596');
+  add('octo_joker','Rose-colored octopus with eight curled arms','rose-octopus','#c988a0');
+  add('lucky_joker','Four-leaf clover on a curling stem','four-leaf','#98bb90');
+  add('cinema_night','Open slate clapperboard with cream stripes','open-clapper','#93a9bd');
+  add('koopa_troopa_joker','Green turtle shell with ivory rim and divided scutes','green-carapace','#a2bd92');
+  add('potion_seller_joker','Stoppered violet potion flask with a tied paper tag','potion-price-tag','#b6a2c6');
+  add('binary_joker','Brass-framed mechanical binary register and cable','bit-register','#9abb9e');
+  add('fairy_joker','Petal-winged fairy with a golden star wand','petal-sprite','#b7abcf');
+  add('super_critical_joker','Cracked brass impact emblem with scarlet shock fragments','double-impact','#d2a282');
+  add('cookie_clicker','Bitten chocolate-chip cookie and a cream pointer','bitten-cookie','#d5aa80');
+  add('beetle_joker','Iridescent jewel beetle with armored wing cases','jewel-beetle','#92bdb2');
+  add('seanced_joker','Brass spirit board with violet wisps and planchette','spirit-board','#b3a5bb');
+  add('random_stuff','Open satchel with a ringed miniature planet and oddments','curio-satchel','#b9ac8c');
+  add('adder','Coiled adder with a copper zigzag along its back','coiled-adder','#a8b789');
   Object.freeze(catalog);
-  var ids=Object.freeze(Object.keys(catalog));
+  var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   var fallback=Object.freeze({subject:'Neutral engraved card back',motif:'fallback',accent:'#aab2ae',variant:''});
 
   function draw(d){var m=d.motif,a=d.accent,v=d.variant,s='',i;
@@ -379,6 +407,68 @@
       case 'mantis':return path('M49 48Q27 31 35 15Q52 22 57 43M72 46Q89 23 98 26Q99 43 80 56','url(#green)',ink,1.8)+path('M59 48L55 81 64 108 76 82 69 49Z','url(#green)',ink,2.3)+path('M62 54L65 103M56 78h16m-14 9h11','none','#d1d8a0',1.6)+path('M58 58L35 67 32 92 22 104M73 57L94 70 95 94 105 105M55 78L42 85 43 107M75 79L86 87 84 107','none','#294939',5)+path('M58 58L35 67 32 92 22 104M73 57L94 70 95 94 105 105M55 78L42 85 43 107M75 79L86 87 84 107','none','#92b97e',2.7)+path('M57 43L42 51 37 38 48 28 59 37M70 42L83 52 92 39 80 28 69 36','url(#green)',ink,1.8)+path('M39 40l6 1-3 4m43-5-6 1 3 4','none','#e1dda5',1.2)+path('M53 24L45 11m25 13 8-15','none','#698b5d',1.5)+path('M44 27L63 18 83 27 74 43 54 43Z','url(#green)',ink,2)+eye(50,29,9,'#c6d29a')+eye(77,29,9,'#c6d29a')+path('M58 36l6 4 5-4','none',ink,1.5);
       case 'moth':return path('M57 58Q34 17 17 30Q10 48 27 68Q9 84 27 102Q48 109 59 78M71 58Q94 17 111 30Q118 48 101 68Q119 84 101 102Q80 109 69 78','url(#shell)',ink,2.5)+path('M55 57Q33 27 24 34Q20 48 37 61ZM74 57Q95 27 104 34Q108 48 91 61Z','url(#wood)',ink,1.4)+path('M32 70L45 65 56 74 41 94 26 88ZM96 70L83 65 72 74 87 94 102 88Z','url(#gold)',ink,1.5)+path('M20 41l27 21m-21 3 24 5m-22 26 24-17m57-38-27 21m21 3-24 5m22 26-24-17','none','#f4dfb3',1.5)+ellipse(65,74,9,28,'url(#wood)',ink,2)+path('M59 66h11m-12 9h12m-11 9h10m-9 9h8','none','#d6b384',1.3)+path('M56 50l-8-6 7-2-3-7 8 2 4-7 5 7 8-2-3 7 7 3-9 6Z','url(#egg)',ink,1.5)+circle(64,48,12,'url(#egg)',ink,1.6)+ellipse(58,47,3.5,5,'#4a514a')+ellipse(70,47,3.5,5,'#4a514a')+circle(57,45,1.1,pale)+circle(69,45,1.1,pale)+path('M57 37L47 21l-7 2m30 13 11-16 7 2','none','#a17c54',2.5)+path('M60 56q4 4 8 0','none','#9e7956',1.3)+studs([[28,45,2],[100,45,2],[36,82,3],[92,82,3]],'#785c41');
       case 'experience':return path('M32 80H97L91 105Q65 115 38 104Z','url(#gold)',ink,2.2)+ellipse(64,80,33,10,'url(#gold)',ink,1.5)+ellipse(64,80,26,6,'url(#black)',ink,1.2)+path('M64 79V46M64 62Q40 67 33 43Q56 37 64 62M65 53Q84 55 94 29Q69 27 65 53','url(#green)',ink,2)+path('M64 79L51 47 63 22 78 47Z','url(#glass)',ink,1.8)+path('M63 22L64 79M51 47H78','none','#e9e9bf',1.6)+star(33,23,6,gold)+star(94,59,5,pale)+studs([[45,91],[56,95],[69,95],[81,91]],'#e8d29d');
+      // Delivered A/A2: miniature engraving silhouettes, each drawn for its ID.
+      case 'field-helmet':return path('M76 65L93 96 87 105 74 99 57 77','none','#bca678',2.2)+group(rect(71,75,18,26,4,'url(#steel)',ink,2)+circle(77,81,1.8,ink)+path('M76 88h8m-8 5h6','none','#596d70',1.8),'rotate(22 80 88)')+
+        path('M28 66Q30 38 47 30Q64 21 82 32Q97 44 97 66L103 74Q68 90 23 76Z','url(#green)',ink,2.5)+path('M30 66Q54 71 96 63L103 74Q63 91 23 76Z','#4a6456',ink,2)+path('M36 58Q42 36 61 34Q45 41 42 57Z','#d4d7a499')+path('M50 50l11 6 11-7M50 56l11 7 11-7','none','#e3c18a',2.4)+path('M31 76Q62 85 91 74','none','#a6b487',1.8);
+      case 'high-ace':return path('M45 75L30 105M78 77l21 24M72 64l4 40','none',ink,7)+path('M45 75L30 105M78 77l21 24M72 64l4 40','none','url(#gold)',4.2)+group(
+        rect(40,22,47,63,5,'url(#paper)',ink,2.5)+rect(44,26,39,55,3,'none','#a99a78',1)+path('M47 36l4-8 4 8m-6-3h4m20 39 4 8 4-8m-6 3h4','none','#703b45',1.4)+
+        path('M65 36C62 45 45 50 51 59Q57 65 64 59L59 69H72L67 59Q76 64 81 57C85 49 70 45 65 36Z','url(#red)',ink,1.35)+path('M57 55q1-4 6-7','none','#f8c5a5',1.4),'rotate(-12 64 63)')+path('M35 83l58-7 2 7-58 7Z','url(#gold)',ink,1.9)+shine(90,27);
+      case 'lab-balance':return path('M48 101H80L87 108H41Z','url(#gold)',ink,2)+path('M60 41h8v59h-8Z','url(#steel)',ink,2)+path('M30 46L98 36M34 46L24 79M35 47l10 32M94 37L83 67M95 37l10 30','none',ink,4)+path('M30 46L98 36M34 46L24 79M35 47l10 32M94 37L83 67M95 37l10 30','none','#d4bc8b',1.7)+circle(64,42,6,'url(#gold)',ink,1.6)+
+        rect(27,65,8,13,2,'url(#blue)',ink,1)+rect(36,60,8,18,2,'url(#violet)',ink,1)+path('M28 66h6m3-5h6','none',pale,1.3)+circle(94,59,9,'url(#red)',ink,1.6)+path('M91 56l6 6m-6 0 6-6','none',pale,1.6)+path('M20 78h30q-5 12-15 12Q24 89 20 78ZM79 67h30q-4 12-15 12Q84 78 79 67Z','url(#gold)',ink,2);
+      case 'bound-crown':return path('M32 75L24 41 48 53 60 29 75 54 100 39 92 77Z','url(#red)',ink,2.5)+path('M31 53l20 9 10-19 10 18 21-9M35 68h53','none','#f2bf9e',2.2)+path('M68 45l-8 13 8 7-6 11','none',ink,2.5)+
+        rect(29,72,69,13,4,'url(#gold)',ink,2)+path('M26 60Q59 88 102 63','none',ink,8)+path('M26 60Q59 88 102 63','none','#8fa6ad',4.5,'stroke-dasharray="5 4"')+path('M52 82v-6a12 12 0 0 1 24 0v6','none',ink,7)+path('M52 82v-6a12 12 0 0 1 24 0v6','none','#bac8c5',3.3)+rect(48,80,32,22,4,'url(#steel)',ink,2.2)+path('M64 87a3 3 0 0 0-1 6l-1 4h4l-1-4a3 3 0 0 0-1-6Z',ink);
+      case 'wrapped-parcel':return path('M28 55L63 47 101 54 97 95 64 108 31 96Z','url(#violet)',ink,2.5)+path('M65 70L99 58 97 95 64 108Z','#777390',ink,1.4)+path('M25 51L61 37 103 47 102 60 64 74 26 65Z','url(#tint)',ink,2.3)+path('M26 51l38 10 39-14M64 61v13m-29 17 20 7','none','#f0d7c3',1.5)+path('M42 43l9-4 35 13-1 15-1 32-9 4V69l1-15Z','url(#red)',ink,1.7)+path('M62 47Q40 49 36 31Q33 20 44 25Q56 28 62 47Q72 22 86 23Q96 29 86 39Q79 47 62 47Z','url(#red)',ink,2.2)+path('M44 31q9 3 14 12m8 0q6-10 15-13','none','#f6c0ab',1.6)+circle(62,46,5.5,'url(#gold)',ink,1.4);
+      case 'nocturnal-bat':return path('M62 63Q44 35 21 42Q28 52 16 70Q32 65 40 87Q49 78 60 94L64 105 69 94Q80 78 89 87Q97 65 113 70Q102 51 109 40Q85 38 68 63Z','url(#violet)',ink,2.5)+path('M25 46Q43 48 57 74L60 90M103 45Q84 49 71 74L69 90M31 63q12-1 22 17m43-17q-11 0-21 17','none','#d2bccf',2)+path('M50 49L47 28Q57 26 63 42Q69 30 81 28L77 50Q89 61 76 74Q69 94 63 96Q57 91 51 74Q42 61 50 49Z','url(#black)',ink,2.2)+path('M51 34l9 12-7 3Zm25-1-8 12 6 3Z','#b37e92')+studs([[57,57,2.6],[71,57,2.6]],gold)+path('M57 65q7 5 14 0m-12 2 2 5m9-5-2 5','none',pale,1.6);
+      case 'archery-stand':return path('M45 81l-10 24M64 83v22m15-24 13 23','none',ink,7)+path('M45 81l-10 24M64 83v22m15-24 13 23','none','url(#wood)',4.4)+ellipse(62,59,36,33,'url(#wood)',ink,2.5)+ellipse(60,55,34,32,'url(#paper)',ink,2)+ellipse(60,55,27,25,'url(#red)',ink,1.1)+ellipse(60,55,20,19,'url(#paper)',ink,1.1)+ellipse(60,55,13,12,'url(#red)',ink,1.1)+circle(60,55,5,'url(#gold)',ink,1.2)+path('M60 55l43-24','none',ink,4)+path('M61 54l42-24','none','#edc278',2)+path('M92 37l3-12 13-6-2 10 8 3-13 6Z','url(#green)',ink,1.6);
+      case 'card-shredder':return path('M54 55L37 29l21-12 20 32Z','url(#paper)',ink,2.2)+path('M47 30l7 3 1 8 8-2 4 8','none','#a75062',3.3)+
+        path('M29 52L46 42h46l12 9-17 13H29Z','url(#steel)',ink,2.2)+path('M43 53l8-5h35l-7 5Z',ink)+path('M29 52h58v31H29Z','url(#blue)',ink,2.2)+path('M87 52l17-2v25l-17 9Z','url(#black)',ink,2)+path('M98 61l13-8v-9','none',ink,5)+circle(111,42,5,'url(#wood)',ink,1.6)+rect(39,70,38,7,2,ink)+path('M42 75v20l7-3v-16m5 1 2 27 6-4-1-24m6 0 4 20 6-2-4-19','url(#paper)',ink,1.4)+path('M35 61h45','none','#d3e2d9',2)+studs([[35,76],[82,61],[82,78]],gold);
+      case 'interest-safe':return path('M31 30l50-6 19 10v54l-14 11H31Z','url(#black)',ink,2.4)+rect(25,34,63,64,6,'url(#green)',ink,2.4)+rect(32,42,49,49,4,'url(#steel)',ink,1.7)+path('M36 85V48h39','none','#e0e9ce',1.5)+circle(53,66,13,'url(#black)',ink,1.5)+circle(53,66,9,'url(#gold)',ink,1.5)+path('M53 59v14m-6-7h12','none',ink,2)+studs([[29,42],[29,90],[83,42],[83,89]],gold)+
+        path('M65 93h10v10H65Zm13-5h10v15H78Zm13-7h11v22H91Z','url(#gold)',ink,1.5)+path('M68 97h4m9-5h4m-4 5h4m9-12h5m-5 6h5m-5 6h5M88 64l9-10m-7 0h7v7','none','#f5d894',1.6);
+      case 'mustard-roll':return group(path('M24 61Q26 48 42 48L89 48Q103 49 102 65L98 83Q94 93 78 94H45Q27 92 24 78Z','url(#shell)',ink,2.5)+path('M25 58Q24 45 38 40Q56 35 85 38Q104 39 103 54L99 65Q63 77 25 68Z','url(#red)',ink,2.5)+path('M31 51q8-10 43-8','none','#fac3a0',2)+path('M35 55l9-5 9 8 13-8 10 7 13-8 6 4','none','#ffda7f',3.6)+path('M23 66Q62 75 104 61L101 77Q97 91 78 91H43Q23 88 23 74Z','url(#shell)',ink,2.3)+path('M31 74q22 9 61-1','none','#fff0bc',2)+path('M38 81l4 2m10 1h5m10-1h4m8-1 4-2','none','#b88658',1.4),'rotate(-20 64 66)');
+      case 'undying-embers':return group(rect(30,86,67,13,5,'url(#wood)',ink,2.1)+path('M42 90h44m-36 5h27','none','#e9b67f',1.6)+ellipse(34,92,5,6,'url(#shell)',ink,1.3),'rotate(16 64 93)')+group(rect(30,89,67,13,5,'url(#wood)',ink,2.1)+path('M40 93h44m-31 6h27','none','#e9b67f',1.6)+ellipse(92,95,5,6,'url(#shell)',ink,1.3),'rotate(-17 64 95)')+
+        path('M62 92Q30 89 40 64Q43 73 50 66Q46 50 62 31L67 19Q66 44 79 48Q87 55 84 67L91 56Q105 82 74 93Z','url(#fire)',ink,2.5)+path('M62 88Q46 83 55 74Q62 68 67 55Q68 67 77 72Q84 83 71 89Z','url(#glass)',ink,1.6)+path('M59 83c-6-4 0-10 5-5s11 0 8-4c-3-3-6 0-8 4-2 5-4 6-5 5','none','#ecfae2',1.6)+studs([[45,43,2.5],[85,36,2],[97,49],[35,52]],'#f7c179');
+      case 'water-tumbler':return path('M38 51h52l-6 44q-3 9-20 9t-20-9Z','url(#glass)',ink,2.4)+path('M42 68q21 8 45-1l-4 25q-2 7-19 7-14 0-18-7Z','url(#blue)',ink,1.2)+path('M48 60l4 33m7-31 2 35m15-35-3 32m9-38-4 34','none','#e6fbdf',1.8)+ellipse(64,50,27,8,'url(#steel)',ink,2)+ellipse(64,49,22,4.6,'url(#blue)',ink,1)+path('M64 20C60 29 52 35 52 41Q52 51 64 51Q76 51 76 41C75 33 67 28 64 20Z','url(#glass)',ink,2)+path('M61 34q-6 6-3 10m-12 6 5-3m26 0 5 3','none','#eefbde',1.8)+shine(89,34);
+      case 'five-tumbling-cubes':
+        [[31,41,-14,'blue',2],[60,33,13,'gold',4],[89,46,17,'violet',1],[45,78,-16,'paper',5],[78,80,12,'red',3]].forEach(function(die){
+          var dots=[[-5,-5],[5,5],[5,-5],[-5,5]],dotsShown=die[4]===1?[]:dots.slice(0,die[4]===3?2:die[4]);
+          if(die[4]%2)dotsShown=dotsShown.concat([[0,0]]);
+          s+=group(path('M-12-11l7-5h21v22l-5 7-23-1Z','url(#black)',ink,1.7)+rect(-12,-11,24,24,3,'url(#'+die[3]+')',ink,1.7)+path('M-9-8h17m-17 0v16','none','#fbedcf88',1.1)+studs(dotsShown.map(function(p){return [p[0],p[1]+1,1.65];}),ink),'translate('+die[0]+' '+die[1]+') rotate('+die[2]+')');
+        });
+        return s+path('M19 66l8 3m58-45 8 5m4 43 9-5m-44 35 9-2','none','#c6bdab',1.6);
+      case 'roulette-relief':s=circle(64,59,39,'url(#wood)',ink,2.6)+circle(64,59,34,'url(#gold)',ink,1.8)+circle(64,59,30,'url(#black)',ink,1.6);
+        for(i=0;i<10;i++)s+=group(path('M64 32a27 27 0 0 1 16 5l-7 10a15 15 0 0 0-9-3Z',i===2?'url(#green)':i%2?'url(#red)':'url(#paper)',ink,1),'rotate('+(i*36)+' 64 59)');
+        return s+circle(64,59,14,'url(#gold)',ink,1.6)+path('M64 48v22m-10-11h20','none','#f2d594',1.5)+group(
+          path('M26 66h50v-4h13v6l10 2 4 11-7 18-14-2-4-17H63l-5-4H26Z','url(#steel)',ink,2.6)+path('M83 79l15 2-6 16-10-2-3-14Z','url(#leather)',ink,1.5)+path('M51 70h11v10H51q-5-4 0-10ZM67 77l4 10h10','none',ink,2.2)+path('M31 70h15m19-2h10','none','#f3e7d2',1.5)+circle(87,87,2,gold,ink,1),'rotate(-15 65 78)');
+      case 'rose-octopus':s='';
+        for(var arms=['M48 60Q28 59 23 43Q19 37 15 44','M48 67Q21 60 18 69Q18 76 27 76','M48 72Q42 86 28 89Q18 92 26 100','M54 77Q53 100 39 103','M68 75Q65 94 62 102Q62 110 72 106','M78 70Q90 79 83 92Q81 100 92 101','M82 64Q103 69 101 84Q104 89 111 80','M81 58Q97 57 102 43Q105 35 111 43'],k=0;k<arms.length;k++)s+=path(arms[k],'none',ink,9.5)+path(arms[k],'none','url(#pink)',6.2);
+        return s+studs([[24,64,1.5],[39,85,2],[49,92,1.7],[64,98,1.5],[85,86,1.7],[98,73,1.6],[98,49,1.5]],'#ffd4b9')+
+          path('M39 59C36 44 43 27 58 23Q76 18 86 33Q94 45 88 63Q82 78 66 81Q49 81 39 67Z','url(#pink)',ink,2.5)+path('M45 46q4-14 18-15','none','#ffe2c9',3)+ellipse(54,58,4.6,6.1,ink)+ellipse(74,57,4.6,6.1,ink)+studs([[53,56,1.4],[73,55,1.4]],pale)+path('M60 68q5 4 10-1','none','#6d4559',2);
+      case 'four-leaf':s=path('M63 63Q75 86 60 106Q56 108 54 105','none',ink,7)+path('M63 63Q75 86 60 106Q56 108 54 105','none','url(#green)',4.4);
+        for(i=0;i<4;i++)s+=group(path('M64 64C55 56 41 45 46 32Q51 20 64 30Q77 20 82 32C87 45 73 56 64 64Z','url(#green)',ink,2.4)+path('M64 60V37M52 40q2 8 9 13','none','#dbe7b2',1.6),'rotate('+(i*90+21)+' 64 64)');
+        return s+circle(64,64,4,'url(#gold)',ink,1.5)+shine(98,31);
+      case 'open-clapper':return group(rect(28,53,75,46,4,'url(#black)',ink,2.6)+path('M33 95v-20h65v20','none','#8198a6',1.2)+path('M37 84h56m-39-5v12m21-12v12','none','#b7c1bd',1.3)+rect(28,52,75,14,2,'url(#steel)',ink,2.1)+path('M31 53h10l10 11H41Zm24 0h10l10 11H65Zm24 0h10l10 11H89Z','#293c4c')+
+        group(rect(28,38,75,13,2,'url(#paper)',ink,2.2)+path('M33 39h10l10 11H43Zm24 0h10l10 11H67Zm24 0h10l10 11H91Z','#293c4c'),'rotate(-23 32 51)')+circle(33,54,4,'url(#gold)',ink,1.2),'rotate(-7 64 64)');
+      case 'green-carapace':return path('M20 78Q25 37 63 31Q100 36 108 77L101 89Q66 108 29 90Z','url(#green)',ink,2.5)+path('M20 77Q63 99 108 77L104 89Q65 113 25 90Z','url(#shell)',ink,2.3)+path('M29 88Q65 105 101 88','none','#a67553',1.9)+
+        path('M40 49L62 36 84 47 85 65 65 79 43 67Z','#7ba78b',ink,2)+path('M40 49l-12 5m15 13-16 8m38 4 1 12m19-26 16 10M84 47l11 3M62 36v-4','none',ink,2)+path('M46 51l17-10 15 7m-46 5 6-6m11 20 15 7m27-8 8 5','none','#d5dca5',1.7)+path('M40 94q25 12 53-1','none','#f4e3b2',1.8);
+      case 'potion-price-tag':return path('M53 33h22l-1 23Q87 66 91 84Q91 104 65 108Q38 105 36 87Q38 69 54 56Z','url(#glass)',ink,2.4)+path('M43 76Q63 68 84 77Q93 100 67 104Q40 103 40 86Z','url(#violet)',ink,1.5)+path('M44 77q21 5 38 1M45 88q-1 6 6 9','none','#e3cce4',2)+rect(50,22,28,15,4,'url(#clay)',ink,2)+path('M54 26h19m-14 5h12','none','#f9d4a3',1.5)+path('M52 46Q78 38 84 52l4 8','none','#c7aa7b',2.5)+
+        group(path('M83 54l11-2 14 11-4 22-18-4-7-17Z','url(#paper)',ink,1.7)+circle(87,59,2,'#766249')+path('M89 67l9-1m-8 6 9-1m-8 6 5-1','none','#a66d56',1.6),'rotate(13 87 59)')+studs([[52,83,2],[58,91,1.2],[70,94,2.4]],'#ebc9e6');
+      case 'bit-register':return path('M93 75q18 5 11 19t-25 8','none',ink,6)+path('M93 75q18 5 11 19t-25 8','none','#839790',3)+rect(69,96,12,10,2,'url(#gold)',ink,1.5)+path('M68 98h-5m5 6h-5','none','#dbbd80',2)+
+        group(rect(23,39,82,47,6,'url(#gold)',ink,2.5)+rect(29,45,70,35,3,'url(#black)',ink,1.7)+rect(33,51,13,21,2,'url(#green)',ink,1.2)+rect(49,51,13,21,2,'url(#green)',ink,1.2)+rect(65,51,13,21,2,'url(#green)',ink,1.2)+rect(81,51,13,21,2,'url(#green)',ink,1.2)+path('M37 57l3-2v12m-3 0h6m27-10 3-2v12m-3 0h6','none','#f2efd0',1.8)+rect(52,55,6.5,12,2.5,'none','#f2efd0',1.8)+rect(85,55,6.5,12,2.5,'none','#f2efd0',1.8)+studs([[27,43],[101,43],[28,81],[100,81]],ink),'rotate(-10 64 63)');
+      case 'petal-sprite':return path('M63 63C42 58 25 47 24 26Q47 27 60 47L64 59Q67 33 94 24Q96 48 71 62Q85 57 97 64Q93 84 73 76L66 66Q53 96 33 82Q33 67 57 62Z','url(#violet)',ink,2.2)+path('M29 33q12 19 29 26m32-28q-6 17-18 25M36 79q11-9 21-13m16 0q13-3 20 0','none','#f3e5e0',1.8)+path('M63 56L48 63m19-5 15 3 10-12M63 75l-5 16m10-14 9 10','none','#bf9a86',3)+path('M63 53Q72 54 73 69L78 78Q63 86 50 78L57 69Q55 60 63 53Z','url(#green)',ink,2)+circle(63,49,9,'url(#skin)',ink,1.8)+path('M54 49Q49 39 58 38Q68 31 72 46Q64 46 62 41Z','url(#gold)',ink,1.6)+path('M83 60l15-19','none','url(#gold)',2.6)+star(100,39,7,'url(#gold)')+studs([[20,64,1.8],[105,69,1.6],[42,102,2]],pale);
+      case 'double-impact':return path('M19 69l19-9-9-21 24 7 9-25 11 22 22-13-3 26 20 6-18 13 11 17-26-5-9 21-14-20-23 13 6-25Z','url(#red)',ink,2.3)+
+        path('M31 66l22-9 7-24 10 21 30 8-24 10-8 29-11-25Z','url(#gold)',ink,2.3)+path('M62 39l-2 25-23 3 25 4 6 21 1-26 25-4-28-3Z','#fff0b0')+path('M71 55l-8 10 8 2-7 9','none','#945a44',2.3)+path('M39 27l5 8M92 97l7 6M22 51l6 4m80-12-8 5','none','#f6c29d',2.8)+studs([[22,86,2],[87,25,2],[107,81,2]],pale);
+      case 'bitten-cookie':return path('M87 36Q82 42 90 48Q89 57 101 59Q107 78 95 93Q81 108 60 105Q44 107 34 95Q20 88 20 69Q17 50 32 39Q43 24 62 27Q76 25 87 36Z','url(#clay)',ink,2.5)+path('M27 58q8-22 34-25 11-1 21 4M32 85q7 13 25 15','none','#f2ca99',2.3)+
+        path('M38 51l6-6 8 3 1 6-8 4Zm21-12 6-3 5 8-4 4-6-3Zm13 21 9 2 1 6-8 6-6-4Zm-36 9 7 1 4 7-5 6-8-4Zm17 16 9-4 6 7-4 7-9-3Zm3-23 6-2 4 6-8 4Z','#654640',ink,1.3)+path('M93 34l5-3 4 5-5 4Zm10 11 5-1 2 4-5 2Z','url(#clay)',ink,1.2)+path('M86 78l22 10-10 3 5 10-6 3-6-10-6 6Z','url(#paper)',ink,2);
+      case 'jewel-beetle':return path('M55 38Q42 21 32 27M73 38Q88 21 98 29M44 52L31 48 25 39M41 65L27 64 20 69m24 8-13 10-4 10m55-45 13-4 6-10m-14 27 14-1 7 6M85 77l12 11 4 9','none',ink,5.7)+path('M55 38Q42 21 32 27M73 38Q88 21 98 29M44 52L31 48 25 39M41 65L27 64 20 69m24 8-13 10-4 10m55-45 13-4 6-10m-14 27 14-1 7 6M85 77l12 11 4 9','none','#c1af83',2.5)+
+        ellipse(64,43,15,12,'url(#black)',ink,2.2)+path('M42 59Q45 45 64 46Q84 45 87 61L83 80Q80 100 64 103Q44 98 41 79Z','url(#green)',ink,2.6)+path('M64 53V99M45 58q8 6 19 4 12 2 21-5','none',ink,2.4)+path('M51 67q-5 12 5 24m21-24q5 12-6 24','none','#d1dca5',2.4)+ellipse(58,39,2.2,2,gold)+ellipse(70,39,2.2,2,gold);
+      case 'spirit-board':return path('M45 54q-20-15-6-26 0 12 9 13 10 3 9-16 16 17 3 27m16-3q18-11 10-23 16 10 2 25','none','#b7a3d5',3)+group(
+        rect(21,51,86,47,7,'url(#wood)',ink,2.4)+rect(26,56,76,37,4,'none','#e5c494',1.5)+path('M34 70q12-11 30-9 19-1 29 9M36 85h56','none','#e4c28e',1.5,'stroke-dasharray="2.5 3.8"')+star(36,63,4,'#ffe0a6')+path('M92 58q-6 5 0 9-10 0-7-6 2-3 7-3Z','#f1d8a6')+path('M65 58Q59 67 53 69Q46 79 58 86Q65 89 74 85Q84 78 77 71Q70 67 65 58Z','url(#gold)',ink,1.8)+circle(66,75,5,'url(#violet)',ink,1.3),'rotate(-9 64 73)');
+      case 'curio-satchel':return path('M37 57Q31 28 65 28Q94 30 93 57L85 60Q90 38 64 37Q41 35 44 59Z','url(#leather)',ink,2.3)+path('M28 57Q59 47 100 57L97 85Q63 99 31 87Z','url(#black)',ink,2.4)+
+        group(rect(38,42,17,29,2,'url(#paper)',ink,1.4)+path('M46 46l5 10-5 7-5-7Z','url(#violet)',ink,1.1),'rotate(-24 47 56)')+ellipse(76,53,13,12,'url(#blue)',ink,1.6)+ellipse(76,54,19,4,'none','#e5bb86',2,'transform="rotate(-22 76 54)"')+star(56,44,6,'url(#gold)')+
+        path('M28 60Q61 75 100 60L96 91Q78 110 36 96Z','url(#leather)',ink,2.4)+path('M32 70Q64 81 96 68M42 92q26 10 46-1','none','#e2b990',1.6,'stroke-dasharray="3 3"')+rect(57,75,15,14,3,'url(#gold)',ink,1.5)+path('M61 83h7','none','#846d57',1.6);
+      case 'coiled-adder':return path('M81 65C105 81 87 101 65 101C41 102 27 92 35 82C42 73 56 75 68 78C82 81 91 66 71 60C52 54 40 61 36 67','none',ink,19)+
+        path('M81 65C105 81 87 101 65 101C41 102 27 92 35 82C42 73 56 75 68 78C82 81 91 66 71 60C52 54 40 61 36 67','none','url(#green)',14)+path('M38 64l10-4 6 3 8-4 8 5 9 1 4 7-6 8-9 1-9-3-7 3-7-3-9 8 6 8 9 1 5 5 8-4 8 4 8-7 7-1 4-10','none','#946b51',3.2)+
+        path('M43 59Q27 57 23 45Q24 30 43 25L65 38 59 49Z','url(#green)',ink,2.4)+path('M26 43Q34 32 42 31L57 39M29 48q8 6 18 4','none','#dfd8a7',1.7)+circle(39,39,4,'url(#gold)',ink,1.2)+path('M40 37l-1 5','none',ink,1.4)+path('M24 45l-6 7-4-1m4 1-1 4','none','#ce8e89',1.9);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }
@@ -390,7 +480,12 @@
     return s+circle(64,64,48,'none','#d8c9a82b',1)+circle(64,64,44,'none','#e5debf16',1)+ellipse(65,108,37,5,'#050c1466');
   }
   function descriptor(id){return typeof id==='string'&&Object.prototype.hasOwnProperty.call(catalog,id)?catalog[id]:fallback;}
-  function svg(id){var d=descriptor(id);return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'+paints(d.accent)+panel(d.accent)+draw(d)+'</svg>';}
+  function svg(id){var d=descriptor(id),body=panel(d.accent)+draw(d),defs=paints(d.accent);
+    // New previews pay only for the existing palette entries they actually use.
+    // The original catalog (including its serialized SVGs) is unchanged.
+    if(delivered.has(id))defs=defs.replace(/<(?:radial|linear)Gradient id="([a-z]+)"[^>]*>.*?<\/(?:radial|linear)Gradient>/g,function(mark,key){return body.indexOf('url(#'+key+')')>=0?mark:'';});
+    return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="128" height="128">'+defs+body+'</svg>';
+  }
   var alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
   // Geometry and static attributes are ASCII; this encoder is identical in Node,
   // sandboxed UMD, file:// browsers and Safari, without Buffer/btoa dependencies.
