@@ -13,9 +13,9 @@
  // ---- Materials earned by playing cards -----------------------------------
  // Base chance per scoring trigger, in percent. A Stone card always yields one.
  const EARN=Object.freeze({
-  gems:{percent:0.1},                                  // any card
-  steel:{percent:0.25},                                // Steel card bonus
-  gold:{percent:0.4},                                  // Gold card bonus
+  gems:{percent:1.0},                                  // any card
+  steel:{percent:2.5},                                 // inert; live Steel odds are in Project 9
+  gold:{percent:4.0},                                  // inert; live Gold odds are in Project 9
   stones:{percent:20},                                 // Stone card, chance
   stoneAlways:1                                        // Stone card, guaranteed
  });
@@ -36,17 +36,17 @@
  });
 
  // ---- Project 9: Gems en ma deck ------------------------------------------
- // Chances in percent, by card kind. A Gem hit can also produce a Cluster from
- // level 3 up; a Cluster is worth CLUSTER_VALUE of both materials at once.
+ // Chances in percent, by card kind. Roll once for a Cluster per scoring Gem
+ // hit at levels 3–5; never on a miss or on Gems granted by the Cluster itself.
  const CLUSTER_VALUE=Object.freeze({gems:100,stones:1000});
  const GEMS_IN_DECK=Object.freeze({
   id:'gems',name:'Gems en ma deck',baseDurationMs:3*60*60*1000,
   perLevel:Object.freeze({
-   1:Object.freeze({normal:0.12,steel:0.3,gold:0.5,cluster:0}),
-   2:Object.freeze({normal:0.15,steel:0.4,gold:0.52,cluster:0}),
-   3:Object.freeze({normal:0.2,steel:0.45,gold:0.6,cluster:0.001}),
-   4:Object.freeze({normal:0.35,steel:0.5,gold:0.65,cluster:0.0015}),
-   5:Object.freeze({normal:0.5,steel:0.65,gold:0.75,cluster:0.0025})
+   1:Object.freeze({normal:1.2,steel:3.0,gold:5.0,cluster:0}),
+   2:Object.freeze({normal:1.5,steel:4.0,gold:5.2,cluster:0}),
+   3:Object.freeze({normal:2.0,steel:4.5,gold:6.0,cluster:0.01}),
+   4:Object.freeze({normal:3.5,steel:5.0,gold:6.5,cluster:0.015}),
+   5:Object.freeze({normal:5.0,steel:6.5,gold:7.5,cluster:0.025})
   })
  });
 
