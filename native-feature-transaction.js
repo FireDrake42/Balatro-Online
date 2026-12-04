@@ -36,8 +36,13 @@
  function taskCounters(value,after=false){const hasScore=!!value&&Object.hasOwn(value,'handScore'),names=[...TASK_COUNTERS,...hasScore?['handScore']:[]],out=fields(value,names);check(!after||hasScore,'native task after score is required.');for(const n of Object.values(out))check(typeof n==='number'&&Number.isFinite(n)&&n>=0,'invalid native task counter.');return out;}
  function observation(value){const o=fields(value,['runId','at','before','after']);check(typeof o.runId==='string'&&o.runId.trim().length>0&&o.runId.length<=1024,'invalid original task run identity.');return {runId:o.runId,at:stamp(o.at),before:taskCounters(o.before),after:taskCounters(o.after,true)};}
  function sourceInputs(value,keys){const values=list(value,2,1);check(values.length===keys.length,'native source records/banks disagree.');return values.map((value,i)=>{
-  const task=keys[i]===AUX_KEYS[1],s=fields(value,task?['key','kind','at','observations']:['key','kind','at']);check(s.key===keys[i]&&s.kind===(task?'daily-task':'check-in'),'native source key/kind/order disagrees.');
-  return task?{key:s.key,kind:s.kind,at:stamp(s.at),observations:list(s.observations,256,1).map(observation)}:{key:s.key,kind:s.kind,at:stamp(s.at)};
+  const task=keys[i]===AUX_KEYS[1],marked=value!=null&&Object.hasOwn(value,'levelInterestPolicy'),names=task?['key','kind','at','observations']:['key','kind','at'];
+  // Old v2 journals lack this marker; replay their original payout semantics.
+  const s=fields(value,marked?[...names,'levelInterestPolicy']:names);check(s.key===keys[i]&&s.kind===(task?'daily-task':'check-in'),'native source key/kind/order disagrees.');
+  check(!marked||s.levelInterestPolicy===1,'invalid source level interest policy.');
+  const source=task?{key:s.key,kind:s.kind,at:stamp(s.at),observations:list(s.observations,256,1).map(observation)}:{key:s.key,kind:s.kind,at:stamp(s.at)};
+  if(marked)source.levelInterestPolicy=1;
+  return source;
  });}
  function auxiliary(value){const keys=sourceKeys(value.sourceKeys),sources=sourceInputs(value.sources,keys),all=[...KEYS,...AUX_KEYS],before=fields(value.before,all),after=fields(value.after,all);for(const image of [before,after])for(const key of all)check(image[key]===null||typeof image[key]==='string','raw native source banks must be strings or null.');check(before[KEYS[2]]===after[KEYS[2]],'a native source transaction cannot change settings.');for(const key of AUX_KEYS)if(!keys.includes(key))check(before[key]===after[key],'an unproduced native daily witness cannot change.');return {sourceKeys:keys,sources,keys:all,before,after};}
  function create(options){

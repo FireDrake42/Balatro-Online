@@ -9,3 +9,14 @@
 /* R30: native read-only details, current-run redemption view, and measured browser FPS. */
 .ig-native-payout{margin:18px 0;padding:14px;border:1px solid #466857;border-radius:12px;background:#142e25}.ig-native-payout>p{margin:8px 0;font-size:12px;color:#c0d7ca}.ig-native-payout progress{width:100%;height:14px;accent-color:#a9e3b2}.ig-rates-data summary{display:flex;align-items:center;cursor:pointer;color:#e8f4d8;font-weight:700}.ig-rates-data table th,.ig-rates-data table td{padding:10px 8px;text-align:left;border-bottom:1px solid #355646}.ig-rates-data table{border-collapse:collapse;width:100%;font-size:12px}.ig-rates-data .ig-table-wrap{max-height:320px;overflow:auto}.redeemed-vouchers{min-width:0;margin:10px 0 0;padding:14px;border:1px solid #696155;border-radius:12px;background:#282a25;color:var(--text,#f4f0df)}.redeemed-vouchers h3{display:grid;grid-template-columns:minmax(0,1fr) max-content;align-items:start;gap:8px;margin:0;font-size:15px;overflow-wrap:anywhere}.redeemed-vouchers h3 span{display:block;min-width:28px;white-space:nowrap;padding:2px 7px;border-radius:6px;background:#d7b878;color:#211e14;text-align:center}.redeemed-vouchers>p{margin:6px 0 0;font-size:11px;color:#cac8bb}.redeemed-vouchers ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}.redeemed-vouchers li{display:grid;gap:4px;overflow-wrap:anywhere;font-size:12px;line-height:1.45}.redeemed-vouchers li span{color:#d0d2c1}.bo-browser-fps{box-sizing:border-box;flex:0 1 auto;max-width:100%;padding:6px 10px;border:1px solid #608b7c;border-radius:8px;background:#102f28;color:#dff6e8;font:600 11px/1.3 ui-monospace,monospace;white-space:nowrap;margin-left:auto}
 @media(max-width:640px){.ig-native-payout{padding:10px}.bo-browser-fps{font-size:10px;padding:5px 8px}}
+
+/* Compact, responsive cards in the native level-up dialog. */
+.level-interest-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.level-interest-cards article{min-width:0;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #628d82;border-radius:12px;background:#142e25;color:#eff8ef}
+.level-interest-cards h3,.level-interest-cards p{margin:0}.level-interest-cards p,.level-interest-cards small{line-height:1.4}
+.level-interest-cards .btn{min-height:44px;margin-top:auto;white-space:normal;line-height:1.2}
+.level-interest-plot{display:block;width:100%;height:auto}.level-interest-plot text{fill:#eff8ef;font:12px system-ui,sans-serif}
+.level-interest-plot path{fill:none;stroke-width:1}.level-interest-plot .ig-grid{stroke:#8ba99d}
+.level-interest-plot .ig-choice-guide{stroke:#92a99e;stroke-dasharray:4 4}.level-interest-plot .ig-line{stroke:#8fe0ba;stroke-width:3}
+.level-interest-cards article+article .ig-line{stroke:#ffd488}.level-interest-status:empty{display:none}
+@media(max-width:540px){.level-interest-cards{grid-template-columns:1fr}.level-interest-plot{max-width:320px;margin:auto}}

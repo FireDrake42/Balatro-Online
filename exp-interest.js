@@ -9,10 +9,10 @@
  function normalize(value){return record(value)&&Object.getOwnPropertyDescriptor(value,'version')?.value===5?Proof.normalize(value):Legacy.normalize(value)}
  function validateProfile(profile){check(record(profile)&&record(profile.progression),'actual whole player profile unavailable.');const state=normalize(profile.expInterest);if(state.version===5)return Proof.validateProfile(profile);return true}
  function validateMirror(profile){check(record(profile)&&record(profile.progression),'partial Player mirror unavailable.');PG.costPolicy(profile.progression);const state=normalize(profile.expInterest);return state.version===5?Proof.validateMirror(profile):true}
- function rate(p,config){check(record(p)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=100&&finite(p.xp),'invalid current player level or XP bank.');if(p.level<20||p.level>=100)return 0;const policy=IS.effective(p.level,config),amount=p.xp*policy.rateFraction*PG.jokerXpMultiplier(config)*PG.earnedXpMultiplier(p.level)*PG.pokerXpMultiplier(config);check(finite(amount)&&amount<=Number.MAX_SAFE_INTEGER,'XP overflow; no income was changed.');return amount}
- function intervalMs(level,config){check(Number.isInteger(level)&&level>=1&&level<=100,'invalid actual player level.');return IS.effective(level,config).intervalMs}
+ function rate(p,config){check(record(p)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=100&&finite(p.xp),'invalid current player level or XP bank.');if(p.level<20||p.level>=100)return 0;const policy=IS.effective(p.level,config,p),amount=p.xp*policy.rateFraction*PG.jokerXpMultiplier(config)*PG.earnedXpMultiplier(p.level)*PG.pokerXpMultiplier(config);check(finite(amount)&&amount<=Number.MAX_SAFE_INTEGER,'XP overflow; no income was changed.');return amount}
+ function intervalMs(level,config,progression){check(Number.isInteger(level)&&level>=1&&level<=100,'invalid actual player level.');return IS.effective(level,config,progression).intervalMs}
  function step(progression,ledger,at,config){
-  const state=normalize(ledger),baseAmount=rate(progression,config),fromLevel=progression.level,interval=intervalMs(fromLevel,config);
+  const state=normalize(ledger),baseAmount=rate(progression,config),fromLevel=progression.level,interval=intervalMs(fromLevel,config,progression);
   check(Number.isSafeInteger(at)&&at>=0,'invalid tick time.');const slot=at;
   const c=config||{},context=c.interestContext||{slot:c.costContext?.slot||{id:1,generation:'model-only'},run:null},whole=c.costContext?.beforeProfile,profile=whole?{...copy(whole),progression:copy(progression)}:{progression:copy(progression),...(c.potionState!==undefined?{potions:copy(c.potionState)}:{}),...(c.pokerEvents!==undefined?{emeraldPokerEvents:copy(c.pokerEvents)}:{})},now=c.now===undefined?slot:c.now;
   if(PG.costPolicy(progression))check(record(whole),'a typed cost source needs the actual original whole PROFILE, not omitted Poker/Slots projections.');
@@ -35,7 +35,7 @@
   let next=copy(progression),state=normalize(ledger),consumedMs=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,payments=0,lastResult=null;
   if(state.version===5)validateMirror({progression:next,expInterest:state});
   while(true){
-   const c=typeof config==='function'?config(next):config,interval=intervalMs(next.level,c);if(elapsedMs-consumedMs<interval||!rate(next,c))break;
+   const c=typeof config==='function'?config(next):config,interval=intervalMs(next.level,c,next);if(elapsedMs-consumedMs<interval||!rate(next,c))break;
    const grid=1,receiptAt=state.revision?state.lastTickAt+interval:Math.max(interval,Math.floor(at/grid)*grid);
    check(Number.isSafeInteger(receiptAt),'receipt clock overflow.');const r=step(next,state,receiptAt,c);check(!r.unchanged,'captured payment did not advance its receipt.');
    next=r.progression;state=r.state;consumedMs+=interval;awardedXp+=r.awardedXp;baseAwardedXp+=r.baseAwardedXp;criticalAwardedXp+=r.criticalAwardedXp;check(finite(awardedXp)&&awardedXp<=Number.MAX_SAFE_INTEGER&&finite(baseAwardedXp)&&finite(criticalAwardedXp),'batch total overflow; no income was changed.');criticalPayments+=r.critical?1:0;payments++;lastResult=r;
@@ -90,7 +90,7 @@
    check(native&&finite(elapsed)&&elapsed<=MAX_GAP_MS,'invalid private native drain');
    let prefix=copy(whole),consumedMs=0,payments=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,last=null;
    while(true){
-    const config=api.xpConfig(at,prefix),interval=intervalMs(prefix.progression.level,config);
+    const config=api.xpConfig(at,prefix),interval=intervalMs(prefix.progression.level,config,prefix.progression);
     if(elapsed-consumedMs<interval||!rate(prefix.progression,config))break;
     check(record(config.costContext?.beforeProfile)&&JSON.stringify(config.costContext.beforeProfile)===JSON.stringify(prefix)&&config.costContext.at===at&&config.now===at,'complete native prefix and REAL cost source required');
     const state=normalize(prefix.expInterest),receiptAt=state.revision?state.lastTickAt+interval:Math.max(interval,Math.floor(at));
@@ -108,9 +108,9 @@
   lastPolicyKey=policyKey();
   function mono(){const value=clock();check(finite(value),'invalid visible-time clock.');return value}
   function currentRate(){try{const p=api.getProfile();return rate(p.progression,api.xpConfig?.(wall(),p))}catch(_){return 0}}
-  function currentInterval(){const p=api.getProfile();return intervalMs(p.progression.level,api.xpConfig?.(wall(),p))}
+  function currentInterval(){const p=api.getProfile();return intervalMs(p.progression.level,api.xpConfig?.(wall(),p),p.progression)}
   function powerAllowed(){return api.enabled?api.enabled()===true:true}
-  function policyKey(){const p=api.getProfile(),choice=IS.read(api.xpConfig?.(wall(),p));return JSON.stringify([p.progression.level,choice?.index??null])}
+  function policyKey(){const p=api.getProfile(),choice=IS.read(api.xpConfig?.(wall(),p));return JSON.stringify([p.progression.level,choice?.index??null,PG.readLevelInterest(p.progression)?.mode==='reverse'])}
   function reanchorPolicy(now){native?.reset();anchor=now;retainedMs=0;lastLevel=api.getProfile().progression.level;lastPolicyKey=policyKey()}
   function remaining(){if(native)return Math.max(0,currentInterval()-native.amount());const interval=currentInterval(),elapsed=mono()-anchor,budget=policyPaused?retainedMs:visible()&&elapsed>=0&&elapsed<=MAX_GAP_MS+retainedMs?elapsed:retainedMs;return Math.max(0,interval-budget)}
   function status(){const save=api.saveStatus?.(),readonly=save?.writable===false,paused=policyPaused||!powerAllowed();return {rateXp:readonly||error||paused?0:currentRate(),intervalMs:currentInterval(),remainingMs:remaining(),paused,pending:!!pending,blocked:!!error||readonly,reason:error||(readonly?save.reason:''),anchor,active:visible()&&!paused&&!readonly&&!error,revision:api.getProfile().expInterest?.revision||0}}

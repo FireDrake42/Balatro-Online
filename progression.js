@@ -169,6 +169,8 @@
     table.costContext = record(config) && own(config, 'costContext') ? optionalData(config, 'costContext') : null;
     table.sourceKind = record(config) && typeof config.sourceKind === 'string' ? config.sourceKind : 'other';
     table.sourceAt = record(config) && own(config, 'now') ? config.now : 0;
+    // Historical EI5 receipts replay the exact pre-RCI settlement law.
+    table.legacyLevelInterest = config?.legacyLevelInterest === true;
     return table;
   }
   function cost(level, config) { validLevel(level); return playerCosts(config)[level - 1]; }
@@ -334,7 +336,11 @@
           p.xpDiscountSavings = savings;
         }
       }
+      var checkInterest = !table.legacyLevelInterest && own(p, 'levelInterest');
+      if (checkInterest && readLevelInterest(p)) delete p.levelInterest;
       p.xp -= required; p.level++;
+      // A stale record for a later level must never reappear after settlement.
+      if (checkInterest && readLevelInterest(p)) delete p.levelInterest;
       if (source && !record(p.xpDiscountSavings) && p.level === 60 && XP.activate(p, source.snapshot, source, source.legacyTransitions)) table.costActivated = true;
     }
     p.cap = capFor(p);
@@ -354,6 +360,42 @@
         r.windowObservedMs > r.lastObservedUntil-Math.max(r.gameSpeedStartedAt,r.lastClaimAt) ||
         r.totalObservedMs > r.lastObservedUntil-r.lastClaimAt) throw new RangeError('Invalid confirmed Faucet observed-WAIT receipt.');
     return r;
+  }
+  // Level-scoped optional receipt. Unknown/future data remains untouched and
+  // has no effect. Rate units are 0.00001 percentage points (no float decay).
+  function isInterestChoiceLevel(level) { return integer(level, 20, 99); }
+  function readLevelInterest(p) {
+    if (!isInterestChoiceLevel(p?.level)) return null;
+    var d = Object.getOwnPropertyDescriptor(p, 'levelInterest'), s = d?.value;
+    if (!d?.enumerable || !record(s) || ![null, Object.prototype].includes(Object.getPrototypeOf(s))) return null;
+    var level = Object.getOwnPropertyDescriptor(s, 'level'), mode = Object.getOwnPropertyDescriptor(s, 'mode'), units = Object.getOwnPropertyDescriptor(s, 'units');
+    if (!level?.enumerable || level.value !== p.level || !mode?.enumerable) return null;
+    if (mode.value === 'reverse') {
+      return Reflect.ownKeys(s).length === 3 && units?.enumerable && integer(units.value, 500, 5000) ? s : null;
+    }
+    return Reflect.ownKeys(s).length === 2 && ['pending','compound'].includes(mode.value) ? s : null;
+  }
+  function selectLevelInterest(p, level, mode) {
+    if (p?.level !== level || readLevelInterest(p)?.mode !== 'pending' || !['compound','reverse'].includes(mode)) {
+      throw new Error('This level’s interest choice is no longer available.');
+    }
+    p.levelInterest = mode === 'reverse' ? {level: level, mode: mode, units: 5000} : {level: level, mode: mode};
+  }
+  function reverseShaveUnits(bank) {
+    validateXp(bank);
+    // The payout still uses all unspent XP. Only bank above the first 1K
+    // boosts the shave tier, so a first gain at 1K drops to 0.04999%.
+    var excess = Math.max(0, Math.floor(bank) - 1000);
+    return Math.min(500, 1 + Math.floor(excess / 1000));
+  }
+  function interestProgressWithCosts(p, table) {
+    var cost = currentCost(p, table).required;
+    return cost === null ? null : Math.min(p.xp, cost);
+  }
+  function reverseRateUnits(p, config) {
+    var s = readLevelInterest(p);
+    if (s?.mode !== 'reverse') return null;
+    return interestProgressWithCosts(p, playerCosts(config)) >= 1000 ? s.units : 5000;
   }
   function normalizeWithCosts(existing, table, deferSettlement) {
     var p = create();
@@ -375,6 +417,11 @@
     }
     if (nonnegative(existing.xp)) p.xp = existing.xp;
     if (nonnegative(existing.totalXp)) p.totalXp = existing.totalXp;
+    var interest = Object.getOwnPropertyDescriptor(existing, 'levelInterest');
+    if (interest?.enumerable && own(interest, 'value')) {
+      var selected = readLevelInterest(existing);
+      p.levelInterest = selected ? Object.assign({}, selected) : interest.value;
+    }
     if (own(existing, 'xpDiscountSavings')) {
       var discount = optionalData(existing, 'xpDiscountSavings');
       if (record(discount)) {
@@ -478,7 +525,13 @@
   function requireProfile(p) {
     if (!record(p)) throw new TypeError('A mutable progression object is required.');
   }
-  function commit(target, draft) {
+  function commit(target, draft, offerInterest) {
+    // Offer only on newly accepted gameplay, never on a read, legacy replay,
+    // or zero/duplicate refresh. In a jump only the final level is offered.
+    if (draft.level > savedLevel(target)) {
+      if (offerInterest && isInterestChoiceLevel(draft.level)) draft.levelInterest = {level: draft.level, mode: 'pending'};
+      else if (!own(draft, 'levelInterest') && Object.getOwnPropertyDescriptor(target, 'levelInterest')?.enumerable) delete target.levelInterest;
+    }
     // Persist the zero-credit migration marker on a real model mutation, not a
     // read. Future Boss totals can then never re-activate the old cap policy.
     if (!own(draft, 'capProgress')) draft.capProgress = {version: 1, cap: draft.cap, clears: 0, runs: {}};
@@ -568,10 +621,19 @@
     if (!nonnegative(earned) || !Number.isFinite(p.xp + earned) || !Number.isFinite(p.totalXp + earned)) {
       throw new RangeError('XP overflow; no XP was applied.');
     }
+    var beforeXp = p.xp, level = p.level;
+    var reverse = earned > 0 && !table.legacyLevelInterest && readLevelInterest(p)?.mode === 'reverse';
+    var decay = reverse && interestProgressWithCosts(p, table) >= 1000;
     p.xp += earned;
     if (earned > 0) p.totalXp += earned;
     if (earned > 0) settleXp(p, table, table.costSource);
     else if (!record(p.xpDiscountSavings)) settleXp(p, table);
+    // Crossing 1K starts at the top rate. Each subsequent represented gain
+    // (including an actual interest payment) shaves once, on the post-gain bank.
+    if (decay && level === p.level && p.xp > beforeXp) {
+      var state = p.levelInterest;
+      state.units = Math.max(500, state.units - reverseShaveUnits(p.xp));
+    }
     if (table.costActivated) p.xpDiscountSavings.activation.amount = earned;
     if (record(p.xpDiscountSavings)) XP.validate(p.xpDiscountSavings, p);
     return earned;
@@ -597,7 +659,7 @@
       if (!draft.receipts) draft.receipts = {};
       put(draft.receipts, eventId, true);
     }
-    commit(p, draft);
+    commit(p, draft, earned > 0 && !table.legacyLevelInterest);
     return Object.assign(summary(draft, fromLevel, earned, table), {baseXp: baseXp, duplicate: false});
   }
   function addXp(p, baseXp, eventId, config) { return addXpWithPolicy(p, baseXp, eventId, config, false); }
@@ -703,7 +765,7 @@
     if (!processed && !record(draft.xpDiscountSavings)) settleXp(draft, table);
     // Even an empty/replayed batch can settle a newly configured cost, without
     // moving the cursor or replaying any XP/counter award.
-    commit(p, draft);
+    commit(p, draft, processed > 0 && !table.legacyLevelInterest);
     return Object.assign(summary(draft, fromLevel, earned, table), {baseXp: baseXp, processed: processed, duplicates: duplicates,
       duplicate: processed === 0 && duplicates > 0, cursor: cursor, runId: runId, qualifiedRunsAdded: qualifiedRunsAdded,
       wholeAntesCompleted: capClearsAdded, capClearsAdded: capClearsAdded});
@@ -712,7 +774,8 @@
     requireProfile(p);
     if (mode !== null && mode !== 'single-run' && mode !== 'cumulative') throw new TypeError('Gate mode must be null, single-run or cumulative.');
     var table = playerCosts(config), fromLevel = savedLevel(p), draft = normalizeWithCosts(p, table);
-    draft.gateMode = mode; settleXp(draft, table); commit(p, draft);
+    var changed = draft.gateMode !== mode;
+    draft.gateMode = mode; settleXp(draft, table); commit(p, draft, changed && !table.legacyLevelInterest);
     return Object.assign(summary(draft, fromLevel, 0, table), {gateMode: mode});
   }
 
@@ -984,7 +1047,7 @@
     while (f.level < MAX_FAUCET_LEVEL && table[f.level - 1] !== null && combinedClaims(f) >= table[f.level - 1]) {
       f.level++;
     }
-    commit(p, draft);
+    commit(p, draft, !settings.playerTable.legacyLevelInterest);
     var xpSummary = summary(draft, fromLevel, earnedXp, settings.playerTable);
     return Object.assign({}, xpSummary, {
       ok: true, awardXp: earnedXp, xpSummary: xpSummary, playerConfigurationMissing: xpSummary.configurationMissing,
@@ -1116,5 +1179,6 @@
   return {validateFaucetSkill:validateFaucetSkill,faucetSkillInfo:faucetSkillInfo,grantFaucetSkill:grantFaucetSkill,MAX_PLAYER_LEVEL: MAX_PLAYER_LEVEL, MAX_FAUCET_LEVEL: MAX_FAUCET_LEVEL, CAP_THRESHOLDS: CAP_THRESHOLDS,
     create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
     applyEvents: applyEvents, setGateMode: setGateMode, progress: progress, format: format, applyCooldownPotion: applyCooldownPotion,
+    readLevelInterest: readLevelInterest, selectLevelInterest: selectLevelInterest, isInterestChoiceLevel: isInterestChoiceLevel, reverseShaveUnits: reverseShaveUnits, reverseRateUnits: reverseRateUnits,
     faucetCosts: faucetCosts, faucetDay: faucetDay, faucetInfo: faucetInfo, claimFaucet: claimFaucet, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker};
 }));
