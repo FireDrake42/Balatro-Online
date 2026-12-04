@@ -9,7 +9,39 @@
  function version(value,versions,label){check(record(value)&&versions.includes(value.version),'Unsupported or malformed '+label+' version.');}
  function requireModel(name,method='normalize'){check(typeof M[name]?.[method]==='function','Save validation module unavailable: '+name+'.');return M[name];}
  function safeTree(value,depth=0){check(depth<=48,'Save is nested too deeply.');if(typeof value==='number')check(Number.isFinite(value),'Save contains a non-finite number.');if(value&&typeof value==='object')for(const key of Object.keys(value)){check(!['__proto__','constructor','prototype'].includes(key)&&!/^(?:password|access_token|refresh_token|token|auth|authorization|apikey|api_key|secret|secrets|lease|writer|resetToken|writerToken)$/i.test(key),'Save contains private or unsupported fields.');safeTree(value[key],depth+1);}}
- function json(raw,label){check(typeof raw==='string'&&raw.length<=MAX_BYTES,'Invalid '+label+' bytes.');let value;try{value=JSON.parse(raw)}catch(_){throw new Error('Invalid JSON in '+label+'.')}check(record(value),'Invalid '+label+' object.');safeTree(value);return value;}
+ function json(raw,label,known){check(typeof raw==='string'&&raw.length<=MAX_BYTES,'Invalid '+label+' bytes.');let value;try{value=known===undefined?JSON.parse(raw):known}catch(_){throw new Error('Invalid JSON in '+label+'.')}check(record(value),'Invalid '+label+' object.');safeTree(value);return value;}
+ // Only the table's synchronous, locked native host enters this scope. Cache
+ // decoded historical JSON, never an acceptance verdict or live SAVE image.
+ const storedJSON=(()=>{try{return root&&!("boStoredJSONr167" in root)?boStoredJSONr167:null}catch(_){return null}})();
+ const historicalReplay=storedJSON?.historicalReplayCompatible,replayKeys=Object.keys,replayFreeze=Object.freeze;
+ let historicalRunScope=null;
+ function withNativeHistoricalRunReplay(execute){
+  check(historicalRunScope===null&&typeof execute==='function','Invalid historical RUN replay scope.');
+  if(!historicalReplay?.())return execute();
+  historicalRunScope={first:null,second:null};
+  try{const result=execute();check(!result||typeof result.then!=='function','Historical RUN replay scope must be synchronous.');return result;}
+  finally{historicalRunScope=null;}
+ }
+ function freezeReplayJSON(value){
+  if(value&&typeof value==='object'){const keys=replayKeys(value);for(let i=0;i<keys.length;i++)freezeReplayJSON(value[keys[i]]);replayFreeze(value);}
+  return value;
+ }
+ function historicalRunProjection(run){
+  const scope=historicalRunScope;
+  // The proof has walked the input. If it still has a potion mirror, preserve
+  // the old clone/remove/re-encode projection rather than infer an equivalent.
+  if(!scope||!historicalReplay()||!record(run)||Object.hasOwn(run,'_potionProfile'))return undefined;
+  const raw=JSON.stringify(run);
+  if(typeof raw!=='string'||raw.length>MAX_BYTES||historicalRunScope!==scope||!historicalReplay())return undefined;
+  const entry=scope.first?.raw===raw?scope.first:scope.second?.raw===raw?scope.second:null;
+  const value=entry?entry.value:JSON.parse(raw);
+  if(!record(value)||Object.hasOwn(value,'_potionProfile'))return undefined;
+  json(raw,RUN,value); // Includes the same safe-tree/depth/key checks on every use.
+  if(!entry)freezeReplayJSON(value);
+  validateRun(value);
+  if(!entry){if(scope.first===null)scope.first={raw,value};else if(scope.second===null)scope.second={raw,value};}
+  return value;
+ }
  function subset(source,normalized,label){for(const key of Object.keys(source)){check(own(normalized,key),'Unsupported '+label+' field: '+key+'.');if(record(source[key])){check(record(normalized[key]),'Invalid '+label+'.');subset(source[key],normalized[key],label)}else check(JSON.stringify(source[key])===JSON.stringify(normalized[key]),'Malformed '+label+' field: '+key+'.');}}
  function validateProgress(p){
   version(p,[1],'player progression');for(const key of ['xp','totalXp'])check(amount(p[key]),'Invalid player XP.');check(Number.isInteger(p.level)&&p.level>=1&&p.level<=100&&[10,20,30,35,100].includes(p.cap),'Invalid player level or cap.');
@@ -275,5 +307,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- return Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
+ return api;
 });

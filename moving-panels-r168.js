@@ -149,7 +149,9 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   }
   function save(){if(!ensureEditing())return false;return persist(draft)}
   function reset(){return persist(empty())}
-  function status(){return {editing,dragging:!!drag,dirty:editing&&signature(draft)!==signature(snapshot),available:allowed(panels()),error,layout:normalize(editing?draft:saved())}}
+  // Permission is expensive and can change independently of this editor snapshot.
+  // Read it only on demand; start, continue and save still recheck current authority.
+  function status(){return {editing,dragging:!!drag,dirty:editing&&signature(draft)!==signature(snapshot),get available(){return allowed(panels())},error,layout:normalize(editing?draft:saved())}}
   function move(id,x,y){
    if(!Number.isFinite(x)||!Number.isFinite(y)||!ensureEditing())return;
    draft.panels[id]={x:clamp(x,-4000,4000),y:clamp(y,-4000,4000)};error='';paint();
