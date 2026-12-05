@@ -2929,9 +2929,9 @@ function invalidateProgressTransfer(){progressTransferSerial++;progressTransferC
 function declaredEmeraldWins(){return profile?.manualRestoration?window.BOManualRestoration.amount(profile.emerald,'emeraldWins'):0}
 function manualRestorationBanner(){return profile?.manualRestoration?'<aside id="manual-restoration-notice" class="panel build-note" role="note"><strong>User-declared recovery baseline.</strong> Earlier matches, lifetime XP and income are unknown, not fabricated. Future native play keeps genuine receipts separately.</aside>':''}
 function progressTransferSettingsHTML(){return `<section id="progress-transfer-settings" aria-labelledby="progress-transfer-title"><h3 id="progress-transfer-title">Move progress between devices</h3><div class="sheet-actions">${btn('Export Progress','export','primary')}${btn('Import Progress','import-progress','ghost')}${btn('Repair Achievement XP','repair-achievement-xp','ghost',false,'id="repair-achievement-xp" type="button"')}</div><p class="build-note">Copies only your selected slot, including its run, player level, settings and custom photos. Photos are included in the JSON file: share it only with someone you trust. No account or internet is needed. Import replaces this slot, not merges; your other slots and cloud account stay unchanged.</p><p><a href="manual-recovery.html">${viewCopy("uiC.settings.declaredLink","Explicit declared-progress recovery & raw three-slot backup")}</a></p><p class="build-note">${viewCopy("uiC.settings.declaredNote","A declared-recovery JSON is not an earned-history save. Close other game tabs normally first; this separate page does not initialize or reset a slot.")}</p></section>`}
-function assertProgressTransferReady(){
+function assertProgressTransferReady(deferHiddenPicker=false){
  if(!CS||!SS||!PG||!ER||!FZ)throw new Error('Progress transfer is unavailable. Keep all game files together.');
- if(document.hidden||!storageOK||passivePolling||textAppearanceBusy()||progressTransferContext?.phase==='committing')throw new Error('Finish the current save, image, Moving Mode, cloud or survey action first. If saving is uncertain, reload safely.');
+ if((document.hidden&&!deferHiddenPicker)||!storageOK||passivePolling||textAppearanceBusy()||progressTransferContext?.phase==='committing')throw new Error('Finish the current save, image, Moving Mode, cloud or survey action first. If saving is uncertain, reload safely.');
  if(!conductAllowed())throw new Error('Playing is paused by the local conduct restriction.');slotIdle();assertEconomyWritable();if(!writerGuard)throw new Error('Save ownership is unavailable. Reload safely.');writerGuard.assert();
  if(interest?.status().blocked||passiveMoneyController?.status().uncertain||dailyTasks?.status().blocked||dailyTasks?.status().pendingCount||dailyStreak?.status().blocked)throw new Error('Saving needs attention. Bank pending rewards and reload safely before transferring progress.');
  if(cloudCallback.kind==='recovery'&&cloudCallback.handled||localStorage.getItem(CS.JOURNAL_KEY)!==null||localStorage.getItem(SS.JOURNAL_KEY)!==null)throw new Error('Finish save or account recovery before transferring progress.');
@@ -2957,9 +2957,9 @@ function finishProgressTransferLocalWrite(token,ok){
   writerGuard.assert();context.raw={...before,[key]:raw};
  }catch(_){context.localWriteRefused=true}
 }
-function assertProgressTransferContext(context){
+function assertProgressTransferContext(context,deferHiddenPicker=false){
  if(!context||progressTransferContext!==context||context.serial!==progressTransferSerial||!context.root.isConnected||$('#overlay').hidden||$('#progress-transfer')!==context.root)throw new Error('This import was cancelled. Open Import Progress again.');
- if(!conductAllowed()||saveReadBlocked||!storageOK||document.hidden||writerGuard!==context.owner||profile!==context.profile||run!==context.run||cloudSerial!==context.cloudSerial||localStorage.getItem(CS.SESSION_KEY)!==context.auth||runSlotStamp()!==context.stamp)throw new Error('The selected slot, owner or save context changed. Open Import Progress again.');
+ if(!conductAllowed()||saveReadBlocked||!storageOK||(document.hidden&&!deferHiddenPicker)||writerGuard!==context.owner||profile!==context.profile||run!==context.run||cloudSerial!==context.cloudSerial||localStorage.getItem(CS.SESSION_KEY)!==context.auth||runSlotStamp()!==context.stamp)throw new Error('The selected slot, owner or save context changed. Open Import Progress again.');
  writerGuard.assert();
  // Once restore starts these exact keys/reset intentionally change. The existing
  // transaction rechecks the remaining slot/owner/modal/conduct fences at both
@@ -3054,13 +3054,35 @@ function openImportProgress(){
 }
 function progressTransferFailure(context,error){
  if(!context||progressTransferContext!==context||!context.root.isConnected)return;
- context.snapshot=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
+ context.snapshot=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
 }
-async function readProgressTransferFile(input){
- let context=progressTransferContext;if(context?.phase==='committing')return;
+// Some native file pickers deliver change before foreground visibility. Hold
+// only the File, under the existing pre-file witness. It grants no write/read
+// authority: after lifecycle handlers run, both ordinary gates must pass again.
+function resumeProgressTransferPicker(){
+ const context=progressTransferContext;if(document.hidden||!context?.pickerFile)return;
+ setTimeout(()=>{
+  if(document.hidden||progressTransferContext!==context||!context.pickerFile)return;
+  void readProgressTransferFile(null,context);
+ },0);
+}
+document.addEventListener('visibilitychange',resumeProgressTransferPicker);
+window.addEventListener('pagehide',()=>{
+ const context=progressTransferContext;
+ if(context?.pickerFile)progressTransferFailure(context,new Error('Choose the file again after leaving this page.'));
+});
+async function readProgressTransferFile(input,pickerContext=null){
+ let context=progressTransferContext;if(context?.phase==='committing'||pickerContext&&pickerContext!==context)return;
  try{
-  assertProgressTransferReady();assertProgressTransferContext(context);const file=input.files?.[0];if(!file)return;
-  context={...context,serial:++progressTransferSerial,phase:'reading',snapshot:null};progressTransferContext=context;$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Reading and validating locally…';input.value='';
+   const held=pickerContext?.pickerFile,deferHiddenPicker=!pickerContext&&document.hidden;
+   if(pickerContext)pickerContext.pickerFile=null; // Consume once, even if a recheck refuses.
+   assertProgressTransferReady(deferHiddenPicker);assertProgressTransferContext(context,deferHiddenPicker);
+   if(!pickerContext&&(input!==$('#progress-transfer-file')||!context.root.contains(input)))return;
+   const file=pickerContext?held:input.files?.[0];if(!file)return;
+   context={...context,serial:++progressTransferSerial,phase:deferHiddenPicker?'choose':'reading',snapshot:null,pickerFile:deferHiddenPicker?file:null};progressTransferContext=context;
+   $('#progress-transfer-preview').replaceChildren();if(input)input.value='';
+   if(deferHiddenPicker){$('#progress-transfer-message').textContent='File selected. Return to this tab to validate it.';return;}
+   $('#progress-transfer-message').textContent='Reading and validating locally…';
   if(!Number.isSafeInteger(file.size)||file.size<=0||file.size>CS.MAX_BYTES)throw new Error('File exceeds the 4 MB limit or is empty.');
   const raw=await file.text();assertProgressTransferContext(context);assertProgressTransferReady();
   if(typeof raw!=='string'||new TextEncoder().encode(raw).length>CS.MAX_BYTES)throw new Error('File exceeds the 4 MB limit.');
