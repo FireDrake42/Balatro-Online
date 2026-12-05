@@ -6,7 +6,7 @@
  const clone=x=>JSON.parse(JSON.stringify(x)),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function check(ok,message){if(!ok)throw Error(message)}
  function stable(v){if(v===null||typeof v!=='object')return JSON.stringify(v);if(Array.isArray(v))return '['+v.map(stable).join(',')+']';return '{'+Object.keys(v).sort().map(k=>JSON.stringify(k)+':'+stable(v[k])).join(',')+'}'}
- function cardName(c){return (c.rank<=10?c.rank:({11:'J',12:'Q',13:'K',14:'A'})[c.rank])+({S:'♠',H:'♥',D:'♦',C:'♣'})[c.suit]+(c.enhancement?' · '+c.enhancement:'')+(c.edition?' · '+c.edition:'')}
+ function cardName(c){return (c.rank<=10?c.rank:({11:'J',12:'Q',13:'K',14:'A'})[c.rank])+({S:'♠',H:'♥',D:'♦',C:'♣'})[c.suit]+(c.enhancement?' · '+c.enhancement:'')+(c.edition?' · '+c.edition:'')+(c.emeraldLayers?' · Emerald ×'+c.emeraldLayers:'')+(c.paper?' · Paper':'')}
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),thenable=x=>!!x&&(typeof x==='object'||typeof x==='function')&&typeof x.then==='function';
  function create(host){let pending=null,entered=false,events=[],acting=false,paused=false,destroyed=false;
   function get(){const c=host.get();check(c&&c.profile&&c.run&&c.page==='game','Continue the active game before using Emerald.');return c}

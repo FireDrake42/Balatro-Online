@@ -35,22 +35,28 @@
  function same(a,b){return stable(a)===stable(b)}
  function runId(id){return !!P&&P.validRunId(id)}
  function cardId(id){return typeof id==='string'&&id.length>=1&&id.length<=160&&!['__proto__','constructor','prototype'].includes(id)||count(id)}
+ function engineModel(){return typeof module==='object'&&module.exports?require('./engine'):globalThis.BO}
  function cardData(c){
   const card=jsonCopy(c,4096);dataKeys(card);check(own(card,'id')&&cardId(card.id)&&Number.isInteger(card.rank)&&card.rank>=2&&card.rank<=14&&['S','H','D','C'].includes(card.suit),'Invalid workshop playing card.');
   for(const [key,allowed]of [['enhancement',ENHANCEMENTS],['edition',EDITIONS],['seal',SEALS]])if(own(card,key))check(card[key]===null||allowed.includes(card[key]),'Invalid single card '+key+'.');
+  if(own(card,'paper')||own(card,'emeraldLayers'))check(engineModel()?.validCardModifiers(card),'Invalid layered workshop card.');
   if(own(card,'bonusChips'))check(typeof card.bonusChips==='number'&&Number.isFinite(card.bonusChips)&&card.bonusChips>=0,'Invalid permanent card Chips.');
   for(const k of ['faceDown','debuffed'])if(own(card,k))check(typeof card[k]==='boolean','Invalid card visibility metadata.');return card;
  }
  function validateCard(card){try{cardData(card);return true}catch(_){return false}}
  function dice(rolls){dataArray(rolls,4);check(rolls.length===4&&rolls.every(r=>typeof r==='number'&&Number.isFinite(r)&&r>=0&&r<1),'Supply exactly four guarded rolls in [0,1).');return rolls.slice()}
- function transform(input,level,rolls){
+ function transform(input,level,rolls,modifierCap){
   const c=cardData(input),d=dice(rolls);check(level===9||level===10,'Invalid Emerald workshop level.');c.rank=Math.min(14,c.rank+(level===10?3:1));
-  if(level===9){if(d[0]<.1)c.edition=EDITIONS[Math.floor(d[1]*EDITIONS.length)]}
+  // Jobs without a cap replay the old recipe byte for byte. New jobs keep
+  // the dedicated four dice/odds and old replacement policy. Only a proposed
+  // additional native slot needs room at the frozen admission cap.
+  const set=(key,mod)=>{if(modifierCap===undefined||engineModel().canSetNativeCardModifier(c,key,modifierCap))c[key]=mod};
+  if(level===9){if(d[0]<.1)set('edition',EDITIONS[Math.floor(d[1]*EDITIONS.length)])}
   else if(d[0]<.4||d[2]<.1){
-   const mod=MODIFIERS[Math.floor(d[1]*MODIFIERS.length)],isEdition=EDITIONS.includes(mod);c[isEdition?'edition':'enhancement']=mod;
+   const mod=MODIFIERS[Math.floor(d[1]*MODIFIERS.length)],isEdition=EDITIONS.includes(mod);set(isEdition?'edition':'enhancement',mod);
    // Independent 10% coexist roll, including when the 40% primary roll missed.
-   // One field per category: never arrays, stacked editions or enhancements.
-   if(d[2]<.1){const opposite=isEdition?ENHANCEMENTS:EDITIONS;c[isEdition?'enhancement':'edition']=opposite[Math.floor(d[3]*opposite.length)]}
+   // Workshop fills/replaces only the native scalar slots, never C layers.
+   if(d[2]<.1){const opposite=isEdition?ENHANCEMENTS:EDITIONS;set(isEdition?'enhancement':'edition',opposite[Math.floor(d[3]*opposite.length)])}
   }
   return c;
  }
@@ -63,12 +69,14 @@
   const workMs=own(state,'workMs')?state.workMs:WORK_MS;check(count(workMs)&&workMs>=66000&&workMs<=WORK_MS&&(WORK_MS-workMs)%6000===0,'Invalid frozen workshop duration.');
   check(state.revision===state.sequence*2-(state.job===null?0:1),'Invalid workshop revision or sequence.');
   if(state.job===null){check(state.sequence===0?state.availableAt===0:state.availableAt>=workMs+COOLDOWN_MS,'Invalid workshop cooldown.');return true}
-  const j=state.job;check(fields(j,['id','runId','level','startedAt','completedAt','input','result','rolls'])&&state.sequence>0&&j.id===jobId(state.runId,state.sequence)&&j.runId===state.runId&&(j.level===9||j.level===10)&&timestamp(j.startedAt)&&j.startedAt<=MAX_TIME-workMs-COOLDOWN_MS&&j.completedAt===j.startedAt+workMs&&state.availableAt===j.completedAt+COOLDOWN_MS,'Invalid run-owned workshop job or timestamps.');
-  const before=cardData(j.input),after=cardData(j.result),expected=transform(before,j.level,j.rolls);check(same(after,expected),'Stored workshop result does not match its one-time dice.');return true;
+  const j=state.job,jobKeys=['id','runId','level','startedAt','completedAt','input','result','rolls'];if(j&&own(j,'modifierCap'))jobKeys.push('modifierCap');
+  check(fields(j,jobKeys)&&state.sequence>0&&j.id===jobId(state.runId,state.sequence)&&j.runId===state.runId&&(j.level===9||j.level===10)&&timestamp(j.startedAt)&&j.startedAt<=MAX_TIME-workMs-COOLDOWN_MS&&j.completedAt===j.startedAt+workMs&&state.availableAt===j.completedAt+COOLDOWN_MS,'Invalid run-owned workshop job or timestamps.');
+  const modifierCap=own(j,'modifierCap')?j.modifierCap:undefined;check(!own(j,'modifierCap')||[3,4,5,6].includes(modifierCap),'Invalid frozen workshop modifier cap.');
+  const before=cardData(j.input),after=cardData(j.result),expected=transform(before,j.level,j.rolls,modifierCap);check(same(after,expected),'Stored workshop result does not match its one-time dice.');return true;
  }catch(_){return false}}
  function copy(state){check(validate(state),'Emerald workshop save needs attention. No card was moved.');return jsonCopy(state)}
  // Resolve the current engine only at invocation: Engine/Cloud import this model.
- function modeGate(run){check(run&&typeof run==='object','Invalid workshop origin run.');const v=Object.getOwnPropertyDescriptor(run,'version'),p=Object.getOwnPropertyDescriptor(run,'phase');if(v&&own(v,'value')&&v.enumerable&&v.value===1&&!('runMode' in run)&&p&&own(p,'value')&&p.enumerable&&p.value!=='boss-rush-won')return;const engine=typeof module==='object'&&module.exports?require('./engine'):globalThis.BO;check(engine&&typeof engine.validateRunVersion==='function'&&engine.validateRunVersion(run),'Workshop run version/mode needs attention. No card was moved.')}
+ function modeGate(run){check(run&&typeof run==='object','Invalid workshop origin run.');const v=Object.getOwnPropertyDescriptor(run,'version'),p=Object.getOwnPropertyDescriptor(run,'phase');if(v&&own(v,'value')&&v.enumerable&&v.value===1&&!('runMode' in run)&&p&&own(p,'value')&&p.enumerable&&p.value!=='boss-rush-won')return;const engine=engineModel();check(engine&&typeof engine.validateRunVersion==='function'&&engine.validateRunVersion(run),'Workshop run version/mode needs attention. No card was moved.')}
  function inspectedRun(run){
   modeGate(run);const r=jsonCopy(run);dataKeys(r);check(runId(r._uiId)&&['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(r.phase),'Invalid workshop origin run.');
   const map=new Map(),used=new Set();
@@ -111,11 +119,11 @@
   const nextGiveAt=cooldownDeadline(s,options.now,own(options,'pokerEvents')?{pokerEvents:options.pokerEvents}:{});
   check(!s.job,'Claim the existing workshop job before giving another card.');check(options.now>=nextGiveAt,'Emerald workshop is cooling down after completion.');check(options.now<=MAX_TIME-workMs-COOLDOWN_MS,'Workshop completion timestamp would overflow.');
   check(cardId(options.cardId),'Choose an owned playing-card id.');const card=r.cards.find(c=>String(c.id)===String(options.cardId));check(card,'That playing card is not owned or is unavailable.');check(s.sequence<Math.floor(Number.MAX_SAFE_INTEGER/2),'Workshop sequence overflow.');
-  const rolls=dice(options.rolls),level=P.progress(options.progress,options.actualLevel).level>=10?10:9,input=cardData(card),result=transform(input,level,rolls),id=String(card.id);
+  const rolls=dice(options.rolls),level=P.progress(options.progress,options.actualLevel).level>=10?10:9,input=cardData(card),modifierCap=engineModel().cardModifierCap(options.actualLevel),result=transform(input,level,rolls,modifierCap),id=String(card.id);
   for(const key of ['cards','hand','drawPile','discardPile'])r[key]=r[key].filter(c=>String(c.id)!==id);
   if(own(r,'handDrawOrder'))r.handDrawOrder=r.handDrawOrder.filter(x=>String(x)!==id);
   if(own(r,'forcedCardId')&&String(r.forcedCardId)===id)r.forcedCardId=null;
-  s.sequence++;s.revision++;s.availableAt=options.now+workMs+COOLDOWN_MS;s.job={id:jobId(r._uiId,s.sequence),runId:r._uiId,level,startedAt:options.now,completedAt:options.now+workMs,input,result,rolls};
+  s.sequence++;s.revision++;s.availableAt=options.now+workMs+COOLDOWN_MS;s.job={id:jobId(r._uiId,s.sequence),runId:r._uiId,level,startedAt:options.now,completedAt:options.now+workMs,input,result,rolls,modifierCap};
   if(workMs!==WORK_MS||own(s,'workMs'))s.workMs=workMs;r.emeraldWorkshop=s;
   check(validateRun(r),'Workshop give proposal violates card ownership.');return {run:r,changed:true,jobId:s.job.id};
  }

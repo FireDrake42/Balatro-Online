@@ -742,3 +742,9 @@ html.fps-boost-ultra .bo-browser-fps{
 .btn.gold-tender{border:1px solid #d5ad5d;background:#443219;color:#fff0c8;min-height:36px}
 .shop-item>.gold-tender{margin-top:.35rem}
 .playing-card.zapped-card .zap-insignia{position:absolute;top:3px;right:5px;border-radius:4px;padding:0 3px;background:#0e455b;color:#e5fcff;font-weight:900;font-size:.95rem;line-height:1.1;pointer-events:none;z-index:1}
+
+/* Stage C marks share an inset strip and do not replace native suits or seals. */
+.playing-card .card-layer-marks{position:absolute;left:5px;bottom:5px;z-index:2;display:grid;justify-items:start;gap:2px;pointer-events:none;font-size:clamp(7px,.8vw,10px);font-weight:850;line-height:1}
+.card-layer-gem,.card-layer-paper{padding:.26em .4em;border-radius:4px;box-shadow:0 0 0 1px #0f292ce0}
+.card-layer-gem{background:#0b4538;color:#bef5cb}
+.card-layer-paper{background:#fbe2a9;color:#3e2d20}

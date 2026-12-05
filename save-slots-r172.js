@@ -17,10 +17,20 @@
  function fields(o,list,label){check(record(o)&&Object.keys(o).length===list.length&&list.every(k=>own(o,k)),label+' is malformed. Stored data has not been overwritten.');}
  function sessionKey(k){return typeof k==='string'&&k.startsWith(SESSION_PREFIX)&&/^[a-zA-Z0-9_-]{1,128}$/.test(k.slice(SESSION_PREFIX.length))}
  function sessionKeys(storage){const out=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(sessionKey(k))out.push(k)}return out.sort()}
- // Inspect only explicit modern headers/mode/terminal fields. Historical opaque
- // raw bytes are not a migration opportunity and must remain uninterpreted.
+ // Explicit Stage C fields can be present in a legacy v1 RUN. Validate only
+ // their card data here; don't replay the PROFILE/CI proof or reinterpret other
+ // historical raw bytes. This check also covers archives and journal images.
+ function hasCardLayers(c){return record(c)&&(own(c,'emeraldLayers')||own(c,'paper'));}
+ function preflightLegacyModifiers(r){
+   const job=r.emeraldWorkshop?.job,workshop=record(job)&&(own(job,'modifierCap')||hasCardLayers(job.input)||hasCardLayers(job.result));
+   const inPile=p=>Array.isArray(p)&&p.some(hasCardLayers),inOffer=p=>Array.isArray(p)&&p.some(x=>hasCardLayers(x?.card));
+   if(!(workshop||inPile(r.cards)||inPile(r.hand)||inPile(r.drawPile)||inPile(r.discardPile)||inOffer(r.shop?.items)||inOffer(r.pack?.choices)))return;
+   const node=typeof module==='object'&&module.exports,engine=node?require('./engine'):root?.BO;
+   check(engine?.validRunCardLayers?.(r),'Invalid saved RUN card modifiers. Stored bytes were not changed.');
+   if(workshop){const model=node?require('./emerald-workshop'):root?.BOEmeraldWorkshop;check(model?.validateRun?.(r),'Invalid saved Workshop card modifiers. Stored bytes were not changed.');}
+ }
  function runCodec(){return typeof module==='object'&&module.exports?require('./cloud-save-r172'):root?.BOCloudSave;}
- function preflightRun(raw){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r)||!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1))return;const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw)}
+ function preflightRun(raw){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r))return;if(!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1)){preflightLegacyModifiers(r);return;}const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw)}
  // Preserve historical opaque Settings bytes. Preflight explicit typed members only.
  function preflightSettings(raw){if(typeof raw!=='string')return;let s;try{s=JSON.parse(raw)}catch(_){return}if(!record(s))return;check(!own(s,'autoSave')||typeof s.autoSave==='boolean','Auto Save preference is not a boolean. Stored bytes were not changed.');if(!own(s,'viewOptions'))return;const codec=typeof module==='object'&&module.exports?require('./view-options-r172'):root?.BOViewOptions;check(typeof codec?.read==='function','display settings validator unavailable. Stored bytes were not changed.');codec.read(s);}
  function validateKeys(keys){check(record(keys)&&KEYS.every(k=>own(keys,k))&&Object.keys(keys).every(k=>KEYS.includes(k)||sessionKey(k)),'archive is partial or contains unsupported keys.');for(const [k,v]of Object.entries(keys))check(typeof v==='string'||v===null&&KEYS.includes(k),'archive raw values are malformed.');preflightRun(keys[KEYS[1]]);preflightSettings(keys[KEYS[2]]);return keys}

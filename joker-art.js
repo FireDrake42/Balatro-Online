@@ -257,6 +257,8 @@
    add('business_account','Teal savings passbook with gold deposit stacks','deposit-passbook','#97b1a2');
    add('the_ocean','Breaking teal wave through an ivory reef arch','reef-surge','#83b6bf');
    add('currency_joker','Brass harlequin with three different tokens on its cap','mint-harlequin','#c3ab8b');
+  add('emerald_joker','Three emerald cuts set in a brass mount, with a bright fracture','stepped-emerald','#87bda6');
+  add('business_documents','Folded ivory documents with a teal quill and red wax seal','ribbon-documents','#c4ab93');
   Object.freeze(catalog);
   var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   var fallback=Object.freeze({subject:'Neutral engraved card back',motif:'fallback',accent:'#aab2ae',variant:''});
@@ -502,6 +504,28 @@
          circle(100,41,12,'url(#red)',ink,2)+circle(100,41,8,'none','#ecc99f',1.4)+star(100,41,5,'#fff0bd')+
          path('M40 69Q64 54 88 69L83 91 64 106 45 91Z','url(#gold)',ink,2.6)+path('M46 72q7-4 15 1m5 1q8-6 16-2','none','#fff2c2',2)+
          path('M46 79q6-5 13 0-5 5-11 3m21-3q7-5 13-1l-4 4q-5 1-9-3M53 89q13 8 24-1-8 17-24 1Z','url(#black)',ink,1.4)+studs([[34,78,2],[95,79,2],[37,96,1.7],[92,95,1.7]],gold);
+      case 'stepped-emerald':return path('M17 81l9-21 25-2 16 24-9 19-25 4Z','#507f71',ink,2.2)+
+        path('M17 81l18 1 16-24m-16 24-2 23m2-23 23 19','none','#b8e3bf',1.5)+
+        path('M74 67l12-19 24 6 4 25-13 18-21-5Z','#518c79',ink,2.2)+
+        path('M74 67l16 5 20-18m-20 18 11 25m-11-25 24 7','none','#b8e3bf',1.5)+
+        path('M29 51l14-23 29-8 26 15 7 28-14 23-29 8-26-15Z','url(#gold)',ink,2.5)+
+        path('M34 52l12-20 26-7 22 13 6 24-12 20-26 7-22-13Z','#1d5546',ink,1.8)+
+        path('M34 52l12-20 12 11-7 12Z','#98e4bd')+path('M46 32l26-7-2 15-12 3Z','#ddffe0')+
+        path('M72 25l22 13-13 9-11-7Z','#63ba97')+path('M94 38l6 24-16-3-3-12Z','#397f66')+
+        path('M100 62l-12 20-11-12 7-11Z','#1f493f')+path('M88 82l-26 7 3-16 12-3Z','#266857')+
+        path('M62 89L40 76l13-10 12 7Z','#3c9273')+path('M40 76l-6-24 17 3 2 11Z','#56b193')+
+        path('M58 43l12-3 11 7 3 12-7 11-12 3-12-7-2-11Z','#39a37c','#b9edc9',1.15)+
+        path('M54 55l20-10-6 10 13 2-14 9 2-10Z','#9ae8b9')+path('M66 70l3-12 8 3 9-10 7 4','none','#d8f6cd',1.6)+
+        shine(46,32)+studs([[97,28,2.1],[107,45,1.4],[24,54,1.8],[89,101,2.3],[52,107,1.2]],'#f6e2a8');
+      case 'ribbon-documents':return group(path('M32 36H89V101H32Z','url(#steel)',ink,2.2)+path('M37 33H95V98H37Z','url(#paper)',ink,2.2)+
+        path('M40 37h49m-49 57h51','none','#8f795c',1.35),'rotate(12 63 64)')+
+        group(path('M27 27H72L95 48V96H27Z','url(#paper)',ink,2.45)+path('M72 27v21h23Z','#bca581',ink,1.85)+
+        path('M36 35h25v11H36Z','url(#blue)',ink,1.4)+path('M41 39h15m-15 3h10','none','#ecf2e3',1.4)+
+        path('M36 54h48m-48 8h43m-43 8h34m-34 8h22M36 88q5-8 8-3t9-1q4-3 7 0','none','#756550',1.65), 'rotate(-10 61 63)')+
+        path('M84 64q-4-20 17-44l6 1-3 8-7 4 4 1-4 8-7 4 5 1-4 8Z','url(#green)',ink,1.85)+path('M101 26Q86 48 78 71','none','#233e42',2.2)+
+        path('M79 91l-4 15 8-4 4 7 5-16m1-1 6 12 2-6 8 1-7-14','url(#red)',ink,1.9)+
+        path('M78 77q-1-8 8-9 5-5 11 0 9 1 10 8 4 5 0 10-1 7-9 8-7 4-12-1-8-1-9-8-4-3 1-8Z','url(#red)',ink,2.15)+
+        circle(92,81,8,'none','#ffc3a0',1.4)+pip('diamond',92,81,.48,'#ffdeb0')+studs([[21,41,1.8],[23,94,1.6],[105,61,1.5]],gold);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }
