@@ -86,7 +86,7 @@
   // Optional original-controller bridge. Each payment receives the COMPLETE
   // preceding native whole, including BOTH progression and its interest receipt.
   // The public legacy payEligible and every rate/step/proof/cost/RNG rule stay exact.
-  function payNativePrefix(whole,elapsed,at){
+  function payNativePrefix(whole,elapsed,at,advance){
    check(native&&finite(elapsed)&&elapsed<=MAX_GAP_MS,'invalid private native drain');
    let prefix=copy(whole),consumedMs=0,payments=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,last=null;
    while(true){
@@ -94,7 +94,7 @@
     if(elapsed-consumedMs<interval)break;const base=rate(prefix.progression,config);if(!base)break;
     check(record(config.costContext?.beforeProfile)&&JSON.stringify(config.costContext.beforeProfile)===JSON.stringify(prefix)&&config.costContext.at===at&&config.now===at,'complete native prefix and REAL cost source required');
     const fromLevel=prefix.progression.level,source=config.interestContext||{slot:config.costContext.slot,run:null};
-    const paid=Proof.advanceNativePayment(prefix,at,{slot:source.slot,prefs:config,run:source.run,now:config.now},base,interval);
+    const paid=advance(prefix,at,{slot:source.slot,prefs:config,run:source.run,now:config.now},base,interval);
     const r={...paid,ok:true,unchanged:false,fromLevel,toLevel:paid.profile.progression.level,awardedXp:paid.award,baseAwardedXp:paid.base,criticalAwardedXp:paid.critical?paid.award:0,progression:paid.profile.progression};
     prefix.progression=copy(r.progression);prefix.expInterest=copy(r.state);consumedMs+=interval;payments++;awardedXp+=r.awardedXp;baseAwardedXp+=r.baseAwardedXp;criticalAwardedXp+=r.criticalAwardedXp;criticalPayments+=r.critical?1:0;last=r;
     check(finite(awardedXp)&&awardedXp<=Number.MAX_SAFE_INTEGER&&finite(baseAwardedXp)&&finite(criticalAwardedXp),'native batch overflow');
@@ -171,7 +171,8 @@
     if(api.busy?.())return {ok:false,code:'busy'};
     if(mono()-now>MAX_GAP_MS){native?.reset();anchor=mono()-retainedMs;return {ok:true,unchanged:true,code:'fresh-anchor'}}
     let ownPublicationCancelled=false;
-    const at=tickAt,result=api.transact(next=>{if(native&&publicationCursor!==api.publicationCursor?.()&&native.discardOwnPublication(nativeLease)){ownPublicationCancelled=true;return {ok:true,unchanged:true,code:'own-publication-cancelled'};}if(native)native.assert(nativeLease);const r=native?payNativePrefix(next,payableElapsed,at):payEligible(next.progression,next.expInterest,payableElapsed,at,progression=>api.xpConfig?.(at,{...next,progression}));if(r.unchanged)return r;next.progression=r.progression;next.expInterest=r.state;return {...r,xpResult:r}},context);
+    const at=tickAt,settle=(advance,readPayment)=>api.transact(next=>{if(native&&publicationCursor!==api.publicationCursor?.()&&native.discardOwnPublication(nativeLease)){ownPublicationCancelled=true;return {ok:true,unchanged:true,code:'own-publication-cancelled'};}if(native)native.assert(nativeLease);const r=native?payNativePrefix(next,payableElapsed,at,advance):payEligible(next.progression,next.expInterest,payableElapsed,at,progression=>api.xpConfig?.(at,{...next,progression}));if(r.unchanged)return r;next.progression=r.progression;next.expInterest=r.state;return {...r,xpResult:r}},context,readPayment);
+     const result=native&&typeof api.paymentModels==='function'?Proof.withNativePaymentBatch(api.paymentModels,settle):settle(Proof.advanceNativePayment);
     if(ownPublicationCancelled){retainedMs=0;anchor=now;return result;}
     // Debit eligible time at the synchronous durable result, BEFORE awaiting a
     // shared fence grant. Visibility may invalidate this epoch while publication

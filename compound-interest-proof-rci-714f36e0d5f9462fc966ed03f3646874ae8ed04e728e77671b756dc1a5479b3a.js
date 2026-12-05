@@ -54,7 +54,7 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
  function validateProfile(p){return validateCoveredPlayer(p,true,storedJSON!==null&&storedJSON.isKnownPureData(p)===1?walkKnown:data)}
  // Proof use is synchronous. The private owner may retain one immutable
  // exact durable pair. Descriptor equality is not serialized equality.
- let owned=null;
+ let owned=null,confirmablePayment=null;
  function sameOwnedData(a,b){
   if(Object.is(a,b))return true;
   if(!a||!b||typeof a!=='object'||typeof b!=='object'||Object.getPrototypeOf(a)!==Object.getPrototypeOf(b))return false;
@@ -67,28 +67,44 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
   }
   return true;
  }
- function readPair(rawProfile,rawRun,prior){
+ function checkOwnedCoverage(p,whole,state){
+   // Only parser-owned frozen roots/subtrees can retain coverage. A mutable
+   // detached or live Player is checked again, even if its JSON looks equal.
+   const checked=whole?owned.whole:owned.mirrors,immutable=storedJSON.isKnownPureData(p);
+   if(immutable&&checked.has(p))return true;
+   const ok=validateCoveredPlayer(p,whole,walkKnown,state);
+   if(immutable)checked.add(p);
+   return ok;
+  }
+  function readPair(rawProfile,rawRun,prior,receipt){
   if(!storedJSON?.historicalReplayCompatible()||rawRun===null)return null;
-  const p=storedJSON.parseFrozenJSON(rawProfile)?.value;
+  // Only a privately parsed exact postimage can carry a prior proof. Cold
+   // reads always start a full proof, independently of any old raw string.
+   const p=(prior&&owned.banks[0].get(rawProfile))||storedJSON.parseFrozenJSON(rawProfile)?.value;
   if(!p||storedJSON.isKnownPureData(p)!==1)return null;
-  const r=storedJSON.parseFrozenJSON(rawRun,true)?.value;if(!r||storedJSON.isKnownPureData(r)!==1)return null;
+  const r=(prior&&owned.banks[1].get(rawRun))||storedJSON.parseFrozenJSON(rawRun,true)?.value;if(!r||storedJSON.isKnownPureData(r)!==1)return null;
    const mirror=r._potionProfile,state=p.expInterest;
   if(state?.version!==5||!sameOwnedData(mirror?.expInterest,state))return null;
-  if(prior){
+  if(receipt){
+    // The historical proof was replayed by the synchronous payment drain.
+    // Re-check coverage on both independently parsed exact durable banks.
+    if(!sameOwnedData(state,receipt.state))return null;
+    validateCoveredPlayer(p,true,walkKnown,state);validateCoveredPlayer(mirror,false,walkKnown,state);
+   }else if(prior){
    if(!sameOwnedData(state,prior.state)){
     validateProfile(p);validateMirror(mirror);
     return null; // Only the unchanged payment prefix can move to a successor.
    }
-   validateCoveredPlayer(p,true,walkKnown,state);
-  }else validateProfile(p);
-  validateCoveredPlayer(mirror,false,walkKnown,state);
+   checkOwnedCoverage(p,true,state);checkOwnedCoverage(mirror,false,state);
+   }else{validateProfile(p);validateCoveredPlayer(mirror,false,walkKnown,state);}
   return Object.freeze({rawProfile,rawRun,p,r,state,signature:JSON.stringify(state)});
  }
  function usePair(pair,execute){
   check(owned===null,'nested scoped native history');
   if(!pair)return execute(null,null);
-  const token=Object.freeze({});owned={token,state:pair.state,signature:pair.signature,drift:false,
-    immutableStates:new WeakSet([pair.state,pair.r._potionProfile.expInterest]),banks:[new Map([[pair.rawProfile,pair.p]]),new Map([[pair.rawRun,pair.r]])]};
+  const mirror=pair.r._potionProfile,token=Object.freeze({});owned={token,state:pair.state,signature:pair.signature,drift:false,
+     whole:new WeakSet([pair.p]),mirrors:new WeakSet([mirror]),
+     immutableStates:new WeakSet([pair.state,mirror.expInterest]),banks:[new Map([[pair.rawProfile,pair.p]]),new Map([[pair.rawRun,pair.r]])]};
   try{const result=execute(token,pair.p);check(!result||typeof result.then!=='function','owned history scope must be synchronous');return result;}
   finally{owned=null;}
  }
@@ -98,15 +114,22 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
   let pair=null;
   function clear(){pair=null;}
   function valid(){if(!storedJSON?.historicalReplayCompatible()||environment()!==true){clear();return false;}return true;}
-  function matches(p,r){return valid()&&pair!==null&&p===pair.rawProfile&&r===pair.rawRun;}
-  function load(p,r){clear();if(valid())pair=readPair(p,r,null);return pair!==null;}
-  function use(p,r,execute){return usePair(matches(p,r)?pair:null,execute);}
-  function advance(token,p,r){
+  function read(p,r,execute){
+    if(!valid())return usePair(null,execute);
+    if(!pair||p!==pair.rawProfile||r!==pair.rawRun){clear();pair=readPair(p,r,null);}
+    return usePair(pair,execute);
+   }
+   function advance(token,p,r){
    const prior=pair;clear();
    if(valid()&&prior&&owned?.token===token&&!owned.drift&&owned.state===prior.state)pair=readPair(p,r,prior);
    return pair!==null;
   }
-  return Object.freeze({clear,matches,load,use,advance});
+  function adoptPayment(p,r,receipt){
+    clear();
+    if(receipt&&confirmablePayment?.(receipt)===true&&valid())pair=readPair(p,r,null,receipt);
+    return pair!==null;
+   }
+   return Object.freeze({clear,read,advance,adoptPayment});
  }
  function readOwnedBank(raw,key,token){
   if(!token||owned?.token!==token||owned.drift||typeof raw!=='string'||raw.length>4*1024*1024||!storedJSON.historicalReplayCompatible())return undefined;
@@ -121,7 +144,7 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
  }
  function checkedSignature(p,whole,token){
   const state=token&&ownedState(fieldValue(p,'expInterest'),token);
-  if(state){validateCoveredPlayer(p,whole,walkKnown,state);return owned.signature;}
+  if(state){checkOwnedCoverage(p,whole,state);return owned.signature;}
   const walk=storedJSON?.isKnownPureData(p)?walkKnown:data;
   const next=normalizeCore(p.expInterest,walk);validateCoveredPlayer(p,whole,walk,next);return JSON.stringify(next);
  }
@@ -137,8 +160,9 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
  function normalizeOwned(value,token){const state=ownedState(value,token);return state===undefined?undefined:clone(state);}
  function validateOwnedPlayer(p,whole,token){
   const state=ownedState(p.expInterest,token);
-  // Re-run the entire live Player coverage check, including joined XP domains.
-  return state===undefined?false:validateCoveredPlayer(p,whole,walkKnown,state);
+  // Re-run the full live Player check, including joined XP domains; share
+   // only coverage of the exact immutable Player and the same proof epoch.
+   return state===undefined?false:checkOwnedCoverage(p,whole,state);
  }
  function fieldValue(source,key){
   const d=source&&Object.getOwnPropertyDescriptor(source,key);
@@ -168,12 +192,44 @@ function validatedPrefix(profile,previous){
   validateCoveredPlayer(result.profile,true,data,result.state);return result;
  }
  function admit(profile,previous,at,context){return settle(profile,validatedPrefix(profile,previous),at,context);}
- function advanceNativePayment(profile,at,context,baseAmount,interval){
-  // No caller-supplied prefix skips proof. Reuse this normalized prior for
-  // the existing receipt grid and the original source-model settlement.
-  safe(at);safe(interval,1);amount(baseAmount);
-  const prefix=validatedPrefix(profile,profile.expInterest),receiptAt=prefix.revision?prefix.lastTickAt+interval:Math.max(interval,Math.floor(at));
+ function advancePayment(profile,at,context,baseAmount,interval,prefix){
+  const receiptAt=prefix.revision?prefix.lastTickAt+interval:Math.max(interval,Math.floor(at));
   return settle({...profile,expInterest:prefix},prefix,receiptAt,context,baseAmount,interval);
  }
-return Object.freeze({RULES,source,config,terms,units,rngAfter,normalize,validateProfile,validateMirror,admit,advanceNativePayment,data,runProjection,withOwnedHistory,createPairAttestation,readOwnedBank,checkedSignature,signatureOwned,normalizeOwned,validateOwnedPlayer,assertOwnedHistory});
+ function advanceNativePayment(profile,at,context,baseAmount,interval){
+  safe(at);safe(interval,1);amount(baseAmount);
+  return advancePayment(profile,at,context,baseAmount,interval,validatedPrefix(profile,profile.expInterest));
+ }
+ // Only the independently verified output of the real settlement can be
+ // shared. The receipt is private to this synchronous drain, not a raw read.
+ function withNativePaymentBatch(compatible,execute){
+  check(typeof compatible==='function'&&typeof execute==='function','native payment model witness required');
+  let active=true,advancing=false,latest=null;
+  const canShare=()=>storedJSON?.historicalReplayCompatible()&&compatible()===true;
+  function matching(p){
+   if(!active||!latest||!canShare()||!sameOwnedData(fieldValue(p,'expInterest'),latest.state))return null;
+   validateCoveredPlayer(p,true,data,latest.state);return latest;
+  }
+  function advance(p,at,context,base,interval){
+   check(active&&!advancing,'original synchronous payment batch required');safe(at);safe(interval,1);amount(base);
+   advancing=true;
+   try{
+    const prefix=matching(p)?.state||validatedPrefix(p,p.expInterest),result=advancePayment(p,at,context,base,interval,prefix);
+    latest=null;
+    if(canShare()){
+     const signature=JSON.stringify(result.state);
+     // This codec brands a JSON Player root carrying v5 CI.
+     // The checked receipt is the exact immutable subtree of that root.
+     const image=storedJSON.parseFrozenJSON('{"expInterest":'+signature+'}')?.value;
+     if(image&&storedJSON.isKnownPureData(image)===1)latest=Object.freeze({state:image.expInterest,signature});
+    }
+    return result;
+   }finally{advancing=false;}
+  }
+  const previousPayment=confirmablePayment;
+   confirmablePayment=receipt=>!advancing&&receipt===latest&&canShare();
+   try{const result=execute(advance,p=>matching(p)??undefined);check(!result||typeof result.then!=='function','payment drain must remain synchronous');return result;}
+  finally{active=false;latest=null;confirmablePayment=previousPayment;}
+ }
+ return Object.freeze({RULES,source,config,terms,units,rngAfter,normalize,validateProfile,validateMirror,admit,advanceNativePayment,withNativePaymentBatch,data,runProjection,withOwnedHistory,createPairAttestation,readOwnedBank,checkedSignature,signatureOwned,normalizeOwned,validateOwnedPlayer,assertOwnedHistory});
 });

@@ -30,7 +30,7 @@
    if(workshop){const model=node?require('./emerald-workshop'):root?.BOEmeraldWorkshop;check(model?.validateRun?.(r),'Invalid saved Workshop card modifiers. Stored bytes were not changed.');}
  }
  function runCodec(){return typeof module==='object'&&module.exports?require('./cloud-save-r172'):root?.BOCloudSave;}
- function preflightRun(raw){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r))return;if(!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1)){preflightLegacyModifiers(r);const engine=typeof module==='object'&&module.exports?require('./engine'):root?.BO;if(engine?.hasStageDData?.(r))check(engine.validStageDData(r),'Invalid saved RUN Joker state. Stored bytes were not changed.');return true;}const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw);return true;}
+ function preflightRun(raw,history){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r))return;if(!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1)){preflightLegacyModifiers(r);const engine=typeof module==='object'&&module.exports?require('./engine'):root?.BO;if(engine?.hasStageDData?.(r))check(engine.validStageDData(r),'Invalid saved RUN Joker state. Stored bytes were not changed.');return true;}const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw,history);return true;}
  // Preserve historical opaque Settings bytes. Preflight explicit typed members only.
  function preflightSettings(raw){if(typeof raw!=='string')return;let s;try{s=JSON.parse(raw)}catch(_){return}if(!record(s))return;if(own(s,'instantActions'))check(typeof s.instantActions==='boolean','Invalid Instant actions preference. Stored bytes were not changed.');if(!own(s,'viewOptions'))return;const codec=typeof module==='object'&&module.exports?require('./view-options-r172'):root?.BOViewOptions;check(typeof codec?.read==='function','display settings validator unavailable. Stored bytes were not changed.');codec.read(s);}
  function validateKeys(keys){check(record(keys)&&KEYS.every(k=>own(keys,k))&&Object.keys(keys).every(k=>KEYS.includes(k)||sessionKey(k)),'archive is partial or contains unsupported keys.');for(const [k,v]of Object.entries(keys))check(typeof v==='string'||v===null&&KEYS.includes(k),'archive raw values are malformed.');preflightRun(keys[KEYS[1]]);preflightSettings(keys[KEYS[2]]);return keys}
@@ -82,10 +82,10 @@
    preflightCurrent(before);nativeRunPreflight=s;
    try{
     assertCurrent();
-    const result=execute(after=>{
+    const result=execute((after,history)=>{
      check(nativeRunPreflight===s&&stageOpen,'the native RUN staging witness expired.');stageOpen=false;
      check(after===null||typeof after==='string','invalid staged native RUN bytes.');
-     assertCurrent();if(after!==before)preflightRun(after);assertCurrent();
+     assertCurrent();if(after!==before)preflightRun(after,history);assertCurrent();
      s.after=after;s.staged=true;
     });
     check(!result||typeof result.then!=='function','native RUN preflight scope must be synchronous.');return result;

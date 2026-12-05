@@ -1,14 +1,17 @@
-BALATRO ONLINE - CHECKPOINT (save recovery + instant actions)
+BALATRO ONLINE - FASTER ACTIONS
 
 Upload ALL files in this ZIP to the site root, keeping the originalgames/ folder.
 Overwrite when asked. Do NOT clear browser data.
 
-What it fixes:
-- Boot no longer dies with "quota exceeded": a stuck Cloud restore journal that is
-  already safely on disk is retired instead of rewritten. If it cannot be verified,
-  it writes nothing and says so.
-- Auto Save is removed completely. Manual Save only.
-- New Settings toggle "Instant actions" (default OFF) for faster actions.
-- Import/export round-trip verified byte-for-byte on a clean origin.
+What changed since the last build:
+- Gameplay actions are faster: duplicate interest/economy re-checks are done once
+  instead of many times, and receipt/achievement work now finishes just after the
+  screen updates instead of before it.
+- Fixed a silent dead click on Dialga: pressing it while the game was settling
+  passive money did nothing at all. It now waits, shows it is waiting, and pays
+  exactly once. A refusal or a cancelled press is now visible instead of silent.
+- Everything else is unchanged: manual Save only, no Auto Save, Instant actions
+  toggle (default OFF), same save format, same guarantees.
 
-Upload this and reload once. Your save, gems and slots are not touched by the upload.
+Not instant yet: typical actions are roughly 25-40 ms in the test browser, with
+some late-game actions still 100-200 ms. Upload, reload once, and play.
