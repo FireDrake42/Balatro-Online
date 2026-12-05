@@ -317,7 +317,7 @@
     }
     return 1;
   }
-  function settleXp(p, table, source) {
+  function settleXp(p, table, source, stake) {
     p.cap = capFor(p);
     if (source && !record(p.xpDiscountSavings) && p.level >= 60 && XP.activate(p, source.snapshot, source, source.legacyTransitions)) table.costActivated = true;
     while (p.level < p.cap && p.level < MAX_PLAYER_LEVEL) {
@@ -327,9 +327,9 @@
       var saving = table.baseCosts[p.level - 1] - table[p.level - 1];
       if (policy) {
         if (!source) break; // Reads/zero/duplicate cannot release discount-only levels.
-        XP.append(policy, XP.transition(p.level, table.baseCosts[p.level - 1], table[p.level - 1], required, source, p.xp, p.totalXp));
+        XP.append(policy, XP.transition(p.level, table.baseCosts[p.level - 1], table[p.level - 1], required, source, p.xp, p.totalXp, stake));
       } else {
-        if (source) source.legacyTransitions.push(XP.transition(p.level, table.baseCosts[p.level - 1], table[p.level - 1], required, source, p.xp, p.totalXp));
+        if (source) source.legacyTransitions.push(XP.transition(p.level, table.baseCosts[p.level - 1], table[p.level - 1], required, source, p.xp, p.totalXp, stake));
         if (saving > 0) {
           var savings = (p.xpDiscountSavings || 0) + saving;
           if (!integer(savings, 0, MAX_SAFE)) throw new RangeError('Discounted XP cost savings overflow.');
@@ -338,7 +338,7 @@
       }
       var checkInterest = !table.legacyLevelInterest && own(p, 'levelInterest');
       if (checkInterest && readLevelInterest(p)) delete p.levelInterest;
-      p.xp -= required; p.level++;
+      p.xp = stake===undefined ? p.xp - required : XP.stakeBalance(p.xp,required,true); p.level++;
       // A stale record for a later level must never reappear after settlement.
       if (checkInterest && readLevelInterest(p)) delete p.levelInterest;
       if (source && !record(p.xpDiscountSavings) && p.level === 60 && XP.activate(p, source.snapshot, source, source.legacyTransitions)) table.costActivated = true;
@@ -616,17 +616,18 @@
   function validateXp(baseXp) {
     if (!nonnegative(baseXp)) throw new RangeError('Base XP must be a finite non-negative number.');
   }
-  function award(p, baseXp, multiplier, table) {
-    var earned = baseXp * multiplier;
-    if (!nonnegative(earned) || !Number.isFinite(p.xp + earned) || !Number.isFinite(p.totalXp + earned)) {
+  function award(p, baseXp, multiplier, table, stake) {
+    var earned = stake===undefined ? baseXp * multiplier : XP.stakeAward(baseXp,multiplier,stake);
+    var xp = stake===undefined ? p.xp + earned : XP.stakeBalance(p.xp,earned);
+    var totalXp = stake===undefined ? p.totalXp + earned : XP.stakeBalance(p.totalXp,earned);
+    if (!nonnegative(earned) || !Number.isFinite(xp) || !Number.isFinite(totalXp)) {
       throw new RangeError('XP overflow; no XP was applied.');
     }
     var beforeXp = p.xp, level = p.level;
     var reverse = earned > 0 && !table.legacyLevelInterest && readLevelInterest(p)?.mode === 'reverse';
     var decay = reverse && interestProgressWithCosts(p, table) >= 1000;
-    p.xp += earned;
-    if (earned > 0) p.totalXp += earned;
-    if (earned > 0) settleXp(p, table, table.costSource);
+    p.xp = xp;
+    if (earned > 0) { p.totalXp = totalXp; settleXp(p, table, table.costSource, stake); }
     else if (!record(p.xpDiscountSavings)) settleXp(p, table);
     // Crossing 1K starts at the top rate. Each subsequent represented gain
     // (including an actual interest payment) shaves once, on the post-gain bank.
@@ -634,7 +635,10 @@
       var state = p.levelInterest;
       state.units = Math.max(500, state.units - reverseShaveUnits(p.xp));
     }
-    if (table.costActivated) p.xpDiscountSavings.activation.amount = earned;
+    if (table.costActivated) {
+      p.xpDiscountSavings.activation.amount = earned;
+      if(stake!==undefined)p.xpDiscountSavings.activation.stakeXp10 = stake;
+    }
     if (record(p.xpDiscountSavings)) XP.validate(p.xpDiscountSavings, p);
     return earned;
   }
@@ -676,6 +680,7 @@
   function validateEvent(event) {
     if (!record(event) || !integer(event.seq, 1, MAX_SAFE)) throw new TypeError('Progression event sequence must be a positive safe integer.');
     validateXp(event.baseXp);
+    if(own(event,'stakeXp10'))XP.stakeXp10(optionalData(event,'stakeXp10'));
     if(own(event,'pokerXpMultiplier')) pokerXpMultiplier({pokerXpMultiplier:optionalData(event,'pokerXpMultiplier')});
     if(own(event,'jokerXpMultiplier'))jokerXpMultiplier(event);
     if (own(event, 'potionXpMultiplier') && event.potionXpMultiplier !== 1 && event.potionXpMultiplier !== 2) {
@@ -736,7 +741,10 @@
       if (table.costSource) settleXp(draft, table, table.costSource);
       else if (!record(draft.xpDiscountSavings)) settleXp(draft, table);
       // Capture this BEFORE the current Boss receipt can release banked XP.
-      var multiplier = (draft.level >= 15 ? 2 : 1) * (own(event, 'potionXpMultiplier') ? event.potionXpMultiplier : 1) * jokerXpMultiplier(event) * manualXpMultiplier(draft.level) * balatroXpMultiplier(draft.level,{xpSource:'balatro'}) * earnedXpMultiplier(draft.level) * pokerXpMultiplier(event) * extraRewardMultiplier(Object.assign({},config,{sourceKind:'balatro'}));
+      var factors = [draft.level >= 15 ? 2 : 1, own(event, 'potionXpMultiplier') ? event.potionXpMultiplier : 1, jokerXpMultiplier(event), manualXpMultiplier(draft.level), balatroXpMultiplier(draft.level,{xpSource:'balatro'}), earnedXpMultiplier(draft.level), pokerXpMultiplier(event), extraRewardMultiplier(Object.assign({},config,{sourceKind:'balatro'}))];
+      // A receipt without the snapshot remains legacy even when first applied
+      // after the update. Never infer its Stake from this run or from settings.
+      var stake = optionalData(event,'stakeXp10');
       // A Small WIN that reaches cap through its own XP is not after-cap proof.
       // Gate opening precedes XP settlement, so existing bank/carry is released
       // by the unchanged cost policy, and never credited to two gates at once.
@@ -746,7 +754,8 @@
         draft.bossesWon++;
         draft.highestAnteDefeated = Math.max(draft.highestAnteDefeated, event.ante);
       }
-      earned += award(draft, event.baseXp, multiplier, table); baseXp += event.baseXp;
+      var gain = award(draft,event.baseXp,stake===undefined?factors.reduce(function(a,b){return a*b;},1):factors,table,stake);
+      earned = stake===undefined ? earned + gain : XP.stakeBalance(earned,gain); baseXp += event.baseXp;
       if (!Number.isFinite(earned) || !Number.isFinite(baseXp)) throw new RangeError('Batch XP overflow.');
       if (qualifyingRunEvent(event)) {
         // An untimed or clock-rollback receipt is consumed without daily credit;

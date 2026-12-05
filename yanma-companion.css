@@ -44,3 +44,12 @@
 .yac-native .yac-duration[hidden],.yac-evolved[hidden],.yac-native .yac-help[hidden]{display:none}
 .yac-owned-pet{display:flex;align-items:center;gap:14px;min-width:0;margin:12px 0;color:#eaf6eb}
 .yac-owned-pet .yac-yanmega-art{display:block;flex:none;width:min(28vw,108px);max-width:447px;height:auto;aspect-ratio:1;object-fit:contain;border:2px solid #9de981;border-radius:12px;background:#131f1b;padding:3px;box-shadow:0 0 0 2px #f07b84}
+
+/* Yanma and its evolved form share one controller. On the table only,
+   reserve a real sidebar row after ante/round rather than overlaying the felt. */
+#app > .game-grid > .sidebar > .yac-native.yac-rail[data-yac-tuck]{grid-column:1 / -1;justify-self:start;align-self:start;width:100%;max-width:100%;margin:7px 0 0;pointer-events:none}
+.yac-native.yac-rail[data-yac-tuck] .yac-row{align-items:flex-start}
+.yac-native.yac-rail[data-yac-tuck] .yac-photo{padding:7px 10px;margin:6px;max-width:calc(100% - 12px);border-width:3px;box-shadow:0 0 0 5px #193b26,0 4px 11px #0007}
+.yac-native.yac-rail[data-yac-tuck] .yac-portrait{width:80px}
+.yac-native.yac-rail[data-yac-tuck] :is(.yac-controls,.yac-forms,.yac-chat-controls){justify-content:flex-start}
+.yac-native.yac-rail[data-yac-tuck] :is(button,input,label,summary,a[href],.yac-message,.yac-fiction):not([hidden]){pointer-events:auto}

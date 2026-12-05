@@ -48,3 +48,76 @@ body.game-polish61 .bo-arcade-felt{border-radius:20px}
     44%,100%{transform:translateX(115%) skewX(-12deg);opacity:0}
   }
 }
+
+/* Casino rooms. The level palette is a paint-only projection of the real
+   player level. It does not own the mat, geometry, controls or hit testing. */
+body[data-casino-tier="deserted"]{
+  --casino-felt:#333b39;--casino-light:#444940;--casino-dark:#272d2e;--casino-rim:#73786b;
+  --casino-badge:#363e3d;--casino-type:#e2e4d7;--casino-a:#99aba6;--casino-b:#d0cdb0;--casino-halo:#c2c7ac38;
+  /* Original drawn threads and specks. No image request, motion or overlay on controls. */
+  --casino-threads:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 160 110'%3E%3Cg fill='none' stroke='%23e4e6d6' stroke-opacity='.22' stroke-width='.7'%3E%3Cpath d='M159 0L82 0M159 0L85 28M159 0L106 47M159 0L132 62M159 0L159 83M137 0q1 7 3 8t7 3l5 8q5 1 7 5M119 0q1 11 4 14 3 5 9 10 5 3 13 10 7 1 14 8M103 0q1 10 6 19t11 15q8 6 18 15 9 1 21 9'/%3E%3C/g%3E%3Cg fill='%23f2eccd' opacity='.25'%3E%3Ccircle cx='22' cy='17' r='.8'/%3E%3Ccircle cx='45' cy='47' r='1'/%3E%3Ccircle cx='78' cy='73' r='.65'/%3E%3Ccircle cx='65' cy='20' r='.75'/%3E%3Ccircle cx='34' cy='86' r='.65'/%3E%3Ccircle cx='107' cy='89' r='.85'/%3E%3Ccircle cx='128' cy='73' r='.65'/%3E%3C/g%3E%3C/svg%3E");
+  --casino-plaque:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='134' viewBox='0 0 260 134'%3E%3Cpath d='M77 51L130 12l54 39' fill='none' stroke='%23777f73' stroke-width='1'/%3E%3Ccircle cx='130' cy='12' r='2' fill='%23919480'/%3E%3Cg transform='rotate(-3 130 82)'%3E%3Crect x='47' y='50' width='166' height='69' rx='5' fill='%233c4239' stroke='%2394987e' stroke-width='2'/%3E%3Crect x='54' y='57' width='152' height='55' rx='2' fill='none' stroke='%23767b68'/%3E%3Ctext x='131' y='81' fill='%23c9c6a9' font-family='Georgia,serif' font-size='19' text-anchor='middle' letter-spacing='4'%3ECASINO%3C/text%3E%3Ctext x='131' y='99' fill='%23a6a793' font-family='Georgia,serif' font-size='10' text-anchor='middle' letter-spacing='2'%3EA QUIET TABLE%3C/text%3E%3Cpath d='M57 67l22 -6M189 105l14 -4M105 75l5 -1m61 12 23 -4' fill='none' stroke='%234b5145' stroke-width='2'/%3E%3C/g%3E%3C/svg%3E");
+}
+body[data-casino-tier="timber"]{
+  --casino-felt:#233b34;--casino-light:#35493c;--casino-dark:#202d28;--casino-rim:#ac865c;
+  --casino-badge:#392b22;--casino-type:#f0d7b4;--casino-a:#b78250;--casino-b:#e4c191;--casino-halo:#daa96d46;
+}
+body[data-casino-tier="copper"]{
+  --casino-felt:#42292e;--casino-light:#592f37;--casino-dark:#322329;--casino-rim:#b9775a;
+  --casino-badge:#4a2929;--casino-type:#ffe0cc;--casino-a:#c17659;--casino-b:#f0b887;--casino-halo:#eb9b663d;
+}
+body[data-casino-tier="velvet"]{
+  --casino-felt:#382639;--casino-light:#4b304a;--casino-dark:#2a1e2d;--casino-rim:#bb9b5b;
+  --casino-badge:#3c2940;--casino-type:#f7e4bc;--casino-a:#ad7db0;--casino-b:#eac484;--casino-halo:#d4a0b344;
+}
+body[data-casino-tier="private"]{
+  --casino-felt:#1b222a;--casino-light:#293036;--casino-dark:#14191f;--casino-rim:#c3a16a;
+  --casino-badge:#272421;--casino-type:#f8e6bc;--casino-a:#b68a49;--casino-b:#f3d996;--casino-halo:#f2ca6944;
+}
+body[data-casino-tier][data-game-surface="balatro"] #app > .game-grid > .table-column > .bo-casino-surface{
+  background-color:var(--casino-felt);
+  border-color:var(--casino-rim);
+  box-shadow:inset 0 0 0 3px var(--casino-dark),inset 0 0 0 4px var(--casino-halo);
+}
+html:not(.fps-boost) body[data-casino-tier][data-game-surface="balatro"] #app > .game-grid > .table-column > .bo-casino-surface{
+  background-image:radial-gradient(ellipse at 42% 0%,var(--casino-light),var(--casino-felt) 62%,var(--casino-dark));
+}
+html:not(.fps-boost) body[data-casino-tier="timber"][data-game-surface="balatro"] #app > .game-grid > .table-column > .bo-casino-surface{
+  /* Warm rail moulding, not a mat replacement. */
+  box-shadow:inset 0 0 0 3px #67492f,inset 0 0 0 4px #c39b6a95,inset 0 0 0 7px #3a3023;
+}
+body[data-casino-tier="deserted"]:is([data-game-surface="balatro"],[data-game-surface="decks"]){
+  background:#222a2c;
+}
+body[data-casino-tier="deserted"] #app > .game-grid > .table-column > .bo-casino-surface > .bo-casino-sheen{display:none}
+body[data-casino-tier="deserted"] #app > .game-grid > .table-column > .bo-casino-surface{
+  background-image:var(--casino-threads),radial-gradient(ellipse at 50% 0%,#545545,#41463e 34%,var(--casino-felt) 72%,var(--casino-dark))!important;
+  background-size:160px 110px,auto;
+  background-position:right top,center;
+  background-repeat:no-repeat;
+}
+html.fps-boost body[data-casino-tier="deserted"] #app > .game-grid > .table-column > .bo-casino-surface{
+  /* Only the corner stencil survives boost; the quiet slate is a flat fill. */
+  background-image:var(--casino-threads)!important;
+}
+body[data-casino-tier="deserted"][data-game-surface="decks"] #app > .hero .hero-art{
+  background-image:var(--casino-threads),var(--casino-plaque),radial-gradient(ellipse at 48% 0%,#77765845,transparent 71%)!important;
+  background-size:145px 100px,min(260px,72%) auto,auto;
+  background-position:right top,center top,center top;
+  background-repeat:no-repeat;
+}
+/* The old landing-page fan is purely decorative. Keep its original dimensions so
+   the Lv2 threshold never reflows Home. Only the faded plaque is visible at Lv1. */
+body[data-casino-tier="deserted"][data-game-surface="decks"] #app > .hero .hero-art > *{visibility:hidden}
+body[data-casino-tier][data-game-surface] #level-hud .level-badge{
+  color:var(--casino-type);background:var(--casino-badge);border-color:var(--casino-rim);
+  box-shadow:inset 0 1px 0 var(--casino-halo),0 0 7px var(--casino-halo);
+}
+body[data-casino-tier][data-game-surface]:not(.frenzy-active) #level-hud:not(.xp-cap-full) #player-xp-fill{
+  background:linear-gradient(90deg,var(--casino-a),var(--casino-b))!important;
+  box-shadow:inset 0 1px 0 #ffffff38,0 0 6px var(--casino-halo)!important;
+}
+html.fps-boost body[data-casino-tier][data-game-surface] #level-hud .level-badge{box-shadow:none}
+html.fps-boost body[data-casino-tier][data-game-surface] #level-hud:not(.xp-cap-full) #player-xp-fill{
+  box-shadow:none!important;
+}

@@ -35,6 +35,15 @@ return d&&d.enumerable&&own(d,'value')}),'exact fields '+ks.join(','))}
 return v}
  function amount(v){check(typeof v==='number'&&Number.isFinite(v)&&v>=0&&!Object.is(v,-0),'invalid lifetime total/bank');
 return v}
+ // New Stake receipts compose at the canonical stored Number boundary. Work
+ // from each Number's shortest decimal spelling, not scaled binary products.
+ // Other sources (including historical CI replay) retain their original law.
+ function decimal(n){const [digits,exponent='0']=String(amount(n===0?0:n)).split('e'),[whole,part='']=digits.split('.');return [BigInt(whole+part),Number(exponent)-part.length]}
+ function represented(n,e){return amount(Number(n+'e'+e))}
+ function stakeXp10(n){check(Number.isInteger(n)&&n>=10&&n<=19,'invalid Stake XP tenths snapshot');return n}
+ function stakeAward(base,factors,n){let [value,power]=decimal(base);for(const factor of factors){const [x,e]=decimal(factor);value*=x;power+=e}return represented(value*BigInt(stakeXp10(n)),power-1)}
+ function stakeBalance(a,b,debit=false){const [x,p]=decimal(a),[y,q]=decimal(b),e=Math.min(p,q);return represented(x*10n**BigInt(p-e)+(debit?-y:y)*10n**BigInt(q-e),e)}
+ function stakeSource(s,n){stakeXp10(n);const match=s.kind==='balatro'&&/^balatro:(.+):([1-9][0-9]*)$/s.exec(s.id);check(match&&Number.isSafeInteger(Number(match[2])),'Stake arithmetic requires a Balatro receipt');return match}
  function safe(n){check(n>=0n&&n<=BMAX,'cost/source overflow');
 return Number(n)}
  function add(a,b){count(a);
@@ -224,7 +233,7 @@ for(const row of legacyTransitions)r.savings.potion=add(r.savings.potion,row.pot
 p.xpDiscountSavings=r;
 return true}
  function price(level,normal,potion,r){return r&&r.player.firstEligibleOutgoing!==null&&level>=r.player.firstEligibleOutgoing?futurePrice(potion):potion}
- function transition(level,normal,potion,paid,s,bank,totalXp){return {outgoing:level,normal,potion,paid,potionSaving:normal-potion,perkSaving:potion-paid,source:{kind:s.kind,id:s.id,at:s.at},bankBefore:bank,bankAfter:bank-paid,totalXp}}
+ function transition(level,normal,potion,paid,s,bank,totalXp,stake){return {outgoing:level,normal,potion,paid,potionSaving:normal-potion,perkSaving:potion-paid,source:{kind:s.kind,id:s.id,at:s.at},bankBefore:bank,bankAfter:stake===undefined?bank-paid:stakeBalance(bank,paid,true),totalXp,...(stake===undefined?{}:{stakeXp10:stake})}}
  function append(r,row){r.player.transitions.push(row);
 r.savings.potion=add(r.savings.potion,row.potionSaving);
 r.savings.perk=add(r.savings.perk,row.perkSaving)}
@@ -274,8 +283,10 @@ return true}
 fields(r,MASTER);
 check(r.version===1&&r.policy===POLICY,'cost policy version');
 const a=r.activation;
-fields(a,['kind','id','at','slot','fromLevel','atLevel','amount','legacyTransitions']);
+const hasStake=own(a,'stakeXp10');
+ fields(a,['kind','id','at','slot','fromLevel','atLevel','amount','legacyTransitions'].concat(hasStake?['stakeXp10']:[]));
 source({kind:a.kind,id:a.id,at:a.at});
+ if(hasStake)stakeSource(a,a.stakeXp10);
 slot(a.slot);
 count(a.fromLevel,1,100);
 count(a.atLevel,60,100);
@@ -303,7 +314,7 @@ check(![pl,r.poker,r.slots].every(d=>d.firstEligibleOutgoing===null),'empty term
 check(Array.isArray(pl.transitions)&&Array.isArray(a.legacyTransitions)&&pl.transitions.length+a.legacyTransitions.length<=99,'transition capacity');
 fields(r.savings,['potion','perk']);
 let potion=0,perk=0,level=b.level;
-function row(t,legacy){fields(t,ROW);
+function row(t,legacy){const staked=own(t,'stakeXp10');fields(t,staked?ROW.concat('stakeXp10'):ROW);
 count(t.outgoing,1,99);
 check(t.outgoing===level&&t.normal===pl.normalCosts[level-1]&&(t.potion===t.normal||t.potion===potionPrice(t.normal)),'ordered actual transition');
 const paid=legacy?t.potion:price(level,t.normal,t.potion,r);
@@ -312,8 +323,10 @@ source(t.source);
 amount(t.bankBefore);
 amount(t.bankAfter);
 amount(t.totalXp);
-check(t.bankBefore>=paid&&t.bankAfter===t.bankBefore-paid&&t.totalXp>=b.totalXp,'actual bank debit/lifetime');
-if(legacy)check(t.source.kind===a.kind&&t.source.id===a.id&&t.source.at===a.at&&level<60,'legacy activation source');
+const activationSource=t.source.kind===a.kind&&t.source.id===a.id&&t.source.at===a.at;
+ if(staked){stakeSource(t.source,t.stakeXp10);if(activationSource)check(t.stakeXp10===a.stakeXp10,'activation Stake receipt differs');}
+ check(t.bankBefore>=paid&&t.bankAfter===(staked?stakeBalance(t.bankBefore,paid,true):t.bankBefore-paid)&&t.totalXp>=b.totalXp,'actual bank debit/lifetime');
+if(legacy)check(activationSource&&level<60,'legacy activation source');
 potion=add(potion,t.potionSaving);
 perk=add(perk,t.perkSaving);
 level++}a.legacyTransitions.forEach(t=>row(t,true));
@@ -323,7 +336,7 @@ check(r.savings.potion===potion&&r.savings.perk===perk,'cost saving aggregates')
 if(r.legacyPotion.present)add(r.legacyPotion.value,potion);
 if(p){amount(p.totalXp);
 amount(p.xp);
-check(p.level===level&&p.totalXp>=b.totalXp+a.amount,'carried total/Player transition coverage')}return true}
+check(p.level===level&&p.totalXp>=(hasStake?stakeBalance(b.totalXp,a.amount):b.totalXp+a.amount),'carried total/Player transition coverage')}return true}
  function read(p){const v=p?.xpDiscountSavings;
 if(!record(v))return null;
 validate(v,p);
@@ -350,6 +363,7 @@ return true}
  function validateProfile(profile){const r=read(profile.progression);
 if(!r){check(profile.pokerLevelRewards?.version!==2&&profile.emeraldSlots?.version!==3,'detached real cost-bearing domain');
 return true}const a=r.activation,s=profile.emeraldSlots,p=profile.emeraldPoker;
+ for(const row of r.player.transitions)if(own(row,'stakeXp10')){const [,runId,seq]=stakeSource(row.source,row.stakeXp10),cursors=profile.progression.cursors;check(own(cursors,runId)&&Number.isSafeInteger(cursors[runId])&&cursors[runId]>=Number(seq),'Stake debit is missing its native run cursor')}
 function declaredNow(native,anchor,field){const now=optionalOf(native||{},'manualRestoration');
 check(equal(now,anchor.declared),'declared '+field+' anchor changed');
 return declared(now,field)}if(r.poker.present){check(p&&P.validate(p),'missing/invalid original Poker');
@@ -372,5 +386,5 @@ else if(a.kind==='passive'){const match=/^passive:([0-9]+):([1-9][0-9]*)$/.exec(
  check(match&&native&&Number.isSafeInteger(Number(match[1]))&&Number.isSafeInteger(Number(match[2]))&&native.startedAt>=Number(match[1])&&native.totalTicks>=Number(match[2])&&typeof native.totalXp==='number'&&Number.isFinite(native.totalXp)&&native.totalXp>=a.amount,'activation is missing its actual positive native passive cursor');}
  else check(own(profile.progression.receipts,a.id),'activation is missing its accepted native receipt');
 return true}
- return Object.freeze({POLICY,MONEY,IDS,SIDS,SLOT_PAYOUTS,data,fields,count,amount,clone,equal,optionalOf,header,checkHeader,pokerUnits,pokerInfo,pokerPaidMilli,pokerCreditMilli,slotsInfo,slotsInfo50,slotsPaid50,slotsPrefix10,assertSlotsRateAnchor,bonusFor,scaleCoinsMilli,replayLegacy,replayPokerRows,pokerAnchor,slotsAnchor,potionPrice,futurePrice,capture,validateSnapshot,validateSourceContext,activate,price,transition,append,validate,read,savings,contract,validateContract,validateProfile,validateMirror});
+ return Object.freeze({POLICY,MONEY,IDS,SIDS,SLOT_PAYOUTS,data,fields,count,amount,stakeXp10,stakeAward,stakeBalance,clone,equal,optionalOf,header,checkHeader,pokerUnits,pokerInfo,pokerPaidMilli,pokerCreditMilli,slotsInfo,slotsInfo50,slotsPaid50,slotsPrefix10,assertSlotsRateAnchor,bonusFor,scaleCoinsMilli,replayLegacy,replayPokerRows,pokerAnchor,slotsAnchor,potionPrice,futurePrice,capture,validateSnapshot,validateSourceContext,activate,price,transition,append,validate,read,savings,contract,validateContract,validateProfile,validateMirror});
 });

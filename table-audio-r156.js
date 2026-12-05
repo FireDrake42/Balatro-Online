@@ -51,6 +51,8 @@
   const BLACKJACK_ID = 'blackjack_playlist', BLACKJACK_NAME = 'Original Blackjack Playlist — After Hours';
   const DEFAULTS = Object.freeze({ sound: true, music: true, sfxVolume: 0.62,
     musicVolume: 0.44, muted: false, track: 'poker_lounge', bossDrama: false, playerLevel: 1 });
+  // A runtime arrangement, not a selectable track or a saved unlock.
+  const ABANDONED_CASINO = Object.freeze({id:'abandoned_casino', name:'Abandoned Casino', seconds:48, rate:16000});
   const BPM = 92, BEAT = 60 / BPM, LOOP_BEATS = 64;
   const LOOKAHEAD = 0.15, TICK_MS = 50, FX_LIMIT = 16, MUSIC_LIMIT = 36;
   const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
@@ -126,6 +128,54 @@
   }
 
   // Pure graph factory shared by realtime playback and independent offline previews.
+  // Original 12 slow bars at a 60 BPM feel. Ringing felt-piano strings and
+  // reflections decay into the empty room; there is no percussion or pulse.
+  // The drone uses whole cycles per loop, and the room-air seam tapers to it.
+  function abandonedCasinoBuffer(ctx) {
+    const {seconds, rate}=ABANDONED_CASINO, size=seconds*rate;
+    const buffer=ctx.createBuffer(1,size,rate), pcm=buffer.getChannelData(0), rng=random(0x51525f31);
+    const tau=2*Math.PI, phase=hz=>tau*Math.round(hz*seconds)/size;
+    const drone=phase(73.416), fifth=phase(110)-drone, pipe=phase(146.82)-drone;
+    const d=Math.sin(drone),dc=Math.cos(drone),f=Math.sin(fifth),fc=Math.cos(fifth),v=Math.sin(pipe),vc=Math.cos(pipe);
+    let x=0,xd=1,y=0,yd=1,z=0,zd=1,air=0,dcAir=0;
+    for(let i=0;i<size;i++){
+      air+=.059*(2*rng()-1-air);dcAir+=.018*(air-dcAir);
+      const rim=Math.min(1,i/(.8*rate),(size-i)/(.8*rate));
+      const drift=.85+.15*Math.cos(tau*i/size);
+      const vent=Math.max(0,1-Math.abs(i/rate-43.9)/1.8)**2;
+      pcm[i]=.019*x*drift+.005*(x*yd+xd*y)+(.0024+.004*vent)*(x*zd+xd*z)+(.013+.006*vent)*(air-dcAir)*rim;
+      [x,xd]=[x*dc+xd*d,xd*dc-x*d];[y,yd]=[y*fc+yd*f,yd*fc-y*f];[z,zd]=[z*vc+zd*v,zd*vc-z*v];
+    }
+    function key(at,midi,length,level,box=false) {
+      const first=Math.round(at*rate), count=Math.round(length*rate), attack=(box?.030:.021)*rate;
+      const harmonics=box?[[1,.68,1.8],[2.011,.26,3],[3.02,.08,4.8]]:[[1,.56,1.2],[1.0028,.44,1.43],[2.003,.24,2.1],[3.014,.08,3.8],[4.028,.027,6]];
+      const echoes=[.19,.47,.86,1.23].map(t=>Math.round(t*rate));
+      for(const [ratio,mix,decay] of harmonics){
+        const step=tau*hz(midi)*ratio/rate,a=Math.sin(step),b=Math.cos(step),loss=Math.exp(-decay/rate);
+        let u=0,c=1,gain=level*mix;
+        for(let i=0;i<count;i++){
+          const paint=u*gain*Math.min(1,i/attack,(count-i)/(.52*rate)), sample=first+i;
+          pcm[sample]+=paint;
+          pcm[sample+echoes[0]]+=paint*.16;pcm[sample+echoes[1]]+=paint*.085;
+          pcm[sample+echoes[2]]+=paint*.045;pcm[sample+echoes[3]]+=paint*.025;
+          [u,c]=[u*b+c*a,c*b-u*a];gain*=loss;
+        }
+      }
+    }
+    // D–A–F, slowly returning to D. Two soft high reflections at 24 s are
+    // a distant cabinet, not an alarm. The last eight seconds are room only.
+    for(const cue of [[2.98,62,3.6,.074],[7.94,57,3.7,.059],[12.15,65,3.3,.064],
+      [19.08,64,3.75,.058],[24.06,81,1.42,.013,true],[24.62,77,1.9,.011,true],
+      [28.07,50,4,.058],[32.10,57,3.5,.052],[37.94,62,4.1,.063]])key(...cue);
+    return buffer;
+  }
+  function abandonedCasinoVoice(target,buffer,at,offset,endAt) {
+    const v=voice(target,'music',at,0,0), source=target.ctx.createBufferSource();
+    v.abandonedCasino=true;source.buffer=buffer;source.loop=true;source.loopEnd=buffer.duration;
+    v.output.gain.setValueAtTime(0,at);v.output.gain.linearRampToValueAtTime(1,at+.24);
+    source.connect(v.output);v.source(source,at,endAt,offset);
+    return v;
+  }
   function makeGraph(ctx, prefs, offline) {
     const graph = { ctx, offline: !!offline, nodes: [], fx: new Set(), music: new Set(),
       fxAll: new Set(), musicAll: new Set(), noise: noiseBuffer(ctx), noiseOffset: 0, disposed: false };
@@ -212,16 +262,16 @@
         source.onended = () => { if (--liveSources === 0) cleanup(); };
         try {
           if (offset === undefined) source.start(startAt); else source.start(startAt, offset);
-          source.stop(endAt);
+          if (endAt !== undefined) source.stop(endAt);
         }
         catch (_) { if (--liveSources === 0) cleanup(); }
       },
-      cancel(immediate) {
+      cancel(immediate, release = 0.018) {
         if (cleaned || (cancelled && !immediate)) return;
         cancelled = true; registry.delete(v);
         const now = ctx.currentTime;
-        if (!immediate) ramp(output.gain, 0, now, 0.018);
-        for (const source of sources) stop(source, now + (immediate ? 0 : 0.022));
+        if (!immediate) ramp(output.gain, 0, now, release);
+        for (const source of sources) stop(source, now + (immediate ? 0 : release + 0.004));
         if (immediate) cleanup();
       }
     };
@@ -1412,14 +1462,20 @@
   }
   let lastStatusSignature = '';
   // Runtime-only ownership: never changes saved music IDs, volumes, mute or unlocks.
-  let externalMusicActive = false;
+  let externalMusicActive = false, abandonedCasino = false, abandonedPaused = false;
+  let abandonedBuffer = null, abandonedVoice = null, abandonedPosition = 0, musicNotBefore = 0;
+  function cutAbandonedVoices() {
+    if (graph) for (const v of graph.musicAll) if (v.abandonedCasino) v.cancel(true);
+    musicNotBefore = 0;
+  }
   let playingMusic = false, timer = null, lastContextState = 'uninitialized';
   let musicPosition = 0, baseBeat = 0, baseTime = 0, scoreIndex = 0, cycle = 0;
   let lastSfx = null, eventsTriggered = 0, resumeAttempt = null, listening = false, xpVoice = null;
   const lastCalls = new Map();
   const fxEnabled = () => prefs.sound && !prefs.muted && prefs.sfxVolume > 0;
   const musicEnabled = () => prefs.music && !prefs.muted && prefs.musicVolume > 0;
-  const musicAllowed = () => !!(!externalMusicActive && !(pageAway && ADDED_IDS.has(prefs.track)) && context && graph && unlocked && musicEnabled() && !hidden() && context.state === 'running');
+  const musicAllowed = () => !!(!externalMusicActive && !(pageAway && (abandonedCasino || ADDED_IDS.has(prefs.track))) &&
+    !(abandonedCasino && abandonedPaused) && context && graph && unlocked && musicEnabled() && !hidden() && context.state === 'running');
 
   // Only one short fetch/codec lease and at most three small PCM buffers.
   // A completed warm never schedules playback. Missing/cold clips are silent at commit time.
@@ -1474,23 +1530,24 @@
   }
   function onSamplePageHide() {
     pageAway = true; quietPokerSamples();
-    if (ADDED_IDS.has(prefs.track)) { pauseMusic(); notifyStatus(); }
+    if (abandonedCasino || musicNotBefore) {pauseMusic();cutAbandonedVoices();notifyStatus();}
+    else if (ADDED_IDS.has(prefs.track)) { pauseMusic(); notifyStatus(); }
   }
   function onSamplePageShow() {
     pageAway = false;
-    if (ADDED_IDS.has(prefs.track)) sync(); else warmPokerSamples();
+    if (abandonedCasino || ADDED_IDS.has(prefs.track)) sync(); else warmPokerSamples();
   }
 
   function notifyStatus() {
     if (!root.dispatchEvent || typeof root.CustomEvent !== 'function') return;
     const value = status(), signature = JSON.stringify([value.track,value.scene,value.effectiveTrack,
       value.assetStatus,value.assetError,value.playingMusic,value.licensedPlaying,value.recordingPlaying,value.contextState,value.muted,value.unlocked,
-      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume]);
+      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume,value.abandonedCasino,value.abandonedPlaying]);
     if (signature === lastStatusSignature) return;
     lastStatusSignature = signature;
     try { root.dispatchEvent(new root.CustomEvent('bo-audio-status', { detail:value })); } catch (_) {}
   }
-  function pauseMusic() {
+  function pauseMusic(abandonedRelease = .018) {
     transportGeneration++;recordingDemand=null;
     if (activeDecode?.addedRealtime) activeDecode.cancel('asset_cancelled');
     if (ADDED_IDS.has(assetBufferId)) cutDecodedVoices();
@@ -1498,6 +1555,10 @@
     if (timer !== null) { root.clearTimeout(timer); timer = null; }
     if (playingMusic && context && activeComposition) musicPosition = Math.max(baseBeat,
       baseBeat + (context.currentTime - baseTime) / activeComposition.beat);
+    if (abandonedVoice && context) {
+      abandonedPosition=(abandonedPosition+Math.max(0,context.currentTime-abandonedVoice.at))%ABANDONED_CASINO.seconds;
+      abandonedVoice.cancel(false,abandonedRelease);abandonedVoice=null;
+    }
     playingMusic = false; assetVoice = null;
     cancelKind(graph, 'music', false);
   }
@@ -1509,7 +1570,7 @@
     const demand=recordingDemand;
     // Only a current, explicitly authorized transport demand may start/restart.
     // Cache completion by itself never creates a context, resumes or autoplays.
-    if(!demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==prefs.track ||
+    if(abandonedCasino || !demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==prefs.track ||
       demand.scene!==scene || !recordingScene(scene) || !isRecording(demand.id) || !musicAllowed())return;
     const id=demand.id,state=assetStates.get(id);
     if(bufferFor(id)) {pauseMusic();musicPosition=0;startMusic();notifyStatus();return;}
@@ -1578,6 +1639,14 @@
   }
   function startMusic() {
     if (playingMusic || !musicAllowed()) return;
+    if(abandonedCasino){
+      cutAbandonedVoices();
+      if(!abandonedBuffer)abandonedBuffer=abandonedCasinoBuffer(context);
+      const v=abandonedCasinoVoice(graph,abandonedBuffer,context.currentTime+.035,abandonedPosition);
+      if(!graph.music.has(v))return;
+      abandonedVoice=v;activeComposition=null;activeTrackId=ABANDONED_CASINO.id;
+      musicGameSpeed=1;playingMusic=true;return;
+    }
     // A decode completed while hidden/muted may replace an unheard fallback.
     // Start that first real recording at its beginning, but preserve subsequent
     // pauses of an already-playing recording exactly like the original tracks.
@@ -1586,7 +1655,7 @@
     activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:effectiveId(prefs.track,!!recording);
     musicGameSpeed=gameSpeed();const originalComposition=compositionFor(prefs.track,scene,!!recording,prefs.bossDrama);
     activeComposition={...originalComposition,beat:originalComposition.beat/musicGameSpeed};
-    baseBeat = musicPosition; baseTime = context.currentTime + 0.035;
+    baseBeat = musicPosition; baseTime = Math.max(context.currentTime + .035,musicNotBefore);
     locate(baseBeat); playingMusic = true;
     if (recordingScene(scene) && isRecording(prefs.track) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400);
     tick();
@@ -1609,7 +1678,7 @@
     sync();
   }
   function onVisibility() {
-    if (hidden()) { pauseMusic(); cancelKind(graph, 'fx', false); sync(); }
+    if (hidden()) { pauseMusic(); cutAbandonedVoices(); cancelKind(graph, 'fx', false); sync(); }
     else if (unlocked && context) {
       if (context.state === 'running') sync();
       else resumeCurrent(); // Previously permitted only; a blocked Safari resume is caught.
@@ -1618,18 +1687,16 @@
   function listen() {
     if (!listening && root.document && root.document.addEventListener) {
       root.document.addEventListener('visibilitychange', onVisibility); listening = true;
-      if (AUDIO_ADDITIONS) {
-        root.addEventListener?.('pagehide',onSamplePageHide);
-        root.addEventListener?.('pageshow',onSamplePageShow);
-      }
+      root.addEventListener?.('pagehide',onSamplePageHide);
+      root.addEventListener?.('pageshow',onSamplePageShow);
     }
     if (context && context.addEventListener) context.addEventListener('statechange', onStateChange);
   }
   function setExternalMusicActive(active) {
     const next = active === true;
     if (next === externalMusicActive) return status();
-    pauseMusic(); externalMusicActive = next;
-    if (!next) { try { startMusic(); } catch (_) { pauseMusic(); } }
+    pauseMusic(); cutAbandonedVoices(); externalMusicActive = next;
+    try { sync(); } catch (_) { pauseMusic(); }
     notifyStatus(); return status();
   }
   function configure(next) {
@@ -1639,13 +1706,18 @@
     const selected = trackId(next.track === undefined ? prefs.track : next.track,level,musicJoker);
     const selectedScene = next.scene === undefined ? scene : sceneId(next.scene);
     const selectedDrama = typeof next.bossDrama === 'boolean' ? next.bossDrama : prefs.bossDrama;
-    if (selected !== prefs.track || selectedScene !== scene ||
-        (selectedDrama !== prefs.bossDrama && bossScene(selectedScene))) {
+    const intro = level===1 && !musicJoker && (typeof next.abandonedCasino==='boolean'?next.abandonedCasino:abandonedCasino);
+    if(typeof next.abandonedPaused==='boolean')abandonedPaused=next.abandonedPaused;
+    if (intro !== abandonedCasino || (!intro&&(selected !== prefs.track || selectedScene !== scene ||
+        (selectedDrama !== prefs.bossDrama && bossScene(selectedScene))))) {
       // Stop the one scheduler and fade/stop its old voices before changing tempo.
       // startMusic's 35-ms lead clears the 22-ms voice fade; begin at bar one,
       // never reinterpret the old beat position in the new composition.
-      pauseMusic(); musicPosition = 0; scoreIndex = 0; cycle = 0;
-      if (graph && ((selectedScene === 'blackjack' && scene !== 'blackjack') ||
+      const release=abandonedVoice && level>=2 && next.music===true && next.muted!==true && !abandonedPaused && !hidden() ? .68 : .018;
+      if (abandonedVoice && !intro) musicNotBefore=context.currentTime+release+.012;
+      pauseMusic(release); musicPosition = 0; scoreIndex = 0; cycle = 0;
+      if (intro !== abandonedCasino) {abandonedBuffer=null;abandonedPosition=0;}
+      if (graph && (intro || (selectedScene === 'blackjack' && scene !== 'blackjack') ||
           (chillTableScene(selectedScene) && selectedScene !== scene))) {
         // No poker/Frenzy/recording fade or room tail may enter these original-only
         // tables. Keep the same context, graph, music volume, buses and SFX.
@@ -1655,7 +1727,7 @@
     }
     for (const key of ['sound', 'music', 'muted', 'bossDrama']) if (typeof next[key] === 'boolean') prefs[key] = next[key];
     for (const key of ['sfxVolume', 'musicVolume']) if (next[key] !== undefined) prefs[key] = unit(next[key], prefs[key]);
-    prefs.track = selected; prefs.playerLevel = level; prefs.musicJoker = musicJoker; scene = selectedScene;
+    prefs.track = selected; prefs.playerLevel = level; prefs.musicJoker = musicJoker; scene = selectedScene; abandonedCasino = intro;
     try { sync(); } catch (_) { pauseMusic(); }
     notifyStatus();
     return status();
@@ -1707,7 +1779,7 @@
         if (context && AUDIO_ADDITIONS) {
           quietPokerSamples(true); pauseMusic();
           context.removeEventListener?.('statechange',onStateChange);
-          disposeGraph(graph);graph=null;unlocked=false;
+          disposeGraph(graph);graph=null;unlocked=false;abandonedBuffer=null;musicNotBefore=0;
           if (ADDED_IDS.has(assetBufferId)) evictRecording();
         }
         context = new Constructor({ latencyHint: 'interactive' });
@@ -1823,20 +1895,20 @@
   function pokerLevelUp(){return sfx('poker_level_up');}
   function status() {
     const tableTrack = chillTableScene(scene) ? CHILL_TABLE_TRACKS[scene] : null;
-    const effectiveTrack = tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='frenzy'&&(ADDED_IDS.has(prefs.track)||CHIP_IDS.has(prefs.track))?'frenzy':playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
+    const effectiveTrack = abandonedCasino?ABANDONED_CASINO.id:tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='frenzy'&&(ADDED_IDS.has(prefs.track)||CHIP_IDS.has(prefs.track))?'frenzy':playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
     const assetState = assetStates.get(prefs.track);
-    const recordingPlaying = !!(recordingScene(scene) && playingMusic && isRecording(prefs.track) && assetVoice && graph &&
+    const recordingPlaying = !!(!abandonedCasino && recordingScene(scene) && playingMusic && isRecording(prefs.track) && assetVoice && graph &&
       graph.music.has(assetVoice) && context && context.currentTime >= assetVoice.at);
     return { available: typeof audioConstructor() === 'function', unlocked,
       contextState: context ? context.state : lastContextState, playingMusic, presentationSpeed:playingMusic?musicGameSpeed:gameSpeed(),
       fxEnabled: fxEnabled(), musicEnabled: musicEnabled(), muted: prefs.muted,
-      externalMusicActive, musicVolume: prefs.musicVolume, sfxVolume: prefs.sfxVolume,
+      externalMusicActive, abandonedCasino, abandonedPlaying: !!abandonedVoice, musicVolume: prefs.musicVolume, sfxVolume: prefs.sfxVolume,
       scheduledVoices: graph ? graph.fx.size + graph.music.size : 0,
       lastSfx, eventsTriggered, track: prefs.track,
       bossDrama: prefs.bossDrama, bossDramaActive: prefs.bossDrama === true && bossScene(scene),
       trackName: TRACK_METADATA.find(track => track.id === prefs.track).name,
       scene, effectiveArrangement:scene, arrangementName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':scene==='last_chance'?'Last Chance':scene==='final_boss'?'Final Boss':scene==='boss'?'Boss Blind':'Table',
-      effectiveTrack, effectiveTrackName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':TRACK_METADATA.find(track=>track.id===effectiveTrack).name,
+      effectiveTrack, effectiveTrackName:abandonedCasino?ABANDONED_CASINO.name:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':TRACK_METADATA.find(track=>track.id===effectiveTrack).name,
       assetStatus:assetState?assetState.status:'idle', assetError:assetState?assetState.error:null,
       assetTrackId:assetState?prefs.track:null, assetCacheTrackId:assetBufferId,
       assetCacheBytes:assetBuffer?assetBuffer.length*assetBuffer.numberOfChannels*4:0,
@@ -1850,7 +1922,7 @@
     quietPokerSamples(true);pageAway=false;
     root.removeEventListener?.('pagehide',onSamplePageHide);
     root.removeEventListener?.('pageshow',onSamplePageShow);
-    pauseMusic();evictRecording();
+    pauseMusic();evictRecording();abandonedBuffer=null;abandonedPosition=0;musicNotBefore=0;
     if (resumeAttempt) settleAttempt(resumeAttempt, false);
     const previous = context;
     if (listening && root.document) root.document.removeEventListener('visibilitychange', onVisibility);
@@ -1880,7 +1952,7 @@
       options.muted!==true && unit(options.musicVolume,DEFAULTS.musicVolume)>0;
     // One explicit recording preview at a time; it owns its buffer until rendering
     // finishes and never inserts it into the realtime cache or changes preferences.
-    if(wantsRecording) {
+    if(wantsRecording && !(options.abandonedCasino===true && actualPlayerLevel(options.playerLevel)===1 && options.musicJoker!==true)) {
       const added = ADDED_IDS.has(selected);
       const livePCM = assetBuffer || (graph && [...graph.musicAll].some(v=>v.recordingPCM));
       if(offlinePreviewActive || activeDecode || (added && livePCM) || ADDED_IDS.has(assetBufferId))return Promise.reject(new Error('asset_decode_busy'));
@@ -1906,7 +1978,8 @@
         offlinePrefs.playerLevel=actualPlayerLevel(overrides.playerLevel);
         if (overrides.track !== undefined) offlinePrefs.track = trackId(overrides.track,offlinePrefs.playerLevel,overrides.musicJoker===true);
       }
-      const offlineScene=sceneId(overrides && overrides.scene);
+      const intro=overrides?.abandonedCasino===true && offlinePrefs.playerLevel===1 && overrides.musicJoker!==true;
+       const offlineScene=sceneId(overrides && overrides.scene);
       const track = compositionFor(offlinePrefs.track,offlineScene,!!recording,offlinePrefs.bossDrama);
       offlineGraph = makeGraph(offlineContext, offlinePrefs, true);
       const fade = offlineGraph.master.gain;
@@ -1914,10 +1987,11 @@
       fade.setValueAtTime(0.9, Math.max(seconds * 0.5, seconds - 0.15));
       fade.linearRampToValueAtTime(0, seconds);
       const start = 0.045;
-      if(recording && recordingScene(offlineScene) && offlinePrefs.music && !offlinePrefs.muted && seconds>start) {
+      if(intro && offlinePrefs.music && !offlinePrefs.muted && seconds>start)abandonedCasinoVoice(offlineGraph,abandonedCasinoBuffer(offlineContext),start,0,seconds);
+       if(!intro && recording && recordingScene(offlineScene) && offlinePrefs.music && !offlinePrefs.muted && seconds>start) {
         recordingVoice(offlineGraph,recording,start,0,offlineScene,track.beat,seconds);
       }
-      for (let c = 0; offlinePrefs.music && !offlinePrefs.muted && c * track.loopBeats * track.beat < seconds; c++) {
+      for (let c = 0; !intro && offlinePrefs.music && !offlinePrefs.muted && c * track.loopBeats * track.beat < seconds; c++) {
         for (const event of track.score) {
           const at = start + (c * track.loopBeats + event.beat) * track.beat;
           if (at >= seconds - 0.07) break;

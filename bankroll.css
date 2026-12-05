@@ -23,7 +23,15 @@
 .bankroll-toggle b{color:var(--br-accent)}
 .bankroll-pet p,.bankroll-interest p{margin:5px 0 0;font-size:.79rem;line-height:1.32;overflow-wrap:anywhere}
 .bankroll-pet p:empty{display:none}
-.bankroll-pet [data-bankroll-quip],.bankroll-pet small,[data-bankroll-ticks]{color:var(--br-muted)}
+[data-bankroll-bank]:has(> [data-bankroll-quip]:not([hidden])){flex-wrap:wrap}
+[data-bankroll-bank] > [data-bankroll-quip]{
+ flex:1 1 100%;min-width:0;margin:5px 0 0;padding-inline:6px;
+ color:var(--br-muted);text-align:start;font-size:.79rem;line-height:1.32;overflow-wrap:anywhere;
+}
+.bankroll-pet small,[data-bankroll-ticks]{color:var(--br-muted)}
+/* Strict size containment treats the multiline Bank as if it has no contents.
+   Keep ULTRA's paint/layout isolation, but let this ONE resource grow. */
+html.fps-boost-ultra #app .resource[data-bankroll-bank]{contain:layout paint style}
 .bankroll-pet [data-bankroll-status]{font-variant-numeric:tabular-nums}
 [data-bankroll-builds]{border-top:1px solid var(--br-edge);margin-top:7px;padding:7px 0 0}
 [data-bankroll-builds] h3{font-size:.92rem;letter-spacing:0;margin:0}
