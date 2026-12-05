@@ -1,0 +1,50 @@
+/* A light pass on opted-in game felt only. The stationary clip belongs to
+   the decoration, not the table: gem trim, focus rings and controls stay free. */
+.bo-casino-sheen{display:none}
+.bo-arcade-felt{border-radius:16px}
+@media (max-width:400px){.bo-arcade-felt{border-radius:11px}}
+body.game-polish61 .bo-arcade-felt{border-radius:20px}
+
+@media (prefers-reduced-motion:no-preference){
+  body:not(.reduced-motion,.motion-off) :where(.bo-casino-surface){position:relative}
+  body:not(.reduced-motion,.motion-off) .bo-casino-surface > .bo-casino-sheen{
+    display:block;
+    position:absolute;
+    inset:0;
+    overflow:hidden;
+    overflow:clip;
+    border-radius:inherit;
+    pointer-events:none;
+    z-index:1;
+  }
+  body:not(.reduced-motion,.motion-off) .bo-casino-surface > .bo-casino-sheen::after{
+    --bo-casino-gradient:linear-gradient(90deg,
+      transparent 29%, rgb(232 169 73 / .11) 38%, rgb(255 216 135 / .46) 46%,
+      rgb(255 247 218 / .57) 50%, rgb(251 220 157 / .26) 55%,
+      transparent 69%);
+    content:"";
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    background-image:var(--bo-casino-gradient);
+    opacity:0;
+    animation:bo-casino-sweep 10.4s cubic-bezier(.42,0,.58,1) infinite;
+  }
+  /* Keep this one compositor animation under the native FPS tiers, at a
+     quieter strength. Everything else keeps the existing 1 ms/flat policy. */
+  html.fps-boost .bo-casino-surface > .bo-casino-sheen::after{
+    --bo-casino-peak:.24;
+    animation-duration:10.4s!important;
+    animation-iteration-count:infinite!important;
+  }
+  html.fps-boost-max .bo-casino-surface > .bo-casino-sheen::after{
+    background-image:var(--bo-casino-gradient)!important;
+  }
+  @keyframes bo-casino-sweep{
+    0%,12%{transform:translateX(-115%) skewX(-12deg);opacity:0}
+    17%{opacity:0}
+    28%{opacity:var(--bo-casino-peak,.36)}
+    39%{opacity:0}
+    44%,100%{transform:translateX(115%) skewX(-12deg);opacity:0}
+  }
+}
