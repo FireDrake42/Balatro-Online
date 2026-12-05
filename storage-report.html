@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Read-only storage report · Balatro Online</title>
+<style>
+:root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101b22;color:#e8f1f3}*{box-sizing:border-box}main{max-width:760px;margin:auto;padding:clamp(16px,5vw,36px)}h1{font-size:clamp(23px,6vw,34px);line-height:1.15;margin:6px 0 12px}.tag{color:#93e5c4;font-size:13px;font-weight:700;letter-spacing:.1em}p{margin:8px 0 14px}.box{padding:14px;border:1px solid #496572;background:#1a2e3a;border-radius:12px;overflow-wrap:anywhere}button{font:inherit;margin:0 6px 8px 0;padding:9px 16px;min-height:44px;border-radius:9px;border:1px solid #678894;color:#f1fbff;background:#284654;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,textarea:focus-visible{outline:2px solid #93e5c4;outline-offset:3px}label{display:block;font-weight:700;margin:14px 0 4px}textarea{width:100%;min-height:250px;padding:12px;background:#0b141a;color:#ecf7f8;border:1px solid #496572;border-radius:9px;font:14px/1.5 ui-monospace,monospace;white-space:pre;resize:vertical}.hint{color:#c3d6df;font-size:14px}
+</style></head><body><main>
+<div class="tag">READ ONLY · NO SAVE CHANGES</div><h1>Storage size report</h1><p>This page works without opening the game. It reads sizes and names only for the report. It does not repair, remove, upload or replace anything.</p>
+<p id="status" class="box" role="status">Reading local storage…</p>
+<button type="button" id="measure">Measure again</button><button type="button" id="select" disabled>Select report text</button>
+<label for="report">Report to copy</label><p class="hint" id="copy-hint">Tap Select report text, then Copy in your browser. Share privately. The report does not include save contents, photos or sign-in tokens.</p><textarea id="report" rows="15" readonly spellcheck="false" aria-describedby="copy-hint"></textarea>
+</main><script>
+(()=>{'use strict';
+ const REF=5*1024*1024, encoder=new TextEncoder(), fmt=n=>n.toLocaleString('en-US')+' B';
+ const status=document.getElementById('status'), report=document.getElementById('report'), select=document.getElementById('select');
+ const labels=['Slots and archives','Save journals','Cloud restore journal','Cloud backup','Other recovery backups','Bankroll materials and paid receipts','Arcade / Original Games','Images / custom keys','Settings','Active profile and run','Daily banks','Survey data','Other'];
+ const name=k=>JSON.stringify(k).replace(/[\u202a-\u202e\u2066-\u2069]/g,c=>'\\u'+c.charCodeAt(0).toString(16));
+ function group(k){
+  if(k==='danis-table.cloud-restore-journal.v1')return labels[2];
+  if(k.startsWith('danis-table.bankroll-'))return labels[5];
+  if(/(?:^|\.)journal(?:\.|$)/.test(k))return labels[1];
+  if(k==='danis-table.cloud-local-backup.v1')return labels[3];
+  if(k.startsWith('danis-table.save-slots.'))return labels[0];
+  if(/^danis-table\.(?:emerald-ending-backup|manual-recovery\.(?:backup|used))\./.test(k))return labels[4];
+  if(/^danis-table\.(?:originalgames|arcade)[.-]/.test(k))return labels[6];
+  if(/(?:^|[.:-])(?:images?|custom-images?|custom-back|custom-photo|photos?|avatars?)(?:[.:-]|$)/i.test(k))return labels[7];
+  if(k==='danis-table.settings.v1')return labels[8];
+  if(k==='danis-table.profile.v1'||k==='danis-table.run.v1')return labels[9];
+  if(/^danis-table\.daily-(?:tasks|streak)\./.test(k))return labels[10];
+  if(/^danis-table\.survey[-.]/.test(k))return labels[11];
+  return labels[12];
+ }
+ function census(storage){
+  const count=storage.length, rows=[], seen=new Set();
+  for(let i=0;i<count;i++){
+   const k=storage.key(i);if(k===null||seen.has(k))return null;
+   seen.add(k);const v=storage.getItem(k);if(v===null)return null;
+   // Data URLs appear inside Settings and escaped JSON archives/journals too.
+   // Count their stored ASCII bytes without decoding/rendering any image.
+   let image=0;
+   for(const hit of v.matchAll(/data:image\/[a-z\d.+-]+;base64,[A-Za-z0-9+/]+=*/gi))image+=hit[0].length;
+   rows.push({k,utf8:encoder.encode(k).length+encoder.encode(v).length,wide:2*(k.length+v.length),image});
+  }
+  if(storage.length!==count)return null;
+  return rows.sort((a,b)=>b.utf8-a.utf8||(a.k<b.k?-1:a.k>b.k?1:0));
+ }
+ function refresh(){
+  select.disabled=true;report.value='';
+  if(location.protocol!=='https:'&&!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname))){status.textContent='Open this page at the game’s HTTPS address, not from a downloaded file. A file cannot see the game’s saved data.';return;}
+  try{
+   const rows=census(localStorage), again=census(localStorage);
+   if(!rows||!again||JSON.stringify(rows)!==JSON.stringify(again)){status.textContent='Storage sizes changed during the scan. Nothing was changed by this page. You can tap Measure again.';return;}
+   const totals=new Map(labels.map(k=>[k,{utf8:0,wide:0}]));let utf8=0,wide=0,image=0;
+   for(const r of rows){const t=totals.get(group(r.k));t.utf8+=r.utf8;t.wide+=r.wide;utf8+=r.utf8;wide+=r.wide;image+=r.image;}
+   const top=rows.length?'Biggest keys: '+rows.slice(0,3).map(r=>name(r.k)+' ('+fmt(r.utf8)+')').join(', ')+'.':'No saved keys are visible in this browser context. This does not mean they were deleted.';
+   status.textContent=top;
+   report.value=[
+    'BALATRO LOCAL STORAGE — READ ONLY',location.origin+' · '+new Date().toISOString(),
+    rows.length+' keys. Total UTF-8 bytes (keys + values): '+fmt(utf8)+'. UTF-16 estimate: '+fmt(wide)+'.',
+    'Estimated room against a 5 MiB reference: '+fmt(Math.max(0,REF-utf8))+' counting UTF-8 or '+fmt(Math.max(0,REF-wide))+' counting UTF-16.',
+    'Reference only: the browser does not report an exact localStorage limit. These counts exclude engine overhead; they are not a write test.',
+    top,'','Namespace totals (UTF-8 | UTF-16, bytes):',
+    ...[...totals].map(([label,t])=>label+': '+fmt(t.utf8)+' | '+fmt(t.wide)),
+    'Embedded image data URLs: '+fmt(image)+' UTF-8 | '+fmt(image*2)+' UTF-16 (already counted in the keys above).',
+    '','All keys, biggest first (UTF-8 | UTF-16, bytes):',
+    ...rows.map(r=>fmt(r.utf8)+' | '+fmt(r.wide)+'  '+name(r.k)+'  ['+group(r.k)+']'+(r.image?' · embedded images '+fmt(r.image):''))
+   ].join('\n');
+   select.disabled=false;
+  }catch(_){status.textContent='This browser context did not allow a complete storage read. Keep browser data. Nothing was written.';}
+ }
+ document.getElementById('measure').addEventListener('click',refresh);
+ select.addEventListener('click',()=>{report.focus();report.select();report.setSelectionRange(0,report.value.length);});
+ refresh();
+})();
+</script></body></html>
