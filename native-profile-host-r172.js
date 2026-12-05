@@ -200,7 +200,7 @@
    let action=null,replace=false,fixedFence=null;
     if(fixed){
      const ad=Object.getOwnPropertyDescriptor(request,'action'),id=Object.getOwnPropertyDescriptor(request,'id');action=ad?.value;
-     check(kind==='balatro'&&request.preflight===undefined&&typeof id?.value==='string'&&id.value===sourceId&&sourceId.length>0&&['start-blind','discard','cashout','leave-shop','confirm-skip','buy','buy-use','reroll','buy-voucher','open-pack','reroll-boss','open-tag-pack','choose-pack','skip-pack','use-consumable','sell-consumable','confirm-sell-joker','endless','new-run','confirm-new','confirm-boss-rush','confirm-abandon-run','confirm-drink','confirm-sell'].includes(action),'original fixed action data required');
+     check(kind==='balatro'&&request.preflight===undefined&&typeof id?.value==='string'&&id.value===sourceId&&sourceId.length>0&&['start-blind','discard','cashout','leave-shop','confirm-skip','buy','buy-use','reroll','buy-voucher','open-pack','reroll-boss','open-tag-pack','choose-pack','skip-pack','use-consumable','sell-consumable','confirm-sell-joker','endless','new-run','confirm-new','confirm-boss-rush','confirm-abandon-run','confirm-drink','confirm-sell','gold-buy','gold-buy-use','gold-buy-voucher','gold-open-pack','gold-reroll'].includes(action),'original fixed action data required');
      for(const key of ['assertCurrent','onCommitted'])check(Object.getOwnPropertyDescriptor(request,key)?.value===fixedInterestCore[key],'caller may not replace a fixed core continuation');
      replace=['new-run','confirm-new','confirm-boss-rush'].includes(action);fixedFence=()=>fixedInterestCore.assertCurrent(sourceId,action,intent);
     }

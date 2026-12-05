@@ -252,6 +252,11 @@
   add('seanced_joker','Brass spirit board with violet wisps and planchette','spirit-board','#b3a5bb');
   add('random_stuff','Open satchel with a ringed miniature planet and oddments','curio-satchel','#b9ac8c');
   add('adder','Coiled adder with a copper zigzag along its back','coiled-adder','#a8b789');
+   add('pickaxe_joker','Weathered ash-handled pick above scattered raw gold','gold-prospector','#bfa67d');
+   add('eelecktrik_joker','Coiled blue eel with luminous yellow current spots','current-eel','#9bb9a4');
+   add('business_account','Teal savings passbook with gold deposit stacks','deposit-passbook','#97b1a2');
+   add('the_ocean','Breaking teal wave through an ivory reef arch','reef-surge','#83b6bf');
+   add('currency_joker','Brass harlequin with three different tokens on its cap','mint-harlequin','#c3ab8b');
   Object.freeze(catalog);
   var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   var fallback=Object.freeze({subject:'Neutral engraved card back',motif:'fallback',accent:'#aab2ae',variant:''});
@@ -469,6 +474,34 @@
       case 'coiled-adder':return path('M81 65C105 81 87 101 65 101C41 102 27 92 35 82C42 73 56 75 68 78C82 81 91 66 71 60C52 54 40 61 36 67','none',ink,19)+
         path('M81 65C105 81 87 101 65 101C41 102 27 92 35 82C42 73 56 75 68 78C82 81 91 66 71 60C52 54 40 61 36 67','none','url(#green)',14)+path('M38 64l10-4 6 3 8-4 8 5 9 1 4 7-6 8-9 1-9-3-7 3-7-3-9 8 6 8 9 1 5 5 8-4 8 4 8-7 7-1 4-10','none','#946b51',3.2)+
         path('M43 59Q27 57 23 45Q24 30 43 25L65 38 59 49Z','url(#green)',ink,2.4)+path('M26 43Q34 32 42 31L57 39M29 48q8 6 18 4','none','#dfd8a7',1.7)+circle(39,39,4,'url(#gold)',ink,1.2)+path('M40 37l-1 5','none',ink,1.4)+path('M24 45l-6 7-4-1m4 1-1 4','none','#ce8e89',1.9);
+       case 'gold-prospector':return path('M17 98l15-14 17 2 10 14 16-9 12 3 19-4 9 10Q58 118 17 102Z','url(#stone)',ink,2.4)+
+         path('M22 100l14-10 5 7m22 5 10-6 7 3m11-2 9-5','none','#e1d6b1',1.8)+
+         path('M31 95L67 34 78 41 45 102 39 104Z','url(#wood)',ink,2.4)+path('M39 96l27-46m-25 46 8-11','none','#f1c79a',1.8)+
+         path('M39 43Q47 27 66 29L77 33Q99 36 109 63Q92 46 75 45L61 40Q48 38 39 43Z','url(#steel)',ink,2.6)+
+         path('M47 36q11-6 22-4m9 6q14 1 21 12','none','#eef3db',2)+path('M65 32l11 5-6 10-11-6Z','url(#leather)',ink,1.8)+
+         path('M61 91l9-10 12 1 4 9-10 7-12-2Zm24 10 5-8 9 2 3 6-7 5Z','url(#gold)',ink,1.7)+path('M66 89l6-3 6 1m11 10 5 1','none','#fff6bd',1.5)+shine(87,75)+studs([[28,79,1.6],[45,61,1.1],[107,82,1.4]],gold);
+       case 'current-eel':return path('M31 70C17 87 30 103 58 99C85 95 92 77 78 64C68 54 54 64 58 76C60 82 66 84 68 90C86 79 72 64 61 74C64 57 77 56 91 45C102 35 89 18 73 26C62 29 59 42 65 51C50 59 47 73 51 84C41 87 33 84 35 78L43 68 36 69 36 60Z','url(#blue)',ink,2.7)+
+         path('M33 87q7 13 32 5M56 77q-4-10 3-19M66 47Q64 33 75 31m13 7 7-2','none','#b8e3df',2.2)+
+         path('M75 26l-4-8 10 1 5 6m10 11 7-6-2 10-5 5','url(#gold)',ink,1.6)+path('M80 47q8 6 17-3l1-5q-5 5-15 4Z','url(#paper)',ink,1.3)+
+         ellipse(77,37,5.4,4.6,'url(#gold)',ink,1.4)+circle(78,36,2,ink)+circle(77,35,1,'#fff6ce')+studs([[70,54,3.8],[60,64,3.4],[55,76,3.1],[45,94,2.7]],'#ffee9b')+
+         path('M28 34l9 4-6 8 13 2m52 20 9 4-6 8 11 3M43 23l3 7','none','#f4e090',2.6)+studs([[25,53,1.7],[101,61,2],[92,93,1.5]],'#bfe4d8');
+       case 'deposit-passbook':return group(path('M29 91L34 30Q64 22 92 28L93 92Q64 84 29 91Z','url(#leather)',ink,2.6)+
+         path('M34 88q27-8 55-2v12q-26-5-56 2Z','url(#paper)',ink,2)+path('M39 94q23-6 46-3M41 97q22-5 43-3','none','#a99573',1.1)+
+         path('M31 87L32 29Q62 20 91 25V85Q66 80 31 89Z','url(#green)',ink,2.4)+path('M39 78V33q22-7 46-4v49q-18-3-46 5Z','none','#efd29a',1.4)+
+         rect(48,38,29,25,4,'url(#gold)',ink,1.4)+path('M53 56h18m-16-2v-5m6 5v-8m6 8V43','none','#715239',1.8)+path('M48 72q14-4 26-2','none','#e1d1a2',2)+rect(80,73,17,8,2,'url(#gold)',ink,1.4),'rotate(-12 63 63)')+
+         ellipse(96,102,13,5,'url(#gold)',ink,1.4)+rect(83,94,26,8,2,'url(#gold)',ink,1.4)+ellipse(96,94,13,5,'url(#gold)',ink,1.4)+
+         ellipse(96,89,13,5,'url(#gold)',ink,1.4)+ellipse(96,89,8,2.8,'none','#a67740',1.1)+ellipse(73,104,11,4,'url(#gold)',ink,1.4)+shine(104,76);
+       case 'reef-surge':return path('M17 90Q22 73 39 70Q64 69 66 50Q64 38 49 42Q37 45 36 57Q25 49 34 34Q47 15 69 24Q96 33 100 59Q101 76 112 86L106 101Q65 114 23 102Z','url(#blue)',ink,2.5)+
+         path('M34 34Q47 14 68 23Q87 26 94 44Q84 36 77 39Q75 29 61 31L62 36Q49 29 48 39Q40 38 36 49L34 45Z','url(#cloud)',ink,1.7)+
+         path('M53 77Q93 67 86 44m4 10q8 15 7 24m-71 13q21-4 43-9m-29 17q22 0 42-9m-2 11q12-2 22-9','none','#bdede0',2)+
+         path('M16 103l9-12 9 3 6-12 10 3 8 14-7-2-6-7-5 1-4 11-7-5-4 8Zm66 1 8-15 8-4 9 8 5-4 4 13-9 3-8-10-5 4-3 6Z','url(#shell)',ink,1.8)+
+         path('M34 94q-6-14-12-17m6 9-7 1m28 0 3-9m44 19 6-15m-4 9 9-6','none','#da9492',2.1)+studs([[21,44,2],[26,36,1.8],[94,25,3],[104,33,1.5],[53,52,2]],pale)+shine(103,46);
+       case 'mint-harlequin':return path('M37 78L23 46Q22 29 35 30Q43 30 55 54Q46 25 64 19Q79 21 74 52Q92 28 102 36Q112 42 103 58L88 79Z','url(#violet)',ink,2.4)+
+         path('M31 36q6 0 17 20m16-28q6 4 4 21m28-7q4 5-5 19','none','#eadacb',2)+
+         coin(31,38,12)+circle(63,24,12,'url(#steel)',ink,2)+circle(63,24,8,'none','#e7e9d8',1.4)+path('M60 28l-2-3 5-7 5 7-2 3Z','url(#blue)',ink,1.1)+
+         circle(100,41,12,'url(#red)',ink,2)+circle(100,41,8,'none','#ecc99f',1.4)+star(100,41,5,'#fff0bd')+
+         path('M40 69Q64 54 88 69L83 91 64 106 45 91Z','url(#gold)',ink,2.6)+path('M46 72q7-4 15 1m5 1q8-6 16-2','none','#fff2c2',2)+
+         path('M46 79q6-5 13 0-5 5-11 3m21-3q7-5 13-1l-4 4q-5 1-9-3M53 89q13 8 24-1-8 17-24 1Z','url(#black)',ink,1.4)+studs([[34,78,2],[95,79,2],[37,96,1.7],[92,95,1.7]],gold);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }

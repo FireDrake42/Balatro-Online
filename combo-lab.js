@@ -1,6 +1,6 @@
 /* Combo Lab: DOM + memory only. No application, save, profile or host authority. */
 (function(){'use strict';
-const E=window.BO,$=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),clone=v=>JSON.parse(JSON.stringify(v)),suits={C:'♣ Clubs',D:'♦ Diamonds',H:'♥ Hearts',S:'♠ Spades'},rank=n=>({11:'J',12:'Q',13:'K',14:'A'}[n]||n),names=k=>k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),catalog=E.jokers.slice().sort((a,b)=>a.name.localeCompare(b.name));
+const E=window.BO,$=s=>document.querySelector(s),esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])),clone=v=>JSON.parse(JSON.stringify(v)),suits={C:'♣ Clubs',D:'♦ Diamonds',H:'♥ Hearts',S:'♠ Spades'},rank=n=>({11:'J',12:'Q',13:'K',14:'A'}[n]||n),names=k=>k.replace(/_/g,' ').replace(/\b\w/g,c=>c.toUpperCase()),catalog=E.jokers.filter(j=>E.isPracticeJoker(j.id)).sort((a,b)=>a.name.localeCompare(b.name));
 const defaults=()=>({seed:'COMBO-LAB-1',handLevel:1,cards:[2,3,4,5,6,7].map((rank,i)=>({rank,suit:['C','D','H','S','C','D'][i],enhancement:null,edition:null,seal:null})),jokers:[{id:'gluttonous_joker',edition:null,evolved:false}]});
 let spec=defaults(),last=null;
 function options(entries,value){return entries.map(([v,label])=>'<option value="'+esc(v)+'"'+(String(value??'')===String(v)?' selected':'')+'>'+esc(label)+'</option>').join('');}

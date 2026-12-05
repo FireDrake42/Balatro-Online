@@ -734,3 +734,11 @@ html.fps-boost-ultra *{
 html.fps-boost-ultra .bo-browser-fps{
   display:none!important;
 }
+
+/* Stage B: two readable RUN purses and a distinct, whole-payment control. */
+.resource.stage-b-purse{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:.45rem;padding:.45rem .6rem;min-width:0}
+.stage-b-purse strong{font-size:clamp(.85rem,2vw,1.15rem);font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.15;margin:0}
+.stage-b-purse.gold strong{color:var(--gold)}.stage-b-purse.charge strong{color:#8eddec}
+.btn.gold-tender{border:1px solid #d5ad5d;background:#443219;color:#fff0c8;min-height:36px}
+.shop-item>.gold-tender{margin-top:.35rem}
+.playing-card.zapped-card .zap-insignia{position:absolute;top:3px;right:5px;border-radius:4px;padding:0 3px;background:#0e455b;color:#e5fcff;font-weight:900;font-size:.95rem;line-height:1.1;pointer-events:none;z-index:1}

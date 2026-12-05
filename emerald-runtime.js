@@ -25,12 +25,13 @@
   if(own(run,'frenzy'))F.normalize(run.frenzy);
   if(own(run,'_emeraldProfile'))P.copy(run._emeraldProfile);
   if(own(run,'emeraldWorkshop'))check(W.validateRun(run),'Emerald workshop save needs attention. No default deck was loaded.');
+  const f=recoverFrenzy(profile.frenzy,run?.frenzy);if(own(run,'chargeFrenzy'))F.electrical(run.chargeFrenzy,f);
   if(own(profile,'emerald')||own(run,'_emeraldProfile'))profile.emerald=P.recover(profile.emerald,run?._emeraldProfile);
-  const f=recoverFrenzy(profile.frenzy,run?.frenzy);if(f!==undefined)profile.frenzy=f;
+  if(f!==undefined)profile.frenzy=f;
  }
  function mirror(profile,run){runGate(run);
   if(!run)return;
-  const f=recoverFrenzy(profile.frenzy,run.frenzy);if(f!==undefined){profile.frenzy=f;run.frenzy=F.normalize(f)}
+  const f=recoverFrenzy(profile.frenzy,run.frenzy);if(own(run,'chargeFrenzy'))F.electrical(run.chargeFrenzy,f);if(f!==undefined){profile.frenzy=f;run.frenzy=F.normalize(f)}
   if(own(profile,'emerald'))run._emeraldProfile=P.copy(profile.emerald);
  }
  function seedRun(profile,run){runGate(run);if(own(profile,'frenzy'))run.frenzy=F.normalize(profile.frenzy)}

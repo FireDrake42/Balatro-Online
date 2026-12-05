@@ -79,5 +79,43 @@
     var after = view(s,actualLevel,now);
     return {state:s,receipt:{eligible:after.eligible,now:now,scoringTriggers:scoringTriggers,charged:charged,ignored:scoringTriggers-charged,activationTrigger:activationTrigger,activated:activationTrigger !== null,active:after.active,meter:after.meter,requirement:after.requirement,meterMax:after.meterMax,remainingMs:after.remainingMs,multiplier:after.multiplier,startedAt:after.startedAt,expiresAt:after.expiresAt,revision:after.revision}};
   }
-  return {MAX:MAX,DURATION_MS:DURATION_MS,requirement:requirement,create:create,normalize:normalize,validate:validate,context:context,info:info,commit:commit};
+  // Electrical Frenzy is RUN-only. In particular, never accept it in the v1
+  // native bank/mirror, and never copy an electrical window into PROFILE.
+  var ELECTRIC_MS=20000, CHARGE_MAX=100000, DRAIN_PER_MS=5;
+  function electrical(value,native) {
+    fields(value,['version','startedAt','expiresAt']);
+    check(value.version===1&&!Object.is(value.startedAt,-0)&&clock(value.startedAt)<=8640000000000000-ELECTRIC_MS&&value.expiresAt===value.startedAt+ELECTRIC_MS,'Invalid electrical Frenzy window.');
+    if(native!==undefined){var n=normalize(native);check(n.startedAt===null||n.expiresAt<=value.startedAt||value.expiresAt<=n.startedAt,'Overlapping Frenzy windows.');}
+    return {version:1,startedAt:value.startedAt,expiresAt:value.expiresAt};
+  }
+  function electricalView(value,native,now) {
+    if(value===undefined)return null;
+    var s=electrical(value,native);clock(now);check(now>=s.startedAt,'Electrical Frenzy clock cannot move backwards.');
+    return {startedAt:s.startedAt,expiresAt:s.expiresAt,remainingMs:Math.max(0,s.expiresAt-now)};
+  }
+  function runView(native,e) {
+    if(!e||!e.remainingMs)return native;
+    return {...native,eligible:true,active:true,charge:0,meter:e.remainingMs*DRAIN_PER_MS/1000,max:100,requirement:100,meterMax:100,durationMs:ELECTRIC_MS,remainingMs:e.remainingMs,multiplier:1.5,startedAt:e.startedAt,expiresAt:e.expiresAt,origin:'charge'};
+  }
+  function runInfo(native,e,actualLevel,now) {return runView(info(native,actualLevel,now),electricalView(e,native,now));}
+  function commitRun(native,e,actualLevel,now,triggers,chargeTrigger) {
+    var before=info(native,actualLevel,now),window=electricalView(e,native,now),activation=null,charged=0;
+    check(Number.isSafeInteger(triggers)&&triggers>=0,'Invalid electrical scoring-trigger count.');
+    check(chargeTrigger===null||Number.isSafeInteger(chargeTrigger)&&chargeTrigger>=1&&chargeTrigger<=triggers,'Invalid Charge scoring trigger.');
+    if(!window?.remainingMs&&triggers>0){
+      var nativeTrigger=before.eligible&&!before.active?Math.max(1,before.requirement-before.charge):Infinity;
+      if(!before.active&&chargeTrigger!==null&&chargeTrigger<nativeTrigger){
+        if(before.eligible&&chargeTrigger>1){var partial=commit(native,actualLevel,now,chargeTrigger-1);native=partial.state;charged=partial.receipt.charged;}
+        e=electrical({version:1,startedAt:now,expiresAt:now+ELECTRIC_MS},native);activation=chargeTrigger;
+      }else{
+        e=undefined;
+        if(before.eligible){var scored=commit(native,actualLevel,now,triggers);native=scored.state;charged=scored.receipt.charged;activation=scored.receipt.activationTrigger;}
+      }
+    }
+    var after=runInfo(native,e,actualLevel,now),receipt={eligible:after.eligible,now:now,scoringTriggers:triggers,charged:charged,ignored:triggers-charged,activationTrigger:activation,activated:activation!==null,active:after.active,meter:after.meter,requirement:after.requirement,meterMax:after.meterMax,remainingMs:after.remainingMs,multiplier:after.multiplier,startedAt:after.startedAt,expiresAt:after.expiresAt,revision:after.revision};
+    if(after.origin)receipt.origin=after.origin;
+    return {native:native,electrical:e,receipt:receipt};
+  }
+  function chargeRemaining(e,now){var view=electricalView(e,undefined,now);return view?view.remainingMs*DRAIN_PER_MS:0;}
+  return {MAX:MAX,DURATION_MS:DURATION_MS,ELECTRIC_MS:ELECTRIC_MS,CHARGE_MAX:CHARGE_MAX,requirement:requirement,create:create,normalize:normalize,validate:validate,context:context,info:info,commit:commit,electrical:electrical,runInfo:runInfo,commitRun:commitRun,chargeRemaining:chargeRemaining};
 });
