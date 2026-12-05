@@ -8,8 +8,84 @@
  const JOURNAL_KEY='danis-table.bankroll-materials.journal.v1';
  const RECOVERY_KEY='danis-table.manual-recovery.journal.v1';
  const JOURNAL_LIMIT=20;
+ const FEATURE_KEY='danis-table.tutorial-journal.v1',PAID_KEY='danis-table.bankroll-paid.v1';
+ const PROFILE='danis-table.profile.v1',BUILD_KEYS=Object.freeze([KEY,BACKUP_KEY,PAID_KEY]);
+ const node=typeof module==='object'&&module.exports;
+ const rules=()=>node?require('./bankroll-stage2.js'):globalThis.BOBankrollStage2;
+ const ledger=()=>node?require('./bankroll-materials.js'):globalThis.BOBankrollMaterials;
+ const projects=()=>node?require('./bankroll.js'):globalThis.BOBankroll;
+ const check=(ok,message)=>{if(!ok)throw Error('Bankroll payment: '+message);};
+ const nat=n=>Number.isSafeInteger(n)&&n>=0&&!Object.is(n,-0);
+ const token=s=>typeof s==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(s);
+ function fields(o,keys){
+  // Called on freshly parsed storage/context data, never on a DOM or live model.
+  check(o&&Object.getPrototypeOf(o)===Object.prototype&&Object.keys(o).length===keys.length&&keys.every(k=>Object.hasOwn(o,k)),'invalid paid-build data fields');return o;
+ }
+ function slotBinding(context){
+  const c=fields(JSON.parse(context),['meta','reset']),m=JSON.parse(c.meta),id=m.active,generation=m.slots?.[id-1]?.generation;
+  check(Number.isInteger(id)&&id>=1&&id<=3&&m.slots[id-1].id===id&&token(generation)&&(c.reset===null||typeof c.reset==='string'),'invalid paid-build slot or reset');
+  return {id,generation,reset:c.reset};
+ }
+ const validProject=id=>typeof id==='string'&&Object.hasOwn(rules().COSTS,id);
+ const level=n=>Number.isInteger(n)&&n>=1&&n<=5;
+ function receipts(raw){
+  if(raw===null)return [null,null,null];
+  const data=JSON.parse(raw);
+  if(data?.version===2){
+   const {slots}=fields(data,['version','slots']);check(Array.isArray(slots)&&slots.length===3,'invalid paid-build receipt slots');
+   for(const r of slots){if(r===null)continue;fields(r,['generation','reset','project','level','revision','startedAt','paid']);
+    check(token(r.generation)&&(r.reset===null||typeof r.reset==='string')&&validProject(r.project)&&level(r.level)&&nat(r.startedAt)&&nat(r.revision)&&r.revision%2===1,'invalid paid-build receipt identity');
+    const p=fields(r.paid,['gems','stones']);check(nat(p.gems)&&nat(p.stones)&&(p.gems>0||p.stones>0),'invalid recorded amount');
+   }
+   return slots;
+  }
+  // The old marker never witnessed the amount, slot, or actual admitted job.
+  fields(data,['project','level']);check(validProject(data.project)&&level(data.level),'invalid legacy paid marker');
+  return [null,null,null];
+ }
+ function matchingReceipt(slots,binding,view){
+  const {id,generation,reset}=binding,r=slots[id-1],a=view.active;
+  return r&&a&&r.generation===generation&&r.reset===reset&&r.project===a.project&&r.level===a.level&&r.revision===view.revision&&r.startedAt===a.startedAt?r:null;
+ }
+ const half=paid=>Object.freeze({gems:Math.floor(paid.gems/2),stones:Math.floor(paid.stones/2)});
+ function refundFor(raw,context,view){const r=matchingReceipt(receipts(raw),slotBinding(context),view);return r?half(r.paid):null;}
+ // Pure, closed projection used by the owner and by new-session recovery.
+ // Admission must succeed before we even calculate a debit. Only this recipe
+ // creates receipts: the persisted amounts are the same object used to spend.
+ function projectBuild(before,context,input,at){
+  const BR=projects(),M=ledger(),p=JSON.parse(before[PROFILE]),command=BR.command(input),next=BR.transition(p,command,at);
+  if(!next.accepted)return {next};
+  const binding=slotBinding(context),slots=receipts(before[PAID_KEY]),index=binding.id-1;
+  const after={...before,[PROFILE]:JSON.stringify({...p,bankroll:next.state})};
+  let balance,updated;
+  const held=()=>{
+    const backup=before[BACKUP_KEY];if(backup!==null&&backup!=='')M.read(JSON.parse(backup));
+    return M.read(before[KEY]===null?undefined:JSON.parse(before[KEY]));
+   };
+  if(command.kind==='start'){
+   const view=BR.view({...p,bankroll:next.state},at),{project,level,startedAt}=view.active,paid=rules().priceAt(project,level);
+   balance=held();if(!M.canAfford(balance,paid))return {next:{accepted:false,reason:'materials'}};
+   updated=M.spend(balance,paid);
+   slots[index]={generation:binding.generation,reset:binding.reset,project,level,revision:view.revision,startedAt,paid};
+  }else{
+   const r=matchingReceipt(slots,binding,BR.view(p,at));
+   if(!r)return {next,after,paidChange:false};
+   balance=held();
+   if(command.kind==='cancel')updated=M.earn(balance,{...half(r.paid),clusters:0});
+   slots[index]=null;
+  }
+  if(updated&&!M.same(updated,balance)){
+   after[BACKUP_KEY]=before[KEY]===null?'':before[KEY];after[KEY]=JSON.stringify(updated);
+  }
+  after[PAID_KEY]=slots.some(Boolean)?JSON.stringify({version:2,slots}):null;
+  return {next,after,paidChange:true};
+ }
+ function validateBuildTransition({before,after,context,command,at}){
+  const plan=projectBuild(before,context,command,at);
+  check(plan.next.accepted&&plan.paidChange&&Object.keys(plan.after).every(k=>plan.after[k]===after[k]),'journal does not reproduce the original admitted payment');
+ }
 
- function create(env,model){
+ function create(env,model,locks=env?.locks){
   if(!env||typeof env.getItem!=='function'||typeof env.setItem!=='function')throw new TypeError('Materials store needs a storage environment.');
   if(!model||typeof model.read!=='function')throw new TypeError('Materials store needs the materials model.');
   const tagged=(code,message)=>{const e=new Error(message);e.code=code;return e;};
@@ -28,7 +104,10 @@
    catch(error){throw tagged(error.code||'corrupt','Saved materials are invalid. Nothing was changed.')}
   }
   function safeRead(){
-   try{return {ok:true,state:read()}}
+   try{
+     if(env.getItem(FEATURE_KEY)!==null)throw tagged('recovery','A native save is being confirmed.');
+     return {ok:true,state:read()};
+    }
    catch(error){return {ok:false,code:error.code||'corrupt',message:error.message,state:model.empty()}}
   }
   function journal(entry){
@@ -37,8 +116,11 @@
    list.push(entry);
    try{env.setItem(JOURNAL_KEY,JSON.stringify(list))}catch(_){/* the journal is a convenience, never a gate */}
   }
+  function assertWritable(){
+   if(env.getItem(RECOVERY_KEY)!==null||env.getItem(FEATURE_KEY)!==null)throw tagged('recovery','A native save needs recovery. Reload before changing materials.');
+  }
   function write(next,meta){
-   if(env.getItem(RECOVERY_KEY)!==null)throw tagged('recovery','A native save needs recovery. Reload before earning materials.');
+   assertWritable();
    const previous=env.getItem(KEY);
    try{env.setItem(BACKUP_KEY,previous===null?'':previous)}catch(_){throw tagged('storage-write','Could not write the materials backup. Free some browser storage and try again.')}
    try{env.setItem(KEY,JSON.stringify(next))}catch(_){throw tagged('storage-write','Materials could not be saved. Free some browser storage and try again.')}
@@ -54,7 +136,6 @@
   // Serializes same-origin tabs exactly like the rest of the game. Inside the lock
   // the read is fresh, so two tabs cannot both spend the same Gems.
   function locked(fn){
-   const locks=env.locks;
    if(locks&&typeof locks.request==='function')return locks.request(KEY,{mode:'exclusive'},fn);
    return fn();
   }
@@ -86,6 +167,7 @@
    let pending;
    try{
     pending=locked(()=>{
+     assertWritable();
      const raw=env.getItem(BACKUP_KEY);
      if(raw===null||raw==='')throw tagged('no-backup','There is no materials backup to restore.');
      const value=model.read(parse(raw,BACKUP_KEY));
@@ -101,5 +183,5 @@
   }
   return Object.freeze({KEY,BACKUP_KEY,JOURNAL_KEY,read,safeRead,earn,spend,depositCluster,history,restoreBackup});
  }
- return Object.freeze({create,KEY,BACKUP_KEY,JOURNAL_KEY,RECOVERY_KEY,JOURNAL_LIMIT});
+ return Object.freeze({create,KEY,BACKUP_KEY,JOURNAL_KEY,RECOVERY_KEY,JOURNAL_LIMIT,PAID_KEY,BUILD_KEYS,projectBuild,validateBuildTransition,refundFor,half});
 });

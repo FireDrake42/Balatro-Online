@@ -82,13 +82,24 @@ const BLACK_FRIDAY=Object.freeze({
  });
  const GROWTH=1.5;
 
+ // A single immutable quote per project/tier, shared by display and admission.
+ const PRICES=Object.freeze(Object.fromEntries(Object.entries(COSTS).map(([id,base])=>{
+  Object.freeze(base);
+  return [id,Object.freeze(Array.from({length:MAX_LEVEL},(_,i)=>{
+   const factor=Math.pow(GROWTH,i);
+   return Object.freeze({gems:Math.ceil(base.gems*factor),stones:Math.ceil(base.stones*factor)});
+  }))];
+ })));
  function priceAt(id,l){
-  check(own(COSTS,id),'unknown project');
+  check(own(PRICES,id),'unknown project');
   check(level(l),'invalid project level');
-  const base=COSTS[id],factor=Math.pow(GROWTH,l-1);
-  return Object.freeze({gems:Math.ceil(base.gems*factor),stones:Math.ceil(base.stones*factor)});
+  return PRICES[id][l-1];
  }
- function affordable(price,held){
+ function priceLabel(price){
+   check(price&&nat(price.gems)&&nat(price.stones),'invalid material quote');
+   return [price.gems?price.gems+'◆':'',price.stones?price.stones+'●':''].filter(Boolean).join(' ')||'0 materials';
+  }
+  function affordable(price,held){
   check(price&&held,'materials are required');
   return nat(held.gems)&&nat(held.stones)&&held.gems>=price.gems&&held.stones>=price.stones;
  }
@@ -163,5 +174,5 @@ const BLACK_FRIDAY=Object.freeze({
   return value;
  }
 
- return Object.freeze({MIN_LEVEL,MAX_LEVEL,MATERIALS,EARN,CLUSTER_VALUE,STONES_IN_CARDS,GEMS_IN_DECK,BLACK_FRIDAY,COSTS,GROWTH,DISCOUNT_PERCENT,priceAt,affordable,spend,earnMaterials,discountPercent,discountChance,shopDiscounts,applyDiscounts});
+ return Object.freeze({MIN_LEVEL,MAX_LEVEL,MATERIALS,EARN,CLUSTER_VALUE,STONES_IN_CARDS,GEMS_IN_DECK,BLACK_FRIDAY,COSTS,GROWTH,DISCOUNT_PERCENT,priceAt,priceLabel,affordable,spend,earnMaterials,discountPercent,discountChance,shopDiscounts,applyDiscounts});
 });

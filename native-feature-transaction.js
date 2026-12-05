@@ -12,6 +12,9 @@
  // v1 KEYS/API/serialized record stay unchanged. v2 uses the SAME journal key
  // and only these existing canonical native banks, in this fixed order.
  const AUX_KEYS=Object.freeze(['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']);
+ // v3 is reserved for a fixed paid Bankroll operation. Neither v1 nor v2
+ // changes format, accepted keys, or proof/recovery behavior.
+ const BUILD_KEYS=Object.freeze(['danis-table.bankroll-materials.v1','danis-table.bankroll-materials.backup.v1','danis-table.bankroll-paid.v1']);
  const TASK_COUNTERS=Object.freeze(['handsPlayed','cardsPlayed','moneyEarned','blindsWon','tarotsUsed']);
  function check(ok,message){if(!ok)throw new Error('Tutorial save: '+message);}
  function fields(value,names){
@@ -98,7 +101,7 @@
    for(const image of [a.before,a.after]){for(const key of a.keys)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);}
    options.validateAuxTransition({context,sourceKeys:a.sourceKeys,sources:a.sources,before:a.before,after:a.after});
   }
-  function auxGuard(context,a,current,mode){const frame=Object.freeze({version:2,mode,sourceKeys:Object.freeze([...a.sourceKeys]),expected:Object.freeze({...current})});check(!paused,'saving is paused; a new session is required.');assertOwner(frame);assertContext(context,frame);}
+  function auxGuard(context,a,current,mode){const frame=Object.freeze({version:a.version??2,mode,sourceKeys:Object.freeze([...a.sourceKeys]),expected:Object.freeze({...current})});check(!paused,'saving is paused; a new session is required.');if(a.version===3)options.assertBuildLock();assertOwner(frame);assertContext(context,frame);}
   function auxExact(a,current,raw,context,mode){for(let pass=0;pass<2;pass++){auxGuard(context,a,current,mode);journalMatches(raw);for(const key of a.keys)check(readable(key)===current[key],'phase-known whole native source readback did not match.');auxGuard(context,a,current,mode);journalMatches(raw);}}
   function auxKnown(a,raw,context){
    check(!paused,'saving is paused; a new session is required.');assertOwner();assertContext(context);journalMatches(raw);
@@ -125,12 +128,44 @@
    for(const key of a.keys){auxExact(a,current,raw,j.context,'recover');if(current[key]!==target[key]){markAttempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover');}}
    auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
   }
+  function builds(input){
+   const keys=[...KEYS,BUILD_KEYS[1],BUILD_KEYS[0],BUILD_KEYS[2]],before=fields(input.before,keys),after=fields(input.after,keys),at=stamp(input.at);
+   for(const image of [before,after])for(const key of keys)check(image[key]===null||typeof image[key]==='string','raw paid-build banks must be strings or null.');
+   check(typeof input.context==='string'&&input.context.length>0&&typeof options.validateBuildTransition==='function'&&typeof options.assertBuildLock==='function','this reader cannot validate a paid-build journal; keep it for the matching main game.');
+   options.assertBuildLock();
+   validate(before);validate(after);
+   options.validateBuildTransition({before,after,context:input.context,command:input.command,at});
+   return {version:3,keys,sourceKeys:BUILD_KEYS,before,after,at};
+  }
+  function commitBuild(request){
+   let attempted=false;
+   try{
+    const input=fields(request,['context','before','after','command','at']),a=builds(input),{context,command}=input,current={...a.before};
+    auxExact(a,current,null,context,'commit');
+    const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
+    const journal={version:3,id,state:'prepared',context,before:a.before,after:a.after,command,at:a.at},prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
+    auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
+    // Preserve the materials backup-before-overwrite rule in the same journal.
+    for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
+    auxExact(a,a.after,prepared,context,'commit');storage.setItem(JOURNAL_KEY,committed);auxExact(a,a.after,committed,context,'commit');storage.removeItem(JOURNAL_KEY);auxExact(a,a.after,null,context,'commit');
+    return Object.freeze({committed:true,id});
+   }catch(error){return failure(error,attempted);}
+  }
+  function recoverBuild(raw,parsed,markAttempt){
+   const j=fields(parsed,['version','id','state','context','before','after','command','at']);
+   check(j.version===3&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported paid-build recovery journal.');
+   const a=builds(j),current=auxKnown(a,raw,j.context),target=j.state==='committed'?a.after:a.before;auxExact(a,current,raw,j.context,'recover');
+   for(const key of a.keys){auxExact(a,current,raw,j.context,'recover');if(current[key]!==target[key]){markAttempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover');}}
+   auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');
+   return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
+  }
   function recover(){
    let attempted=false;
    try{
     check(!paused,'saving is paused; a new session is required for recovery.');
     const raw=readable(JOURNAL_KEY);if(raw===null)return Object.freeze({recovered:false});
     const parsed=JSON.parse(raw);if(parsed&&parsed.version===2)return recoverAux(raw,parsed,()=>{attempted=true;});
+    if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
     const j=fields(parsed,['version','id','state','context','before','after']);
     check(j.version===1&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported recovery journal.');
     check(typeof j.context==='string'&&j.context.length>0,'missing recovery slot binding.');
@@ -146,7 +181,7 @@
     return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
    }catch(error){return failure(error,attempted,true);}
   }
-  return Object.freeze({commit,commitAux,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
+  return Object.freeze({commit,commitAux,commitBuild,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
  }
- return Object.freeze({JOURNAL_KEY,KEYS,AUX_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
+ return Object.freeze({JOURNAL_KEY,KEYS,AUX_KEYS,BUILD_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
 });

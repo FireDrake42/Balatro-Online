@@ -12,66 +12,17 @@
  function create(model,host){
   const projects=model.projects,ids=Object.keys(projects),selector=id=>`[data-bankroll-${id}]`,n=(bank,id)=>bank?.querySelector(selector(id));
   const projectButton=(bank,id)=>n(bank,`start="${id}"`);
-  // Stage 2: builds are paid in Gems/Stones. The price is derived from the project
-  // and the level being built, so nothing extra has to be trusted from the page.
-  const PAID_KEY='danis-table.bankroll-paid.v1';
-  let materialStore=null;
-  const stage2=()=>globalThis.BOBankrollStage2||null;
-  function materials(){
-   if(materialStore)return materialStore;
-   try{
-    const M=globalThis.BOBankrollMaterials,S=globalThis.BOBankrollMaterialsStore;
-    if(!M||!S)return null;
-    materialStore=S.create(globalThis.localStorage,M);
-   }catch(_){materialStore=null;}
-   return materialStore;
-  }
+  // The UI can display a canonical quote and read the shared ledger. It cannot
+  // spend, mark a build paid, or refund. Only the fixed owner command can.
   function buildPrice(id,level){
-   try{const R=stage2();return R&&level?R.priceAt(id,level):null}catch(_){return null}
+   try{return level?globalThis.BOBankrollStage2?.priceAt(id,level)??null:null;}catch(_){return null;}
   }
-  function priceLabel(price){
-   if(!price)return '';
-   const parts=[];if(price.gems)parts.push(price.gems+'◆');if(price.stones)parts.push(price.stones+'●');
-   return parts.length?parts.join(' '):'';
-  }
-  function heldMaterials(){
-   const store=materials();if(!store)return null;
-   try{return store.safeRead().state}catch(_){return null}
-  }
-  function canPay(price){
-   const held=heldMaterials();if(!held||!price)return true;
-   return held.gems>=price.gems&&held.stones>=price.stones;
-  }
-  function markPaid(id,level){try{globalThis.localStorage.setItem(PAID_KEY,JSON.stringify({project:id,level}))}catch(_){}}
-  function takePaid(id,level){
-   try{
-    const raw=globalThis.localStorage.getItem(PAID_KEY);if(!raw)return null;
-    const v=JSON.parse(raw);
-    if(!v||v.project!==id||v.level!==level)return null;
-    globalThis.localStorage.removeItem(PAID_KEY);
-    return buildPrice(id,level);
-   }catch(_){return null}
-  }
-  async function chargeBuild(id,level){
-   const store=materials(),price=buildPrice(id,level);
-   if(!store||!price)return {ok:true,free:true};
-   if(!canPay(price))return {ok:false,reason:'materials'};
-   const result=await store.spend(price,{at:Date.now()});
-   if(!result||!result.ok)return {ok:false,reason:result?.code||'materials'};
-   markPaid(id,level);
-   return {ok:true,paid:price};
-  }
-  async function refundBuild(id,level){
-   const store=materials(),price=takePaid(id,level);
-   if(!store||!price)return false;
-   const result=await store.earn({gems:price.gems,stones:price.stones,clusters:0},{at:Date.now()});
-   return !!(result&&result.ok);
-  }
+  const priceLabel=price=>globalThis.BOBankrollStage2.priceLabel(price);
   const mounted=new WeakSet(),safeMounted=new WeakSet(),tierClasses=new WeakMap(),tokens=new WeakMap(),plans=new WeakMap(),receipts=new WeakSet();
   let cancelControl=null;
   let binding=null,interval=null,bank=null,opened=false,pending=null,clock=null,waiting=null,uncertain=false,feedback='',cancelMotion=null,passiveAt=-Infinity,generation=0,cueSerial=0,fxSuspended=false;
    let chatAt=-Infinity,chatText='',chatIndex=0,buildSoundAt=-Infinity,buildSoundJob='',shinyAt=-Infinity,shinyUntil=0,shinyTimer=null;
-  const markup=`<section class="bankroll-pet" data-bankroll-pet aria-label="Bankroll"><button type="button" class="bankroll-toggle" data-bankroll-toggle aria-expanded="false" aria-controls="bankroll-builds"><img src="bankroll-portrait.jpg" width="320" height="180" alt=""><span><b class="bankroll-name" data-bankroll-name>Bankroll</b><br><small>Build projects</small></span></button><p data-bankroll-status role="timer" aria-live="off"></p><p data-bankroll-quip></p><p data-bankroll-mood hidden></p><section id="bankroll-builds" data-bankroll-builds aria-labelledby="bankroll-build-title" hidden><h3 id="bankroll-build-title">Build projects</h3><p>Free · one build at a time</p><p data-bankroll-menu-status role="status"></p><ul>${ids.map(id=>`<li><button type="button" data-bankroll-start="${id}"><span class="bankroll-project-name">${projects[id].name}</span><small data-bankroll-current-${id}></small><small data-bankroll-next-${id}></small></button></li>`).join('')}</ul><div data-bankroll-cancel-area></div><button type="button" data-bankroll-check hidden>Check completion</button></section></section><div class="bankroll-interest" data-bankroll-interest hidden><p data-bankroll-payout></p><div class="bankroll-rail" data-bankroll-rail aria-hidden="true"></div><p data-bankroll-ticks></p></div><section class="bankroll-interest-enhanced" data-bankroll-interest-panel aria-label="Fictional Money interest" hidden><p data-bankroll-interest-advice></p><div class="bankroll-interest-earned" data-bankroll-interest-progress role="progressbar" aria-label="Interest earned toward current cap" aria-valuemin="0" aria-valuemax="100" hidden><span data-bankroll-interest-fill aria-hidden="true"></span></div><p data-bankroll-interest-figure></p><p data-bankroll-interest-streak></p></section>`;
+  const markup=`<section class="bankroll-pet" data-bankroll-pet aria-label="Bankroll"><button type="button" class="bankroll-toggle" data-bankroll-toggle aria-expanded="false" aria-controls="bankroll-builds"><img src="bankroll-portrait.jpg" width="320" height="180" alt=""><span><b class="bankroll-name" data-bankroll-name>Bankroll</b><br><small>Build projects</small></span></button><p data-bankroll-status role="timer" aria-live="off"></p><p data-bankroll-quip></p><p data-bankroll-mood hidden></p><section id="bankroll-builds" data-bankroll-builds aria-labelledby="bankroll-build-title" hidden><h3 id="bankroll-build-title">Build projects</h3><p>Costs Gems and Stones · one build at a time</p><p data-bankroll-menu-status role="status"></p><ul>${ids.map(id=>`<li><button type="button" data-bankroll-start="${id}"><span class="bankroll-project-name">${projects[id].name}</span><small data-bankroll-current-${id}></small><small data-bankroll-next-${id}></small></button></li>`).join('')}</ul><div data-bankroll-cancel-area></div><button type="button" data-bankroll-check hidden>Check completion</button></section></section><div class="bankroll-interest" data-bankroll-interest hidden><p data-bankroll-payout></p><div class="bankroll-rail" data-bankroll-rail aria-hidden="true"></div><p data-bankroll-ticks></p></div><section class="bankroll-interest-enhanced" data-bankroll-interest-panel aria-label="Fictional Money interest" hidden><p data-bankroll-interest-advice></p><div class="bankroll-interest-earned" data-bankroll-interest-progress role="progressbar" aria-label="Interest earned toward current cap" aria-valuemin="0" aria-valuemax="100" hidden><span data-bankroll-interest-fill aria-hidden="true"></span></div><p data-bankroll-interest-figure></p><p data-bankroll-interest-streak></p></section>`;
   function scope(d){return d?.profile?{owner:d.owner,slot:d.slot,context:d.context,run:d.run?._uiId??null}:null;}
   const sameOwner=(a,b)=>!!a&&!!b&&a.owner===b.owner&&a.slot===b.slot&&a.context===b.context;
   const same=(a,b)=>sameOwner(a,b)&&a.run===b.run;
@@ -121,10 +72,14 @@
    if(!opened||!v.active||!area?.ownerDocument){clearCancel();return;}
    if(!same(k,cancelControl?.scope)||cancelControl?.bank!==target||cancelControl?.job!==v.job||cancelControl?.version!==v.expectedVersion||!cancelControl.el.isConnected){
     clearCancel();const el=area.ownerDocument.createElement('button');el.type='button';el.dataset.bankrollCancel='';
-    el.textContent='Cancel Building '+projects[v.active.project].name;area.append(el);
+    area.append(el);
     cancelControl={el,bank:target,scope:k,job:v.job,revision:v.revision,version:v.expectedVersion};
    }
-   flag(cancelControl.el,'disabled',disabled);
+   let refund;
+   try{refund=host.refund(v);}catch(_){/* An unreadable record is not a legacy build. */}
+   const note=refund?'Refund '+priceLabel(refund)+' (50%, rounded down)':refund===null?'No refund: this build has no paid receipt (builds started before this update are not refunded).':'Payment record unavailable. Reload safely.';
+   txt(cancelControl.el,'Cancel Building '+projects[v.active.project].name+' · '+note);
+   flag(cancelControl.el,'disabled',disabled||refund===undefined);
   }
   const expected=v=>({expectedRevision:v.revision,...(v.expectedVersion===3?{expectedVersion:3}:{})});
   function suspend(){
@@ -254,15 +209,17 @@
     if(!paused&&d.effects===true&&nowAt-buildSoundAt>=20000){buildSoundAt=nowAt;try{globalThis.BOAudio?.sfx('build',{intensity:.7});}catch(_){}}
    }
    const writable=canBuild(d,scope(d)),disabled=!!active||!!pending||paused||!writable;
+   const materials=opened?host.materials?.():null;
    for(const id of ids){
     const el=projectButton(target,id),level=v.levels[id],next=v.nextLevels[id];
-    flag(el,'disabled',disabled||next===null);
+    const price=buildPrice(id,next),priced=price&&materials?.ok===true;
+    const afford=priced&&globalThis.BOBankrollMaterials.canAfford(materials.state,price);
+    flag(el,'disabled',disabled||next===null||!afford);
     if(el&&el.dataset.bankrollBuilt!==String(level>0))el.dataset.bankrollBuilt=String(level>0);
     txt(n(target,'current-'+id),'Current Lv '+level);
-    const price=next===null?null:buildPrice(id,next),afford=next===null||canPay(price);
-    if(!afford)flag(el,'disabled',true);
     txt(n(target,'next-'+id),next===null?'MAX':active?.project===id?'Building Lv '+active.level:
-     (level?'Upgrade to Lv ':'Build Lv ')+next+' · '+remaining(model.durationMs(id,next),false)+(price?' · '+priceLabel(price)+(afford?'':' (not enough materials)'):''));
+     (level?'Upgrade to Lv ':'Build Lv ')+next+' · '+remaining(model.durationMs(id,next),false)+(price?' · '+priceLabel(price):'')+
+     (!opened?'':!priced?' (materials unavailable)':afford?'':' (not enough materials)'));
    }
    paintCancel(target,d,v,!!pending||paused||!writable);
    const check=n(target,'check');flag(check,'hidden',!due||waiting!==v.job||paused);flag(check,'disabled',!writable||!!pending);
@@ -280,18 +237,12 @@
    if(pending||uncertain||d.uncertain||!canBuild(d,initial))return false;
    const ctl=new AbortController();pending=ctl;feedback='';paint(d,v);
    const current=()=>{const live=host.get();return !ctl.signal.aborted&&same(initial,scope(live))&&live.visible===true&&live.ownerGood!==false;};
-   let ack,charged=null;
-   if(command.kind==='start'){
-    const paid=await chargeBuild(command.project,v.nextLevels[command.project]);
-    if(!paid.ok){pending=null;feedback=paid.reason==='materials'?'Not enough materials for that build.':'Materials could not be saved, so the build was not started.';paint(d,v);return false;}
-    if(paid.paid)charged=paid.paid;
-   }
+   let ack;
    try{
     ack=await host.command(Object.freeze(command),ctl.signal,control);
-    if(ack?.committed!==true&&charged)await refundBuild(command.project,v.nextLevels[command.project]);
     if(ack?.committed!==true&&current()){
      if(command.kind==='complete')waiting=v.job;
-     else feedback=command.kind==='cancel'?'Build was not canceled. Check the save and try again.':'Build was not started. Check the saves and try again.';
+     else feedback=command.kind==='cancel'?'Build was not canceled. Check the save and try again.':ack?.reason==='materials'?'Not enough materials for that build.':'Build was not started. Check the save and try again.';
     }
    }catch(error){
     if(sameOwner(initial,scope(host.get()))&&(error?.attempted===true||error?.reloadRequired===true))uncertain=true;
@@ -301,9 +252,6 @@
     }
    }finally{if(pending===ctl)pending=null;render();}
    if(ack?.committed!==true||!current())return false;
-   // Cancel returns exactly what was charged; completion just clears the marker.
-   if(command.kind==='cancel'&&v.active)await refundBuild(v.active.project,v.active.level);
-   if(command.kind==='complete'&&v.active)takePaid(v.active.project,v.active.level);
    if(command.kind==='complete'&&ack.completed===v.active.project){
     const confirmed=getView(host.get(),0);
     if(confirmed?.eligible&&confirmed.revision===v.revision+1&&confirmed.levels[ack.completed]===v.active.level)
