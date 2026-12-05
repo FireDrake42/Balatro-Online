@@ -55,7 +55,8 @@
   const LOOKAHEAD = 0.15, TICK_MS = 50, FX_LIMIT = 16, MUSIC_LIMIT = 36;
   const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
   const GAME_AUDIO = root.BOGameAudioData;
-  const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
+  const EDITION_SFX = ['edition_foil', 'edition_holo', 'edition_poly'];
+  const SFX_NAMES = new Set([...EDITION_SFX, 'select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'money_loss',
     'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
@@ -506,7 +507,35 @@
     return v;
   }
 
+  // Three original motifs on the existing FX bus. No assets, fetch or extra context.
+  function editionSound(graph, name, at, options) {
+    const intensity = unit(options?.intensity, 1);
+    const foil = name === 'edition_foil', holo = name === 'edition_holo';
+    const v = voice(graph, 'fx', at, 0, foil ? .06 : holo ? .16 : .25);
+    const note = (offset, midi, duration, level, shape, cutoff) =>
+      tone(graph, v, at + offset, midi, duration, level * intensity, shape, cutoff, .004, .31);
+    if (foil) {
+      // A single metallic strike with a fast, inharmonic glint.
+      note(0, 79, .126, .18, 'triangle', 3700);
+      note(0, 98.32, .058, .047, 'sine', 5400);
+    } else if (holo) {
+      // Three glass taps; a soft doubled octave leaves a shimmer behind them.
+      [76, 83, 88].forEach((m, i) => {
+        note(i * .056, m, .19 + i * .025, .142 - i * .014, 'sine', 3400);
+        note(i * .056 + .009, m + 11.92, .112, .027, 'sine', 5600);
+      });
+    } else {
+      // A fuller rise, resolving into a warm chord and a brief sparkle.
+      [64, 69, 73, 76].forEach((m, i) => note(i * .055, m, .22, .118, 'triangle', 3500));
+      [57, 73, 78, 81].forEach((m, i) => note(.234 + i * .009, m, .43, i ? .081 : .094, 'sine', 3150));
+      note(.30, 93, .235, .048, 'sine', 5200);
+      note(.37, 97, .175, .026, 'sine', 5600);
+    }
+    return v;
+  }
+
   function effect(graph, name, at, options) {
+    if(EDITION_SFX.includes(name))return editionSound(graph,name,at,options);
     if(GAME_AUDIO?.sounds[name])return gameSound(graph,GAME_AUDIO.sounds[name],at,options);
     if(name==='poker_select'||name==='poker_unselect'||name==='poker_level_up')return pokerSound(graph,name,at,options);
     if(name==='interest_critical')return interestCriticalSound(graph,at,options);
@@ -1693,7 +1722,9 @@
     try {
       const shift = name === 'xp' ? xpSemitones(options) : 0;
       if (shift === null) return false;
-      const now = context.currentTime, previous = lastCalls.get(name);
+      // Each edition call represents a distinct acquisition, including same-name copies.
+      const edition = EDITION_SFX.includes(name);
+      const now = context.currentTime, previous = edition ? undefined : lastCalls.get(name);
       if (previous !== undefined && now - previous < (COALESCE[name] || 0.028)) {
         if (name !== 'xp' || !xpVoice || shift <= xpVoice.xpSemitones) return false;
         // A higher award must not disappear behind a tiny passive tick. Before
@@ -1708,10 +1739,12 @@
         // including the 22ms fade. Same/lower calls keep the full 400ms gate.
         if (graph.fx.has(xpVoice)) xpVoice.cancel(false);
       }
-      const played = effect(graph, name, now + 0.002, options || {});
+      const delay = edition ? clamp(number(options?.delay, 0), 0, .24) : 0;
+      const played = effect(graph, name, now + 0.002 + delay, options || {});
       if (!played) return false;
       if (name === 'xp') xpVoice = played;
-      lastCalls.set(name, now); lastSfx = name; eventsTriggered++;
+      if (!edition) lastCalls.set(name, now);
+      lastSfx = name; eventsTriggered++;
       return true;
     } catch (_) { return false; }
   }
