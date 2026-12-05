@@ -1,7 +1,8 @@
 /* View-only native GS adapter: no rewards, storage, event minting or clock scaling. */
 (function(root){'use strict';
- let receipt;const wall=Date.now.bind(Date);
- const multiplier=()=>root.BOGameSpeed.info(receipt,wall()).multiplier;
+ let receipt,dialgaUntil=0;const wall=Date.now.bind(Date);
+ const multiplier=()=>{const t=wall();return dialgaUntil&&t>=dialgaUntil-3000&&t<dialgaUntil?5:root.BOGameSpeed.info(receipt,t).multiplier;};
+  function setDialgaDeadline(until){dialgaUntil=Number.isSafeInteger(until)&&until>0?until:0;}
  function update(state,level,writable){
   receipt=state;const d=root.document;if(!d)return;
   const stack=d.querySelector('#passive-earnings-stack');if(!stack)return;
@@ -13,5 +14,5 @@
   button.title='1.5× for 60 seconds, then a 10-minute cooldown. Effects and potion expiry use real time.';
   button.setAttribute('aria-label',button.textContent);
  }
- root.BOGameSpeedPresentation=Object.freeze({update,multiplier});
+ root.BOGameSpeedPresentation=Object.freeze({update,multiplier,setDialgaDeadline});
 })(typeof globalThis!=='undefined'?globalThis:this);

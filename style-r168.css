@@ -748,3 +748,15 @@ html.fps-boost-ultra .bo-browser-fps{
 .card-layer-gem,.card-layer-paper{padding:.26em .4em;border-radius:4px;box-shadow:0 0 0 1px #0f292ce0}
 .card-layer-gem{background:#0b4538;color:#bef5cb}
 .card-layer-paper{background:#fbe2a9;color:#3e2d20}
+
+/* Stage D: view-only local ad stack and stable physical Dialga controls. */
+#stage-d-dialga{margin:.45rem 0;padding:.5rem .65rem;border:1px solid #406785;border-radius:8px;background:#142b40;color:#e3f6ff}
+#stage-d-dialga-state{margin:.35rem 0 0;color:#ceeaff}
+.stage-d-dialga-controls{display:flex;flex-wrap:wrap;gap:.45rem}
+#stage-d-dialga[data-phase="speed"]{border-color:#9dd8ff}#stage-d-dialga[data-phase="frenzy"]{border-color:#efb87c}
+#stage-d-local-ads{position:fixed;z-index:32;inset:auto max(6px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) auto;box-sizing:border-box;width:42vw;height:47vh;display:grid;align-content:stretch;gap:4px;padding:4px;pointer-events:none;user-select:none;overflow:hidden}
+#stage-d-local-ads[hidden]{display:none}
+#stage-d-local-ads *{pointer-events:none}
+.stage-d-ad{display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-width:0;padding:clamp(.24rem,1vw,.8rem);border-radius:8px;border:1px solid #e8ba81c4;background:linear-gradient(120deg,#281b40ee,#473457ee);color:#fff4db;box-shadow:0 2px 6px #10122180;line-height:1.13}
+.stage-d-ad:nth-child(2){background:linear-gradient(120deg,#12383eee,#21505bee);border-color:#8bdbd4}.stage-d-ad:nth-child(3){background:linear-gradient(120deg,#4b2937ee,#65384aee);border-color:#e4a4b9}
+.stage-d-ad strong{font-size:clamp(.65rem,2vw,1.15rem);overflow-wrap:anywhere}.stage-d-ad small{margin-top:.18rem;font-size:clamp(.53rem,1.35vw,.86rem)}

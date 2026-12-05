@@ -259,6 +259,12 @@
    add('currency_joker','Brass harlequin with three different tokens on its cap','mint-harlequin','#c3ab8b');
   add('emerald_joker','Three emerald cuts set in a brass mount, with a bright fracture','stepped-emerald','#87bda6');
   add('business_documents','Folded ivory documents with a teal quill and red wax seal','ribbon-documents','#c4ab93');
+  add('dialga','Armored cobalt time dragon and diamond escapement','chrono-dragon','#7aaed3');
+  add('para_biddybud','Six foil threes fanned by a red-spotted beetle','foil-brood','#d7a4aa');
+  add('sdrawkcab_rekoj','Inverted ivory jester and returning arrows','reverse-jester','#bba5d0');
+  add('frenzy_joker','Gold lightning across a saturated amp dial','scarlet-voltage','#d8a67c');
+  add('music_joker','Lilac cartridge with a square-wave label','chip-cartridge','#9fadd6');
+  add('ad_watcher','Miniature teal CRT with a blinking pixel eye','broadcast-crt','#77b6b0');
   Object.freeze(catalog);
   var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   var fallback=Object.freeze({subject:'Neutral engraved card back',motif:'fallback',accent:'#aab2ae',variant:''});
@@ -526,6 +532,12 @@
         path('M79 91l-4 15 8-4 4 7 5-16m1-1 6 12 2-6 8 1-7-14','url(#red)',ink,1.9)+
         path('M78 77q-1-8 8-9 5-5 11 0 9 1 10 8 4 5 0 10-1 7-9 8-7 4-12-1-8-1-9-8-4-3 1-8Z','url(#red)',ink,2.15)+
         circle(92,81,8,'none','#ffc3a0',1.4)+pip('diamond',92,81,.48,'#ffdeb0')+studs([[21,41,1.8],[23,94,1.6],[105,61,1.5]],gold);
+      case 'chrono-dragon':return circle(62,60,37,'none','#a6dcff',2.4,'stroke-dasharray="3 6"')+path('M25 67L41 58 47 39 61 48 69 36 83 32 91 19 95 36 110 40 104 48 93 47 83 58 84 80 96 94 87 103 72 94 61 101 56 93 65 82 48 84 38 102 26 100 31 88 20 80Z','url(#blue)',ink,3)+path('M34 79l25-12 22 3-2 14-14-2-17 2-10 18H27l7-21ZM69 36l11-12 9-5-7 14 26 8-5 5-13-6-10 2-11 13-9 5-8-7Z','url(#steel)',ink,1.8)+path('M27 67l14-9 5-19 9 6-7 7-5 18Z','#6ea1c4',ink,1.45)+path('M63 59l12-5 12 9-10 15-12-5Z','#74ebfd','#cffcff',1.8)+path('M75 54l2 24m-12-5 22-10','none','#245f95',1.3)+path('M92 37h6m-61 36 9-4m28 24 11 4','none','#f8f2d5',2.3)+shine(33,31)+star(102,74,7,gold);
+      case 'foil-brood':s='';for(i=0;i<6;i++)s+=group(rect(-12,-19,24,38,3,'url(#paper)',ink,1.4)+rect(-9,-16,18,32,1,'none','#bba98f',.7)+path('M-3-7h6l-4 5q6-1 6 4t-8 3m-7 7 6-3','none',['#8f5f9e','#307c94','#aa5e7c'][i%3],1.7)+star(7,11,3,'#63bba3'),'translate('+(29+i*14)+' '+(49+Math.abs(i-2.5)*4)+') rotate('+(i*13-33)+')');return s+ellipse(64,84,24,20,'url(#red)',ink,2.4)+path('M46 81q-4-16-9-13m45 13q4-16 9-13M64 70v33','none',ink,2)+circle(55,84,4,'#532c43')+circle(73,84,4,'#532c43')+circle(64,70,11,'url(#black)',ink,1.7)+studs([[60,69,1.9],[69,69,1.9]],pale)+shine(99,80);
+      case 'reverse-jester':return path('M17 53q8-30 38-32l-7-8 28 7-16 18 2-10Q34 28 25 58Z','url(#blue)',ink,1.8)+path('M111 75q-8 30-38 32l7 8-28-7 16-18-2 10q28 0 37-30Z','url(#gold)',ink,1.8)+group(jester('happy','#7662a3'),'translate(111 112) rotate(180) scale(.74)')+studs([[31,94,2],[102,32,2]],pale);
+      case 'scarlet-voltage':return path('M26 84a40 40 0 1 1 76 0v15H26Z','url(#steel)',ink,2.7)+path('M33 81a33 33 0 1 1 62 0l-4 11H37Z','url(#black)',ink,1.7)+path('M37 69l7-1m1-18 5 5m15-14v8m18 1-6 6m14 13-7-1','none','#f4e3ba',2.2)+path('M70 45 50 71h14l-7 20 24-29H68Z','url(#gold)','#d06954',2.3)+path('M40 95h48','none','#ec937a',2.8)+star(23,39,7,'#f1bc8f')+star(107,49,6,'#efab96');
+      case 'chip-cartridge':return group(path('M29 34h17v-6h36v6h16v59l-7 9H35l-6-8Z','url(#violet)',ink,2.6)+rect(35,42,57,38,4,'#263448',ink,1.6)+path('M40 67h9V54h11v13h10V54h10v13h7','none','#b9f1d2',2.5)+path('M41 88h45m-36 6h28','none','#e2c6af',2.3)+path('M29 79h6m58 0h5','none','#ffdddd',2),'rotate(-9 64 64)')+path('M103 32v-13l9-2v12','none','#ffdda4',2.5)+ellipse(99,34,4,3,'url(#gold)')+ellipse(108,31,4,3,'url(#gold)')+shine(26,35);
+      case 'broadcast-crt':return path('M48 38l13-14 14 14m-14-14-4-9','none','url(#gold)',2.8)+circle(57,15,2.4,gold)+rect(24,38,82,60,10,'url(#green)',ink,2.8)+rect(31,45,57,45,10,'#142d37',ink,2)+path('M36 72l7-9h8v-5h16v5h8l6 9-8 7H45Z','#b0e5c4')+rect(55,63,12,16,2,'#357e91')+rect(61,65,4,4,1,pale)+path('M34 51h44m-44 4h46m-45 27h47','none','#98d2cb55',1.4)+circle(97,55,4,'url(#gold)',ink,1.15)+circle(97,68,4,'url(#blue)',ink,1.15)+path('M94 79h6m-6 5h6m-64 15-4 6m63-6 4 6','none',ink,2.5)+star(101,28,5,'#ffb9ad');
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }

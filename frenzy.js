@@ -22,7 +22,7 @@
   function clock(now) { check(Number.isSafeInteger(now) && now >= 0 && now <= MAX_TIME, 'Supply a valid Frenzy clock time.'); return now; }
   function level(actualLevel) { check(Number.isInteger(actualLevel) && actualLevel >= 1 && actualLevel <= 100, 'Supply the actual player level (1-100) for Frenzy.'); return actualLevel; }
   // MAX remains the v1 save-validation ceiling: never clamp/migrate old charge.
-  function requirement(actualLevel) { return level(actualLevel) >= 35 ? 166 : MAX; }
+  function requirement(actualLevel,reduction=0) { check(reduction===0||reduction===100,'Invalid native Frenzy reduction.');return (level(actualLevel) >= 35 ? 166 : MAX)-reduction; }
   function create() { return {version:1,revision:0,charge:0,startedAt:null,expiresAt:null,lastNow:0}; }
   function normalize(value) {
     fields(value,FIELDS);
@@ -44,8 +44,8 @@
     fields(value,['actualLevel','now']);
     return {actualLevel:level(value.actualLevel),now:clock(value.now)};
   }
-  function view(s, actualLevel, now) {
-    var eligible = actualLevel >= 33, active = eligible && s.startedAt !== null && now < s.expiresAt, required = requirement(actualLevel);
+  function view(s, actualLevel, now,reduction) {
+    var eligible = actualLevel >= 33, active = eligible && s.startedAt !== null && now < s.expiresAt, required = requirement(actualLevel,reduction);
     var remaining = active ? s.expiresAt-now : 0, charge = eligible && s.startedAt === null?s.charge:0;
     return {eligible:eligible,active:active,charge:charge,meter:active?(required===MAX?remaining/20:remaining/DURATION_MS*required):Math.min(required,charge),max:required,requirement:required,meterMax:required,durationMs:DURATION_MS,remainingMs:remaining,multiplier:active?1.5:1,startedAt:s.startedAt,expiresAt:s.expiresAt,revision:s.revision};
   }
@@ -56,11 +56,11 @@
     return s;
   }
   // Expiry is virtual during queries: no timer, reset, revision bump or write.
-  function info(value, actualLevel, now) { return view(checked(value,actualLevel,now),actualLevel,now); }
-  function commit(value, actualLevel, now, scoringTriggers) {
+  function info(value, actualLevel, now,reduction=0) { return view(checked(value,actualLevel,now),actualLevel,now,reduction); }
+  function commit(value, actualLevel, now, scoringTriggers,reduction=0) {
     var s = checked(value,actualLevel,now);
     check(Number.isSafeInteger(scoringTriggers) && scoringTriggers >= 0, 'Invalid physical Frenzy scoring-trigger count.');
-    var before = view(s,actualLevel,now), charged = 0, activationTrigger = null;
+    var before = view(s,actualLevel,now,reduction), charged = 0, activationTrigger = null;
     if (before.eligible && scoringTriggers > 0) {
       check(s.revision < Number.MAX_SAFE_INTEGER, 'Frenzy revision is exhausted.');
       if (!before.active) {
@@ -76,7 +76,7 @@
       s.lastNow = now;
       s.revision++;
     }
-    var after = view(s,actualLevel,now);
+    var after = view(s,actualLevel,now,reduction);
     return {state:s,receipt:{eligible:after.eligible,now:now,scoringTriggers:scoringTriggers,charged:charged,ignored:scoringTriggers-charged,activationTrigger:activationTrigger,activated:activationTrigger !== null,active:after.active,meter:after.meter,requirement:after.requirement,meterMax:after.meterMax,remainingMs:after.remainingMs,multiplier:after.multiplier,startedAt:after.startedAt,expiresAt:after.expiresAt,revision:after.revision}};
   }
   // Electrical Frenzy is RUN-only. In particular, never accept it in the v1
@@ -97,22 +97,22 @@
     if(!e||!e.remainingMs)return native;
     return {...native,eligible:true,active:true,charge:0,meter:e.remainingMs*DRAIN_PER_MS/1000,max:100,requirement:100,meterMax:100,durationMs:ELECTRIC_MS,remainingMs:e.remainingMs,multiplier:1.5,startedAt:e.startedAt,expiresAt:e.expiresAt,origin:'charge'};
   }
-  function runInfo(native,e,actualLevel,now) {return runView(info(native,actualLevel,now),electricalView(e,native,now));}
-  function commitRun(native,e,actualLevel,now,triggers,chargeTrigger) {
-    var before=info(native,actualLevel,now),window=electricalView(e,native,now),activation=null,charged=0;
+  function runInfo(native,e,actualLevel,now,reduction=0) {return runView(info(native,actualLevel,now,reduction),electricalView(e,native,now));}
+  function commitRun(native,e,actualLevel,now,triggers,chargeTrigger,reduction=0) {
+    var before=info(native,actualLevel,now,reduction),window=electricalView(e,native,now),activation=null,charged=0;
     check(Number.isSafeInteger(triggers)&&triggers>=0,'Invalid electrical scoring-trigger count.');
     check(chargeTrigger===null||Number.isSafeInteger(chargeTrigger)&&chargeTrigger>=1&&chargeTrigger<=triggers,'Invalid Charge scoring trigger.');
     if(!window?.remainingMs&&triggers>0){
       var nativeTrigger=before.eligible&&!before.active?Math.max(1,before.requirement-before.charge):Infinity;
       if(!before.active&&chargeTrigger!==null&&chargeTrigger<nativeTrigger){
-        if(before.eligible&&chargeTrigger>1){var partial=commit(native,actualLevel,now,chargeTrigger-1);native=partial.state;charged=partial.receipt.charged;}
+        if(before.eligible&&chargeTrigger>1){var partial=commit(native,actualLevel,now,chargeTrigger-1,reduction);native=partial.state;charged=partial.receipt.charged;}
         e=electrical({version:1,startedAt:now,expiresAt:now+ELECTRIC_MS},native);activation=chargeTrigger;
       }else{
         e=undefined;
-        if(before.eligible){var scored=commit(native,actualLevel,now,triggers);native=scored.state;charged=scored.receipt.charged;activation=scored.receipt.activationTrigger;}
+        if(before.eligible){var scored=commit(native,actualLevel,now,triggers,reduction);native=scored.state;charged=scored.receipt.charged;activation=scored.receipt.activationTrigger;}
       }
     }
-    var after=runInfo(native,e,actualLevel,now),receipt={eligible:after.eligible,now:now,scoringTriggers:triggers,charged:charged,ignored:triggers-charged,activationTrigger:activation,activated:activation!==null,active:after.active,meter:after.meter,requirement:after.requirement,meterMax:after.meterMax,remainingMs:after.remainingMs,multiplier:after.multiplier,startedAt:after.startedAt,expiresAt:after.expiresAt,revision:after.revision};
+    var after=runInfo(native,e,actualLevel,now,reduction),receipt={eligible:after.eligible,now:now,scoringTriggers:triggers,charged:charged,ignored:triggers-charged,activationTrigger:activation,activated:activation!==null,active:after.active,meter:after.meter,requirement:after.requirement,meterMax:after.meterMax,remainingMs:after.remainingMs,multiplier:after.multiplier,startedAt:after.startedAt,expiresAt:after.expiresAt,revision:after.revision};
     if(after.origin)receipt.origin=after.origin;
     return {native:native,electrical:e,receipt:receipt};
   }

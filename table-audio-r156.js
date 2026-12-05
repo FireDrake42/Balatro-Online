@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   if (root.BOAudio) return;
-  const gameSpeed=()=>root.BOGameSpeedPresentation?.multiplier?.()===1.5?1.5:1;
+  const gameSpeed=()=>{const x=root.BOGameSpeedPresentation?.multiplier?.();return x===5||x===1.5?x:1;};
   let musicGameSpeed=1;
 
   const LEGACY_TRACKS = Object.freeze([Object.freeze({
@@ -21,7 +21,18 @@
   const ADDED_TRACKS = MUSIC_DATA?.addedSoundtracks || [];
   const ADDED_IDS = new Set(ADDED_TRACKS.map(track=>track.id));
   const TRACKS = MUSIC_DATA ? MUSIC_DATA.tracks : LEGACY_TRACKS;
-  const TRACK_METADATA = [...TRACKS,...ADDED_TRACKS];
+  // Original 8-bar lead phrases, bass roots and pulse grids. These are
+  // synthesized into the existing bounded WebAudio transport, not recordings.
+  const CHIP_SONGS=[
+    ['pixel_parade','Pixel Parade',136,60,[0,4,7,9,7,-1,4,2],[0,5,7,0,9,5,7,0],[0,1.5,2,3.5],'square'],
+    ['chip_circuit','Chip Circuit',152,57,[0,3,-1,6,7,10,7,6],[0,0,3,7,0,10,5,7],[0,.75,2,2.75,3.5],'square'],
+    ['neon_cassette','Neon Cassette',102,61,[7,11,14,-1,9,7,4,-1],[0,4,9,5,0,4,7,0],[0,1,2.5,3.5],'triangle'],
+    ['pocket_comet','Pocket Comet',122,65,[12,-1,7,4,9,-1,2,0],[0,7,5,0,2,9,5,7],[0,1.5,3],'square'],
+    ['bit_bazaar','Bit Bazaar',116,62,[0,1,4,7,-1,8,7,4],[0,1,5,7,0,8,1,0],[0,.75,1.5,2.5,3.25],'sawtooth']
+  ];
+  const CHIP_TRACKS=Object.freeze(CHIP_SONGS.map(([id,name,bpm])=>Object.freeze({id,name,bpm,bars:8,genre:'Music Joker chiptune'})));
+  const CHIP_IDS=new Set(CHIP_TRACKS.map(t=>t.id));
+  const TRACK_METADATA = [...TRACKS,...ADDED_TRACKS,...CHIP_TRACKS];
   const RECORDING_TRACKS = MUSIC_DATA ? [...(MUSIC_DATA.licensedTracks || [MUSIC_DATA.licensed]), MUSIC_DATA.userRecording].filter(track => track && track.verified) : [];
   const RECORDING_BY_ID = new Map([...RECORDING_TRACKS,...ADDED_TRACKS].map(track => [track.id, track]));
   const recordingFor = id => RECORDING_BY_ID.get(id);
@@ -466,7 +477,26 @@
     starlight_felt:{score:buildNewScore(true),beat:60/84,loopBeats:64,play:newMusicEvent(true)},
     copper_groove:{score:buildNewScore(false),beat:60/124,loopBeats:64,play:newMusicEvent(false)}
   });
-  const trackId = (id, level) => tracksForPlayerLevel(actualPlayerLevel(level)).some(track => track.id === id &&
+  const CHIP_COMPOSITIONS=Object.fromEntries(CHIP_SONGS.map(([id,name,bpm,key,phrase,harmony,pulse,wave],variant)=>{
+    const beat=60/bpm,score=[],basis=[0,2,4,5,7,9,11];
+    for(let bar=0;bar<8;bar++){
+      const shift=harmony[bar];
+      for(let i=0;i<8;i++){
+        const step=phrase[(i+(bar%4===2?2:0))%8];
+        if(step>=0)score.push({beat:bar*4+i*.5,length:i%4===0?.41:.25,note:key+step+shift,kind:'lead'});
+        if(i%2===1&&i!==7)score.push({beat:bar*4+i*.5+.22,length:.16,note:key-12+basis[(i+bar+variant)%basis.length]+shift,kind:'echo'});
+      }
+      for(const [i,t] of pulse.entries())score.push({beat:bar*4+t,length:.24,note:key-24+shift+(i%2===1?7:0),kind:'bass'});
+      for(const t of [0,1,2,3])score.push({beat:bar*4+t,length:.075,note:35,kind:t%2?'hat':'kick'});
+    }
+    score.sort((a,b)=>a.beat-b.beat);
+    return [id,{score,beat,loopBeats:32,play(graph,event,at){
+      const e=event.kind,lead=e==='lead',bass=e==='bass',v=voice(graph,'music',at,lead?.16:e==='echo'?-.36:0,.022);
+      if(e==='hat')noise(graph,v,at,.031,.026,3850,.65,true);
+      else tone(graph,v,at,event.note,event.length*beat,lead?.073:bass?.095:e==='echo'?.029:.11,lead?wave:e==='echo'?'square':'triangle',lead?2400:e==='echo'?1300:960,.004,.33);
+    }}];
+  }));
+  const trackId = (id, level, chip=false) => chip===true&&CHIP_IDS.has(id)?id:tracksForPlayerLevel(actualPlayerLevel(level)).some(track => track.id === id &&
     ((track !== MUSIC_DATA?.userRecording && !ADDED_IDS.has(track.id)) || level >= track.unlockMusicLevel)) ? id : DEFAULTS.track;
 
   function faucetTickSound(graph,at,options){
@@ -1155,6 +1185,8 @@
       else if (ready && recordingScene(scene)) return ADDED_COMPOSITION;
     }
     if (chillTableScene(scene)) return CHILL_TABLE_COMPOSITIONS[scene];
+    if(CHIP_IDS.has(id)&&recordingScene(scene))return CHIP_COMPOSITIONS[id];
+    if(CHIP_IDS.has(id))id=DEFAULTS.track;
     const arrangements=bossDrama===true&&bossScene(scene)?DRAMATIC_ARRANGEMENTS:ARRANGEMENTS;
     return arrangements[scene][effectiveId(id,ready)];
   }
@@ -1574,7 +1606,8 @@
   function configure(next) {
     if (!next || typeof next !== 'object') return status();
     const level = Object.prototype.hasOwnProperty.call(next,'playerLevel') ? actualPlayerLevel(next.playerLevel) : prefs.playerLevel;
-    const selected = trackId(next.track === undefined ? prefs.track : next.track,level);
+    const musicJoker = typeof next.musicJoker==='boolean'?next.musicJoker:prefs.musicJoker===true;
+    const selected = trackId(next.track === undefined ? prefs.track : next.track,level,musicJoker);
     const selectedScene = next.scene === undefined ? scene : sceneId(next.scene);
     const selectedDrama = typeof next.bossDrama === 'boolean' ? next.bossDrama : prefs.bossDrama;
     if (selected !== prefs.track || selectedScene !== scene ||
@@ -1593,7 +1626,7 @@
     }
     for (const key of ['sound', 'music', 'muted', 'bossDrama']) if (typeof next[key] === 'boolean') prefs[key] = next[key];
     for (const key of ['sfxVolume', 'musicVolume']) if (next[key] !== undefined) prefs[key] = unit(next[key], prefs[key]);
-    prefs.track = selected; prefs.playerLevel = level; scene = selectedScene;
+    prefs.track = selected; prefs.playerLevel = level; prefs.musicJoker = musicJoker; scene = selectedScene;
     try { sync(); } catch (_) { pauseMusic(); }
     notifyStatus();
     return status();
@@ -1757,12 +1790,12 @@
   function pokerLevelUp(){return sfx('poker_level_up');}
   function status() {
     const tableTrack = chillTableScene(scene) ? CHILL_TABLE_TRACKS[scene] : null;
-    const effectiveTrack = tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='frenzy'&&ADDED_IDS.has(prefs.track)?'frenzy':playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
+    const effectiveTrack = tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='frenzy'&&(ADDED_IDS.has(prefs.track)||CHIP_IDS.has(prefs.track))?'frenzy':playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
     const assetState = assetStates.get(prefs.track);
     const recordingPlaying = !!(recordingScene(scene) && playingMusic && isRecording(prefs.track) && assetVoice && graph &&
       graph.music.has(assetVoice) && context && context.currentTime >= assetVoice.at);
     return { available: typeof audioConstructor() === 'function', unlocked,
-      contextState: context ? context.state : lastContextState, playingMusic,
+      contextState: context ? context.state : lastContextState, playingMusic, presentationSpeed:playingMusic?musicGameSpeed:gameSpeed(),
       fxEnabled: fxEnabled(), musicEnabled: musicEnabled(), muted: prefs.muted,
       externalMusicActive, musicVolume: prefs.musicVolume, sfxVolume: prefs.sfxVolume,
       scheduledVoices: graph ? graph.fx.size + graph.music.size : 0,
@@ -1810,7 +1843,7 @@
     // recording. Empty/short previews have no source to play and need no decode.
     const available=offlineContext.length/offlineContext.sampleRate;
     const seconds=clamp(number(duration,available),0,available);
-    const selected=trackId(options.track,options.playerLevel), wantsRecording=recordingScene(sceneId(options.scene)) && isRecording(selected) && seconds>.045 && options.music!==false &&
+    const selected=trackId(options.track,options.playerLevel,options.musicJoker===true), wantsRecording=recordingScene(sceneId(options.scene)) && isRecording(selected) && seconds>.045 && options.music!==false &&
       options.muted!==true && unit(options.musicVolume,DEFAULTS.musicVolume)>0;
     // One explicit recording preview at a time; it owns its buffer until rendering
     // finishes and never inserts it into the realtime cache or changes preferences.
@@ -1838,7 +1871,7 @@
         for (const key of ['sound', 'music', 'muted', 'bossDrama']) if (typeof overrides[key] === 'boolean') offlinePrefs[key] = overrides[key];
         for (const key of ['sfxVolume', 'musicVolume']) if (overrides[key] !== undefined) offlinePrefs[key] = unit(overrides[key], offlinePrefs[key]);
         offlinePrefs.playerLevel=actualPlayerLevel(overrides.playerLevel);
-        if (overrides.track !== undefined) offlinePrefs.track = trackId(overrides.track,offlinePrefs.playerLevel);
+        if (overrides.track !== undefined) offlinePrefs.track = trackId(overrides.track,offlinePrefs.playerLevel,overrides.musicJoker===true);
       }
       const offlineScene=sceneId(overrides && overrides.scene);
       const track = compositionFor(offlinePrefs.track,offlineScene,!!recording,offlinePrefs.bossDrama);
@@ -1884,6 +1917,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);
