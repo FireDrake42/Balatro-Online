@@ -385,7 +385,7 @@
   const licensed = {
     id: 'deadly_roulette', name: 'Deadly Roulette', src: 'deadly-roulette.mp3',
     verified: true, bpm: 104, bars: 16, genre: 'roulette', unlockMusicLevel: 2,
-    isrc: 'USUAN1600033', sha256: 'ef6aae97cd50a21b36e2a3694619ae2263c5630e40c68d3a43490425ccd2bf11',
+    isrc: 'USUAN1600033', sha256: 'ef6aae97cd50a21b36e2a3694619ae2263c5630e40c68d3a43490425ccd2bf11', integrity: 'sha256-72qul81Qohs24qNpRhmuImPFYw5Axo06Q0kEJczSvxE=', onlineRecording: true,
     duration: 159.294719, bytes: 5099663,
     composer: 'Kevin MacLeod', attribution: 'Kevin MacLeod (incompetech.com)',
     license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
@@ -398,7 +398,7 @@
   const licensedTracks = [licensed, {
     id: 'george_street_shuffle', name: 'George Street Shuffle', src: 'george-street-shuffle.mp3',
     verified: true, bpm: 153, bars: 16, genre: 'jazz', unlockMusicLevel: 2, unlockPlayerLevel: 36,
-    isrc: 'USUAN1300035', sha256: '15ee9995e01ffe91678db6ba072ec13cf0bf258f17c01677c5367009932b9c07',
+    isrc: 'USUAN1300035', sha256: '15ee9995e01ffe91678db6ba072ec13cf0bf258f17c01677c5367009932b9c07', integrity: 'sha256-Fe6ZleAf/pFnjba6By7BPPC/JY8XwBZ3xTZwCZMrnAc=', onlineRecording: true,
     duration: 268.303675, bytes: 10734389,
     composer: 'Kevin MacLeod', attribution: 'Kevin MacLeod (incompetech.com)',
     license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
@@ -407,7 +407,7 @@
   }, {
     id: 'mining_by_moonlight', name: 'Mining by Moonlight', src: 'mining-by-moonlight.mp3',
     verified: true, bpm: 160, bars: 16, genre: 'jazz', unlockMusicLevel: 2, unlockPlayerLevel: 36,
-    isrc: 'USUAN1200089', sha256: '683e5638ab2b3017a89d9c9a2ab7a3b516956f9dc5651740fed3508eddd35997',
+    isrc: 'USUAN1200089', sha256: '683e5638ab2b3017a89d9c9a2ab7a3b516956f9dc5651740fed3508eddd35997', integrity: 'sha256-aD5WOKsrMBeonZyaKrejtRaVb53FZRdA/tNQjt3TWZc=', onlineRecording: true,
     duration: 203.664, bytes: 8148691,
     composer: 'Kevin MacLeod', attribution: 'Kevin MacLeod (incompetech.com)',
     license: 'CC BY 4.0', licenseUrl: 'https://creativecommons.org/licenses/by/4.0/',
@@ -415,7 +415,7 @@
     modification: 'Boss and Last Chance arrangements process playback and add original game backing.'
   }];
   licensedTracks.filter(track => track.verified).forEach(track => tracks.push({ ...track,
-    description: 'Licensed original recording; boss and Last Chance scenes include disclosed game modifications.' }));
+    description: 'Online recording; offline, an original arrangement plays instead. Boss and Last Chance scenes include disclosed game modifications.' }));
   // One user-supplied recording, separate from the licensed catalog. BPM is the
   // fallback score's transport grid, not a claim about the recording's tempo.
   const userRecording = {

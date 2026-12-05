@@ -10,7 +10,9 @@
 (function(root,factory){'use strict';function storedJSONBinding(g){try{return g&&!("boStoredJSONr167" in g)?(boStoredJSONr167??null):null}catch(_){return null}}const node=typeof module==='object'&&module.exports,api=factory(node?require('./progression'):root.BOProgress,node?require('./interest-settings'):root.BOInterestSettings,node?require('./interest-legacy'):root.BOInterestLegacy,node?require('./engine'):root.BO,node?require('./xp-cost-policy'):root.BOXPCostPolicy,()=>node?require('./cloud-save'):root.BOCloudSave,node?null:storedJSONBinding(root));if(node)module.exports=api;else root.BOCompoundProof=api;})(typeof globalThis!=='undefined'?globalThis:this,function(PG,IS,EI,E,XP,cloud,storedJSON){'use strict';
 function equal(a,b){if(a===b)return true;if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;const ak=Object.keys(a),bk=Object.keys(b);return ak.length===bk.length&&ak.every(k=>Object.prototype.hasOwnProperty.call(b,k)&&equal(a[k],b[k]));}
 const assert={deepEqual(a,b){check(equal(a,b),'native replay/checkpoint mismatch')},equal(a,b){check(a===b,'native prefix mismatch')}};
-function nativeGrowth(before,after,s,walk=data,historical=false){const baseline=PG.normalize(before,configCore(s,walk,historical));amount(baseline.totalXp);check(after.totalXp>baseline.totalXp,'native total cannot represent this payment');return units(after.totalXp)-units(baseline.totalXp);}
+// In this synchronous proof, the rate and growth baseline use the same
+ // accepted source. Isolate the growth config before invoking the award model.
+ function nativeGrowth(before,after,config){const baseline=PG.normalize(before,config);amount(baseline.totalXp);check(after.totalXp>baseline.totalXp,'native total cannot represent this payment');return units(after.totalXp)-units(baseline.totalXp);}
 const MAX=Number.MAX_SAFE_INTEGER,own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),clone=o=>JSON.parse(JSON.stringify(o));
 const RULES=Object.freeze({level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,costOverrides:{35:25000,36:27500,37:30000,38:33000,39:36000,40:45000,41:50000,42:55000,43:60000,44:65000,45:70000,46:80000,47:90000,48:95000,49:100000}});
 function check(v,m){if(!v)throw new Error('Compound proof: '+m)}
@@ -37,59 +39,106 @@ function rngAfter(seed){let n=seed;n^=n<<13;n^=n>>>17;n^=n<<5;return n>>>0}
 const SUMMARY=['payments','incomeUnits','growthUnits','ledgerRoundingUnits','growthRoundingUnits','roundingBudgetUnits','criticalRolls','criticalPayments','elapsedMs','minIntervalMs','maxIntervalMs'];
 function zero(){return {payments:0,incomeUnits:'0',growthUnits:'0',ledgerRoundingUnits:'0',growthRoundingUnits:'0',roundingBudgetUnits:'0',criticalRolls:0,criticalPayments:0,elapsedMs:0,minIntervalMs:0,maxIntervalMs:0}}
 function summary(s,walk){fields(s,SUMMARY,walk);for(const k of ['payments','criticalRolls','criticalPayments','elapsedMs','minIntervalMs','maxIntervalMs'])safe(s[k]);const income=integer(s.incomeUnits),growth=integer(s.growthUnits),lr=integer(s.ledgerRoundingUnits),gr=integer(s.growthRoundingUnits),budget=integer(s.roundingBudgetUnits);check(income>=0n&&growth>=0n&&budget>=0n&&gr===growth-income,'aggregate growth');check(lr>=-budget&&lr<=budget&&gr>=-budget&&gr<=budget,'rounding coverage');check(budget<=BigInt(s.payments)*4n*ulpUnits(MAX),'native rounding maximum');check(s.criticalPayments<=s.criticalRolls&&s.criticalRolls<=s.payments,'roll counts');if(s.payments===0)assert.deepEqual(s,zero());else check(income>0n&&growth>0n&&s.minIntervalMs>=50&&s.maxIntervalMs<=1000&&s.minIntervalMs<=s.maxIntervalMs&&s.elapsedMs>=s.payments*s.minIntervalMs&&s.elapsedMs<=s.payments*s.maxIntervalMs,'actual eligible interval summary');return s}
-function compute(profile,previous,at,context){const before=clone(profile.progression),s=source(profile,context.prefs,context.run,context.now===undefined?at:context.now,'interest:'+((previous?.revision||0)+1)),t=terms(before,s);if(s.version===2)assert.deepEqual(s.costContext.slot,context.slot);safe(at);check(t.base>0,'positive actual payment');const legacy=previous?.version===5?normalize(previous):EI.normalize(previous),priorRng=legacy.version===4||legacy.version===5?legacy.rng:null;check(at>=t.interval&&at-legacy.lastTickAt>=t.interval,'too early');const seed=priorRng===null?((0x9e3779b9^(legacy.revision>>>0))>>>0)||1:priorRng,rng=t.chance?rngAfter(seed):priorRng,critical=t.chance>0&&rng/4294967296<t.chance,award=t.base*(critical?t.factor:1);amount(award);check(before.xp+award>before.xp&&before.totalXp+award>before.totalXp,'unrepresentable native award');const after=clone(before),r=PG.addAwardedXp(after,award,undefined,t.config);check(!r.duplicate&&r.awardedXp===award&&after.totalXp>before.totalXp,'actual native settlement');if(!own(before,'levelInterest')&&!own(after,'levelInterest'))delete s.levelInterestPolicy;amount(after.totalXp);const total=legacy.totalXp+award;amount(total);check(total>legacy.totalXp,'unrepresentable ledger sum');const old=legacy.version===5?legacy.compoundEpoch:null,ss=old?clone(old.summary):zero(),count=ss.payments+1;safe(count,1);safe(legacy.revision+1,1);const income=integer(ss.incomeUnits)+units(award),growth=integer(ss.growthUnits)+nativeGrowth(before,after,s),budget=integer(ss.roundingBudgetUnits)+2n*ulpUnits(after.totalXp)+2n*ulpUnits(total),prefix=old?old.legacy:legacy;
+function compute(profile,legacy,at,context,baseAmount,interval){const before=clone(profile.progression),s=source(profile,context.prefs,context.run,context.now===undefined?at:context.now,'interest:'+(legacy.revision+1)),t=terms(before,s),growthConfig=clone(t.config);if(baseAmount!==undefined)check(t.base===baseAmount&&t.interval===interval,'native interest sources do not match the actual rate/interval.');if(s.version===2)assert.deepEqual(s.costContext.slot,context.slot);safe(at);check(t.base>0,'positive actual payment');const priorRng=legacy.version===4||legacy.version===5?legacy.rng:null;check(at>=t.interval&&at-legacy.lastTickAt>=t.interval,'too early');const seed=priorRng===null?((0x9e3779b9^(legacy.revision>>>0))>>>0)||1:priorRng,rng=t.chance?rngAfter(seed):priorRng,critical=t.chance>0&&rng/4294967296<t.chance,award=t.base*(critical?t.factor:1);amount(award);check(before.xp+award>before.xp&&before.totalXp+award>before.totalXp,'unrepresentable native award');const after=clone(before),r=PG.addAwardedXp(after,award,undefined,t.config);check(!r.duplicate&&r.awardedXp===award&&after.totalXp>before.totalXp,'actual native settlement');if(!own(before,'levelInterest')&&!own(after,'levelInterest')){delete s.levelInterestPolicy;growthConfig.legacyLevelInterest=true;}amount(after.totalXp);const total=legacy.totalXp+award;amount(total);check(total>legacy.totalXp,'unrepresentable ledger sum');const old=legacy.version===5?legacy.compoundEpoch:null,ss=old?clone(old.summary):zero(),count=ss.payments+1;safe(count,1);safe(legacy.revision+1,1);const income=integer(ss.incomeUnits)+units(award),growth=integer(ss.growthUnits)+nativeGrowth(before,after,growthConfig),budget=integer(ss.roundingBudgetUnits)+2n*ulpUnits(after.totalXp)+2n*ulpUnits(total),prefix=old?old.legacy:legacy;
  const sum={payments:count,incomeUnits:income.toString(),growthUnits:growth.toString(),ledgerRoundingUnits:(units(total)-units(prefix.totalXp)-income).toString(),growthRoundingUnits:(growth-income).toString(),roundingBudgetUnits:budget.toString(),criticalRolls:ss.criticalRolls+(t.chance?1:0),criticalPayments:ss.criticalPayments+(critical?1:0),elapsedMs:ss.elapsedMs+t.interval,minIntervalMs:ss.payments?Math.min(ss.minIntervalMs,t.interval):t.interval,maxIntervalMs:Math.max(ss.maxIntervalMs,t.interval)};
  const state={version:5,revision:legacy.revision+1,totalXp:total,lastTickAt:at,rng,criticalPayments:(legacy.criticalPayments||0)+(critical?1:0),compoundEpoch:{version:1,legacy:clone(prefix),originPlayer:old?clone(old.originPlayer):clone(before),originSlot:old?clone(old.originSlot):clone(context.slot),summary:sum,last:{prior:{revision:legacy.revision,totalXp:legacy.totalXp,lastTickAt:legacy.lastTickAt,rng:priorRng,criticalPayments:legacy.criticalPayments||0,summary:ss},source:s,before,after,base:t.base,award,critical,chance:t.chance,factor:t.factor,interval:t.interval,at}}};return {...r,profile:{...clone(profile),progression:after,expInterest:state},state,award,base:t.base,critical};}
 function normalize(v){return normalizeCore(v,data)}
  function normalizeCore(v,walk){fields(v,['version','revision','totalXp','lastTickAt','rng','criticalPayments','compoundEpoch'],walk);check(v.version===5,'format5');safe(v.revision,1);safe(v.lastTickAt,50);safe(v.criticalPayments);amount(v.totalXp);check(v.rng===null||Number.isInteger(v.rng)&&v.rng>0&&v.rng<=4294967295,'critical stream');const e=v.compoundEpoch;fields(e,['version','legacy','originPlayer','originSlot','summary','last'],walk);check(e.version===1,'epoch version');EI.normalize(e.legacy);fields(e.originSlot,['id','generation'],walk);safe(e.originSlot.id,1);check(e.originSlot.id<=3&&typeof e.originSlot.generation==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(e.originSlot.generation),'actual origin');walk(e.originPlayer);amount(e.originPlayer.totalXp);summary(e.summary,walk);check(e.summary.payments>=1,'genuine epoch');check(v.revision===e.legacy.revision+e.summary.payments&&v.lastTickAt>=e.legacy.lastTickAt+e.summary.elapsedMs&&v.lastTickAt>=v.revision*50&&v.criticalPayments===(e.legacy.criticalPayments||0)+e.summary.criticalPayments,'counter/time prefix');check(units(v.totalXp)===units(e.legacy.totalXp)+integer(e.summary.incomeUnits)+integer(e.summary.ledgerRoundingUnits),'exact total coverage');check((v.rng!==null)===(e.legacy.version===4||e.summary.criticalRolls>0),'native stream presence');const l=e.last;fields(l,['prior','source','before','after','base','award','critical','chance','factor','interval','at'],walk);fields(l.prior,['revision','totalXp','lastTickAt','rng','criticalPayments','summary'],walk);summary(l.prior.summary,walk);safe(l.prior.revision);safe(l.prior.lastTickAt);amount(l.prior.totalXp);check(l.prior.revision===e.legacy.revision+l.prior.summary.payments&&l.prior.summary.payments===e.summary.payments-1,'last checkpoint');check(units(l.prior.totalXp)===units(e.legacy.totalXp)+integer(l.prior.summary.incomeUnits)+integer(l.prior.summary.ledgerRoundingUnits),'prior total coverage');check(l.prior.criticalPayments===(e.legacy.criticalPayments||0)+l.prior.summary.criticalPayments,'prior critical count');check((l.prior.rng!==null)===(e.legacy.version===4||l.prior.summary.criticalRolls>0),'prior stream');if(l.prior.rng!==null)check(Number.isInteger(l.prior.rng)&&l.prior.rng>0&&l.prior.rng<=4294967295,'prior rng');if(e.summary.payments===1){assert.deepEqual(l.before,e.originPlayer);assert.equal(l.prior.revision,e.legacy.revision);assert.equal(l.prior.totalXp,e.legacy.totalXp);assert.equal(l.prior.lastTickAt,e.legacy.lastTickAt);assert.equal(l.prior.rng,e.legacy.rng??null)}
- if(l.source.version===2)check(l.source.costContext.id==='interest:'+v.revision,'actual cost source revision');const t=termsCore(l.before,l.source,walk,true);check(l.before.level>=20&&l.before.level<100&&t.base>0&&l.award>0&&l.before.xp+l.award>l.before.xp&&l.before.totalXp+l.award>l.before.totalXp,'positive representable eligible payment');check(l.at===v.lastTickAt&&l.at-l.prior.lastTickAt>=t.interval&&l.interval===t.interval&&l.base===t.base&&l.chance===t.chance&&l.factor===t.factor,'actual source/payment terms');const seed=l.prior.rng===null?((0x9e3779b9^(l.prior.revision>>>0))>>>0)||1:l.prior.rng,rng=t.chance?rngAfter(seed):l.prior.rng,critical=t.chance>0&&rng/4294967296<t.chance;check(l.critical===critical&&v.rng===rng&&l.award===t.base*(critical?t.factor:1),'native actual roll/award');const after=clone(l.before),r=PG.addAwardedXp(after,l.award,undefined,t.config);check(!r.duplicate&&r.awardedXp===l.award,'native replay');assert.deepEqual(after,l.after);check(units(v.totalXp)===units(l.prior.totalXp+l.award),'native ledger add');const expected=computeSummary(l.prior.summary,l,e.legacy,v.totalXp,walk);assert.deepEqual(e.summary,expected);return clone(v);}
-function computeSummary(ss,l,prefix,total,walk){const income=integer(ss.incomeUnits)+units(l.award),growth=integer(ss.growthUnits)+nativeGrowth(l.before,l.after,l.source,walk,true);return {payments:ss.payments+1,incomeUnits:income.toString(),growthUnits:growth.toString(),ledgerRoundingUnits:(units(total)-units(prefix.totalXp)-income).toString(),growthRoundingUnits:(growth-income).toString(),roundingBudgetUnits:(integer(ss.roundingBudgetUnits)+2n*ulpUnits(l.after.totalXp)+2n*ulpUnits(total)).toString(),criticalRolls:ss.criticalRolls+(l.chance?1:0),criticalPayments:ss.criticalPayments+(l.critical?1:0),elapsedMs:ss.elapsedMs+l.interval,minIntervalMs:ss.payments?Math.min(ss.minIntervalMs,l.interval):l.interval,maxIntervalMs:Math.max(ss.maxIntervalMs,l.interval)}}
+ if(l.source.version===2)check(l.source.costContext.id==='interest:'+v.revision,'actual cost source revision');const t=termsCore(l.before,l.source,walk,true);check(l.before.level>=20&&l.before.level<100&&t.base>0&&l.award>0&&l.before.xp+l.award>l.before.xp&&l.before.totalXp+l.award>l.before.totalXp,'positive representable eligible payment');check(l.at===v.lastTickAt&&l.at-l.prior.lastTickAt>=t.interval&&l.interval===t.interval&&l.base===t.base&&l.chance===t.chance&&l.factor===t.factor,'actual source/payment terms');const seed=l.prior.rng===null?((0x9e3779b9^(l.prior.revision>>>0))>>>0)||1:l.prior.rng,rng=t.chance?rngAfter(seed):l.prior.rng,critical=t.chance>0&&rng/4294967296<t.chance;check(l.critical===critical&&v.rng===rng&&l.award===t.base*(critical?t.factor:1),'native actual roll/award');const growthConfig=clone(t.config),after=clone(l.before),r=PG.addAwardedXp(after,l.award,undefined,t.config);check(!r.duplicate&&r.awardedXp===l.award,'native replay');assert.deepEqual(after,l.after);check(units(v.totalXp)===units(l.prior.totalXp+l.award),'native ledger add');const expected=computeSummary(l.prior.summary,l,e.legacy,v.totalXp,growthConfig);assert.deepEqual(e.summary,expected);return clone(v);}
+function computeSummary(ss,l,prefix,total,growthConfig){const income=integer(ss.incomeUnits)+units(l.award),growth=integer(ss.growthUnits)+nativeGrowth(l.before,l.after,growthConfig);return {payments:ss.payments+1,incomeUnits:income.toString(),growthUnits:growth.toString(),ledgerRoundingUnits:(units(total)-units(prefix.totalXp)-income).toString(),growthRoundingUnits:(growth-income).toString(),roundingBudgetUnits:(integer(ss.roundingBudgetUnits)+2n*ulpUnits(l.after.totalXp)+2n*ulpUnits(total)).toString(),criticalRolls:ss.criticalRolls+(l.chance?1:0),criticalPayments:ss.criticalPayments+(l.critical?1:0),elapsedMs:ss.elapsedMs+l.interval,minIntervalMs:ss.payments?Math.min(ss.minIntervalMs,l.interval):l.interval,maxIntervalMs:Math.max(ss.maxIntervalMs,l.interval)}}
 function validateCoveredPlayer(p,whole,walk,s=normalizeCore(p.expInterest,walk)){const e=s.compoundEpoch;walk(p);if(whole)XP.validateProfile(p);else XP.read(p.progression);amount(p.progression.totalXp);check(units(p.progression.totalXp)>=units(e.originPlayer.totalXp)+integer(e.summary.growthUnits)&&p.progression.totalXp>=e.last.after.totalXp&&p.progression.level>=e.last.after.level,(whole?'whole PROFILE':'partial Player mirror')+' actual lifetime-growth coverage');return true}
 // Explicit PARTIAL Player-only mirror codec. Whole-PROFILE callers never use it;
 // the available whole PROFILE must separately validate joined native domains.
 function validateMirror(p){return validateCoveredPlayer(p,false,data)}
 function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
  function validateProfile(p){return validateCoveredPlayer(p,true,storedJSON!==null&&storedJSON.isKnownPureData(p)===1?walkKnown:data)}
- // No cross-action acceptance cache. This capability has exactly one synchronous
- // lifetime and is anchored to the historical value in an exact, owned before pair.
- // Structural equality is not serialized equality: descriptors, own keys,
- // array holes, nested prototypes and signed zero cannot be hidden by JSON.
+ // Proof use is synchronous. The private owner may retain one immutable
+ // exact durable pair. Descriptor equality is not serialized equality.
  let owned=null;
  function sameOwnedData(a,b){
   if(Object.is(a,b))return true;
   if(!a||!b||typeof a!=='object'||typeof b!=='object'||Object.getPrototypeOf(a)!==Object.getPrototypeOf(b))return false;
-  const keys=Reflect.ownKeys(b);if(Reflect.ownKeys(a).length!==keys.length)return false;
+  // b is authentic recursively frozen JSON, so its enumerable/own-data
+   // descriptors are known (only an Array's length is non-enumerable).
+   const keys=Reflect.ownKeys(b),array=Array.isArray(b);if(Reflect.ownKeys(a).length!==keys.length)return false;
   for(let i=0;i<keys.length;i++){
-   const k=keys[i],d=Object.getOwnPropertyDescriptor(a,k),e=Object.getOwnPropertyDescriptor(b,k);
-   if(!d||!own(d,'value')||d.enumerable!==e.enumerable||!sameOwnedData(d.value,e.value))return false;
+   const k=keys[i],d=Object.getOwnPropertyDescriptor(a,k);
+   if(!d||!own(d,'value')||d.enumerable!==(k!=='length'||!array)||!sameOwnedData(d.value,b[k]))return false;
   }
   return true;
  }
- function withOwnedHistory(rawProfile,rawRun,execute){
-  if(!storedJSON?.historicalReplayCompatible()||rawRun===null)return execute(null);
-  check(owned===null,'nested scoped native history');
+ function readPair(rawProfile,rawRun,prior){
+  if(!storedJSON?.historicalReplayCompatible()||rawRun===null)return null;
   const p=storedJSON.parseFrozenJSON(rawProfile)?.value;
-  if(!p||storedJSON.isKnownPureData(p)!==1)return execute(null);
-  const mirror=JSON.parse(rawRun)?._potionProfile,state=p.expInterest;
-  // Only fully validated, identical v5 pairs qualify. Old/missing mirrors
-  // still use the complete validators at every original entry point.
-  if(state?.version!==5||!sameOwnedData(mirror?.expInterest,state))return execute(null);
-  validateProfile(p);
-  validateCoveredPlayer(mirror,false,data,state);
-  const token=Object.freeze({});owned={token,state,drift:false};
-  try{const result=execute(token);check(!result||typeof result.then!=='function','owned history scope must be synchronous');return result;}
+  if(!p||storedJSON.isKnownPureData(p)!==1)return null;
+  const r=storedJSON.parseFrozenJSON(rawRun,true)?.value;if(!r||storedJSON.isKnownPureData(r)!==1)return null;
+   const mirror=r._potionProfile,state=p.expInterest;
+  if(state?.version!==5||!sameOwnedData(mirror?.expInterest,state))return null;
+  if(prior){
+   if(!sameOwnedData(state,prior.state)){
+    validateProfile(p);validateMirror(mirror);
+    return null; // Only the unchanged payment prefix can move to a successor.
+   }
+   validateCoveredPlayer(p,true,walkKnown,state);
+  }else validateProfile(p);
+  validateCoveredPlayer(mirror,false,walkKnown,state);
+  return Object.freeze({rawProfile,rawRun,p,r,state,signature:JSON.stringify(state)});
+ }
+ function usePair(pair,execute){
+  check(owned===null,'nested scoped native history');
+  if(!pair)return execute(null,null);
+  const token=Object.freeze({});owned={token,state:pair.state,signature:pair.signature,drift:false,
+    immutableStates:new WeakSet([pair.state,pair.r._potionProfile.expInterest]),banks:[new Map([[pair.rawProfile,pair.p]]),new Map([[pair.rawRun,pair.r]])]};
+  try{const result=execute(token,pair.p);check(!result||typeof result.then!=='function','owned history scope must be synchronous');return result;}
   finally{owned=null;}
  }
+ function withOwnedHistory(rawProfile,rawRun,execute){return usePair(readPair(rawProfile,rawRun,null),execute);}
+ function createPairAttestation(environment){
+  check(typeof environment==='function','native historical model witness required');
+  let pair=null;
+  function clear(){pair=null;}
+  function valid(){if(!storedJSON?.historicalReplayCompatible()||environment()!==true){clear();return false;}return true;}
+  function matches(p,r){return valid()&&pair!==null&&p===pair.rawProfile&&r===pair.rawRun;}
+  function load(p,r){clear();if(valid())pair=readPair(p,r,null);return pair!==null;}
+  function use(p,r,execute){return usePair(matches(p,r)?pair:null,execute);}
+  function advance(token,p,r){
+   const prior=pair;clear();
+   if(valid()&&prior&&owned?.token===token&&!owned.drift&&owned.state===prior.state)pair=readPair(p,r,prior);
+   return pair!==null;
+  }
+  return Object.freeze({clear,matches,load,use,advance});
+ }
+ function readOwnedBank(raw,key,token){
+  if(!token||owned?.token!==token||owned.drift||typeof raw!=='string'||raw.length>4*1024*1024||!storedJSON.historicalReplayCompatible())return undefined;
+  const i=key==='danis-table.profile.v1'?0:key==='danis-table.run.v1'?1:-1;if(i<0)return undefined;
+  const banks=owned.banks[i],present=banks.get(raw);if(present)return present;
+  const parsed=storedJSON.parseFrozenJSON(raw,i===1)?.value;
+  if(!parsed||storedJSON.isKnownPureData(parsed)!==1)return undefined;
+  // Retain at most the before and one successor. Only parser-owned frozen
+  // structures, never live objects; drop the map when this scope exits.
+  if(banks.size<2)banks.set(raw,parsed);
+  return parsed;
+ }
+ function checkedSignature(p,whole,token){
+  const state=token&&ownedState(fieldValue(p,'expInterest'),token);
+  if(state){validateCoveredPlayer(p,whole,walkKnown,state);return owned.signature;}
+  const walk=storedJSON?.isKnownPureData(p)?walkKnown:data;
+  const next=normalizeCore(p.expInterest,walk);validateCoveredPlayer(p,whole,walk,next);return JSON.stringify(next);
+ }
+ function signatureOwned(value,token){return ownedState(value,token)===undefined?undefined:owned.signature;}
  function ownedState(value,token){
   if(!token||owned?.token!==token||owned.drift||!storedJSON.historicalReplayCompatible())return undefined;
-  if(!sameOwnedData(value,owned.state)){owned.drift=true;return undefined;}
+  if(value===owned.state||value&&typeof value==='object'&&owned.immutableStates.has(value)&&storedJSON.isKnownPureData(value))return owned.state;
+   const immutable=storedJSON.isKnownPureData(value);
+   if(!sameOwnedData(value,owned.state)){owned.drift=true;return undefined;}
+   if(immutable)owned.immutableStates.add(value);
   return owned.state;
  }
  function normalizeOwned(value,token){const state=ownedState(value,token);return state===undefined?undefined:clone(state);}
  function validateOwnedPlayer(p,whole,token){
   const state=ownedState(p.expInterest,token);
   // Re-run the entire live Player coverage check, including joined XP domains.
-  return state===undefined?false:validateCoveredPlayer(p,whole,data,state);
+  return state===undefined?false:validateCoveredPlayer(p,whole,walkKnown,state);
  }
  function fieldValue(source,key){
   const d=source&&Object.getOwnPropertyDescriptor(source,key);
@@ -107,6 +156,24 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
   validateProfile(profile);if(run?._potionProfile)validateMirror(run._potionProfile);
   check(false,'fixed action changed Compounding Interest history. No action was saved. Reload or run a full Save before retrying.');
  }
-function admit(profile,previous,at,context){fields(context.slot,['id','generation']);if(previous?.version===5)validateProfile({...profile,expInterest:previous});const result=compute(profile,previous,at,context);result.state=normalize(result.state);result.profile.expInterest=result.state;validateProfile(result.profile);return result}
-return Object.freeze({RULES,source,config,terms,units,rngAfter,normalize,validateProfile,validateMirror,admit,data,runProjection,withOwnedHistory,normalizeOwned,validateOwnedPlayer,assertOwnedHistory});
+function validatedPrefix(profile,previous){
+  if(Object.getOwnPropertyDescriptor(previous||{},'version')?.value!==5)return EI.normalize(previous);
+  const state=normalize(previous);validateCoveredPlayer({...profile,expInterest:previous},true,data,state);return state;
+ }
+ function settle(profile,prefix,at,context,baseAmount,interval){
+  fields(context.slot,['id','generation']);
+  const result=compute(profile,prefix,at,context,baseAmount,interval);
+  // Check each new latest payment and evolving coverage in full, once.
+  result.state=normalize(result.state);result.profile.expInterest=result.state;
+  validateCoveredPlayer(result.profile,true,data,result.state);return result;
+ }
+ function admit(profile,previous,at,context){return settle(profile,validatedPrefix(profile,previous),at,context);}
+ function advanceNativePayment(profile,at,context,baseAmount,interval){
+  // No caller-supplied prefix skips proof. Reuse this normalized prior for
+  // the existing receipt grid and the original source-model settlement.
+  safe(at);safe(interval,1);amount(baseAmount);
+  const prefix=validatedPrefix(profile,profile.expInterest),receiptAt=prefix.revision?prefix.lastTickAt+interval:Math.max(interval,Math.floor(at));
+  return settle({...profile,expInterest:prefix},prefix,receiptAt,context,baseAmount,interval);
+ }
+return Object.freeze({RULES,source,config,terms,units,rngAfter,normalize,validateProfile,validateMirror,admit,advanceNativePayment,data,runProjection,withOwnedHistory,createPairAttestation,readOwnedBank,checkedSignature,signatureOwned,normalizeOwned,validateOwnedPlayer,assertOwnedHistory});
 });

@@ -1246,7 +1246,7 @@
         throw new Error('asset_decode_limit');
       const url=localAssetUrl(metadata);
       if(typeof root.fetch!=='function') throw new Error('asset_fetch_unavailable');
-      const response=await root.fetch(url,{credentials:'omit',redirect:'error',...(metadata.integrity?{integrity:metadata.integrity}:{}),...(controller?{signal:controller.signal}:{})});
+      const response=await root.fetch(url,{credentials:'omit',redirect:'error',...(metadata.onlineRecording?{cache:'no-store'}:{}),...(metadata.integrity?{integrity:metadata.integrity}:{}),...(controller?{signal:controller.signal}:{})});
       if(job.expired)throw new Error('asset_timeout');
       if(!response.ok) throw new Error('asset_read_failed');
       const bytes=await boundedAssetBytes(response);

@@ -59,36 +59,69 @@
 
    function pause(error){paused=true;reason=error.message;try{options.onPause?.(error)}catch(_){/* retain original uncertainty */}}
   function writable(){check(!paused,'saving is paused; reload before any retry');options.assertOwner();options.assertWritable({committing:!!activeGuard,recovering});}
-  // Pass only the schema that just succeeded on these exact witnesses. Every
-   // bank/image call (including transaction validation and recovery) runs it anew.
-   function bank(key,raw){const schema=M.CS.validateBank;schema.call(M.CS,key,raw,activeHistory);options.validateBank(key,raw,schema,activeHistory);if(key===PROFILE&&raw!==null)M.AX.validateProfile(JSON.parse(raw));return true;}
-  function image(image){const profileRaw=image[PROFILE],runRaw=image[RUN],p=profileRaw===null?null:JSON.parse(profileRaw),r=runRaw===null?null:JSON.parse(runRaw);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r,activeHistory);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);return true;}
+    // Reuse only the branded immutable parse and unchanged CI history proof.
+    // Re-run the bank and mirror model/schema checks at every transaction site.
+    let validating=false;
+    function validateWith(history,execute){
+     check(!validating,'nested candidate validation');validating=true;activeHistory=history;
+     try{return execute();}finally{activeHistory=null;validating=false;}
+    }
+   function bank(key,raw){
+    const schema=M.CS.validateBank;schema.call(M.CS,key,raw,activeHistory);options.validateBank(key,raw,schema,activeHistory);if(key===PROFILE&&raw!==null)M.AX.validateProfile(JSON.parse(raw));
+    return true;
+   }
+   function image(image){
+    const profileRaw=image[PROFILE],runRaw=image[RUN];
+    const parse=(raw,key)=>raw===null?null:(activeHistory&&options.readOwnedCI?.(raw,key,activeHistory))||JSON.parse(raw);const p=parse(profileRaw,PROFILE),r=parse(runRaw,RUN);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r,activeHistory);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);
+    return true;
+   }
   const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,token:options.token,onPause:pause});
   function selected(c,intent){const slot=M.N.binding(c.slot);M.AX.assertHost(c.profile,slot);if(intent)check(slot.id===intent.slot?.id&&slot.generation===intent.slot?.generation,'original selected slot/generation changed');return slot;}
-  async function transact(make,intent,auxiliary=false,sourceFence,preflight,historicalRunReplay=false,ownedCI=false){
+  async function transact(make,intent,auxiliary=false,sourceFence,preflight,historicalRunReplay=false,ownedCI=false,turn=null){
    check(typeof make==='function','detached native projector required');const queuedSlot=preflight?M.N.binding(intent.slot):selected(options.get(),intent);options.assertIntent?.(intent);
    // Serialize this owner's valid requests, not a busy/debounce gate. Capture
    // intent ownership now; read financial/source witnesses ONLY inside locks.
    const enter=()=>{
      const execute=stageRun=>{yanmaNativeHost.attempt();writable();const c=options.get(),slot=selected(c,intent),context=options.context();check(same(slot,queuedSlot),'original queued slot/generation changed');options.assertContext(context);
-    const before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw},keys=auxiliary?[...KEYS,...M.NFT.AUX_KEYS]:KEYS;if(auxiliary)for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
+    const before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw},preview=turn?.capture(before),keys=auxiliary?[...KEYS,...M.NFT.AUX_KEYS]:KEYS;if(auxiliary)for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
     for(const key of keys)check(before[key]===null||typeof before[key]==='string','unreadable whole bank witness');check(before[PROFILE]!==null,'whole confirmed PROFILE required');if(options.validateLiveImage)check(options.validateLiveImage(c,before)===true,'whole live native image changed');else{check(same(JSON.parse(before[PROFILE]),c.profile),'whole live PROFILE changed outside its confirmed raw image');check(before[RUN]===null?c.run===null:same(JSON.parse(before[RUN]),c.run),'whole live RUN changed outside its confirmed raw image');}
-    const runOwned=history=>{activeHistory=history;try{
+    const runOwned=history=>validateWith(history,()=>{
     for(const key of keys)bank(key,before[key]);image(before);check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'paired native journal requires explicit recovery');
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run,p:JSON.stringify(c.profile),r:JSON.stringify(c.run)},at=options.now();check(Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000,'invalid actual native acceptance time');let phase=null;
     function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     activeGuard=guard;try{guard();const ctx={slot,at,context,before:Object.freeze({...before}),levelAtIntent:intent?.levelAtIntent??c.profile.progression.level,session:intent?.session,sequence:intent?.sequence},prepared=make({profile:copy(c.profile),run:copy(c.run)},ctx);if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared);interestProofs.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
      const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};assertBankrollPreserved(JSON.parse(before[PROFILE]),JSON.parse(after[PROFILE]));assertInterestTransition(JSON.parse(before[RUN]),JSON.parse(after[RUN]),proof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
      if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
-     stageRun?.(after[RUN]);
-      if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const publish=sourcePublications.get(prepared);sourcePublications.delete(prepared);publish?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+     const publish=stage=>{
+      stage?.(after[RUN]);
+      if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
+      };
+      if(!preview)return publish(stageRun);
+      // Leave every synchronous model scope before the browser can paint. This
+      // closure is private and can publish exactly the original prepared bytes.
+      turn.detach();let spent=false;
+      return {deferred:true,resume:async()=>{
+       await preview.show(nextRun);
+       check(!spent,'original instant action continuation was already consumed');spent=true;
+       const reenter=stage=>{
+        preview.assertCurrent();guard();
+        for(const key of keys)check(storage.getItem(key)===before[key],'the original preimage changed after preview');
+        const finish=history=>validateWith(history,()=>{activeGuard=guard;
+         try{guard();preview.assertCurrent();if(history)options.assertOwnedCI(history,nextProfile,nextRun);return publish(stage);}
+         finally{activeGuard=null;}
+        });
+        return ownedCI&&options.withOwnedCI?options.withOwnedCI(before,finish):finish(null);
+       };
+       return options.withRunPreflight?options.withRunPreflight(reenter,historicalRunReplay):reenter();
+      }};
     }finally{activeGuard=null;}
-    }finally{activeHistory=null;}};
+    });
     return ownedCI&&options.withOwnedCI?options.withOwnedCI(before,runOwned):runOwned(null);
     };
-    return options.withRunPreflight?options.withRunPreflight(execute,historicalRunReplay):execute();
+    const result=options.withRunPreflight?options.withRunPreflight(execute,historicalRunReplay):execute();
+     return turn&&result?.deferred===true?result.resume():result;
    };
    const selectedMake=make,nativePermit=currentNativePermit;if(nativePermit)make=(snapshot,c)=>prepareFaucet(nativePermit,selectedMake,snapshot,c,intent);
    const job=tail.then(()=>options.withLocks(()=>{
@@ -204,7 +237,12 @@
      for(const key of ['assertCurrent','onCommitted'])check(Object.getOwnPropertyDescriptor(request,key)?.value===fixedInterestCore[key],'caller may not replace a fixed core continuation');
      replace=['new-run','confirm-new','confirm-boss-rush'].includes(action);fixedFence=()=>fixedInterestCore.assertCurrent(sourceId,action,intent);
     }
-    return transact((snapshot,c)=>{
+    const releaseOwned=()=>{if(ownedState){ownedPlayBinding.release(yanmaFrame);if(activeOwnedPlay===ownedState)activeOwnedPlay=null;ownedState=null;}};
+     const previewAction=owned?'play':fixed?action:null;
+     const turn=previewAction&&typeof options.captureInstantAction==='function'?{
+      capture:before=>options.captureInstantAction(before,intent,previewAction),detach:releaseOwned
+     }:null;
+     return transact((snapshot,c)=>{
      if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixed)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
       // Live time/level presentation may already have applied a no-authority
       // refresh. Replay only the original action from the verified raw bill.
@@ -221,9 +259,9 @@
      assertInterestTransition(JSON.parse(c.before[RUN]),candidate.run,proof);
     if(yanmaFrame){yanmaNativeHost.reduce(yanmaFrame,candidate);yanmaNativeHost.authorizeModel(yanmaFrame,candidate);}
     check(candidate.finalizeRewards===undefined||kind==='emerald-poker'&&typeof candidate.finalizeRewards==='function','only Poker may finalize its detached PXP contract');const before={...c.before};for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);if(activeHistory)options.assertOwnedCI(activeHistory,candidate.profile,candidate.run);const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration:options.xpConfig(candidate.profile,c.at,'achievement')},candidate.finalizeRewards,activeHistory);check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...prepared.summaries];if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,fixedOwnedPlay.onCommitted);else if(fixed)sourcePublications.set(prepared,()=>fixedInterestCore.onCommitted(sourceId));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
-   },intent,false,owned?fixedOwnedPlay.assertCurrent:fixed?fixedFence:request.assertCurrent,owned||fixed?undefined:request.preflight,fixed&&(action==='buy'||action==='start-blind'||action==='discard'),owned||fixed&&['discard','cashout','open-pack','start-blind'].includes(action)).then(result=>{const receipt=yanmaNativeHost.accept(yanmaFrame,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)});if(receipt)result.yanmaAnorithReceipt=receipt;return result;}).catch(error=>{if(yanmaNativeHost.reject(yanmaFrame,error)){try{pause(error)}catch(ignored){}}throw error;}).finally(()=>{if(ownedState){ownedPlayBinding.release(yanmaFrame);if(activeOwnedPlay===ownedState)activeOwnedPlay=null;}});
+   },intent,false,owned?fixedOwnedPlay.assertCurrent:fixed?fixedFence:request.assertCurrent,owned||fixed?undefined:request.preflight,fixed&&(action==='buy'||action==='start-blind'||action==='discard'),kind==='balatro',turn).then(result=>{const receipt=yanmaNativeHost.accept(yanmaFrame,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)});if(receipt)result.yanmaAnorithReceipt=receipt;return result;}).catch(error=>{if(yanmaNativeHost.reject(yanmaFrame,error)){try{pause(error)}catch(ignored){}}throw error;}).finally(releaseOwned);
   }
-  function nativeReward(make,intent){let witnesses=null;return transact(({profile,run},c)=>{const prepared=make(profile,c);if(prepared.summary&&!prepared.summary.duplicate&&!own(profile,'achievementXp')){witnesses=Object.fromEntries(M.NFT.AUX_KEYS.map(key=>[key,storage.getItem(key)]));for(const key of M.NFT.AUX_KEYS)bank(key,witnesses[key]);const streak=witnesses[M.NFT.AUX_KEYS[0]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[0]]),tasks=witnesses[M.NFT.AUX_KEYS[1]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[1]]);prepared.profile=M.AX.prepareBaseline(profile,prepared.profile,{...c,beforeRun:run,beforeSources:{streakHalf:streak?.medalsHalf||0,tasksHalf:tasks?.earnedMedalsHalf||0}}).profile;}return prepared;},intent,false,()=>{if(witnesses)for(const key of M.NFT.AUX_KEYS)check(storage.getItem(key)===witnesses[key],'canonical daily eligibility changed before native baseline confirmation');});}
+  function nativeReward(make,intent){let witnesses=null;return transact(({profile,run},c)=>{const prepared=make(profile,c);if(prepared.summary&&!prepared.summary.duplicate&&!own(profile,'achievementXp')){witnesses=Object.fromEntries(M.NFT.AUX_KEYS.map(key=>[key,storage.getItem(key)]));for(const key of M.NFT.AUX_KEYS)bank(key,witnesses[key]);const streak=witnesses[M.NFT.AUX_KEYS[0]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[0]]),tasks=witnesses[M.NFT.AUX_KEYS[1]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[1]]);prepared.profile=M.AX.prepareBaseline(profile,prepared.profile,{...c,beforeRun:run,beforeSources:{streakHalf:streak?.medalsHalf||0,tasksHalf:tasks?.earnedMedalsHalf||0}}).profile;}return prepared;},intent,false,()=>{if(witnesses)for(const key of M.NFT.AUX_KEYS)check(storage.getItem(key)===witnesses[key],'canonical daily eligibility changed before native baseline confirmation');},undefined,false,true);}
   function button(intent){return nativeReward((profile,c)=>M.N.prepareButton(profile,c,options.xpConfig(profile,c.at,'native-button')),intent);}
   function dart(request,intent){return nativeReward((profile,c)=>M.N.prepareDart(profile,request,c,options.xpConfig(profile,c.at,'physical-dart')),intent);}
   // A display-only witness, including native lock wait and async release. The

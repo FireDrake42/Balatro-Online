@@ -7,8 +7,8 @@
  const check=(ok,message)=>{if(!ok)throw new Error('Exp Interest: '+message)};
  function create(){return Legacy.create()}
  function normalize(value,history){if(history){const trusted=Proof.normalizeOwned(value,history);if(trusted!==undefined)return trusted;}return record(value)&&Object.getOwnPropertyDescriptor(value,'version')?.value===5?Proof.normalize(value):Legacy.normalize(value)}
- function validateProfile(profile,history){check(record(profile)&&record(profile.progression),'actual whole player profile unavailable.');if(history&&Proof.validateOwnedPlayer(profile,true,history))return true;const state=normalize(profile.expInterest);if(state.version===5)return Proof.validateProfile(profile);return true}
- function validateMirror(profile,history){check(record(profile)&&record(profile.progression),'partial Player mirror unavailable.');PG.costPolicy(profile.progression);if(history&&Proof.validateOwnedPlayer(profile,false,history))return true;const state=normalize(profile.expInterest);return state.version===5?Proof.validateMirror(profile):true}
+ function validateProfile(profile,history){check(record(profile)&&record(profile.progression),'actual whole player profile unavailable.');if(history&&Proof.validateOwnedPlayer(profile,true,history))return true;const value=profile.expInterest;if(record(value)&&Object.getOwnPropertyDescriptor(value,'version')?.value===5)return Proof.validateProfile(profile);Legacy.normalize(value);return true}
+ function validateMirror(profile,history){check(record(profile)&&record(profile.progression),'partial Player mirror unavailable.');PG.costPolicy(profile.progression);if(history&&Proof.validateOwnedPlayer(profile,false,history))return true;const value=profile.expInterest;if(record(value)&&Object.getOwnPropertyDescriptor(value,'version')?.value===5)return Proof.validateMirror(profile);Legacy.normalize(value);return true}
  function rate(p,config){check(record(p)&&Number.isInteger(p.level)&&p.level>=1&&p.level<=100&&finite(p.xp),'invalid current player level or XP bank.');if(p.level<20||p.level>=100)return 0;const policy=IS.effective(p.level,config,p),amount=p.xp*policy.rateFraction*PG.jokerXpMultiplier(config)*PG.earnedXpMultiplier(p.level)*PG.pokerXpMultiplier(config);check(finite(amount)&&amount<=Number.MAX_SAFE_INTEGER,'XP overflow; no income was changed.');return amount}
  function intervalMs(level,config,progression){check(Number.isInteger(level)&&level>=1&&level<=100,'invalid actual player level.');return IS.effective(level,config,progression).intervalMs}
  function step(progression,ledger,at,config){
@@ -91,14 +91,15 @@
    let prefix=copy(whole),consumedMs=0,payments=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,last=null;
    while(true){
     const config=api.xpConfig(at,prefix),interval=intervalMs(prefix.progression.level,config,prefix.progression);
-    if(elapsed-consumedMs<interval||!rate(prefix.progression,config))break;
+    if(elapsed-consumedMs<interval)break;const base=rate(prefix.progression,config);if(!base)break;
     check(record(config.costContext?.beforeProfile)&&JSON.stringify(config.costContext.beforeProfile)===JSON.stringify(prefix)&&config.costContext.at===at&&config.now===at,'complete native prefix and REAL cost source required');
-    const state=normalize(prefix.expInterest),receiptAt=state.revision?state.lastTickAt+interval:Math.max(interval,Math.floor(at));
-    const r=step(prefix.progression,prefix.expInterest,receiptAt,config);check(!r.unchanged,'original native payment did not advance');
+    const fromLevel=prefix.progression.level,source=config.interestContext||{slot:config.costContext.slot,run:null};
+    const paid=Proof.advanceNativePayment(prefix,at,{slot:source.slot,prefs:config,run:source.run,now:config.now},base,interval);
+    const r={...paid,ok:true,unchanged:false,fromLevel,toLevel:paid.profile.progression.level,awardedXp:paid.award,baseAwardedXp:paid.base,criticalAwardedXp:paid.critical?paid.award:0,progression:paid.profile.progression};
     prefix.progression=copy(r.progression);prefix.expInterest=copy(r.state);consumedMs+=interval;payments++;awardedXp+=r.awardedXp;baseAwardedXp+=r.baseAwardedXp;criticalAwardedXp+=r.criticalAwardedXp;criticalPayments+=r.critical?1:0;last=r;
     check(finite(awardedXp)&&awardedXp<=Number.MAX_SAFE_INTEGER&&finite(baseAwardedXp)&&finite(criticalAwardedXp),'native batch overflow');
    }
-   return {...(last||{}),ok:true,unchanged:payments===0,fromLevel:whole.progression.level,toLevel:prefix.progression.level,progression:prefix.progression,state:normalize(prefix.expInterest),payments,consumedMs,remainderMs:elapsed-consumedMs,awardedXp,baseAwardedXp,critical:criticalPayments>0,criticalPayments,criticalAwardedXp};
+   return {...(last||{}),ok:true,unchanged:payments===0,fromLevel:whole.progression.level,toLevel:prefix.progression.level,progression:prefix.progression,state:payments?prefix.expInterest:normalize(prefix.expInterest),payments,consumedMs,remainderMs:elapsed-consumedMs,awardedXp,baseAwardedXp,critical:criticalPayments>0,criticalPayments,criticalAwardedXp};
   }
   let clock=api.now||(typeof env.__BO_EXP_INTEREST_CLOCK__==='function'?env.__BO_EXP_INTEREST_CLOCK__:()=>env.performance.now());
   let anchor=clock(),lastLevel=api.getProfile().progression.level,epoch=0,pending=null,timer=null,abort=null,error='',fenceName='',fenceRelease=null,destroyed=false,parked=false;

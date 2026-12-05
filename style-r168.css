@@ -760,3 +760,10 @@ html.fps-boost-ultra .bo-browser-fps{
 .stage-d-ad{display:flex;flex-direction:column;justify-content:center;overflow:hidden;min-width:0;padding:clamp(.24rem,1vw,.8rem);border-radius:8px;border:1px solid #e8ba81c4;background:linear-gradient(120deg,#281b40ee,#473457ee);color:#fff4db;box-shadow:0 2px 6px #10122180;line-height:1.13}
 .stage-d-ad:nth-child(2){background:linear-gradient(120deg,#12383eee,#21505bee);border-color:#8bdbd4}.stage-d-ad:nth-child(3){background:linear-gradient(120deg,#4b2937ee,#65384aee);border-color:#e4a4b9}
 .stage-d-ad strong{font-size:clamp(.65rem,2vw,1.15rem);overflow-wrap:anywhere}.stage-d-ad small{margin-top:.18rem;font-size:clamp(.53rem,1.35vw,.86rem)}
+
+/* One transient, non-interactive gameplay preview; no wallet/reward fields. */
+.instant-action-preview{position:fixed;z-index:3000;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(32rem,calc(100vw - 24px));display:grid;gap:.3rem;box-sizing:border-box;padding:.75rem 1rem;border:2px solid #dfb966;border-radius:.75rem;background:#133536;color:#fff4d9;box-shadow:0 6px 24px #0009;pointer-events:none;overflow-wrap:anywhere;line-height:1.28}
+.instant-action-preview small{color:#fde1a0}
+.instant-action-preview[hidden],.instant-action-preview [hidden],.instant-preview-failed [data-preview-live]{display:none}
+.instant-preview-failed{border-color:#f5a99e;background:#412728;pointer-events:auto}
+.instant-preview-failed button{justify-self:end}

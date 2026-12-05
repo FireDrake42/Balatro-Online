@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'"><title>Save preservation · Poker Table</title>
+<style>
+:root{color-scheme:dark;font:1rem/1.5 system-ui,sans-serif;background:#102426;color:#f1eee8}body{margin:0;padding:clamp(1rem,5vw,3rem)}main{box-sizing:border-box;max-width:37rem;margin:auto;padding:clamp(1rem,5vw,2rem);background:#193133;border:1px solid #47716e;border-radius:1rem}h1{font-size:clamp(1.5rem,5vw,2rem);line-height:1.2;margin:0 0 1rem}button{font:inherit;font-weight:650;border:1px solid #84d9ba;border-radius:.6rem;background:#98e9ca;color:#0c2821;min-height:44px;padding:.5rem 1rem}button:disabled{opacity:.55}button:focus-visible{outline:2px solid white;outline-offset:3px}p{overflow-wrap:anywhere}#status{color:#c1e6d9}
+</style></head><body><main>
+<h1>Keep a copy of your saves</h1>
+<p>This page reads your local saves without opening the game. It won’t change, reset, repair or upload anything.</p>
+<p>The file keeps all three slots and their archives, the local Cloud backup, pending journals, materials, and known survey and arcade saves. It does not include your Cloud sign-in and is not a Settings Import file. Keep it private.</p>
+<button type="button" id="preserve" disabled>Download private save copy</button>
+<p role="status" id="status">Checking read-only access…</p>
+</main><script>
+(()=>{'use strict';
+ const core=Object.freeze(['profile.v1','run.v1','settings.v1','daily-streak.v1','daily-tasks.v1','survey-reset.v1','cloud-local-backup.v1','save-slots.v1','save-slots.legacy.v1','save-slots.journal.v1','cloud-restore-journal.v1','tutorial-journal.v1','manual-recovery.journal.v1','bankroll-materials.v1','bankroll-materials.backup.v1','bankroll-materials.journal.v1','bankroll-paid.v1'].map(k=>'danis-table.'+k).sort());
+ const prefixes=Object.freeze(['danis-table.survey-session.','danis-table.emerald-ending-backup.v1.','danis-table.manual-recovery.backup.v1.','danis-table.manual-recovery.used.v1.','danis-table.originalgames.v1.']);
+ const MAX=24*1024*1024,button=document.getElementById('preserve'),status=document.getElementById('status');
+ function read(){
+  const size=localStorage.length,keys=new Set(core),seen=new Set();let chars=0;
+  if(size>20000)throw Error('Storage has more keys than this tool can confirm.');
+  for(let i=0;i<size;i++){
+   const k=localStorage.key(i);if(k===null||seen.has(k))throw Error('Browser data changed while reading.');seen.add(k);
+   if(prefixes.some(p=>k.startsWith(p)&&/^[A-Za-z0-9._-]{1,256}$/.test(k.slice(p.length))))keys.add(k);
+  }
+  if(localStorage.length!==size)throw Error('Browser data changed while reading.');
+  return Object.fromEntries([...keys].sort().map(k=>{
+   const v=localStorage.getItem(k);if(seen.has(k)!==(v!==null))throw Error('Browser data changed while reading.');
+   chars+=k.length+(v?.length??0);if(chars>MAX)throw Error('The saved data exceeds the export size limit.');return [k,v];
+  }));
+ }
+ function snapshot(){
+  const raw=read(),again=read(),names=Object.keys(raw);
+  if(names.length!==Object.keys(again).length||!names.every(k=>Object.hasOwn(again,k)&&raw[k]===again[k]))throw Error('Saved bytes changed while reading.');
+  return {kind:'danis-table-full-preservation',version:1,capturedAt:Date.now(),origin:location.origin,raw};
+ }
+ try{void localStorage.length;status.textContent='Ready. Nothing in browser storage has changed.';button.disabled=false;}catch(_){status.textContent='Browser storage could not be read here. Keep this browser data; nothing was changed.';}
+ button.addEventListener('click',event=>{
+  if(!event.isTrusted||button.disabled)return;
+  try{
+   const image=snapshot(),count=Object.values(image.raw).filter(v=>v!==null).length;
+   if(!count){status.textContent='No supported saves were found on this origin. Nothing was changed.';return;}
+   const text=JSON.stringify(image);if(text.length>MAX)throw Error('The saved data exceeds the export size limit.');
+   const blob=new Blob([text+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');
+   a.download='Poker-Table-Private-Preservation-'+image.capturedAt+'.json';a.href=url;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+   status.textContent='Download requested for '+count+' saved entries. Nothing was changed.';
+  }catch(error){status.textContent='No download: '+error.message+' Keep your browser data. Nothing was changed.';}
+ });
+})();
+</script></body></html>

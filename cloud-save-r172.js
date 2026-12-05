@@ -13,7 +13,7 @@
  // Only the table's synchronous, locked native host enters this scope. Cache
  // decoded historical JSON, never an acceptance verdict or live SAVE image.
  const storedJSON=(()=>{try{return root&&!("boStoredJSONr167" in root)?boStoredJSONr167:null}catch(_){return null}})();
- const historicalReplay=storedJSON?.historicalReplayCompatible,replayKeys=Object.keys,replayFreeze=Object.freeze;
+ const historicalReplay=storedJSON?.historicalReplayCompatible,replayKeys=Object.keys,replayFreeze=Object.freeze,nativeHistoryReader=root?.BOCompoundProof?.readOwnedBank;
  let historicalRunScope=null;
  function withNativeHistoricalRunReplay(execute){
   check(historicalRunScope===null&&typeof execute==='function','Invalid historical RUN replay scope.');
@@ -100,9 +100,9 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   if(own(r,'passiveMoney'))requireModel('PM','normalize').normalize(r.passiveMoney);if(own(r,'foods'))requireModel('FD','validate').validate(r.foods);
   if(own(r,'potions')){version(r.potions,[1],'run potions');requireModel('PT').normalize(r.potions);}if(own(r,'_stockMarket'))validateMarket(r._stockMarket);if(own(r,'_potionProfile')){check(record(r._potionProfile)&&count(r._potionProfile.revision),'Invalid potion profile mirror.');validateProgress(r._potionProfile.progression);if(M.AX||own(r._potionProfile,'achievementXp')||hasAchievementReceipt(r._potionProfile))requireModel('AX','validateMirror').validateMirror(r._potionProfile);if(own(r._potionProfile,'passiveXp'))validatePassive(r._potionProfile.passiveXp);if(own(r._potionProfile,'expInterest'))requireModel('EI','validateMirror').validateMirror(r._potionProfile,history);}
  }
- function validateSettings(p){fields(p,['motion','sound','music','sfxVolume','musicVolume','muted','audioVersion','track','speed','stake','seed','theme','customImages','xpDecimals','faucetCooldownDp','level10Deal','handSortMode','panelLayout','textStyle','username','emeraldTips','emeraldFollowing','emeraldPlacement','blackjackColor','preferredLanguage','batteryDisplay','featurePower','interestChoice','viewOptions','autoSave'],'settings');if(own(p,'viewOptions'))requireModel('VO','read').read(p);if(own(p,'faucetCooldownDp'))check(Number.isInteger(p.faucetCooldownDp)&&p.faucetCooldownDp>=1&&p.faucetCooldownDp<=5,'Invalid Faucet cooldown precision.');if(own(p,'featurePower'))requireModel('FP','settings').settings(p);if(own(p,'interestChoice'))requireModel('IS','read').read(p);if(own(p,'batteryDisplay'))requireModel('BD','preferences').preferences(p);if(own(p,'preferredLanguage'))check(['es','fr','it','de','ja','zh-CN','zh-TW','ru','en-GB','en-US','el'].includes(p.preferredLanguage),'Invalid preferred language.');if(own(p,'emeraldTips'))check(record(p.emeraldTips)&&Object.keys(p.emeraldTips).length===2&&Object.keys(p.emeraldTips).every(k=>['first','second'].includes(k))&&typeof p.emeraldTips.first==='boolean'&&typeof p.emeraldTips.second==='boolean','Invalid Emerald tip selection.');if(own(p,'username'))check(requireModel('PI','validateUsername').validateUsername(p.username),'Invalid local username.');if(own(p,'textStyle'))check(requireModel('TC','validate').validate(p.textStyle),'Invalid text appearance.');if(own(p,'panelLayout'))check(requireModel('MP','validate').validate(p.panelLayout),'Invalid panel layout.');if(own(p,'customImages'))check(requireModel('CI','validate').validate(p.customImages),'Invalid custom images.');for(const k of ['motion','sound','music','muted','emeraldFollowing','autoSave'])if(own(p,k))check(typeof p[k]==='boolean','Invalid settings.');for(const k of ['sfxVolume','musicVolume'])if(own(p,k))check(amount(p[k])&&p[k]<=1,'Invalid volume.');if(own(p,'audioVersion'))check(p.audioVersion===1,'Unsupported audio settings version.');if(own(p,'speed'))check([.5,1,1.5,2,3,4].includes(p.speed),'Invalid game speed.');for(const k of ['track','stake','seed','theme'])if(own(p,k))check(typeof p[k]==='string'&&p[k].length<=512,'Invalid setting text.');if(own(p,'xpDecimals'))check(Number.isInteger(p.xpDecimals)&&p.xpDecimals>=0&&p.xpDecimals<=10,'Invalid XP display precision.');if(own(p,'level10Deal'))check(typeof p.level10Deal==='boolean','Invalid Level 10 deal setting.');if(own(p,'handSortMode'))check(['rank','suit'].includes(p.handSortMode),'Invalid hand sort mode.');if(own(p,'emeraldPlacement'))check(['left','right','below'].includes(p.emeraldPlacement),'Invalid Emerald position preference.');if(own(p,'blackjackColor'))check(['blue','purple','pink','red','orange','gold'].includes(p.blackjackColor),'Invalid Blackjack table colour.');}
+ function validateSettings(p){fields(p,['motion','sound','music','sfxVolume','musicVolume','muted','audioVersion','track','speed','stake','seed','theme','customImages','xpDecimals','faucetCooldownDp','level10Deal','handSortMode','panelLayout','textStyle','username','emeraldTips','emeraldFollowing','emeraldPlacement','blackjackColor','preferredLanguage','batteryDisplay','featurePower','interestChoice','viewOptions','autoSave','instantActions'],'settings');if(own(p,'instantActions'))check(typeof p.instantActions==='boolean','Invalid Instant actions preference.');if(own(p,'viewOptions'))requireModel('VO','read').read(p);if(own(p,'faucetCooldownDp'))check(Number.isInteger(p.faucetCooldownDp)&&p.faucetCooldownDp>=1&&p.faucetCooldownDp<=5,'Invalid Faucet cooldown precision.');if(own(p,'featurePower'))requireModel('FP','settings').settings(p);if(own(p,'interestChoice'))requireModel('IS','read').read(p);if(own(p,'batteryDisplay'))requireModel('BD','preferences').preferences(p);if(own(p,'preferredLanguage'))check(['es','fr','it','de','ja','zh-CN','zh-TW','ru','en-GB','en-US','el'].includes(p.preferredLanguage),'Invalid preferred language.');if(own(p,'emeraldTips'))check(record(p.emeraldTips)&&Object.keys(p.emeraldTips).length===2&&Object.keys(p.emeraldTips).every(k=>['first','second'].includes(k))&&typeof p.emeraldTips.first==='boolean'&&typeof p.emeraldTips.second==='boolean','Invalid Emerald tip selection.');if(own(p,'username'))check(requireModel('PI','validateUsername').validateUsername(p.username),'Invalid local username.');if(own(p,'textStyle'))check(requireModel('TC','validate').validate(p.textStyle),'Invalid text appearance.');if(own(p,'panelLayout'))check(requireModel('MP','validate').validate(p.panelLayout),'Invalid panel layout.');if(own(p,'customImages'))check(requireModel('CI','validate').validate(p.customImages),'Invalid custom images.');for(const k of ['motion','sound','music','muted','emeraldFollowing'])if(own(p,k))check(typeof p[k]==='boolean','Invalid settings.');for(const k of ['sfxVolume','musicVolume'])if(own(p,k))check(amount(p[k])&&p[k]<=1,'Invalid volume.');if(own(p,'audioVersion'))check(p.audioVersion===1,'Unsupported audio settings version.');if(own(p,'speed'))check([.5,1,1.5,2,3,4].includes(p.speed),'Invalid game speed.');for(const k of ['track','stake','seed','theme'])if(own(p,k))check(typeof p[k]==='string'&&p[k].length<=512,'Invalid setting text.');if(own(p,'xpDecimals'))check(Number.isInteger(p.xpDecimals)&&p.xpDecimals>=0&&p.xpDecimals<=10,'Invalid XP display precision.');if(own(p,'level10Deal'))check(typeof p.level10Deal==='boolean','Invalid Level 10 deal setting.');if(own(p,'handSortMode'))check(['rank','suit'].includes(p.handSortMode),'Invalid hand sort mode.');if(own(p,'emeraldPlacement'))check(['left','right','below'].includes(p.emeraldPlacement),'Invalid Emerald position preference.');if(own(p,'blackjackColor'))check(['blue','purple','pink','red','orange','gold'].includes(p.blackjackColor),'Invalid Blackjack table colour.');}
  // Shared read-only codec for native ending recovery; raw banks are never normalized back to Storage.
- function validateBank(key,raw,history){check(KEYS.includes(key)||sessionKey(key),'Unsupported recovery bank.');if(raw===null){check(KEYS.includes(key),'A survey session cannot be null.');return null;}const value=json(raw,key);if(key===PROFILE)validateProfile(value,history);else if(key===RUN)validateRun(value,history);else if(key===SETTINGS)validateSettings(value);else if(key===STREAK){version(value,[1],'Daily Streak');subset(value,requireModel('DS').normalize(value),'Daily Streak');}else if(key===TASKS){version(value,[1],'Daily Tasks');subset(value,requireModel('DT').normalize(value),'Daily Tasks');}else{const id=key.slice(SESSION_PREFIX.length);subset(value,requireModel('SR','normalizeSession').normalizeSession(value,id),'survey session');}return copy(value);}
+ function validateBank(key,raw,history){check(KEYS.includes(key)||sessionKey(key),'Unsupported recovery bank.');if(raw===null){check(KEYS.includes(key),'A survey session cannot be null.');return null;}const known=history&&nativeHistoryReader?nativeHistoryReader(raw,key,history):undefined,value=json(raw,key,known);if(key===PROFILE)validateProfile(value,history);else if(key===RUN)validateRun(value,history);else if(key===SETTINGS)validateSettings(value);else if(key===STREAK){version(value,[1],'Daily Streak');subset(value,requireModel('DS').normalize(value),'Daily Streak');}else if(key===TASKS){version(value,[1],'Daily Tasks');subset(value,requireModel('DT').normalize(value),'Daily Tasks');}else{const id=key.slice(SESSION_PREFIX.length);subset(value,requireModel('SR','normalizeSession').normalizeSession(value,id),'survey session');}return copy(value);}
  // Source-inclusive native journal ONLY. Generic Cloud/profile/RUN validation
  // above/below remains self-contained and never consults a physical daily bank.
  function nativeAuxBanks(image,history){fields(image,KEYS,'native source image');check(Object.keys(image).length===KEYS.length&&KEYS.every(k=>own(image,k)),'Incomplete native source image.');for(const key of KEYS)validateBank(key,image[key],history);check(image[PROFILE]!==null,'Native source needs a confirmed profile.');const profile=json(image[PROFILE],'native source profile'),run=image[RUN]===null?null:json(image[RUN],'native source run');validateMirrors(profile,run,history);return {profile,run};}
@@ -152,30 +152,66 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const expected=prepareNativeAux(options);check(expected.accepted,'A refused native source cannot authorize a journal.');for(const key of KEYS)check(input.after[key]===expected.after[key],'Native source whole image/payout/receipt budget disagrees: '+key+'.');return true;
  }
  function validateMirrors(profile,run,history){if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateProfile(profile,history);if(run){validateRun(run,history);requireModel('BO','validateBankrollPair').validateBankrollPair(profile,run);if(own(run,'chargeFrenzy'))requireModel('FZ','electrical').electrical(run.chargeFrenzy,profile.frenzy);}if(run&&(profile?.emerald?.version===4||run._emeraldProfile?.version===4))requireModel('EP','validateGBMirror').validateGBMirror(profile.emerald,run._emeraldProfile);const mirror=run?._potionProfile;if(M.AX||own(profile,'achievementXp')||own(mirror||{},'achievementXp')||hasAchievementReceipt(profile)||hasAchievementReceipt(mirror))requireModel('AX','validateMirrors').validateMirrors(profile,run);if(record(mirror?.progression?.xpDiscountSavings))requireModel('PG','validateCostMirror').validateCostMirror(profile,mirror);return true}
- function validateSnapshot(value){
-  fields(value,['version','capturedAt','keys'],'snapshot');check(value.version===1&&count(value.capturedAt)&&value.capturedAt<=8640000000000000&&record(value.keys),'Unsupported cloud save format.');check(new TextEncoder().encode(JSON.stringify(value)).length<=MAX_BYTES,'Cloud save exceeds the 4 MB limit.');check(KEYS.every(k=>own(value.keys,k))&&Object.keys(value.keys).every(k=>KEYS.includes(k)||sessionKey(k)),'Cloud save must contain the complete allowlisted save, not a partial merge.');
+ function validateSnapshot(value){return validateSnapshotImage(value,null);}
+ function validateSnapshotImage(value,currentUrl,allowEmpty=false){
+  fields(value,['version','capturedAt','keys'],'snapshot');check(value.version===(currentUrl===null?1:2)&&count(value.capturedAt)&&value.capturedAt<=8640000000000000&&record(value.keys),'Unsupported cloud save format.');check(new TextEncoder().encode(JSON.stringify(value)).length<=MAX_BYTES,'Cloud save exceeds the 4 MB limit.');check(KEYS.every(k=>own(value.keys,k))&&Object.keys(value.keys).every(k=>KEYS.includes(k)||sessionKey(k)),'Cloud save must contain the complete allowlisted save, not a partial merge.');
   const parsed={};for(const [key,raw]of Object.entries(value.keys)){check(raw===null||typeof raw==='string','Cloud values must be raw JSON strings or null.');if(raw===null){check(KEYS.includes(key),'Null survey session is unsupported.');parsed[key]=null;continue}parsed[key]=json(raw,key);}
-  check(parsed[PROFILE],'A complete player profile is required.');validateMirrors(parsed[PROFILE],parsed[RUN]);if(parsed[RUN]&&own(parsed[RUN],'_emeraldProfile')&&own(parsed[PROFILE],'emerald'))requireModel('EP','recover').recover(parsed[PROFILE].emerald,parsed[RUN]._emeraldProfile);if(parsed[SETTINGS])validateSettings(parsed[SETTINGS]);for(const [key,name]of [[STREAK,'DS'],[TASKS,'DT']])if(parsed[key]){version(parsed[key],[1],key);requireModel(name).normalize(parsed[key]);}
+  if(parsed[PROFILE]===null&&allowEmpty&&currentUrl!==null){
+    check(KEYS.every(k=>k===SETTINGS||parsed[k]===null)&&Object.keys(parsed).length===KEYS.length,'An empty selected slot cannot contain partial player data or orphaned banks.');
+    if(parsed[SETTINGS]!==null)validateSettings(parsed[SETTINGS]);return copy(value);
+   }
+   check(parsed[PROFILE],'A complete player profile is required.');validateMirrors(parsed[PROFILE],parsed[RUN]);if(parsed[RUN]&&own(parsed[RUN],'_emeraldProfile')&&own(parsed[PROFILE],'emerald'))requireModel('EP','recover').recover(parsed[PROFILE].emerald,parsed[RUN]._emeraldProfile);if(parsed[SETTINGS])validateSettings(parsed[SETTINGS]);for(const [key,name]of [[STREAK,'DS'],[TASKS,'DT']])if(parsed[key]){version(parsed[key],[1],key);requireModel(name).normalize(parsed[key]);}
   for(const [key,name,mirror]of [[STREAK,'DS','dailyStreak'],[TASKS,'DT','dailyTasks']])if(own(parsed[PROFILE],mirror)){const model=requireModel(name),canonical=parsed[key]?model.normalize(parsed[key]):model.create(),saved=model.normalize(parsed[PROFILE][mirror]);check(JSON.stringify(saved)===JSON.stringify(canonical),'The '+mirror+' profile mirror does not match its canonical bank. Reload and save again before cloud transfer.');}
   const e=parsed[PROFILE].economy,attempts=e?.attempts||[];
-  for(const [key,s]of Object.entries(parsed))if(sessionKey(key)){const id=key.slice(SESSION_PREFIX.length),normalized=requireModel('SR','normalizeSession').normalizeSession(s,id);subset(s,normalized,'survey session');check(['completed','disqualified'].includes(s.status),'Finish pending surveys and bank their rewards before using cloud saves.');check(s.returnUrl===REDIRECT_URL+'#survey-return='+encodeURIComponent(id),'Unsupported survey return URL.');const a=attempts.find(a=>a.sessionId===id);check(a&&a.epoch===s.epoch&&s.economyGeneration===e.generation&&a.offerId===s.offer.id,'Survey session does not match its durable attempt.');check(own(s,'questionPlan')===own(a,'questionPlan')&&(!own(s,'questionPlan')||['version','actualLevel','originalCount','count'].every(k=>s.questionPlan[k]===a.questionPlan[k])),'Survey length snapshot does not match its durable attempt.');check(s.status==='completed'?a.status==='completed'&&e.receipts.some(r=>r.id===id):a.status==='started','Unbanked survey reward. Finish pending surveys first.');}
+  for(const [key,s]of Object.entries(parsed))if(sessionKey(key)){const id=key.slice(SESSION_PREFIX.length),normalized=requireModel('SR','normalizeSession').normalizeSession(s,id);subset(s,normalized,'survey session');check(['completed','disqualified'].includes(s.status),'Finish pending surveys and bank their rewards before using cloud saves.');if(currentUrl===null)check(s.returnUrl===REDIRECT_URL+'#survey-return='+encodeURIComponent(id),'Unsupported survey return URL.');else assertLocalSurveyReturn(s.returnUrl,currentUrl,id);const a=attempts.find(a=>a.sessionId===id);check(a&&a.epoch===s.epoch&&s.economyGeneration===e.generation&&a.offerId===s.offer.id,'Survey session does not match its durable attempt.');check(own(s,'questionPlan')===own(a,'questionPlan')&&(!own(s,'questionPlan')||['version','actualLevel','originalCount','count'].every(k=>s.questionPlan[k]===a.questionPlan[k])),'Survey length snapshot does not match its durable attempt.');check(s.status==='completed'?a.status==='completed'&&e.receipts.some(r=>r.id===id):a.status==='started','Unbanked survey reward. Finish pending surveys first.');}
   for(const a of attempts)if(a.status==='started')check(parsed[SESSION_PREFIX+a.sessionId]?.status==='disqualified','Finish pending surveys and bank their rewards before using cloud saves.');
   const walletModel=requireModel('SU','walletFrom');walletModel.walletFrom(e||walletModel.createEconomy('validation-only'),parsed[STREAK]?.medalsHalf||0,parsed[TASKS]?.earnedMedalsHalf||0,requireModel('PK','medalsHalf').medalsHalf(parsed[PROFILE]));
   return copy(value);
  }
- function sessionKeys(storage){const keys=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(sessionKey(k))keys.push(k)}return keys;}
+ function assertLocalSurveyReturn(raw,currentUrl,id){
+  const base=new URL(currentUrl),url=new URL(raw);check(['https:','http:'].includes(base.protocol)&&url.origin===base.origin&&!url.username&&!url.password&&url.hash==='#survey-return='+encodeURIComponent(id),'Unsupported local survey return URL.');
+ }
+ function sessionKeys(storage){const keys=[],seen=new Set(),length=storage.length;for(let i=0;i<length;i++){const k=storage.key(i);check(typeof k==='string'&&!seen.has(k),'Browser storage changed during Cloud validation.');seen.add(k);if(k.startsWith(SESSION_PREFIX)){check(sessionKey(k),'Unknown survey storage key.');keys.push(k);}}check(storage.length===length,'Browser storage changed during Cloud validation.');return keys;}
+
  function capture(storage,options={}){
   const keys={};for(const key of KEYS)keys[key]=storage.getItem(key);const p=keys[PROFILE]===null?null:json(keys[PROFILE],'profile');
   for(const key of sessionKeys(storage)){const raw=storage.getItem(key),s=json(raw,'survey session'),a=p?.economy?.attempts?.find(a=>a.sessionId===key.slice(SESSION_PREFIX.length));if(!a)continue;check(['completed','disqualified'].includes(s.status),'Finish pending surveys and bank their rewards before using cloud saves.');const clean=requireModel('SR','normalizeSession').normalizeSession(s,key.slice(SESSION_PREFIX.length));clean.returnUrl=REDIRECT_URL+'#survey-return='+encodeURIComponent(clean.id);keys[key]=JSON.stringify(clean);}
   return validateSnapshot({version:1,capturedAt:options.capturedAt??Date.now(),keys});
  }
  function put(storage,key,value){if(value===null)storage.removeItem(key);else storage.setItem(key,value);check(storage.getItem(key)===value,'Browser storage did not confirm the save.');}
- function apply(storage,snapshot,currentUrl){
+ function liveImage(storage){return Object.fromEntries([...KEYS,...sessionKeys(storage)].map(k=>[k,storage.getItem(k)]));}
+ function completeImage(storage,image){return sessionKeys(storage).every(k=>own(image,k))&&Object.entries(image).every(([k,v])=>storage.getItem(k)===v);}
+ function restoreImage(storage,snapshot,currentUrl){
   const desired={...snapshot.keys};for(const key of sessionKeys(storage))if(!own(desired,key))desired[key]=null;
-  for(const [key,raw]of Object.entries(desired)){let next=raw;if(raw!==null&&sessionKey(key)&&currentUrl){const s=JSON.parse(raw),url=new URL(currentUrl);check(['http:','https:','file:','content:'].includes(url.protocol),'Unsafe game restore URL.');url.search='';url.hash='survey-return='+encodeURIComponent(s.id);s.returnUrl=url.href;next=JSON.stringify(s);}put(storage,key,next);}
+  if(currentUrl)for(const key of Object.keys(desired))if(desired[key]!==null&&sessionKey(key)){
+   const s=JSON.parse(desired[key]),url=new URL(currentUrl);check(['http:','https:','file:','content:'].includes(url.protocol)&&!url.username&&!url.password,'Unsafe game restore URL.');url.search='';url.hash='survey-return='+encodeURIComponent(s.id);s.returnUrl=url.href;desired[key]=JSON.stringify(s);
+  }
+  return desired;
  }
+ // UTF-16 keys+values and a conservative margin are an admission estimate,
+ // not a portable Web Storage quota probe. Never allocate a dummy key.
+ const RESTORE_ESTIMATE_LIMIT=5*1024*1024-64*1024;
+ function restoreFits(storage,variants){
+  let total=0;const sizes=new Map();const count=(k,v)=>v===null?0:2*(k.length+v.length);
+  for(let i=0;i<storage.length;i++){
+   const k=storage.key(i);check(typeof k==='string'&&!sizes.has(k),'Browser storage changed during restore sizing.');const v=storage.getItem(k);check(v!==null,'Browser storage changed during restore sizing.');sizes.set(k,count(k,v));
+  }
+  for(const image of variants)for(const [k,v]of Object.entries(image))sizes.set(k,Math.max(sizes.get(k)??0,count(k,v)));
+  for(const size of sizes.values())total+=size;
+  if(total>RESTORE_ESTIMATE_LIMIT)throw Object.assign(Error('Not enough estimated browser storage to safely keep the backup and both restore images. Restore did not start. Keep your browser data and export a copy.'),{code:'restore-space-estimate'});
+ }
+ function otherRestorePending(storage,SS){return [SS.JOURNAL_KEY,'danis-table.tutorial-journal.v1','danis-table.manual-recovery.journal.v1'].some(k=>storage.getItem(k)!==null);}
  function token(){return root?.crypto?.randomUUID?.()||'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
- function readBackup(storage){const raw=storage.getItem(BACKUP_KEY);check(raw!==null,'No pre-restore local backup is available yet.');return validateSnapshot(JSON.parse(raw));}
+ function validateLocalBackup(value,currentUrl=root?.location?.href){return value?.version===2?validateSnapshotImage(value,currentUrl??null,true):validateSnapshot(value);}
+ function readBackup(storage,currentUrl=root?.location?.href){
+  const raw=storage.getItem(BACKUP_KEY);check(raw!==null,'No pre-restore local backup is available yet.');const exact=validateLocalBackup(JSON.parse(raw),currentUrl);
+  if(exact.version===1)return exact;
+  check(exact.keys[PROFILE]!==null,'The local backup marks an empty slot before import. There is no previous player progress to restore.');
+  const keys={...exact.keys};
+  for(const key of Object.keys(keys))if(sessionKey(key)){const session=JSON.parse(keys[key]);session.returnUrl=REDIRECT_URL+'#survey-return='+encodeURIComponent(session.id);keys[key]=JSON.stringify(session);}
+  return validateSnapshot({...exact,version:1,keys});
+ }
+
  // Rebinding is an explicit administration projection, never an earning source.
  function selectedAchievementSlot(storage,requireCurrent=true){
   const SS=requireModel('SS','peek'),meta=SS.peek(storage),slot=meta?.slots[meta.active-1];check(slot&&(!requireCurrent||slot.profileSeen===true)&&storage.getItem(SS.JOURNAL_KEY)===null,'A confirmed current slot is required for achievement repair.');return {id:meta.active,generation:slot.generation};
@@ -197,13 +233,87 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   check(p.faucetChatAuthority?.phase!=='reserved'&&!p.passiveXp?.pokerTick,'Finish pending native work before repairing achievement XP.');
   return {before:before.keys,after:bindRestoredAchievement(before,slot).keys};
  }
-  function restore(storage,snapshot,options={}){
-  options.assertOwner?.();check(storage.getItem(JOURNAL_KEY)===null,'A previous restore needs recovery. Reload before restoring again.');let after=validateSnapshot(snapshot);if(options.bindSelectedAchievement===true){options.assertOwner?.();after=bindRestoredAchievement(after,selectedAchievementSlot(storage,false));}const before=capture(storage);const journal={version:1,phase:'prepared',before,after};
-  try{put(storage,BACKUP_KEY,JSON.stringify(before))}catch(_){throw new Error('Not enough browser storage for a durable local backup. Nothing was replaced.');}
-  let armed=false;try{put(storage,JOURNAL_KEY,JSON.stringify(journal));armed=true;options.assertOwner?.();put(storage,RESET_KEY,token());apply(storage,after,options.currentUrl);journal.phase='committed';put(storage,JOURNAL_KEY,JSON.stringify(journal));try{storage.removeItem(JOURNAL_KEY)}catch(_){/* Committed journal finishes the same after-image on reload. */}return {ok:true};}
-  catch(error){if(armed){try{apply(storage,before,options.currentUrl);storage.removeItem(JOURNAL_KEY)}catch(_){/* Prepared journal deterministically rolls back before the next profile read. */}}throw Object.assign(new Error(armed?'Restore interrupted. Reload to recover the complete saved state; the local backup is retained.':'Restore could not start. Nothing was replaced.'),{reloadRequired:armed});}
+ function restore(storage,snapshot,options={}){
+  const owner=options.assertOwner,SS=requireModel('SS','peek');check(typeof owner==='function','Safe Cloud restore requires the current writer.');owner();
+  check(storage.getItem(JOURNAL_KEY)===null&&!otherRestorePending(storage,SS),'A previous save transaction needs recovery. Keep the existing saves and reload safely.');
+  let after=validateSnapshot(snapshot);if(options.bindSelectedAchievement===true)after=bindRestoredAchievement(after,selectedAchievementSlot(storage,false));
+  const live=liveImage(storage),meta=storage.getItem(SS.META_KEY),oldBackup=storage.getItem(BACKUP_KEY),oldReset=storage.getItem(RESET_KEY),nextReset=token();
+  const target=restoreImage(storage,after,options.currentUrl);
+  // New journals carry the exact pre/post bytes. Version 2 is local-only and
+  // needed when terminal survey URLs differ from the portable export image.
+  const empty=live[PROFILE]===null,localSurveys=Object.keys(target).some(sessionKey),version=empty||localSurveys?2:1,loc=version===2?options.currentUrl??null:null;
+   const selected=version===2?SS.peek(storage):null,sp=selected?.slots[selected.active-1];
+   if(version===2)check(loc&&sp&&sp.profileSeen===!empty,'Local restore needs its exact original slot and complete before image.');
+   const before=validateSnapshotImage({version,capturedAt:Date.now(),keys:live},loc,empty);
+  const terminal=Object.fromEntries(Object.entries(target).filter(([k,v])=>!sessionKey(k)||v!==null));
+  after=validateSnapshotImage({...after,version,keys:terminal},loc);
+  const backup=JSON.stringify(before),pair={version,before,after,...(version===2?{slot:{id:sp.id,generation:sp.generation,profileSeen:sp.profileSeen}}:{})};
+  const prepared=JSON.stringify({...pair,phase:'prepared'}),committed=JSON.stringify({...pair,phase:'committed'});
+  for(const k of Object.keys(target))if(!own(live,k))live[k]=null;
+
+  const shadow={...live};
+  let journal=null,keptBackup=oldBackup,reset=oldReset,attempted=false,writeBanks=false;
+  function fence(){
+   owner();check(storage.getItem(SS.META_KEY)===meta&&!otherRestorePending(storage,SS)&&storage.getItem(BACKUP_KEY)===keptBackup&&storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(RESET_KEY)===reset&&completeImage(storage,shadow),'The Cloud restore owner or before/after image changed.');
+  }
+  restoreFits(storage,[target,{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},{[JOURNAL_KEY]:committed}]);fence();
+  options.onReady?.();fence();
+  try{
+   attempted=true;put(storage,BACKUP_KEY,backup);keptBackup=backup;fence();
+   put(storage,JOURNAL_KEY,prepared);journal=prepared;fence();
+   put(storage,RESET_KEY,nextReset);reset=nextReset;fence();writeBanks=true;
+   for(const [key,raw]of Object.entries(target))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
+   fence();put(storage,JOURNAL_KEY,committed);journal=committed;fence();
+   put(storage,JOURNAL_KEY,null);journal=null;fence();return {ok:true};
+  }catch(error){
+   // Only an exactly witnessed PREPARED image may be rolled back. If a
+   // read-back/owner check failed, don't guess at the persisted phase or bytes.
+   try{
+    fence();
+    if(journal===prepared){
+     for(const [key,raw]of Object.entries(live))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
+     if(reset!==oldReset){fence();put(storage,RESET_KEY,oldReset);reset=oldReset;fence();}
+     fence();put(storage,JOURNAL_KEY,null);journal=null;fence();
+    }
+    if(journal===null&&!writeBanks)throw Object.assign(Error('Browser storage could not confirm the restore backup or journal. No progress was replaced.'),{safePrewrite:true});
+    if(journal===null)throw Object.assign(Error('Restore did not finish. The original save was confirmed and the local backup was kept.'),{safeRollback:true});
+   }catch(state){if(state.safePrewrite||state.safeRollback)throw state;}
+   throw Object.assign(Error('Restore could not be confirmed. Keep browser data and the local backup. Reload safely to check the retained journal.'),{reloadRequired:attempted});
+  }
  }
- function recoverJournal(storage,options={}){const raw=storage.getItem(JOURNAL_KEY);if(raw===null)return {recovered:false};options.assertOwner?.();const j=JSON.parse(raw);fields(j,['version','phase','before','after'],'restore journal');check(j.version===1&&['prepared','committed'].includes(j.phase),'Restore journal needs attention; no progress was loaded.');validateSnapshot(j.before);validateSnapshot(j.after);put(storage,RESET_KEY,token());apply(storage,j.phase==='committed'?j.after:j.before,options.currentUrl);storage.removeItem(JOURNAL_KEY);check(storage.getItem(JOURNAL_KEY)===null,'Restore recovery could not finish.');return {recovered:true,phase:j.phase};}
+ // Retire an already applied image without allocating a new reset marker
+ // or rewriting banks. An incomplete image needs separate recovery, never a
+ // blind quota retry or removal of the only complete recovery copy.
+ function recoverJournal(storage,options={}){
+  const raw=storage.getItem(JOURNAL_KEY);
+  if(options.expectedJournal!==undefined)check(raw===options.expectedJournal,'The pending Cloud journal changed before recovery.');
+  if(raw===null)return {recovered:false};
+  const owner=options.assertOwner;check(typeof owner==='function','Safe Cloud journal recovery requires the current writer.');owner();
+  const SS=requireModel('SS','peek');
+  const metaRaw=storage.getItem(SS.META_KEY),resetRaw=storage.getItem(RESET_KEY),backupRaw=storage.getItem(BACKUP_KEY);
+  function fence(journal){
+   owner();check(storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(BACKUP_KEY)===backupRaw&&storage.getItem(SS.META_KEY)===metaRaw&&storage.getItem(RESET_KEY)===resetRaw&&!otherRestorePending(storage,SS),'Cloud recovery witnesses changed or another recovery is pending.');
+  }
+  fence(raw);let j;
+  try{j=JSON.parse(raw);}catch(_){throw Error('Cloud recovery journal is unreadable.');}
+  fields(j,j?.version===2?['version','phase','before','after','slot']:['version','phase','before','after'],'restore journal');check([1,2].includes(j.version)&&['prepared','committed'].includes(j.phase),'Unsupported Cloud recovery journal.');
+  const localUrl=j.version===2?options.currentUrl??null:null;
+  check(j.version===1||localUrl!==null,'The local Cloud journal needs its original origin.');
+  validateSnapshotImage(j.before,localUrl,j.version===2);validateSnapshotImage(j.after,localUrl);
+  check(backupRaw!==null&&backupRaw===JSON.stringify(j.before),'The durable Cloud backup does not match the verified before image.');
+  const chosen=j.phase==='committed'?j.after:j.before,profile=JSON.parse(chosen.keys[PROFILE]),meta=SS.peek(storage);
+  if(j.version===2){
+    fields(j.slot,['id','generation','profileSeen'],'local restore slot');const s=meta?.slots[meta.active-1];
+    check(s&&Object.keys(j.slot).length===3&&s.id===j.slot.id&&s.generation===j.slot.generation&&s.profileSeen===j.slot.profileSeen&&s.profileSeen===(j.before.keys[PROFILE]!==null),'The local restore no longer belongs to the confirmed slot.');
+   }else if(meta)check(meta.slots[meta.active-1].profileSeen===true,'The selected slot has no confirmed PROFILE presence.');
+   if(profile?.achievementXp?.host){check(meta,'The Cloud image needs its original slot identity.');requireModel('AX','assertHost').assertHost(profile,{id:meta.active,generation:meta.slots[meta.active-1].generation});}
+  fence(raw);
+  if(!completeImage(storage,chosen.keys))throw Object.assign(Error('The journal’s selected save does not exactly match the saved banks.'),{code:'cloud-image-mismatch'});
+  fence(raw);check(completeImage(storage,chosen.keys),'The local save changed before Cloud recovery.');
+  storage.removeItem(JOURNAL_KEY);
+  fence(null);check(completeImage(storage,chosen.keys),'The local save changed while finishing Cloud recovery.');
+  return {recovered:true,phase:j.phase,retiredWithoutRewrite:true};
+ }
  const CALLBACK_NAME=/^(?:access_token|refresh_token|provider_token|provider_refresh_token|id_token|token|token_hash|expires_in|expires_at|token_type|type|error|error_code|error_description|code|code_challenge|code_challenge_method|code_verifier|state|password|new_password|password_confirmation|recovery_token|authorization|apikey|api_key|client_secret)$/i;
  const AUTH_ERRORS=Object.freeze({invalid_credentials:'Email or password is incorrect. Try again or use Forgot password.',email_not_confirmed:'Confirm your email first, then log in with your password.',otp_expired:'This recovery link has expired or was already used. Request a new reset link.',bad_jwt:'This reset link is invalid or expired. Request a new reset link.',session_not_found:'This account session expired. Log in again or request a new reset link.',refresh_token_not_found:'This account session expired. Log in again.',refresh_token_already_used:'This account session expired. Log in again.',weak_password:'Choose a stronger password with at least 6 characters.',same_password:'Choose a new password different from the current password.',over_request_rate_limit:'Too many requests. Wait a little before trying again.',over_email_send_rate_limit:'Too many email requests. Wait a little before requesting a new reset link.',email_address_invalid:'Enter a valid email address.',user_banned:'Account access is unavailable. Contact account support.'});
  const recoveryCallbacks=new WeakMap(),FRESH_LINK='Request a new reset link. Recovery links are kept only in this tab; reloading or closing it discards them.';
@@ -307,7 +417,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });

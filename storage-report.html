@@ -3,7 +3,7 @@
 <style>
 :root{color-scheme:dark;font:16px/1.5 system-ui,sans-serif;background:#101b22;color:#e8f1f3}*{box-sizing:border-box}main{max-width:760px;margin:auto;padding:clamp(16px,5vw,36px)}h1{font-size:clamp(23px,6vw,34px);line-height:1.15;margin:6px 0 12px}.tag{color:#93e5c4;font-size:13px;font-weight:700;letter-spacing:.1em}p{margin:8px 0 14px}.box{padding:14px;border:1px solid #496572;background:#1a2e3a;border-radius:12px;overflow-wrap:anywhere}button{font:inherit;margin:0 6px 8px 0;padding:9px 16px;min-height:44px;border-radius:9px;border:1px solid #678894;color:#f1fbff;background:#284654;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,textarea:focus-visible{outline:2px solid #93e5c4;outline-offset:3px}label{display:block;font-weight:700;margin:14px 0 4px}textarea{width:100%;min-height:250px;padding:12px;background:#0b141a;color:#ecf7f8;border:1px solid #496572;border-radius:9px;font:14px/1.5 ui-monospace,monospace;white-space:pre;resize:vertical}.hint{color:#c3d6df;font-size:14px}
 </style></head><body><main>
-<div class="tag">READ ONLY · NO SAVE CHANGES</div><h1>Storage size report</h1><p>This page works without opening the game. It reads sizes and names only for the report. It does not repair, remove, upload or replace anything.</p>
+<div class="tag">READ ONLY · NO SAVE CHANGES</div><h1>Storage and Cloud journal report</h1><p>This page checks storage sizes and compares pending Cloud recovery banks without opening the game. It does not repair, remove, upload or replace anything.</p>
 <p id="status" class="box" role="status">Reading local storage…</p>
 <button type="button" id="measure">Measure again</button><button type="button" id="select" disabled>Select report text</button>
 <label for="report">Report to copy</label><p class="hint" id="copy-hint">Tap Select report text, then Copy in your browser. Share privately. The report does not include save contents, photos or sign-in tokens.</p><textarea id="report" rows="15" readonly spellcheck="false" aria-describedby="copy-hint"></textarea>
@@ -28,36 +28,117 @@
   if(/^danis-table\.survey[-.]/.test(k))return labels[11];
   return labels[12];
  }
- function census(storage){
-  const count=storage.length, rows=[], seen=new Set();
+ const base='danis-table.', mainBanks=['profile','run','settings','daily-streak','daily-tasks'].map(k=>base+k+'.v1');
+ const cloudJournal=base+'cloud-restore-journal.v1', cloudBackup=base+'cloud-local-backup.v1', survey=/^danis-table\.survey-session\.[a-zA-Z0-9_-]{1,128}$/;
+ const otherJournals=[base+'save-slots.journal.v1',base+'tutorial-journal.v1',base+'manual-recovery.journal.v1'];
+ const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
+ const fields=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>owns(o,k));
+ const requireOK=v=>{if(!v)throw Error('Invalid diagnostic image');};
+ const cloudBound=4*1024*1024;
+ function cleanTree(v,depth=0){
+  requireOK(depth<=48&&(typeof v!=='number'||Number.isFinite(v)));
+  if(v&&typeof v==='object')for(const k of Object.keys(v)){
+   requireOK(!/^(?:__proto__|constructor|prototype|password|access_token|refresh_token|token|auth|authorization|apikey|api_key|secret|secrets|lease|writer|resetToken|writerToken)$/i.test(k));
+   cleanTree(v[k],depth+1);
+  }
+ }
+ function snapshotShape(o){
+  try{
+   requireOK(fields(o,['version','capturedAt','keys'])&&o.version===1&&Number.isSafeInteger(o.capturedAt)&&o.capturedAt>=0&&o.capturedAt<=8640000000000000&&object(o.keys)&&encoder.encode(JSON.stringify(o)).length<=cloudBound);
+   requireOK(mainBanks.every(k=>owns(o.keys,k))&&typeof o.keys[mainBanks[0]]==='string');
+   for(const [k,v] of Object.entries(o.keys)){
+    const isSurvey=survey.test(k);requireOK((mainBanks.includes(k)||isSurvey)&&(typeof v==='string'||v===null&&!isSurvey));
+    if(v===null)continue;const parsed=JSON.parse(v);requireOK(object(parsed));cleanTree(parsed);
+    if(isSurvey)requireOK(parsed.id===k.slice((base+'survey-session.').length)&&['completed','disqualified'].includes(parsed.status));
+   }
+   return true;
+  }catch(_){return false;}
+ }
+ async function shortHash(v){
+  if(v===null)return 'absent';
+  if(!globalThis.crypto?.subtle)return 'unavailable';
+  // Hash exact UTF-16 code units (including any unpaired surrogate). Equality never relies on a hash.
+  const bytes=new Uint8Array(v.length*2);
+  for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);bytes[2*i]=c&255;bytes[2*i+1]=c>>>8;}
+  const sha=await crypto.subtle.digest('SHA-256',bytes);
+  return Array.from(new Uint8Array(sha,0,6),b=>b.toString(16).padStart(2,'0')).join('');
+ }
+ const boolean=x=>x?'true':'false';
+ async function journalReport(state){
+  const get=k=>state.get(k)??null, raw=get(cloudJournal), backup=get(cloudBackup);
+  const lines=['','Cloud journal (read only; hashes = first 12 hex of SHA-256 on exact UTF-16LE):'];
+  if(raw===null)return {notice:'No pending Cloud restore journal is visible.',lines:[...lines,'Pending journal: false.']};
+  let j=null, pre=false, post=false, backupOK=false, phase=null, backupMatches=false;
+  try{j=JSON.parse(raw);}catch(_){}
+  try{backupOK=backup!==null&&snapshotShape(JSON.parse(backup));}catch(_){}
+  if(fields(j,['version','phase','before','after'])&&j.version===1&&['prepared','committed'].includes(j.phase)){
+   phase=j.phase;pre=snapshotShape(j.before);post=snapshotShape(j.after);
+   backupMatches=backupOK&&pre&&backup===JSON.stringify(j.before);
+  }
+  const conflicts=otherJournals.filter(k=>get(k)!==null);
+  lines.push('Pending journal: true · phase: '+(phase??'malformed/unsupported')+' · journal hash: '+await shortHash(raw),
+   'Before image passes envelope/raw JSON checks: '+boolean(pre)+'. After image: '+boolean(post)+'.',
+   'Durable backup passes envelope/raw JSON checks: '+boolean(backupOK)+'. Exactly matches serialized before image: '+boolean(backupMatches)+'. Backup hash: '+await shortHash(backup)+'.',
+   'Other recovery journals present: '+(conflicts.map(name).join(', ')||'none')+'.',
+   'Full gameplay validation (including ledgers/mirrors/ownership) must still run in the repair build. This page does not authorize or perform repair.');
+  if(!phase||!(phase==='prepared'?pre:post))return {notice:'Pending Cloud journal could not be verified. Keep all data.',lines:[...lines,'Selected image comparison: unavailable.']};
+  const image=phase==='prepared'?j.before:j.after;
+  const keys=[...mainBanks,...new Set([...Object.keys(image.keys),...state.keys()].filter(k=>survey.test(k)))];
+  let equal=true;
+  lines.push('Selected image: '+(phase==='prepared'?'before (rollback)':'after (finish)')+'. Exact stored strings, not parsed equality:');
+  for(const k of keys){
+   const expected=owns(image.keys,k)?image.keys[k]:null, onDisk=get(k), match=expected===onDisk;
+   equal&&=match;const hashes=await Promise.all([shortHash(expected),match?Promise.resolve(null):shortHash(onDisk)]);
+   lines.push(name(k)+': equal='+boolean(match)+' · image '+hashes[0]+' · on disk '+(hashes[1]??hashes[0]));
+  }
+  const candidate=equal&&pre&&post&&backupMatches&&!conflicts.length;
+  lines.push('Journal image already on disk, all banks equal: '+boolean(equal)+'.',
+   'Verified-image shortcut candidate (before full gameplay validation): '+boolean(candidate)+'.');
+  if(!equal&&keys.some(k=>survey.test(k)))lines.push('Survey return URLs can legitimately differ from the raw image. Exact differences are still reported; a compatible repair build must verify the live route before doing anything.');
+  return {notice:candidate?'All selected Cloud banks already match. No action taken; the repair build must still validate them.':equal?'Cloud banks match, but a backup or journal check needs attention. Keep all data.':'One or more Cloud banks differ. The no-rewrite check did not pass. Keep all data.',lines};
+ }
+ function readAll(storage){
+  const count=storage.length, values=new Map();
+  if(count>20000)throw Error('Storage enumeration limit');
   for(let i=0;i<count;i++){
-   const k=storage.key(i);if(k===null||seen.has(k))return null;
-   seen.add(k);const v=storage.getItem(k);if(v===null)return null;
+   const k=storage.key(i);if(k===null||values.has(k))return null;
+   const v=storage.getItem(k);if(v===null)return null;values.set(k,v);
+  }
+  return storage.length===count?values:null;
+ }
+ function exact(a,b){return !!b&&a.size===b.size&&Array.from(a).every(([k,v])=>b.get(k)===v);}
+ function census(values){
+  const rows=[];
+  for(const [k,v] of values){
    // Data URLs appear inside Settings and escaped JSON archives/journals too.
    // Count their stored ASCII bytes without decoding/rendering any image.
    let image=0;
    for(const hit of v.matchAll(/data:image\/[a-z\d.+-]+;base64,[A-Za-z0-9+/]+=*/gi))image+=hit[0].length;
    rows.push({k,utf8:encoder.encode(k).length+encoder.encode(v).length,wide:2*(k.length+v.length),image});
   }
-  if(storage.length!==count)return null;
   return rows.sort((a,b)=>b.utf8-a.utf8||(a.k<b.k?-1:a.k>b.k?1:0));
  }
- function refresh(){
-  select.disabled=true;report.value='';
+ let measurement=0;
+ async function refresh(){
+  const serial=++measurement;
+  select.disabled=true;report.value='';status.textContent='Reading local storage…';
   if(location.protocol!=='https:'&&!(location.protocol==='http:'&&['127.0.0.1','localhost'].includes(location.hostname))){status.textContent='Open this page at the game’s HTTPS address, not from a downloaded file. A file cannot see the game’s saved data.';return;}
   try{
-   const rows=census(localStorage), again=census(localStorage);
-   if(!rows||!again||JSON.stringify(rows)!==JSON.stringify(again)){status.textContent='Storage sizes changed during the scan. Nothing was changed by this page. You can tap Measure again.';return;}
+   const state=readAll(localStorage), changed=()=>{status.textContent='Storage changed during the scan. Nothing was changed by this page. You can tap Measure again.';};
+   if(!state||!exact(state,readAll(localStorage))){changed();return;}
+   const rows=census(state), journal=await journalReport(state);
+   if(serial!==measurement)return;
+   if(!exact(state,readAll(localStorage))){changed();return;}
    const totals=new Map(labels.map(k=>[k,{utf8:0,wide:0}]));let utf8=0,wide=0,image=0;
    for(const r of rows){const t=totals.get(group(r.k));t.utf8+=r.utf8;t.wide+=r.wide;utf8+=r.utf8;wide+=r.wide;image+=r.image;}
    const top=rows.length?'Biggest keys: '+rows.slice(0,3).map(r=>name(r.k)+' ('+fmt(r.utf8)+')').join(', ')+'.':'No saved keys are visible in this browser context. This does not mean they were deleted.';
-   status.textContent=top;
+   status.textContent=journal.notice+' '+top;
    report.value=[
     'BALATRO LOCAL STORAGE — READ ONLY',location.origin+' · '+new Date().toISOString(),
     rows.length+' keys. Total UTF-8 bytes (keys + values): '+fmt(utf8)+'. UTF-16 estimate: '+fmt(wide)+'.',
     'Estimated room against a 5 MiB reference: '+fmt(Math.max(0,REF-utf8))+' counting UTF-8 or '+fmt(Math.max(0,REF-wide))+' counting UTF-16.',
     'Reference only: the browser does not report an exact localStorage limit. These counts exclude engine overhead; they are not a write test.',
-    top,'','Namespace totals (UTF-8 | UTF-16, bytes):',
+    top,...journal.lines,'','Namespace totals (UTF-8 | UTF-16, bytes):',
     ...[...totals].map(([label,t])=>label+': '+fmt(t.utf8)+' | '+fmt(t.wide)),
     'Embedded image data URLs: '+fmt(image)+' UTF-8 | '+fmt(image*2)+' UTF-16 (already counted in the keys above).',
     '','All keys, biggest first (UTF-8 | UTF-16, bytes):',
