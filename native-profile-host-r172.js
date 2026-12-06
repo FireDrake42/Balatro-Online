@@ -10,7 +10,9 @@
  const PLAYER_XP_CONFIG=Object.freeze({level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,costOverrides:Object.freeze({35:25000,36:27500,37:30000,38:33000,39:36000,40:45000,41:50000,42:55000,43:60000,44:65000,45:70000,46:80000,47:90000,48:95000,49:100000})});
  const KEYS=M.NFT?.KEYS||[],PROFILE=KEYS[0],RUN=KEYS[1],SETTINGS=KEYS[2];
  function mirror(profile,run,at){const next=mirrorBase(profile,run,at);if(next!==null){if(profile.emerald?.version===4)next._emeraldProfile=emeraldNativeProgress.copy(profile.emerald);if(own(profile,'yanmaAnorith')){check(next._potionProfile,'native potion mirror required');next._potionProfile.yanmaAnorith=copy(profile.yanmaAnorith);}else if(next._potionProfile)delete next._potionProfile.yanmaAnorith;if(own(profile,'faucetChatAuthority'))next.faucetChatAuthority=copy(profile.faucetChatAuthority);else delete next.faucetChatAuthority;}return next;}
- function mirrorBase(profile,run,at){if(run===null)return null;const next=copy(run);check(!M.BO.isLabMarked(next),'Lab/practice is not an earning source');if(next.playerLevel!==profile.progression.level)M.BO.setPlayerLevel(next,profile.progression.level);
+ function mirrorBase(profile,run,at){if(run===null)return null;const next=copy(run);check(!M.BO.isLabMarked(next),'Lab/practice is not an earning source');
+  M.CS.bindRankRewards(profile,next,true);
+  if(next.playerLevel!==profile.progression.level)M.BO.setPlayerLevel(next,profile.progression.level);
   if(own(profile,'potions')){if(profile.progression.level>=12||own(next,'potions'))M.BO.setPotionState(next,profile.potions,at);next._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};for(const k of ['passiveXp','expInterest','achievementXp'])if(own(profile,k))next._potionProfile[k]=copy(profile[k]);}
   else check(!own(next,'potions')&&!own(next,'_potionProfile'),'RUN Potion mirror is missing its whole PROFILE source');return next;
  }
@@ -253,10 +255,11 @@
       capture:before=>options.captureInstantAction(before,intent,previewAction),detach:releaseOwned
      }:null;
      return transact((snapshot,c,preview)=>{
-     if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixed)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
+      if(owned||fixed)M.CS.bindRankRewards(snapshot.profile,snapshot.run);
+      if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixed)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
       // Live time/level presentation may already have applied a no-authority
       // refresh. Replay only the original action from the verified raw bill.
-      snapshot.run=JSON.parse(c.before[RUN]);
+       snapshot.run=M.CS.bindRankRewards(snapshot.profile,JSON.parse(c.before[RUN]));
      }if(kind==='balatro')yanmaFrame=yanmaNativeHost.open(snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]},intent,sourceId,yanmaNativeHost.currentAttempt());
     if(owned){ownedState.frame=yanmaFrame;ownedPlayBinding.arm(yanmaFrame,selection);}
     const project=()=>fixedInterestCore.project(snapshot,{...c,interestActionId:sourceId,interestAction:action,interestIntent:intent});
@@ -266,7 +269,8 @@
     if(owned)check(ownedState.postludeStarted,'original PLAY postlude must run before projection returns');
      const fresh=replace&&candidate.run&&candidate.run!==snapshot.run;
       const proof=owned?ownedPlayBinding.proof(yanmaFrame):original?.proof||(fresh?{replacement:true}:null);
-     assertInterestTransition(JSON.parse(c.before[RUN]),candidate.run,proof);
+      const beforeRun=JSON.parse(c.before[RUN]);
+      assertInterestTransition(beforeRun,candidate.run,proof);
      if(yanmaFrame)yanmaNativeHost.reduce(yanmaFrame,candidate);
       let advancedRank,promotedTier;
       if(owned){
@@ -277,19 +281,35 @@
         if(yanmaFrame.triggers.length&&prior.tier<rankModel.tiers.length){
          const physicalCards=new Set();for(const t of yanmaFrame.triggers)physicalCards.add(t.cardId);
          const next=rankModel.advance(candidate.profile,physicalCards.size);
-         candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
+          candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
+          if(prior.tier<10&&next.tier>=10&&candidate.profile.nativeTutorial?.runId!==candidate.run._uiId)ownedPlayBinding.rankHandOnPromotion(yanmaFrame);
         }
       }
      check(candidate.finalizeRewards===undefined||kind==='emerald-poker'&&typeof candidate.finalizeRewards==='function','only Poker may finalize its detached PXP contract');
      const before={...c.before};for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
-     if(activeHistory)options.assertOwnedCI(activeHistory,candidate.profile,candidate.run);
-     const configuration=options.xpConfig(candidate.profile,c.at,'achievement');
-     function finish(){
-      if(owned)fixedOwnedPlay.verify();
-      if(yanmaFrame)yanmaNativeHost.authorizeModel(yanmaFrame,candidate);
+      if(activeHistory)options.assertOwnedCI(activeHistory,candidate.profile,candidate.run);
+      const configuration=options.xpConfig(candidate.profile,c.at,'achievement');
+      // Only a proved native action may settle the same, actually played
+      // round. A skip, abandonment, import or pre-first-hand loss cannot pay.
+      const afterRun=candidate.run,closure=!!(owned||original?.roundAction)&&beforeRun?.phase==='play'&&afterRun===snapshot.run&&afterRun&&
+       (afterRun.phase==='cashout'||afterRun.phase==='lost')&&afterRun.abandoned!==true&&Number.isSafeInteger(afterRun.round)&&afterRun.round>0&&afterRun.round===beforeRun.round&&
+       typeof afterRun._uiId==='string'&&afterRun._uiId.length>0&&(!beforeRun._uiId||afterRun._uiId===beforeRun._uiId)&&Number.isSafeInteger(afterRun.roundHands)&&afterRun.roundHands>0&&
+       afterRun.roundHands===(beforeRun.roundHands||0)+(owned?1:0)&&candidate.profile.nativeTutorial?.runId!==afterRun._uiId;
+      function finish(){
+       if(owned)fixedOwnedPlay.verify();
+       let roundSummary;
+       if(closure&&rankModel.read(candidate.profile).tier>=3){
+        const receipt='rank-round:'+afterRun._uiId+':'+afterRun.round;
+        if(!own(candidate.profile.progression.receipts||{},receipt)){
+         const cfg={...options.xpConfig(candidate.profile,c.at,'rank-round'),sourceKind:'rank-round',xpSource:'rank-round',extraRewardMultiplier:1};
+         roundSummary=yanmaNativeProgression.addAwardedXp(candidate.profile.progression,10,receipt,cfg);
+         check(!roundSummary.duplicate&&roundSummary.awardedXp===10,'rank round XP must be exactly +10');
+        }
+       }
+       if(yanmaFrame)yanmaNativeHost.authorizeModel(yanmaFrame,candidate);
        const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
        if(advancedRank!==undefined)rankPostimages.set(prepared,advancedRank);
-      check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...prepared.summaries];
+       check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...(roundSummary?[roundSummary]:[]),...prepared.summaries];
        if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,promotedTier===undefined?fixedOwnedPlay.onCommitted:()=>fixedOwnedPlay.onCommitted(promotedTier));else if(fixed)sourcePublications.set(prepared,()=>fixedInterestCore.onCommitted(sourceId));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
      }
      if(!preview)return finish();

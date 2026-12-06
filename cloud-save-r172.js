@@ -40,8 +40,17 @@
    return Object.freeze({version:1,tier,cards:tier===tiers.length?0:cards});
   }
   return Object.freeze({tiers,read,advance});
- })();
- function requireModel(name,method='normalize'){check(typeof M[name]?.[method]==='function','Save validation module unavailable: '+name+'.');return M[name];}
+  })();
+  function rankRoundTier(profile,run){
+   const guideId=profile.nativeTutorial?.runId,tier=guideId&&guideId===run._uiId?0:playerRank.read(profile).tier;
+   check(!own(run,'rankRoundBudget')||tier>=10,'Rank round allotment requires its whole PROFILE.');
+   return tier;
+  }
+  function bindRankRewards(profile,run,refreshLimits){
+   if(run)requireModel('BO','setRankRewardSource').setRankRewardSource(run,rankRoundTier(profile,run),refreshLimits);
+   return run;
+  }
+  function requireModel(name,method='normalize'){check(typeof M[name]?.[method]==='function','Save validation module unavailable: '+name+'.');return M[name];}
  function safeTree(value,depth=0){check(depth<=48,'Save is nested too deeply.');if(typeof value==='number')check(Number.isFinite(value),'Save contains a non-finite number.');if(value&&typeof value==='object')for(const key of Object.keys(value)){check(!['__proto__','constructor','prototype'].includes(key)&&!/^(?:password|access_token|refresh_token|token|auth|authorization|apikey|api_key|secret|secrets|lease|writer|resetToken|writerToken)$/i.test(key),'Save contains private or unsupported fields.');safeTree(value[key],depth+1);}}
  function json(raw,label,known){check(typeof raw==='string'&&raw.length<=MAX_BYTES,'Invalid '+label+' bytes.');let value;try{value=known===undefined?JSON.parse(raw):known}catch(_){throw new Error('Invalid JSON in '+label+'.')}check(record(value),'Invalid '+label+' object.');safeTree(value);return value;}
  // Only the table's synchronous, locked native host enters this scope. Cache
@@ -124,7 +133,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
  }
  function validateMarket(s){version(s,[1],'Stock Market');check(count(s.revision)&&Array.isArray(s.history)&&record(s.receipts),'Invalid Stock Market ledger.');check(!requireModel('SM').normalize(s).blockedReason,'Stock Market save needs attention.');}
  function validateRun(r,history){
-   check(!own(r,'playerRank')&&(!record(r._potionProfile)||!own(r._potionProfile,'playerRank')),'Player Rank belongs only to PROFILE.');
+   check(!own(r,'playerRank')&&(!record(r._potionProfile)||!own(r._potionProfile,'playerRank')&&!own(r._potionProfile,'rankRoundBudget')),'Player Rank belongs only to PROFILE; round allotment only to RUN.');
    if(own(r,'faucetChatAuthority'))originalAuthoritySchema().validate(r.faucetChatAuthority);
   const engine=requireModel('BO','validateRunVersion');check(engine.validateRunVersion(r),'Unsupported or malformed run version/mode.');check(!engine.isLabMarked(r),'Practice reports cannot be imported as a real run.');check(engine.validateRunEvolution(r),'Invalid Joker evolution.');
   check(requireModel('BO','validateDeckProfile').validateDeckProfile(r),'Invalid saved deck starting profile.');
@@ -187,7 +196,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   fields(input,['context','sourceKeys','sources','before','after'],'native source transition');const actual=nativeAuxBanks(input.after),options={context:input.context,sourceKeys:input.sourceKeys,sources:input.sources,before:input.before};if(actual.profile.advancedStats&&own(actual.profile.advancedStats,'visibleSeconds'))options.visibleSeconds=actual.profile.advancedStats.visibleSeconds;
   const expected=prepareNativeAux(options);check(expected.accepted,'A refused native source cannot authorize a journal.');for(const key of KEYS)check(input.after[key]===expected.after[key],'Native source whole image/payout/receipt budget disagrees: '+key+'.');return true;
  }
- function validateMirrors(profile,run,history){if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateProfile(profile,history);if(run){validateRun(run,history);requireModel('BO','validateBankrollPair').validateBankrollPair(profile,run);if(own(run,'chargeFrenzy'))requireModel('FZ','electrical').electrical(run.chargeFrenzy,profile.frenzy);}if(run&&(profile?.emerald?.version===4||run._emeraldProfile?.version===4))requireModel('EP','validateGBMirror').validateGBMirror(profile.emerald,run._emeraldProfile);const mirror=run?._potionProfile;if(M.AX||own(profile,'achievementXp')||own(mirror||{},'achievementXp')||hasAchievementReceipt(profile)||hasAchievementReceipt(mirror))requireModel('AX','validateMirrors').validateMirrors(profile,run);if(record(mirror?.progression?.xpDiscountSavings))requireModel('PG','validateCostMirror').validateCostMirror(profile,mirror);return true}
+ function validateMirrors(profile,run,history){if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateProfile(profile,history);if(run){validateRun(run,history);rankRoundTier(profile,run);requireModel('BO','validateBankrollPair').validateBankrollPair(profile,run);if(own(run,'chargeFrenzy'))requireModel('FZ','electrical').electrical(run.chargeFrenzy,profile.frenzy);}if(run&&(profile?.emerald?.version===4||run._emeraldProfile?.version===4))requireModel('EP','validateGBMirror').validateGBMirror(profile.emerald,run._emeraldProfile);const mirror=run?._potionProfile;if(M.AX||own(profile,'achievementXp')||own(mirror||{},'achievementXp')||hasAchievementReceipt(profile)||hasAchievementReceipt(mirror))requireModel('AX','validateMirrors').validateMirrors(profile,run);if(record(mirror?.progression?.xpDiscountSavings))requireModel('PG','validateCostMirror').validateCostMirror(profile,mirror);return true}
  function validateSnapshot(value){return validateSnapshotImage(value,null);}
  function validateSnapshotImage(value,currentUrl,allowEmpty=false){
   fields(value,['version','capturedAt','keys'],'snapshot');check(value.version===(currentUrl===null?1:2)&&count(value.capturedAt)&&value.capturedAt<=8640000000000000&&record(value.keys),'Unsupported cloud save format.');check(new TextEncoder().encode(JSON.stringify(value)).length<=MAX_BYTES,'Cloud save exceeds the 4 MB limit.');check(KEYS.every(k=>own(value.keys,k))&&Object.keys(value.keys).every(k=>KEYS.includes(k)||sessionKey(k)),'Cloud save must contain the complete allowlisted save, not a partial merge.');
@@ -453,7 +462,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,bindRankRewards,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });
