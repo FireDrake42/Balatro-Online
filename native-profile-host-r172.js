@@ -34,6 +34,16 @@
   function assertRankWitness(from,to,postimage){
    check(rankWitness(to)===(postimage===undefined?rankWitness(from):postimage),'only the original native action may transition a rank shop or pending rank Interest source');
   }
+  const rankStartWitness=Object.getOwnPropertyDescriptor(M.BO||{},'rankStartWitness')?.value;
+  const constructRankStart=M.BO.claimNativeRankStart();
+  function assertRankStart(candidate,source,action){
+   const r=candidate.run,w=rankStartWitness?.(r),tier=M.CS.playerRank.read(source).tier,level=source.progression.level;
+   if(tier<11&&r?.deckId!=='colourful'){check(!w,'unexpected rank start on ineligible PROFILE');return;}
+   check(w&&tier===w.rank&&level===w.level&&w.deck===r.deckId&&w.stake===r.stake&&w.seed===r.seed&&w.mode===(r.runMode?.id??'classic')&&action===(w.mode==='classic'?'confirm-new':'confirm-boss-rush'),'only the exact confirmed fresh constructor can grant rank starting rewards');
+   check(tier>=11?M.BO.startingHandKeys(level).includes(w.hand):w.hand===null,'the confirmed native hand choice is missing or not available');
+   const base=w.deck==='scholar'?(level>=45?3:2):1,keys=Object.keys(M.BO.hands);
+   check(r.levels&&Object.keys(r.levels).length===keys.length&&keys.every(k=>r.levels[k]===base+(w.hand===k?3:0))&&r.progressEvents?.length===0,'rank start differs from the native hand levels');
+  }
   let authorityRegistration=null;
  function create(options){const authorityModule=globalThis.BOFaucetChatAuthority;if(authorityModule&&!authorityRegistration)authorityRegistration=authorityModule.claimHost();const authorityRegistrationForHost=authorityModule?authorityRegistration:null;const yanmaNativeHost=yanmaHostRegistration.create(options,()=>({profileRaw:options.storage.getItem(PROFILE),runRaw:options.storage.getItem(RUN)}));
   check(M.NFT&&M.N&&M.AX&&M.CS&&M.BO&&KEYS.length===3,'complete native model dependencies required');check(options&&['withLocks','context','assertOwner','assertContext','get','assertWritable','validateBank','validateImage','token','now','xpConfig','apply'].every(k=>typeof options[k]==='function'),'existing native whole-owner callbacks required');
@@ -107,7 +117,7 @@
        assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
      if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
-      if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+       if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
      }
@@ -268,16 +278,22 @@
        snapshot.run=M.CS.bindRankRewards(snapshot.profile,JSON.parse(c.before[RUN]));
      }if(kind==='balatro')yanmaFrame=yanmaNativeHost.open(snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]},intent,sourceId,yanmaNativeHost.currentAttempt());
     if(owned){ownedState.frame=yanmaFrame;ownedPlayBinding.arm(yanmaFrame,selection);}
-    const project=()=>fixedInterestCore.project(snapshot,{...c,interestActionId:sourceId,interestAction:action,interestIntent:intent});
+     const project=()=>{
+      let open=replace;const source=replace?JSON.parse(c.before[PROFILE]):null;
+      const start=open?(deck,seed,args)=>{check(open,'the original native constructor is one-use');open=false;return constructRankStart(deck,seed,args,source);}:undefined;
+      try{return fixedInterestCore.project(snapshot,{...c,interestActionId:sourceId,interestAction:action,interestIntent:intent,start});}finally{open=false;}
+     };
      const original=fixed&&!replace&&snapshot.run?ownedPlayBinding.ordinary(yanmaFrame,action,project):null;
      const candidate=owned?fixedOwnedPlay.project(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection}):original?original.candidate:fixed?project():request.project(snapshot,c);
     check(candidate&&typeof candidate==='object'&&typeof candidate.then!=='function','core projector must be a synchronous detached candidate');if(candidate.accepted===false)return candidate;
     if(owned)check(ownedState.postludeStarted,'original PLAY postlude must run before projection returns');
      const fresh=replace&&candidate.run&&candidate.run!==snapshot.run;
       const proof=owned?ownedPlayBinding.proof(yanmaFrame):original?.proof||(fresh?{replacement:true}:null);
-      const beforeRun=JSON.parse(c.before[RUN]);
-      assertInterestTransition(beforeRun,candidate.run,proof);
-      const nextWitness=rankWitness(candidate.run),rankChanged=nextWitness!==rankWitness(beforeRun);
+       const beforeRun=JSON.parse(c.before[RUN]);
+       assertInterestTransition(beforeRun,candidate.run,proof);
+       if(fresh)assertRankStart(candidate,JSON.parse(c.before[PROFILE]),action);
+       else check(!rankStartWitness?.(candidate.run),'rank starting rewards are not a continuation');
+       const nextWitness=rankWitness(candidate.run),rankChanged=nextWitness!==rankWitness(beforeRun);
       check(!rankChanged||owned||fixed&&rankWitnessActions.has(action),'unproved native rank shop or bill transition');
      if(yanmaFrame)yanmaNativeHost.reduce(yanmaFrame,candidate);
       let advancedRank,promotedTier;

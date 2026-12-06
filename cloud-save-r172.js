@@ -133,7 +133,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
  }
  function validateMarket(s){version(s,[1],'Stock Market');check(count(s.revision)&&Array.isArray(s.history)&&record(s.receipts),'Invalid Stock Market ledger.');check(!requireModel('SM').normalize(s).blockedReason,'Stock Market save needs attention.');}
  function validateRun(r,history){
-    check(!own(r,'playerRank')&&(!record(r._potionProfile)||!['playerRank','rankRoundBudget','rankShop','metaCashoutInterest'].some(k=>own(r._potionProfile,k))),'Player Rank belongs only to PROFILE; native allotments and bills only to RUN.');
+    check(!['playerRank','rankStartHand','colourfulHue','colourfulPairs'].some(k=>own(r,k))&&(!record(r._potionProfile)||!['playerRank','rankRoundBudget','rankShop','metaCashoutInterest','colourfulDeck','colourfulHue','colourfulPairs','rankStartHand'].some(k=>own(r._potionProfile,k))),'Player Rank belongs only to PROFILE; native allotments, colours and bills only to their RUN records.');
    if(own(r,'faucetChatAuthority'))originalAuthoritySchema().validate(r.faucetChatAuthority);
   const engine=requireModel('BO','validateRunVersion');check(engine.validateRunVersion(r),'Unsupported or malformed run version/mode.');check(!engine.isLabMarked(r),'Practice reports cannot be imported as a real run.');check(engine.validateRunEvolution(r),'Invalid Joker evolution.');
   check(requireModel('BO','validateDeckProfile').validateDeckProfile(r),'Invalid saved deck starting profile.');

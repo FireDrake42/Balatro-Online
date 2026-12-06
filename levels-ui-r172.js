@@ -351,7 +351,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   const rankRewards=[
    [1,'discard','+1 discard per round'],[2,'hand-size','+1 hand size'],[3,'round-xp','+10 Player XP per played round'],
    [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[7,'super-crit','Super Crit: 0.1% after a crit, ×10 payout'],
-   [8,'free-reroll','1 free reroll per shop'],[10,'round-hand','+1 hand per round'],[12,'interest-cap','+$5 base Interest cap'],[16,'booster-slot','+1 Booster slot per shop']
+   [8,'free-reroll','1 free reroll per shop'],[9,'colourful-deck','Unlocks the Colourful Deck'],[10,'round-hand','+1 hand per round'],[11,'start-hand','+3 levels to one chosen hand per new run'],[12,'interest-cap','+$5 base Interest cap'],[16,'booster-slot','+1 Booster slot per shop']
   ];
   function rankRewardCount(tier){let count=0;while(count<rankRewards.length&&rankRewards[count][0]<=tier)count++;return count;}
   function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
