@@ -632,8 +632,10 @@ function commitEconomy(change,context,readPayment){
    const currentProfileRaw=localStorage.getItem(PROFILE),currentRunRaw=localStorage.getItem(SAVE);if(context.signature!==economyCanonicalSignature||context.interestSignature!==interestCanonicalSignature||context.reset!==economyResetSignature||context.profileRaw!==currentProfileRaw&&currentProfileRaw!==lastProfileWriteRaw||context.runRaw!==currentRunRaw&&currentRunRaw!==lastRunWriteRaw)throw new Error('Another action or tab changed your save. Retry with fresh data.');
    if(context.potionRevision!==(profile.potions?.revision||0))throw new Error('Potion inventory changed while this action waited. Inspect it and try again.');
    if(context.powerSignature!==confirmedPowerPreferences())throw new Error('Power or interest settings changed while this action waited. No XP or policy was changed.');
-   const latest=readEconomicProfile(nativeInstantCIRead!==null).value,storedRun=load(SAVE);if(run&&storedRun&&storedRun._uiId!==run._uiId)throw new Error('Another tab replaced this run. Reload before spending.');
-   if(PT){const durable=PT.recover(latest?.potions,storedRun?.potions);if(durable.blockedReason||durable.revision>(profile.potions?.revision||0))throw new Error(durable.blockedReason||'Another tab changed potion inventory. Reload before spending.');}
+    const latest=readEconomicProfile(nativeInstantCIRead!==null).value,storedRun=load(SAVE);if(run&&storedRun&&storedRun._uiId!==run._uiId)throw new Error('Another tab replaced this run. Reload before spending.');
+    // The due native payment starts from the rank of the exact committed slot.
+    if(readPayment){const saved=CS.playerRank.read(latest||{}),live=CS.playerRank.read(profile);if(saved.tier!==live.tier||saved.cards!==live.cards)throw Error('Player Rank changed outside the committed PROFILE. Reload before earning Exp Interest.');}
+    if(PT){const durable=PT.recover(latest?.potions,storedRun?.potions);if(durable.blockedReason||durable.revision>(profile.potions?.revision||0))throw new Error(durable.blockedReason||'Another tab changed potion inventory. Reload before spending.');}
    return {currentRunRaw,paymentStamp:readPayment?nativeInstantCIRead?.stamp:null};
   });
   const next=JSON.parse(JSON.stringify(profile)),beforePotions=JSON.stringify(profile.potions),result=change(next);if(result?.unchanged)return result;const receipt=readPayment?.(next),nextInterestSignature=receipt?.signature??interestSignature(next);
@@ -648,8 +650,11 @@ function commitEconomy(change,context,readPayment){
    if(writerGuard!==originWriter||profile!==context.profile||run!==context.run||runSlotStamp()!==originSlot||localStorage.getItem(PROFILE)!==committedProfileRaw||localStorage.getItem(SAVE)!==currentRunRaw)throw Error('The PROFILE is already saved, but the whole RUN or its owner changed before mirroring.');
   };
   if(run&&(result.xpResult||beforePotions!==JSON.stringify(profile.potions)))assertMirrorOrigin();
-  if(result.xpResult){queueLevelUp(result.xpResult,true);if(run){if(run.playerLevel!==profile.progression.level)E.setPlayerLevel(run,profile.progression.level);syncRunPotionState(Date.now());}}
-  if(run&&(result.xpResult||beforePotions!==JSON.stringify(profile.potions))){const mirrorOwner=writerGuard,mirrorSlot=runSlotStamp();if(!result.xpResult&&beforePotions!==JSON.stringify(profile.potions))syncRunPotionState(Date.now());mirrorPotionProfile(run,profile,readPayment);const expectedRun=JSON.stringify(run);assertMirrorOrigin();if(!store(SAVE,run))throw new Error('The RUN write could not be confirmed.');writerGuard?.assert();if(writerGuard!==mirrorOwner||profile!==context.profile||run!==context.run||runSlotStamp()!==mirrorSlot||localStorage.getItem(PROFILE)!==committedProfileRaw||localStorage.getItem(SAVE)!==expectedRun)throw new Error('Save ownership, slot or stored PROFILE/RUN changed during RUN confirmation.');if(receipt&&paymentStamp)advanceNativePaymentPair(paymentStamp,committedProfileRaw,expectedRun,receipt);}
+   const superCritical=result.xpResult?.superCriticalPayments>0;
+   if(result.xpResult){if(!superCritical)queueLevelUp(result.xpResult,true);if(run){if(run.playerLevel!==profile.progression.level)E.setPlayerLevel(run,profile.progression.level);syncRunPotionState(Date.now());}}
+   if(run&&(result.xpResult||beforePotions!==JSON.stringify(profile.potions))){const mirrorOwner=writerGuard,mirrorSlot=runSlotStamp();if(!result.xpResult&&beforePotions!==JSON.stringify(profile.potions))syncRunPotionState(Date.now());mirrorPotionProfile(run,profile,readPayment);const expectedRun=JSON.stringify(run);assertMirrorOrigin();if(!store(SAVE,run))throw new Error('The RUN write could not be confirmed.');writerGuard?.assert();if(writerGuard!==mirrorOwner||profile!==context.profile||run!==context.run||runSlotStamp()!==mirrorSlot||localStorage.getItem(PROFILE)!==committedProfileRaw||localStorage.getItem(SAVE)!==expectedRun)throw new Error('Save ownership, slot or stored PROFILE/RUN changed during RUN confirmation.');if(receipt&&paymentStamp)advanceNativePaymentPair(paymentStamp,committedProfileRaw,expectedRun,receipt);}
+   // Never schedule the jackpot cue on a draft, restore, or uncertain mirror.
+   if(superCritical)queueLevelUp(result.xpResult,true);
  }catch(error){result.mirrorSaved=false;saveReadBlocked=true;storageOK=false;try{writerGuard?.destroy()}catch(_){}const failure=new Error('The PROFILE transaction is already saved, including its XP, rewards or purchase. Its RUN mirror is uncertain. Saving is paused: do not retry this transaction. Reload safely to inspect the saved PROFILE and RUN. '+(error.message||'RUN confirmation failed.'));slotFailure(failure);throw failure;}
  return result;
 }
@@ -1947,7 +1952,7 @@ function presentXpAward(result){
  // Motion synchronously cancels old SFX when scoring starts; schedule this new
  // durable chime after that cancellation, never in a timer or a replay backlog.
  // Recheck visibility/restore guards; sfx enforces preferences and trusted unlock.
- if(xpAudioAllowed())queueMicrotask(()=>{if(xpAudioAllowed())window.BOAudio?.sfx(result.critical&&result.criticalAwardedXp>0?'interest_critical':'xp',{amount:result.awardedXp})});
+  if(xpAudioAllowed())queueMicrotask(()=>{if(xpAudioAllowed())window.BOAudio?.sfx(result.superCriticalPayments>0?'interest_super_critical':result.critical&&result.criticalAwardedXp>0?'interest_critical':'xp',{amount:result.awardedXp})});
    if(result.fromLevel===1&&result.toLevel>=2&&playerLevel()>=2){
    syncCasinoTier();window.BOAudio?.configure(effectiveAudioPrefs());
    const credits=$('#soundtrack-credits');if(credits?.hasAttribute('data-casino-prelude')){credits.removeAttribute('data-casino-prelude');credits.innerHTML=soundtrackCreditsHTML();refreshMusicOptions();refreshMusicStatus();}
@@ -3837,7 +3842,7 @@ const nativeCompoundProof=window.BOCompoundProof;
   const edges=[],seen=new Set();
   const edge=(obj,k)=>{const d=Object.getOwnPropertyDescriptor(obj,k);edges.push([obj,k,d]);return d&&Object.hasOwn(d,'value')?d.value:undefined;};
   for(const name of names){const obj=edge(window,name);if(!obj||seen.has(obj))continue;seen.add(obj);for(const k of Reflect.ownKeys(obj)){const v=edge(obj,k);if((obj===nativeCompoundProof&&k==='RULES')||obj===window.BOXPCostPolicy&&Array.isArray(v)){for(const sub of Reflect.ownKeys(v)){const value=edge(v,sub);if(k==='RULES'&&sub==='costOverrides')for(const n of Reflect.ownKeys(value))edge(value,n);}}}}
-  for(const [obj,keys] of [[Math,['pow','min','max','floor','ceil','round','abs','log','trunc']],[Number,['isSafeInteger','isInteger','MAX_SAFE_INTEGER']],[DataView.prototype,['getUint32','setFloat64']],[Array.prototype,['every','some','map','reduce','filter','slice','sort']],[RegExp.prototype,['test','exec']]])for(const k of keys)edge(obj,k);
+   for(const [obj,keys] of [[Math,['pow','min','max','floor','ceil','round','abs','log','trunc','imul']],[Number,['isSafeInteger','isInteger','MAX_SAFE_INTEGER']],[DataView.prototype,['getUint32','setFloat64']],[Array.prototype,['every','some','map','reduce','filter','slice','sort']],[RegExp.prototype,['test','exec']]])for(const k of keys)edge(obj,k);
   for(const k of ['Math','BigInt','DataView','ArrayBuffer','RegExp'])edge(window,k);
   return ()=>{for(let i=0;i<edges.length;i++){const [obj,k,was]=edges[i],now=Object.getOwnPropertyDescriptor(obj,k);if(was===undefined?now!==undefined:!now||now.value!==was.value||now.get!==was.get||now.set!==was.set||now.enumerable!==was.enumerable||now.configurable!==was.configurable||now.writable!==was.writable)return false;}return true;};
  }

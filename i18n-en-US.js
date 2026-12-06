@@ -3845,6 +3845,7 @@
   "uiC.ranks.reward.joker-slot": "+1 Joker slot",
   "uiC.ranks.reward.joker-collection": "20 Jokers revealed in Collection",
   "uiC.ranks.reward.consumable-slot": "+1 consumable slot",
+  "uiC.ranks.reward.super-crit": "Super Crit: 0.1% after a crit, ×10 payout",
   "uiC.ranks.reward.round-hand": "+1 hand per round",
   "uiC.collection.rankDiscovery": "◆ Rank discovery",
   "uiC.collection.rankCount": "Rank discoveries (not acquired): {value1}.",

@@ -350,7 +350,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   // unreleased reward. Beginner is also the effective rank of an old PROFILE.
   const rankRewards=[
    [1,'discard','+1 discard per round'],[2,'hand-size','+1 hand size'],[3,'round-xp','+10 Player XP per played round'],
-   [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[10,'round-hand','+1 hand per round']
+   [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[7,'super-crit','Super Crit: 0.1% after a crit, ×10 payout'],[10,'round-hand','+1 hand per round']
   ];
   function rankRewardCount(tier){let count=0;while(count<rankRewards.length&&rankRewards[count][0]<=tier)count++;return count;}
   function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}

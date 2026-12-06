@@ -85,10 +85,10 @@
   check(api.nativeObservedWork===undefined||native,'original private native work capability required');
   // Optional original-controller bridge. Each payment receives the COMPLETE
   // preceding native whole, including BOTH progression and its interest receipt.
-  // The public legacy payEligible and every rate/step/proof/cost/RNG rule stay exact.
+  // The public legacy drain stays separate; only the full Player can prove rank.
   function payNativePrefix(whole,elapsed,at,advance){
    check(native&&finite(elapsed)&&elapsed<=MAX_GAP_MS,'invalid private native drain');
-   let prefix=copy(whole),consumedMs=0,payments=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,last=null;
+   let prefix=copy(whole),consumedMs=0,payments=0,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,superCriticalPayments=0,last=null;
    while(true){
     const config=api.xpConfig(at,prefix),interval=intervalMs(prefix.progression.level,config,prefix.progression);
     if(elapsed-consumedMs<interval)break;const base=rate(prefix.progression,config);if(!base)break;
@@ -96,10 +96,10 @@
     const fromLevel=prefix.progression.level,source=config.interestContext||{slot:config.costContext.slot,run:null};
     const paid=advance(prefix,at,{slot:source.slot,prefs:config,run:source.run,now:config.now},base,interval);
     const r={...paid,ok:true,unchanged:false,fromLevel,toLevel:paid.profile.progression.level,awardedXp:paid.award,baseAwardedXp:paid.base,criticalAwardedXp:paid.critical?paid.award:0,progression:paid.profile.progression};
-    prefix.progression=copy(r.progression);prefix.expInterest=copy(r.state);consumedMs+=interval;payments++;awardedXp+=r.awardedXp;baseAwardedXp+=r.baseAwardedXp;criticalAwardedXp+=r.criticalAwardedXp;criticalPayments+=r.critical?1:0;last=r;
+    prefix.progression=copy(r.progression);prefix.expInterest=copy(r.state);consumedMs+=interval;payments++;awardedXp+=r.awardedXp;baseAwardedXp+=r.baseAwardedXp;criticalAwardedXp+=r.criticalAwardedXp;criticalPayments+=r.critical?1:0;superCriticalPayments+=r.superCritical?1:0;last=r;
     check(finite(awardedXp)&&awardedXp<=Number.MAX_SAFE_INTEGER&&finite(baseAwardedXp)&&finite(criticalAwardedXp),'native batch overflow');
    }
-   return {...(last||{}),ok:true,unchanged:payments===0,fromLevel:whole.progression.level,toLevel:prefix.progression.level,progression:prefix.progression,state:payments?prefix.expInterest:normalize(prefix.expInterest),payments,consumedMs,remainderMs:elapsed-consumedMs,awardedXp,baseAwardedXp,critical:criticalPayments>0,criticalPayments,criticalAwardedXp};
+   return {...(last||{}),ok:true,unchanged:payments===0,fromLevel:whole.progression.level,toLevel:prefix.progression.level,progression:prefix.progression,state:payments?prefix.expInterest:normalize(prefix.expInterest),payments,consumedMs,remainderMs:elapsed-consumedMs,awardedXp,baseAwardedXp,critical:criticalPayments>0,criticalPayments,criticalAwardedXp,superCriticalPayments};
   }
   let clock=api.now||(typeof env.__BO_EXP_INTEREST_CLOCK__==='function'?env.__BO_EXP_INTEREST_CLOCK__:()=>env.performance.now());
   let anchor=clock(),lastLevel=api.getProfile().progression.level,epoch=0,pending=null,timer=null,abort=null,error='',fenceName='',fenceRelease=null,destroyed=false,parked=false;
