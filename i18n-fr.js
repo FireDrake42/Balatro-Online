@@ -3845,6 +3845,7 @@
   "uiC.ranks.reward.joker-slot": "+1 emplacement de Joker",
   "uiC.ranks.reward.joker-collection": "20 Jokers révélés dans la collection",
   "uiC.ranks.reward.consumable-slot": "+1 emplacement de consommable",
+  "uiC.ranks.reward.starting-chips": "+2 jetons permanents par carte de départ dans une nouvelle partie",
   "uiC.ranks.reward.super-crit": "Super critique : 0,1 % après un critique, gain ×10",
   "uiC.ranks.reward.free-reroll": "1 relance gratuite par boutique",
   "uiC.ranks.reward.round-hand": "+1 main par manche",

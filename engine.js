@@ -71,7 +71,7 @@
     check(!rankStartClaimed,'The native rank start constructor is already bound.');rankStartClaimed=true;
     return (deck,seed,options,source)=>newRun(deck,seed,options,source,rankStartAuthority);
   }
-  const RANK_COLOURFUL=9,RANK_START_HAND=11;
+  const RANK_VETERAN=6,RANK_COLOURFUL=9,RANK_START_HAND=11;
   const RANK_EXPERT=8,RANK_PHENOMENAL=12,RANK_GREATEST=16,RANK_INTEREST_BONUS=5,RANK_BOOSTER_SLOT=2;
   function setRankRewardSource(s,tier,refreshLimits) {
     check(Number.isInteger(tier)&&tier>=0&&tier<=19,'Invalid Player Rank reward source.');
@@ -1652,8 +1652,13 @@
     var meta=Object.prototype.hasOwnProperty.call(options,'playerLevel');if(meta)validPlayerLevel(options.playerLevel);check(!rush||meta,'Boss Rush requires the actual player level.');
     check((!deck.unlockLevel&&stakeById[stakeId].index<8)||meta&&options.playerLevel>=29,'These decks and stakes unlock at actual player Level 29.');
     var chosen='rankStartHand' in options,rank=options.rankRewardTier;
+    // The host passes the validated, committed PROFILE only with its private
+    // fresh constructor. A public rankRewardTier option is not a chip grant.
+    var committedRank=authority===rankStartAuthority?sourceProfile?.playerRank:null,veteran=committedRank?.tier>=RANK_VETERAN;
+    if(colourful||chosen||veteran){
+      check(meta&&sourceProfile?.progression?.level===options.playerLevel&&committedRank?.tier===rank&&committedRank?.version===1,'The confirmed fresh run requires its original native constructor and committed PROFILE.');
+    }
     if(colourful||chosen){
-      check(authority===rankStartAuthority&&meta&&sourceProfile?.progression?.level===options.playerLevel&&sourceProfile?.playerRank?.tier===rank&&sourceProfile.playerRank.version===1,'The confirmed fresh run requires its original native constructor and committed PROFILE.');
       check(typeof seed!=='string'||!seed.startsWith('BO-TUTORIAL-'),'The guide cannot start a rank-reward run.');
       check(!colourful||rank>=RANK_COLOURFUL,'Colourful Deck unlocks at Excellent Player Rank.');
       check(!chosen||modeField(options,'rankStartHand')&&rank>=RANK_START_HAND&&startingHandKeys(options.playerLevel).includes(options.rankStartHand),'Choose one available native hand for the Incredible rank reward.');
@@ -1679,6 +1684,9 @@
     SUITS.forEach(function(whichSuit){for(var rank=2;rank<=14;rank++){if(deckId==='abandoned'&&rank>=11&&rank<=13)continue;var c=newCard(s,deckId==='erratic'?int(s,13)+2:rank,deckId==='erratic'?pick(s,SUITS):deckId==='checkered'?(whichSuit==='C'?'S':whichSuit==='D'?'H':whichSuit):whichSuit);if(deckId==='prism')c.enhancement='wild';if(deckId==='sprout'&&rank<=(enhanced?10:5))c.enhancement='bonus';s.cards.push(c);}});
     if(enhanced&&deckId==='checkered')['H','S'].forEach(function(suit){[14,13,12,11,10,9,8,7,6,5,4,3,2,14].forEach(function(rank){s.cards.push(newCard(s,rank,suit));});});
     if(enhanced&&deckId==='abandoned')addJoker(s,'ride_the_bus');if(enhanced&&deckId==='prism')addJoker(s,'the_tribe');
+    // Only the original physical deck, including native extras, before any
+    // opening shop or deal. Later creation and copying keep native behavior.
+    if(veteran&&rankBenefitRun(s))s.cards.forEach(function(c){c.bonusChips=(c.bonusChips||0)+2;});
     s.startingDeckSize=s.cards.length;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];refresh(s);
     if(deckId==='magic'){addConsumable(s,'fool');addConsumable(s,'fool');}if(deckId==='ghost'){addConsumable(s,'hex');if(enhanced)addConsumable(s,'ankh');}note(s,'Started '+deck.name+'. Seed: '+seed);if(rush){s.phase='shop';if(sourceProfile===undefined)generateShop(s);else withBankrollSource(s,sourceProfile,function(){generateShop(s);});check(validateRunVersion(s),'Boss Rush constructor needs attention.');note(s,'Boss Rush: opening shop, then five distinct Bosses.');}return s;
   }

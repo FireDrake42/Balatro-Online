@@ -3845,6 +3845,7 @@
   "uiC.ranks.reward.joker-slot": "+1 espacio para comodín",
   "uiC.ranks.reward.joker-collection": "20 comodines revelados en la colección",
   "uiC.ranks.reward.consumable-slot": "+1 espacio para consumible",
+  "uiC.ranks.reward.starting-chips": "+2 fichas permanentes por carta inicial en una partida nueva",
   "uiC.ranks.reward.super-crit": "Supercrítico: 0,1 % tras un crítico, pago ×10",
   "uiC.ranks.reward.free-reroll": "1 renovación gratis por tienda",
   "uiC.ranks.reward.round-hand": "+1 mano por ronda",

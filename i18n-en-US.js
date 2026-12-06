@@ -3845,6 +3845,7 @@
   "uiC.ranks.reward.joker-slot": "+1 Joker slot",
   "uiC.ranks.reward.joker-collection": "20 Jokers revealed in Collection",
   "uiC.ranks.reward.consumable-slot": "+1 consumable slot",
+  "uiC.ranks.reward.starting-chips": "+2 permanent Chips per starting card in a new run",
   "uiC.ranks.reward.super-crit": "Super Crit: 0.1% after a crit, ×10 payout",
   "uiC.ranks.reward.free-reroll": "1 free reroll per shop",
   "uiC.ranks.reward.round-hand": "+1 hand per round",
