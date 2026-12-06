@@ -256,7 +256,7 @@ function awardXp(result){
  return true;
 }
 function init(context){api=context;const hud=$('#level-hud');if(!hud||!P()){clearXpGain();xpHud=null;clearInterval(timer);timer=null;return}if(hud!==xpHud||!hud.querySelector('#player-xp-fill')||!hud.classList.contains('bo-classic-level-hud')){clearXpGain();xpHud?.querySelector('.xp-shine')?.remove();xpHud=hud;hud.classList.add('bo-classic-level-hud');hud.innerHTML=("<button class=\"level-badge\" data-level-action=\"details\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.f846aca8830b","View player levels")+"\"><span id=\"player-level-label\""+" data-i18n=\"aux.levels.ui.b75cf05d6d2a\""+">"+_auxEsc(_aux("aux.levels.ui.b75cf05d6d2a","Level 1"))+"</span></button><div class=\"xp-main\"><div class=\"xp-caption\"><span class=\"player-xp-counts\" data-view-part=\"xpFraction\"><span id=\"player-xp-fraction\"></span></span><span id=\"player-xp-percent\">0%</span></div><div class=\"xp-track\" id=\"player-xp-progress\" role=\"progressbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.d29fee51b77b","Player level experience")+"\" aria-valuemin=\"0\" aria-valuemax=\"100\"><span id=\"player-xp-fill\"></span></div><small id=\"player-xp-cap\"></small><button id=\"player-exp-interest\" data-level-action=\"interest-details\" type=\"button\" hidden></button></div><span class=\"player-coins\" id=\"player-coins\" hidden></span><button class=\"faucet-hud-button\" id=\"faucet-hud-button\" data-level-action=\"faucet\" title=\""+_auxAttribute("title","\"","aux.levels.ui.3460156682cc","Unlocks at player level 25")+"\""+" data-i18n=\"aux.levels.ui.aa868471c09c\""+">"+_auxEsc(_aux("aux.levels.ui.aa868471c09c","Faucet · Lv25"))+"</button><div class=\"faucet-mini\" id=\"faucet-mini\" hidden><button type=\"button\" id=\"faucet-next-reward\" data-level-action=\"faucet-preview\" data-level=\"\" hidden></button><div class=\"faucet-mini-caption\"><button type=\"button\" class=\"faucet-level-link\" id=\"faucet-mini-level\" data-level-action=\"faucet-levels\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.de65f8079d91","Preview faucet levels")+"\"></button><span class=\"faucet-claims-group\"><span class=\"faucet-fraction\" id=\"faucet-mini-fraction\"></span><span class=\"faucet-remaining\" id=\"faucet-mini-remaining\" hidden></span></span><span id=\"faucet-mini-percent\"></span></div><div class=\"faucet-claim-track\" role=\"progressbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.eca3457d8873","Faucet claim progress")+"\" id=\"faucet-mini-progress\" aria-valuemin=\"0\" aria-valuemax=\"100\"><span id=\"faucet-mini-fill\"></span></div></div>");}clearInterval(timer);timer=setInterval(refreshClock,200);refresh()}
-function refresh(){if(!api||!P()||!$('#level-hud')){clearXpGain();xpHud?.querySelector('.xp-shine')?.remove();return}const p=progress(),v=P().progress(p,xpConfig()),buff=P().buffs(p.level);if(p.level<40)root.BOLevelEnhancements?.clearProgressBars(document);paintInterest(p);paintHudReadout(p,v);paintCapGate(v);paintSummaryReadout(p,v);$('#level-hud').classList.toggle('xp-cap-full',!!(v.maxLevel||v.capped));document.body.classList.toggle('enhanced-ui',!!buff.enhancedUI);$('#level-hud').dataset.level=String(p.level);$('#player-xp-cap').textContent=v.maxLevel||v.capped?_aux("aux.levels.ui.fad78482b16c","Banked XP: {value1} · all XP saved",{value1:(xpNumberParameter(p.xp))}):v.configurationMissing?_aux("aux.levels.ui.943240189d4d","Next XP cost awaiting confirmation · all XP saved"):v.banked>0?_aux("aux.levels.ui.fca7b58aad46","+{value1} XP banked · cap {value2}",{value1:(xpNumberParameter(v.banked)),value2:(numberParameter(v.cap))}):v.capped&&!v.maxLevel?_aux("aux.levels.ui.9218684158d5","Level cap {value1} · clear its Ante requirement",{value1:(numberParameter(v.cap))}):'';$('#player-xp-cap').title=$('#player-xp-cap').textContent;paintFaucetViews(p);refreshDetails(p,buff);refreshClock()}
+function refresh(){if(!api||!P()||!$('#level-hud')){clearXpGain();xpHud?.querySelector('.xp-shine')?.remove();return}const p=progress(),v=P().progress(p,xpConfig()),buff=P().buffs(p.level);if(p.level<40)root.BOLevelEnhancements?.clearProgressBars(document);paintInterest(p);paintHudReadout(p,v);paintCapGate(v);paintSummaryReadout(p,v);$('#level-hud').classList.toggle('xp-cap-full',!!(v.maxLevel||v.capped));document.body.classList.toggle('enhanced-ui',!!buff.enhancedUI);$('#level-hud').dataset.level=String(p.level);$('#player-xp-cap').textContent=v.maxLevel||v.capped?_aux("aux.levels.ui.fad78482b16c","Banked XP: {value1} · all XP saved",{value1:(xpNumberParameter(p.xp))}):v.configurationMissing?_aux("aux.levels.ui.943240189d4d","Next XP cost awaiting confirmation · all XP saved"):v.banked>0?_aux("aux.levels.ui.fca7b58aad46","+{value1} XP banked · cap {value2}",{value1:(xpNumberParameter(v.banked)),value2:(numberParameter(v.cap))}):v.capped&&!v.maxLevel?_aux("aux.levels.ui.9218684158d5","Level cap {value1} · clear its Ante requirement",{value1:(numberParameter(v.cap))}):'';$('#player-xp-cap').title=$('#player-xp-cap').textContent;paintFaucetViews(p);paintRanks();refreshDetails(p,buff);refreshClock()}
 function paintFaucetViews(p){
  const button=$('#faucet-hud-button'),coins=$('#player-coins'),mini=$('#faucet-mini');
  const available=faucetShown()&&P().buffs(p.level).faucet;
@@ -343,47 +343,70 @@ function applyTheme(preferences){const id=P().buffs(progress().level).themes&&th
 function themeOptions(preferences){const unlocked=P().buffs(progress().level).themes;return ("<label for=\"theme-select\">"+_auxInline("settings.theme","Table theme")+" ")+(!unlocked?_auxInline("aux.levels.ui.ffc617bf38f0","· unlocks at level 10"):'')+'</label><select id="theme-select" '+(!unlocked?'disabled':'')+'>'+themes.map(t=>{const key=_auxKeys[t.name];return '<option value="'+t.id+'" '+((unlocked?preferences.theme||'classic':'classic')===t.id?'selected':'')+(key?' data-i18n="'+_auxEsc(key)+'"':'')+'>'+escape(key?_aux(key,t.name):t.name)+'</option>'}).join('')+'</select>'}
 function graphButton(label=_aux("aux.levels.ui.801a7d03ec92","View separate faucet graph")){if(!faucetShown())return '';const locked=progress().level<25;return '<button class="btn ghost small" data-level-action="faucet-graph"'+(locked?' disabled title="Unlocks at Player Level 25"':'')+'>'+escape(label)+(locked?_auxInline("aux.levels.ui.afbdbe7765f6"," · Level 25"):'')+'</button>'}
 function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P().cost(35,c),f=api.faucetConfig?.().claimRequirements||{},entries=Object.keys(c.costOverrides||{}).map(level=>Number(level)+1).sort((a,b)=>a-b);return ("<p class=\"inline-note\"><b"+" data-i18n=\"aux.levels.ui.c7a86c2c0ce1\""+">"+_auxEsc(_aux("aux.levels.ui.c7a86c2c0ce1","Configured XP requirements:"))+"</b> "+_auxInline("aux.levels.ui.9a7f29b03a8b","player level 25 → 26 currently needs")+" ")+(cost25===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost25))+_auxInline("aux.levels.ui.30e0c68a2ce9"," XP; level 35 → 36 currently needs ")+(cost35===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost35))+_auxInline("aux.levels.ui.810fce653994"," XP, including permanent reductions and any active Discount Potion. ")+(entries.length?_auxInline("aux.levels.ui.35c4d275bf62","Final normal entry-cost overrides apply to Levels {value1}, after permanent reductions. Discount Potion still takes another 10% off those normal requirements (rounded up). ",{value1:(entries.map(number).join(', '))}):'')+_auxInline("aux.levels.ui.0f11114f22aa","For other configured transitions from Level 35 onward, growth is ×")+(c.exponentialFactor||'?')+_auxInline("aux.levels.ui.d21bdcf685fc"," per level before integer rounding and permanent reductions; overridden entries do not use this formula. Faucet levels 3 / 14 use ")+(f[3]?number(f[3]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' / '+(f[14]?number(f[14]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' claims. '+_auxInline('interest.costNeutral','Interest rate and its actual cap never increase these XP requirements. These balancing defaults can be adjusted in a later update.')+'</p>'}
- // Player ranks: stable tier IDs and ranges. Presentation only; no grants or save state.
- const rankTiers=Object.freeze([
-  ['beginner',1,9,'Beginner','classic'],
-  ['average',10,19,'Average','timber'],
-  ['pro',20,29,'Pro','copper'],
-  ['good-pro',30,39,'Good Pro','velvet'],
-  ['excellent',40,49,'Excellent','velvet'],
-  ['incredible',50,59,'Incredible','private'],
-  ['magnificent',60,69,'Magnificent','private'],
-  ['the-best',70,79,'THE BEST','private'],
-  ['the-very-best',80,89,'THE VERY BEST','private'],
-  ['the-creator',90,100,'THE CREATOR OF THE GAME','private']
- ].map(([id,minLevel,maxLevel,name,palette])=>Object.freeze({id,minLevel,maxLevel,name,palette,key:'uiC.ranks.'+id})));
- function rankForLevel(level){return Number.isInteger(level)?rankTiers.find(tier=>level>=tier.minLevel&&level<=tier.maxLevel)??null:null}
- function rankView(){
-  // Use the owning profile, never a run mirror, cap, or presentation XP snapshot.
-  const level=api?.getProfile?.()?.progression?.level,rank=displayAllowed('playerLevel')?rankForLevel(level):null;
-  return {rank,palette:rank?(level===1?'deserted':rank.palette):undefined};
- }
- function rankNameHtml(rank){return rank?_auxInline(rank.key,rank.name):'—';}
-  function ranksHtml({rank,palette}=rankView(),home=false){
-   const identity=rank?' data-rank-tier="'+rank.id+'" data-rank-palette="'+palette+'"':'';
-   return '<p class="levels-ranks'+(home?' level-home-rank':'')+'"'+identity+'><span class="level-rank-label"><span class="level-rank-mark" aria-hidden="true">✦</span>'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankNameHtml(rank)+'</strong></p>';
+  // Both surfaces use the selected committed PROFILE. No polling, game-grid
+  // rebuilds, layout reads, changes to XP, or writes from the rank widget.
+  const rankPainted=new WeakMap();
+  function rankView(){
+   const model=root.BOCloudSave?.playerRank,profile=api?.getProfile?.();
+   if(!model||!profile||api?.rankHere?.()!==true||!displayAllowed('playerLevel'))return null;
+   const state=model.read(profile);return {rank:model.tiers[state.tier-1],tier:state.tier,cards:state.cards};
   }
-  function paintRankLine(line,{rank,palette}){
+  function rankMeter({rank,cards}){
+   const max=rank.required,localized=(n,opts)=>root.BOI18nAuthored?.numberText?.(String(n),opts)??String(n);
+   const pct=max===null?100:Math.max(0,Math.min(100,Math.floor(cards*100/max))),percent=localized(pct+'%',{percent:true});
+   if(max===null)return {max:1,value:1,percent,spoken:_aux('uiC.ranks.maximum','Maximum rank reached')};
+   const done=localized(cards,{group:true}),needed=localized(max,{group:true});
+   return {max,value:cards,percent,spoken:_aux('uiC.ranks.scoringProgress','Scoring cards: {done} of {needed}',{done,needed})};
+  }
+  function ranksHtml(view=rankView()){
+   const rank=view?.rank,meter=view?rankMeter(view):{max:1,value:0,percent:'',spoken:''};
+   const identity=rank?' data-rank-tier="'+rank.id+'"':'';
+   return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+(rank?_auxInline(rank.key,rank.name):'—')+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><div class="level-rank-track"><progress max="'+meter.max+'" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div></div>';
+  }
+  function paintRankLine(line,view){
+    const rank=view?.rank,cards=view?.cards,locale=root.BOTranslation?.getLocale?.(),old=rankPainted.get(line);
+   if(old&&old.rank===rank&&old.cards===cards&&old.locale===locale)return;
+   const meter=line.querySelector('.level-rank-meter');
    if(line.dataset.rankTier!==rank?.id){
-    line.querySelector('.level-rank-value').innerHTML=rankNameHtml(rank);
+     line.querySelector('.level-rank-value').innerHTML=rank?_auxInline(rank.key,rank.name):'—';
     if(rank)line.dataset.rankTier=rank.id;else delete line.dataset.rankTier;
    }
-   if(line.dataset.rankPalette!==palette){if(palette)line.dataset.rankPalette=palette;else delete line.dataset.rankPalette;}
+   meter.hidden=!view;
+   if(view){
+    const data=rankMeter(view),percent=meter.firstElementChild,bar=percent.nextElementSibling.firstElementChild;
+    if(bar.max!==data.max)bar.max=data.max;
+    if(bar.value!==data.value)bar.value=data.value;
+    if(bar.getAttribute('aria-label')!==data.spoken)bar.setAttribute('aria-label',data.spoken);
+    if(bar.getAttribute('aria-valuetext')!==data.percent)bar.setAttribute('aria-valuetext',data.percent);
+    if(percent.textContent!==data.percent)percent.textContent=data.percent;
+   }
+    rankPainted.set(line,{rank,cards,locale});
   }
   function paintRanks(){
+   const hud=$('#rank-hud');
    try{
-    const line=$('#overlay')?.hidden?null:$('#dialog-body > .levels-ranks'),home=$('#level-hud > .level-home-rank'),atHome=api?.homeRankHere?.()===true;
-    if(!line&&!home&&!atHome)return;
+    const line=$('#overlay')?.hidden?null:$('#dialog-body > .levels-ranks');
+    if(!line&&!hud)return;
     const view=rankView();
-    if(atHome&&view.rank){
-     if(home)paintRankLine(home,view);else $('#level-hud > .xp-main')?.insertAdjacentHTML('afterend',ranksHtml(view,true));
-    }else home?.remove();
+    if(hud){
+      const hidden=!view;if(hud.hidden!==hidden){if(hidden)hud.querySelector('.level-rank-up')?.remove();hud.hidden=hidden;}
+     if(view){
+      if(!hud.firstElementChild)hud.innerHTML=ranksHtml(view);
+      paintRankLine(hud.firstElementChild,view);
+     }
+    }
     if(line)paintRankLine(line,view);
-   }catch(_){/* Optional rank paint must not interrupt the original Levels refresh. */}
+   }catch(_){if(hud)hud.hidden=true;/* Don't disrupt existing Levels refresh. */}
+  }
+  function celebrateRank(tier){
+   // Only the already-published, owned PLAY continuation calls this. Mounts,
+   // masking, locale changes and slot exchanges never schedule a cue.
+   if(rankView()?.tier!==tier||api.motionEnabled?.()===false)return;
+   paintRanks();
+   const line=(!$('#overlay')?.hidden&&$('#dialog-body > .levels-ranks'))||$('#rank-hud:not([hidden]) > .levels-ranks');
+   if(!line)return;
+   line.querySelector('.level-rank-up')?.remove();const cue=document.createElement('i');cue.className='level-rank-up';cue.setAttribute('aria-hidden','true');
+   cue.addEventListener('animationend',()=>cue.remove(),{once:true});line.append(cue);
   }
 // Top-level owned modal descriptor only; ordinary/nested parameters remain opaque in I18n.
 function openLevelModal(key,source,params,html){api.openModal(_aux(key,source,params),html,Object.freeze({kind:'authored-message',key,source,params:Object.freeze({...params})}))}
@@ -434,7 +457,6 @@ function enhancedDetails(page){
 }
 function refreshDetails(p,buff){
  if(!$('#dialog-body .level-roadmap')||$('#overlay')?.hidden)return;
-  paintRanks();
  if(detailCostSignature!==xpCostSignature()){
   const sheet=$('.sheet'),top=sheet.scrollTop,focused=document.activeElement,page=focused?.dataset.levelAction==='roadmap-page'?focused.dataset.page:null;
   details(roadmapPage);sheet.scrollTop=top;
@@ -592,11 +614,11 @@ document.addEventListener('change',event=>{if(event.target.id==='faucet-preview-
 function paintLocaleLeaves(){
  if(!api||!P()||!$('#level-hud'))return;
  const p=progress(),v=P().progress(p,xpConfig());
- paintInterest(p);paintHudReadout(p,v);paintSummaryReadout(p,v);paintCapGate(v);
-}
-root.BOI18n?.onChange?.(paintLocaleLeaves);
+  paintInterest(p);paintHudReadout(p,v);paintSummaryReadout(p,v);paintCapGate(v);paintRanks();
+ }
+ root.BOI18n?.onChange?.(paintLocaleLeaves);
 let faucetLifecycleObserver=null;function observeFaucetLifecycle(){if(faucetLifecycleObserver||typeof root.MutationObserver!=='function')return;const overlay=$('#overlay');if(!overlay)return;faucetLifecycleObserver=new root.MutationObserver(()=>{if(!attempt||fskSolving||faucetAssisting||attempt.stage==='claimed')return;const present=attempt.stage==='captcha'?$('#faucet-captcha-input'):$('.faucet-answers');if(overlay.hidden||!present)stopFaucetAttempt();});faucetLifecycleObserver.observe(overlay,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});}observeFaucetLifecycle();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!fskSolving&&!faucetAssisting)stopFaucetAttempt();refreshClock()});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='faucet-captcha-input'){event.preventDefault();checkCaptcha()}});
-root.BOLevelUI={authorityVersion:2,rankTiers,rankForLevel,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
+ root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,celebrateRank,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
 })(window);
