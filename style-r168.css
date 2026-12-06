@@ -583,6 +583,16 @@ body.level41-light:not(.bo-survey-page) .grain{opacity:.04}
 body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"],body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"]{transition:none}
 body.reduced-motion #faucet-hud-button[data-faucet-cd-ui="26"]::after,body.motion-off #faucet-hud-button[data-faucet-cd-ui="26"]::after{animation:none}
 @media(prefers-reduced-motion:reduce){#faucet-hud-button[data-faucet-cd-ui="26"]{transition:none}#faucet-hud-button[data-faucet-cd-ui="26"]::after{animation:none}}
+/* Final five seconds: a static, segmented inset rail. No shake, pulse or scale. */
+[data-faucet-final-step="1"]{--faucet-final-width:20%}
+[data-faucet-final-step="2"]{--faucet-final-width:40%}
+[data-faucet-final-step="3"]{--faucet-final-width:60%}
+[data-faucet-final-step="4"]{--faucet-final-width:80%}
+[data-faucet-final-step="5"]{--faucet-final-width:100%}
+#faucet-hud-button[data-claimable][data-faucet-final-step]{position:relative;isolation:isolate;overflow:clip;transition:none;background:#192c52;color:#edfcff;border-color:#9df4ff;box-shadow:inset 0 0 0 1px #9df4ff66;font-variant-numeric:tabular-nums;font-weight:800}
+#faucet-hud-button[data-claimable][data-faucet-final-step]::after{content:"";position:absolute;inset:auto 10px 3px;height:2px;pointer-events:none;border:0;border-radius:1px;opacity:1;animation:none;box-shadow:none;background:repeating-linear-gradient(90deg,transparent 0 calc(20% - 2px),#192c52 calc(20% - 2px) 20%),linear-gradient(90deg,#9df4ff var(--faucet-final-width),#4a6486 var(--faucet-final-width))}
+.faucet-claim-eligibility>[data-faucet-remaining][data-faucet-final-step],#passive-xp-button.faucet-shortcut .passive-panel-clock[data-faucet-final-step],.stats-panel .stat-box>strong[data-faucet-final-step]{color:#ccfaff;background:#192c52;border-radius:3px;box-shadow:0 0 0 2px #192c52,0 0 0 3px #79ccdf;font-variant-numeric:tabular-nums}
+@media(forced-colors:active){#faucet-hud-button[data-claimable][data-faucet-final-step]::after{forced-color-adjust:none;background:linear-gradient(90deg,ButtonText var(--faucet-final-width),transparent var(--faucet-final-width))}}
 #faucet-cooldown-settings label{display:block;margin:8px 0 5px}#faucet-cooldown-dp{min-width:92px;min-height:40px;font-variant-numeric:tabular-nums}#faucet-cooldown-dp:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
 
 .faucet-ready-notice{background:#203b38;color:#d1e9df;border-color:#668d7f;box-shadow:0 3px 12px #0004;font-size:12px}

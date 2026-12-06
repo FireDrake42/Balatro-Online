@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="referrer" content="no-referrer"><script id="cloud-auth-bootstrap">
+/* Scrub callback URLs before any asset request; the source is one-use memory only. */
+(function(){'use strict';
+ const names=/^(?:access_token|refresh_token|provider_token|provider_refresh_token|id_token|token|token_hash|expires_in|expires_at|token_type|type|error|error_code|error_description|code|code_challenge|code_challenge_method|code_verifier|state|password|new_password|password_confirmation|recovery_token|authorization|apikey|api_key|client_secret)$/i;
+ let source='',clean=false;
+ try{const url=new URL(location.href),hash=new URLSearchParams(url.hash.slice(1).replace(/^[?/]+/,''));if(![...url.searchParams.keys(),...hash.keys()].some(key=>names.test(key)))return;source=url.href;history.replaceState(null,'',url.pathname);clean=location.search===''&&location.hash==='';}catch(_){clean=false;}
+ if(!clean)source='';
+ window.__BO_TAKE_AUTH_CALLBACK__=function(consume){const once=source;source='';delete window.__BO_TAKE_AUTH_CALLBACK__;consume(once,clean);};
+})();
+</script>
+<script id="stored-json-r167">
+/* Structural facts only. Authentic HTTPS parser prefix required through model init. */
+const boStoredJSONr167=(()=>{
+ 'use strict';
+ try{
+  if(typeof isSecureContext==='undefined'||isSecureContext!==true||location.protocol!=='https:')return null;
+  const G=globalThis,O=Object,A=Array,R=Reflect,N=Number,J=JSON,F=Function,S=Symbol,W=WeakSet;
+  const own=O.hasOwn,H=O.prototype.hasOwnProperty,desc=O.getOwnPropertyDescriptor,proto=O.getPrototypeOf;
+  const apply=R.apply,parse=J.parse,freeze=O.freeze,keys=R.ownKeys,finite=N.isFinite,is=O.is,isArray=A.isArray;
+  const WP=W.prototype,add=WP.add,has=WP.has,OP=O.prototype,AP=A.prototype,FP=F.prototype,iter=S.iterator;
+  const AIP=proto(apply(AP[iter],[],[])),IP=proto(AIP);
+  const edges=(owner,names)=>names.map(key=>[owner,key,desc(owner,key)]);
+  const bindings=edges(G,['globalThis','Object','Array','Reflect','Number','JSON','Function','Symbol','WeakSet']);
+  const hooks=[...edges(O,['prototype','hasOwn','getPrototypeOf','getOwnPropertyDescriptor','is','freeze']),...edges(A,['prototype','isArray']),
+   ...edges(R,['ownKeys','apply']),...edges(N,['isFinite']),...edges(J,['parse']),...edges(OP,['hasOwnProperty','version','return']),
+   ...edges(AP,['includes',iter]),...edges(H,['call']),...edges(FP,['call']),...edges(AIP,['next','return']),...edges(IP,['return']),
+   ...edges(W,['prototype']),...edges(WP,['add','has'])];
+  function match(list){for(let i=0;i<list.length;i++){
+   const e=list[i],was=e[2],d=desc(e[0],e[1]);
+   if(was===undefined?d!==undefined:!d||!own(d,'value')||d.value!==was.value||d.writable!==was.writable||d.enumerable!==was.enumerable||d.configurable!==was.configurable)return false;
+  }return true;}
+  function compatible(){
+   // Known owners only. A changed global (including an accessor or Proxy value)
+   // is rejected by descriptor identity without reading through that value.
+   if(!match(bindings))return false;
+   try{if(globalThis!==G||Object!==O||Array!==A||Reflect!==R||Number!==N||JSON!==J||Function!==F||Symbol!==S||WeakSet!==W)return false;}catch(_){return false;}
+   return proto(OP)===null&&proto(AP)===OP&&proto(H)===FP&&proto(FP)===OP&&proto(AIP)===IP&&proto(IP)===OP&&match(hooks);
+  }
+  if(!bindings.every(e=>e[2]&&own(e[2],'value'))||desc(OP,'version')!==undefined||!compatible())return null;
+  const replayHooks=[...edges(J,['stringify']),...edges(O,['keys']),...edges(OP,['toJSON']),...edges(AP,['toJSON'])];
+  const replayReady=!desc(OP,'toJSON')&&!desc(AP,'toJSON')&&own(desc(J,'stringify'),'value')&&own(desc(O,'keys'),'value');
+  function historicalReplayCompatible(){return replayReady&&compatible()&&match(replayHooks);}
+  // Pair the closed-over Cloud scope and projector with this page's one codec.
+  // A different codec always uses its ordinary validateBank path.
+  let historicalCloud=null;
+  function registerHistoricalReplay(codec,project,scope){
+   if(historicalCloud!==null||!historicalReplayCompatible())return;
+   historicalCloud=freeze({codec,project,scope});
+  }
+  function historicalRunProjection(codec,run){return historicalCloud!==null&&historicalCloud.codec===codec?historicalCloud.project(run):undefined;}
+  function withNativeHistoricalRunReplay(codec,execute){return historicalCloud!==null&&historicalCloud.codec===codec?historicalCloud.scope(execute):execute();}
+  const nodes=new W(),roots=new W(),record=x=>!!x&&typeof x==='object'&&!isArray(x);
+  function parseFrozenJSON(raw,runMirror=false){
+   // undefined: disabled before parse; false: invalid root; null: non-v5.
+   if(typeof raw!=='string'||!compatible())return undefined;
+   const value=parse(raw);
+   if(!record(value))return false;
+   const player=runMirror===true&&own(value,'_potionProfile')?value._potionProfile:value;
+    if(!record(player)||!own(player,'expInterest')||!record(player.expInterest)||player.expInterest.version!==5)return null;
+   let pending=null,last=null,clean=true;
+   function visit(v,depth){
+    if(v&&typeof v==='object'){
+     if(depth>128)return false;
+     const ks=keys(v);for(let i=0;i<ks.length;i++)if(!visit(v[ks[i]],depth+1))return false;
+     // Postorder own-data links; no inherited setter, iterator or caller callback.
+     const p={node:v,next:null};if(last===null)pending=p;else last.next=p;last=p;
+    }else if(typeof v==='number'&&(!finite(v)||is(v,-0)))clean=false;
+    return true;
+   }
+   if(!visit(value,0)){
+    // Preserve the legacy recursion/validation path on deep input. Reuse this
+    // exact parse without a prior freeze, callback or partial facts.
+    function freezeDeep(v){if(v&&typeof v==='object'){for(const k of Reflect.ownKeys(v))freezeDeep(v[k]);Object.freeze(v)}}
+    freezeDeep(value);
+    return freeze({value});
+   }
+   for(let p=pending;p!==null;p=p.next)freeze(p.node);
+   if(clean){for(let p=pending;p!==null;p=p.next)apply(add,nodes,[p.node]);apply(add,roots,[value]);}
+   return freeze({value});
+  }
+  function isKnownPureData(node){
+   if(!node||typeof node!=='object'||!apply(has,nodes,[node])||!compatible())return false;
+   return apply(has,roots,[node])?1:2;
+  }
+  return freeze({parseFrozenJSON:freeze(parseFrozenJSON),isKnownPureData:freeze(isKnownPureData),historicalReplayCompatible:freeze(historicalReplayCompatible),registerHistoricalReplay:freeze(registerHistoricalReplay),historicalRunProjection:freeze(historicalRunProjection),withNativeHistoricalRunReplay:freeze(withNativeHistoricalRunReplay)});
+ }catch(_){return null;}
+})();
+</script>
+<script id="table-boot-controller">(function(){
+ 'use strict';
+ // Only named startup files and explicit application milestones count. No clock or byte estimate.
+ const files={
+  'table-boot-style':['LINK','href','style-r168.css?save=2dca191690ae68ac'],
+  'table-boot-engine':['SCRIPT','src','engine.js'],
+  'table-boot-levels':['SCRIPT','src','progression.js'],
+
+  'table-boot-slots':['SCRIPT','src','save-slots-r172.js?save=ad19596dbdb01cc5'],
+  'table-boot-entry':['SCRIPT','src','table-app-r172.js?save=83399aa9e3c53228']
+ };
+ // Required models report failures only; none is a progress milestone.
+ const required={
+  'table-boot-views':['SCRIPT','src','view-options-r172.js'],
+  'table-boot-proof':['SCRIPT','src','compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js?save=8063427ab12e345b'],
+  'table-boot-interest':['SCRIPT','src','exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js?save=b7987fa2083f95ec']
+ };
+ const resources={...files,...required}, modelComplete=new Set();
+ const stages={local:'Checking local startup…',access:'Checking save access…',slots:'Preparing save slots…',profile:'Opening the selected save…',tutorial:'Preparing tutorial…',story:'Preparing story view…',render:'Rendering the table…'};
+ const sequence=Object.keys(stages), fileCount=Object.keys(files).length-1, total=fileCount+sequence.length;
+ const loaded=new Set(),failed=new Set();let step=-1,waiting=false,asked=false,appReady='',failedFile='',modelFailed=false,ended=false;
+ const byId=id=>document.getElementById(id), current=()=>stages[sequence[step]]||'Loading startup files…';
+ function paint(message=current(),hidden=false){
+  const box=byId('table-boot'),bar=byId('table-boot-bar'),count=byId('table-boot-count'),phase=byId('table-boot-phase');
+  if(!box||!bar||!count||!phase)return;
+  const value=loaded.size+Math.max(0,step)+(appReady&&!modelFailed?1:0),text=value+' of '+total+' startup steps complete';
+  bar.max=total;bar.value=value;bar.setAttribute('aria-valuetext',text);
+  if(count.textContent!==text)count.textContent=text;
+  if(phase.textContent!==message)phase.textContent=message;
+  box.hidden=hidden;
+ }
+ function detach(){
+  ended=true;document.removeEventListener('load',onResource,true);document.removeEventListener('error',onResource,true);
+  window.removeEventListener('error',onRuntimeError,true);
+  if(window.__BO_TABLE_BOOT__===signal)delete window.__BO_TABLE_BOOT__;
+ }
+ function display(){
+  if(appReady&&failedFile){paint('Table opened, but '+failedFile+' failed to load.');detach();}
+  else if(appReady&&loaded.size===fileCount){paint(appReady,true);detach();}
+  else if(waiting)paint('Choose a save slot to continue.',true);
+  else if(failedFile)paint('Could not load '+failedFile+'. '+current());
+  else paint(appReady?'Table opened. Waiting for startup files…':current());
+ }
+ function selectedFile(node){
+  const id=node?.id;
+  if(!Object.prototype.hasOwnProperty.call(resources,id)||node.ownerDocument!==document||!node.isConnected||byId(id)!==node)return null;
+  const [tag,attr,file]=resources[id];
+  return node.tagName===tag&&node.getAttribute(attr)===file?file.split('?')[0]:null;
+ }
+ function onResource(event){
+  if(ended||event.isTrusted!==true)return;
+  let file=selectedFile(event.target);
+  // Classic scripts can report an evaluation/parse error separately from element load.
+  if(!file&&event.type==='error'&&event.target===window&&event.filename){
+   for(const id of Object.keys(resources)){
+    const node=byId(id);
+    if(resources[id][0]==='SCRIPT'&&node?.src===event.filename){file=selectedFile(node);break;}
+   }
+  }
+  if(!file||failed.has(file)||loaded.has(file))return;
+  const model=file==='view-options-r172.js'||file==='compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js?save=8063427ab12e345b'||file==='exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js?save=b7987fa2083f95ec';
+  if(model){
+   if(event.type==='load'){modelComplete.add(file);return;}
+   if(event.target===window&&modelComplete.has(file))return;
+  }
+  if(event.type==='error'){
+   if(file==='table-app-r172.js'&&step!==-1)return;
+   failed.add(file);
+   if(file==='table-app-r172.js'){
+    failedFile=file;
+    // In the head the shell does not yet exist. The shell's own hook can paint this result.
+    if(byId('table-boot')){paint('Could not load table-app-r172.js.');detach();}
+    return;
+   }
+   if(model)modelFailed=true;
+   if(!failedFile)failedFile=file;
+  }else if(file!=='table-app-r172.js')loaded.add(file);else return;
+  display();
+ }
+ function signal(name,viewOnly){
+  if(ended)return;
+  if(name==='shell'){
+   if(failedFile==='table-app-r172.js'&&step===-1){paint('Could not load table-app-r172.js.');detach();}else display();
+   return;
+  }
+  if(appReady)return;
+  if(name==='exception'){
+   paint('Startup stopped: '+current().replace(/…$/,'')+'.'+(failedFile?' Could not load '+failedFile+'.':''));detach();return;
+  }
+  if(name==='exit'){
+   // Keep the native guard/survey view; never interpret its markup as a ready table.
+   paint(failedFile?'Could not load '+failedFile+'.':'Startup stopped before the table was ready.',!!byId('app')?.hasChildNodes());detach();return;
+  }
+  if(name==='choose'&&sequence[step]==='profile'&&!asked){waiting=asked=true;}
+  else if(name==='continue'&&waiting)waiting=false;
+  else if(name==='ready'&&!waiting&&sequence[step]==='render')appReady=viewOnly?'Table ready in view-only mode.':'Table ready.';
+  else if(!waiting&&name===sequence[step+1])step++;
+  else return;
+  display();
+ }
+ window.__BO_TABLE_BOOT__=signal;
+ function onRuntimeError(event){if(event.target===window)onResource(event);}
+ // Element load stops at Document; Window only supplies runtime script errors.
+ document.addEventListener('load',onResource,true);document.addEventListener('error',onResource,true);
+ window.addEventListener('error',onRuntimeError,true);
+})();</script>
+<style>
+ #table-boot{box-sizing:border-box;width:calc(100% - 2rem);max-width:29rem;margin:clamp(1rem,5vw,3rem) auto 1rem;padding:1.15rem;border:1px solid var(--line,#40605f);border-radius:1rem;background:var(--panel,#102b30);color:var(--text,#f2eee1);font:inherit;overflow-wrap:anywhere}
+ #table-boot[hidden]{display:none}
+ #table-boot + #app:empty{min-height:0;padding:0}
+ #table-boot label{display:block;margin-bottom:.65rem;font-weight:750}
+ #table-boot progress{display:block;width:100%;height:.9rem;accent-color:var(--gold,#edc878)}
+ #table-boot p{margin:.55rem 0 0;line-height:1.4}
+ #table-boot-count{color:var(--muted,#adc1bf);font-size:.85em;font-variant-numeric:tabular-nums}
+</style><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b2427"><title>Balatro Online — Poker Table</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230b2427'/%3E%3Ctext x='32' y='49' font-size='48' text-anchor='middle' fill='%23edc878'%3E♠%3C/text%3E%3C/svg%3E"><link rel="manifest" href="manifest.webmanifest"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Poker Table"><link rel="apple-touch-icon" sizes="180x180" href="icon-apple-180.png"><link rel="stylesheet" href="style-r168.css?save=2dca191690ae68ac" integrity="sha384-M27uOIuHEpIhDpPuWkq2tQxNyNdBvuRU5HdHnypUcNmUefbZ6fRjAdXjW8uI9qU1" crossorigin="anonymous" id="table-boot-style"><link rel="stylesheet" href="native-tutorial.css"><link rel="stylesheet" href="native-quiet-story.css"><link rel="stylesheet" href="fonts.css"><link rel="stylesheet" href="effect-text.css"><link rel="stylesheet" href="five-jokers.css"><link rel="stylesheet" href="daily-streak.css"><link rel="stylesheet" href="stock-market.css?market=d2f193dde6b2e644" integrity="sha384-VwBIJ6Yx9ZLNDiIsiLnnE8inntJqU8wmUtAA2tuyt6zL2wNxi/ivedtc+A7ZSsSq" crossorigin="anonymous"><link rel="stylesheet" href="faucet-activity.css"><link rel="stylesheet" href="potions.css"><link rel="stylesheet" href="surveys.css"><link rel="stylesheet" href="custom-images.css"><link rel="stylesheet" href="joker-art.css"><link rel="stylesheet" href="moving-panels.css"><link rel="stylesheet" href="cap-levels.css"><link rel="stylesheet" href="crit-effects.css"><link rel="stylesheet" href="emerald.css?r45q11=55f21c2c97e1" integrity="sha384-tTpnqB2h3hRzRncZ+6Hhka54G7+6RattAJMSD/d3k/yr9ppSHn45meJzQr9QPepX" crossorigin="anonymous"><link rel="stylesheet" href="yanma-companion.css?stakeboss=8bd8631a61cef407" integrity="sha384-4zqrLKo54guN8NPDpSvRfuF+bBgyKLbC4Bt/QJa1olgZ6OPbjBzKPRFk81zSKwGF" crossorigin="anonymous"><link rel="stylesheet" href="emerald-blackjack.css"><link rel="stylesheet" href="emerald-survey.css"><link rel="stylesheet" href="emerald-chill.css"><link rel="stylesheet" href="emerald-poker.css"><link rel="stylesheet" href="emerald-attentive.css"><link rel="stylesheet" href="battery.css"><link rel="stylesheet" href="power-settings-ui.css"><link rel="stylesheet" href="emerald-strict-poker.css"><link rel="stylesheet" href="emerald-slots.css"><link rel="stylesheet" href="game-offers.css?arcade=ac12097934e50faa" integrity="sha384-h8eT6/5EWUAaL8rO5WGmq5VHiQavdA5qRsyBPW59q1xWrHj3cvZ91slxsrklfw49" crossorigin="anonymous"><link rel="stylesheet" href="levels-expansion.css"><link rel="stylesheet" href="expansion.css"><link rel="stylesheet" href="late-levels.css"><link rel="stylesheet" href="foods.css"><link rel="stylesheet" href="game-polish.css"><link rel="stylesheet" href="casino-sheen.css?stakeboss=455487d96d951f89" integrity="sha384-c8hzxGCFWdWlK5JW0X3QaARY/x1NpiBOdTm1+sOUmIJwMfxVjPKFOKBHs0xNjJRu" crossorigin="anonymous"><link rel="stylesheet" href="game-speed.css?gs50=3f35a053032d" integrity="sha384-sfmYlcaYzkdBZhiW+zjlZsPTUSCTvQkS87O25UPZ8FJkxeWJ8IU8s/AkN0thAyBu" crossorigin="anonymous"><link rel="stylesheet" href="interest-graphs.css?r32=217eba59aa1b" integrity="sha384-hhAm6sW9X9YVwujOFxaDpQ5em31GGtJpLbKKpSJHAS9hW67x3riECaO8BeXm3aD/" crossorigin="anonymous">
+<style id="fps-boost-decoration">
+/* Boost-only decoration; existing text, controls and clocks stay intact. */
+html.fps-boost #level-hud.enhanced-levels-ui .xp-shine {
+  animation: none !important;
+  mix-blend-mode: normal !important;
+  display: none !important;
+}
+
+html.fps-boost #level-hud.enhanced-levels-ui #player-xp-fill {
+  transition: none !important;
+}
+
+/* Keep genuine gain text visible until its unchanged JS cleanup deadline. */
+html.fps-boost #level-hud.enhanced-levels-ui .xp-gain-label {
+  animation: none !important;
+  transform: none !important;
+  opacity: 1 !important;
+}
+
+/* Actual shared button shine and actual aria-hidden money-symbol nodes. */
+html.fps-boost .passive-xp-button::before,
+html.fps-boost .passive-money-button .passive-money-symbol {
+  animation: none !important;
+}
+</style>
+<link rel="stylesheet" href="bankroll.css?stakeboss=d88e41c6c5d1b565" integrity="sha384-lCvImVc9X4FOI83eTLudjsinATwQs8+cDR4LRvrHJ7p7e4SGphCB4aH6aADq0Sba" crossorigin="anonymous">
+</head><body>
+<div class="grain" aria-hidden="true"></div><header class="topbar"><button class="wordmark" id="home" aria-label="Main menu"><span class="logo">♠</span> BALATRO <em>ONLINE</em></button><button id="passive-xp-button" class="passive-xp-button" data-action="start-passive-xp" hidden>Start Passive Exp</button><button id="passive-money-button" class="passive-xp-button passive-money-button" data-action="start-passive-money" hidden>Start Passive Money</button><div class="header-right"><span class="local-badge">● LOCAL-FIRST</span><button class="icon-button" id="audio-toggle" aria-label="Enable sound and music" title="Tap to enable audio">♪</button><button class="icon-button" id="help" data-view-part="howToPlay" aria-label="How to play">?</button><button class="icon-button" id="settings" aria-label="Settings">⚙</button></div></header>
+<section id="level-hud" class="level-hud" aria-label="Player level and experience"></section>
+<section id="table-boot" aria-labelledby="table-boot-label">
+<label id="table-boot-label" for="table-boot-bar">Preparing your table…</label>
+<progress id="table-boot-bar" max="12" value="0" aria-valuetext="0 of 12 startup steps complete"></progress>
+<p id="table-boot-count" aria-hidden="true">0 of 12 startup steps complete</p>
+<p id="table-boot-phase" role="status">Loading startup files…</p>
+<noscript><p>Enable JavaScript to start the table.</p></noscript>
+</section><p id="cloud-recovery-notice" class="build-note" role="status" hidden></p><main id="app" tabindex="-1"></main><script>try{window.__BO_TABLE_BOOT__?.('shell')}catch(_){}</script><div id="toast" role="status" aria-live="polite"></div>
+<div class="overlay" id="overlay" hidden><section class="sheet" role="dialog" aria-modal="true" aria-labelledby="dialog-title" tabindex="-1"><header class="sheet-head"><h2 id="dialog-title"></h2><button id="close-dialog" class="icon-button" aria-label="Close dialog">×</button></header><div id="dialog-body"></div></section></div>
+<aside id="instant-action-preview" class="instant-action-preview" role="status" hidden><strong data-preview-live></strong><span data-preview-live></span><small data-preview-live>Not saved yet</small><span class="instant-preview-error" hidden></span><button type="button" class="btn ghost small" hidden>Dismiss</button></aside>
+<footer class="site-footer">POKER TABLE <span>Original browser implementation · Unofficial fan project · No real-money gambling</span><button id="coverage">Build notes</button><a href="manual-recovery.html">Read-only recovery / backup</a></footer>
+<!--R3:I:HUD--><aside id="bo-r4-hud" data-r4-static="4" data-r4-active="0" aria-live="off" aria-label="Startup observer only; normal game may autosave" style="display:none!important;position:fixed;left:12px;bottom:12px;z-index:2147483647;pointer-events:none;max-width:calc(100vw - 24px);padding:8px 12px;background:rgba(0,0,0,.94);color:#efff90;font:20px/1.25 monospace;white-space:pre-wrap;overflow-wrap:anywhere"><span id="bo-r4-title" style="display:block">TRACE NOT STARTED | GAME MAY AUTOSAVE</span><span id="bo-r4-app" style="display:block">APP -</span><span id="bo-r4-script" style="display:block">SCRIPT -</span><span id="bo-r4-js" style="display:block">JS -</span><span id="bo-r4-resource" style="display:block">RESOURCE -</span><span id="bo-r4-reject" style="display:block">REJECT -</span><span id="bo-r4-note" style="display:block">Marker is not proof of deadlock.</span><span id="bo-r4-writer" style="display:block">WRITER W000</span></aside>
+<script id="bo-r4-observer">(function(w){
+'use strict';
+try {
+ var NS='__BO_STARTUP_TRACE_R4__',RID='bo-r4-hud';
+ var owner=w,depth=0,names,j;
+ for(;owner&&depth<8;owner=Object.getPrototypeOf(owner),depth++){
+  names=Object.getOwnPropertyNames(owner);
+  if(names.length>4096)return;
+  for(j=0;j<names.length;j++)if(names[j]===NS)return;
+ }
+ if(owner)return;
+ /*R4_CONFIG_BEGIN*/
+ var C = {
+ "files": [
+   null,
+   "manual-restoration-model.js",
+   "i18n-en-US.js?arcade=e76a69c54e24cd15",
+   "i18n-es.js?arcade=7853ae4c63fbc8d2",
+   "i18n-fr.js?arcade=fd2603e09b4cca9f",
+   "i18n-bindings.js?perf=2abd89791b3704de",
+   "i18n-r168.js",
+   "i18n-authored.js?i18nc=0e98b723ccf3f725",
+   "emerald-typewriter.js?r38=2e312aeb0857",
+   "emerald-text-quirks.js?r34=95610b5b86b1",
+   "effect-text.js",
+   "emerald-poker.js",
+   "emerald-poker-events.js",
+   "emerald-friendship.js",
+   "poker-levels.js",
+   "emerald-strict-poker.js",
+   "xp-cost-policy.js?stakeboss=869804960f19fdc8",
+   "emerald-slots.js",
+   "originalgames/game-engine.js",
+   "arcade-cycle-data.js?arcade=d4f07d3a6d917ac2",
+   "game-offers.js?arcade=35232556550d0a7c",
+   "expansion-rewards.js",
+   "expansion-profile.js",
+   "emerald-poker-profile.js",
+   "potions.js?ja=95720ad63ccf7ba4",
+   "feature-power-r168.js",
+   "battery-display.js",
+   "battery.js",
+   "battery-controller.js",
+   "battery-ui.js",
+   "passive-money.js?gs50=0937ccd394de",
+   "passive-money-controller-r168.js",
+   "run-wallet.js",
+   "frenzy.js?jd=d88a2351f2f21f27",
+   "food-catalog.js",
+   "food-effects.js?ja=60f6e220a264a63c",
+   "food-bar.js",
+   "tutorial-native-policy.js",
+   "engine.js?boss20=234fcc6fc3a82e8f",
+   "achievements-data.js",
+   "late-level-costs.js",
+   "late-level-rules-r168.js",
+   "progression.js?stakeboss=31c83e755e298a82",
+   "passive-xp.js?gs50=e750e5d70329",
+   "interest-settings.js",
+   "power-boundary.js",
+   "power-settings-ui-r170.js",
+   "interest-legacy.js",
+   "compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js?save=8063427ab12e345b",
+   "exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js?save=b7987fa2083f95ec",
+   "faucet-graph.js",
+   "levels-enhancements-r168.js",
+   "levels-ui-r172.js?ja=d0b4a62d7fe69041",
+   "collection-tracking.js",
+
+   "late-music-data.js",
+   "music-data.js?save=14ed90574b5af293",
+   "game-audio-data.js",
+   "table-audio-r156.js?save=f009c51fc25c425d",
+   "motion-r172.js?ja=62a880907dbd4fae",
+   "stats.js",
+   "stock-market.js",
+   "stock-market-data.js",
+   "stock-market-ui.js",
+   "potions-ui-r168.js?ja=9998b39ed038cbf7",
+   "daily-streak.js",
+   "daily-tasks.js",
+   "daily-tasks-ui-r168.js",
+   "daily-streak-ui-r168.js",
+   "surveys.js",
+   "survey-videos.js",
+   "player-identity.js",
+   "survey-runner.js",
+   "surveys-ui-r172.js",
+   "custom-images.js",
+   "moving-panels-r168.js?act=060a694f98dd03f8",
+   "text-customization.js",
+   "emerald-progress.js?r45=8f581126a4d0",
+   "emerald-blackjack.js",
+   "emerald-roadmap.js?r45=dc3ea1d89b23",
+   "emerald-workshop.js?jc=eede94bdda0b387e",
+   "emerald-runtime.js?jb=b73b191b2104f7b1",
+   "native-feature-transaction.js",
+   "tutorial-native-model.js",
+   "native-quiet-story.js",
+   "native-tutorial-ui.js",
+   "emerald-actions.js?jc=498c3446b4325806",
+   "emerald-blackjack-actions.js",
+   "emerald-cardgame-dialogue.js",
+   "emerald-blackjack-ui.js?r45=ae97751ed330",
+   "emerald-chill-games.js",
+   "emerald-chill-actions.js",
+   "emerald-chill-ui.js?r45=5a2ff8fdfc02",
+   "darts-501.js",
+   "darts-native.js",
+   "darts-ui.js",
+   "native-speech.js?three=47923d657b1aa91b",
+   "cloud-save-r172.js?save=0ea93116e4cd1438",
+   "save-slots-r172.js?save=ad19596dbdb01cc5",
+   "native-ending-recovery.js?save=bd9e03c630eebbf3",
+   "native-quiet-story-ui.js",
+   "joker-art.js?jd=a5e10a8d7df7ac10",
+   "emerald-asset.js?r45=42ac7cfebb19",
+   "emerald-adviser.js?r32=c8cdbddcc26f",
+   "emerald-conduct.js",
+   "emerald-chat.js?r32=dcb2d6f6ff3c",
+   "emerald-attentive.js",
+   "emerald-card-frames.js",
+   "emerald-ui-r168.js?jd=16bd651222212c69",
+   "emerald-survey.js",
+   "emerald-poker-actions.js",
+   "emerald-poker-ui.js?r32=5a6618791a8b",
+   "emerald-strict-poker-actions.js",
+   "emerald-strict-poker-ui.js",
+   "emerald-slots-actions.js?r32=2c568799940c",
+   "emerald-slots-ui.js?r32=a249780c8c6a",
+   "game-offers-ui-r168.js?arcade=5b83804c0eb804b0",
+   "emerald-slots-lock-audio.js",
+   "expansion-host-r168.js?arcade-clock=67a9ef696fe0fc17",
+   "level100-choice.js",
+   "native-player-xp-r168.js",
+   "achievement-xp.js",
+   "native-profile-host-r172.js?save=9e92f69e77716876",
+   "table-app-r172.js?save=83399aa9e3c53228",
+   "pwa.js",
+   "view-options-r172.js",
+   "audio-additions-r174.js",
+   "poker-commit-audio-r174.js",
+   "game-speed.js?gs50=8ea1b7f7523e",
+   "native-observed-work.js?save=64b0de129978808b",
+   "game-speed-presentation.js?jd=691fdb0ef58d6cc2",
+   "yanma-anorith.js?ya=ba4b4a162062",
+   "yanma-anorith-native.js?r32=19ddad4f7d47",
+   "yanma-anorith-ui-r172.js?r172=956ee386a47a",
+   "bankroll.js",
+   "bankroll-pricing.js",
+   "bankroll-ui.js",
+   "interest-graphs-r168.js",
+   "session-fps-r168.js"
+  ],
+ "phases": [
+  "A000",
+  "A002_ENTER",
+  "A006_EXIT",
+  "A014_DONE",
+  "A014_ENTER",
+  "A051_DONE",
+  "A051_ENTER",
+  "A058_DONE",
+  "A058_ENTER",
+  "A059_EXIT",
+  "A063_EXIT",
+  "A068_EXIT",
+  "A125_DONE",
+  "A125_ENTER",
+  "A1933_DONE",
+  "A1933_ENTER",
+  "A1970_DONE",
+  "A1970_ENTER",
+  "A1996_DONE",
+  "A1996_SKIP",
+  "A1996_WAIT",
+  "A1997_DONE",
+  "A1997_SKIP",
+  "A1997_WAIT",
+  "A1998_DONE",
+  "A1998_ENTER",
+  "A2007_DONE",
+  "A573_CAUGHT",
+  "A573_EXIT",
+  "A574_EXIT",
+  "A575_EXIT",
+  "A576_DONE",
+  "A576_ENTER",
+  "A576_EXIT",
+  "A576_WAIT",
+  "A576_WITNESS_EXIT",
+  "A577_CAUGHT",
+  "A577_DONE",
+  "A577_ENTER",
+  "A577_LEFT",
+  "A577_WAIT",
+  "A584_CAUGHT",
+  "A584_DONE",
+  "A584_ENTER",
+  "A584_EXIT",
+  "A584_LEFT",
+  "A584_WAIT",
+  "A588_CAUGHT",
+  "A588_CAUGHT_EXIT",
+  "A588_CHOICE_BUSY",
+  "A588_CHOICE_CAUGHT",
+  "A588_CHOICE_PENDING",
+  "A588_CHOICE_RESUME",
+  "A588_CHOICE_SETTLED",
+  "A588_CHOICE_SETTLED_FALSE",
+  "A588_CHOICE_SWITCH",
+  "A588_CHOOSE_DONE",
+  "A588_CHOOSE_EXIT",
+  "A588_CHOOSE_WAIT",
+  "A588_FAILURE_HANDLER",
+  "A588_INIT",
+  "A588_INIT_DONE",
+  "A588_RECOVER_DONE",
+  "A588_RECOVER_WAIT",
+  "A590_DONE",
+  "A590_EXIT",
+  "A590_READ",
+  "A590_WAIT"
+ ],
+ "columns": [],
+ "critical": [
+  2,
+  55,
+  83,
+  123,
+  124,
+  125
+ ],
+ "writerColumns": [
+  [
+   49,
+   46,
+   2172
+  ],
+  [
+   62,
+   40,
+   72
+  ],
+  [
+   62,
+   138,
+   81
+  ],
+  [
+   62,
+   289,
+   87
+  ],
+  [
+   63,
+   73,
+   78
+  ],
+  [
+   63,
+   185,
+   78
+  ],
+  [
+   63,
+   273,
+   75
+  ],
+  [
+   63,
+   370,
+   84
+  ],
+  [
+   63,
+   559,
+   102
+  ],
+  [
+   65,
+   26,
+   69
+  ],
+  [
+   67,
+   27,
+   72
+  ],
+  [
+   71,
+   4,
+   66
+  ],
+  [
+   71,
+   187,
+   90
+  ],
+  [
+   71,
+   304,
+   99
+  ],
+  [
+   72,
+   4,
+   69
+  ],
+  [
+   72,
+   163,
+   66
+  ],
+  [
+   72,
+   272,
+   75
+  ],
+  [
+   72,
+   347,
+   93
+  ]
+ ],
+ "slotCaps": [
+  42,
+  32,
+  80,
+  96,
+  80,
+  80,
+  38,
+  64
+ ]
+};
+ /*R4_CONFIG_END*/
+ var d=w.document,root=d.getElementById(RID),ids=['bo-r4-title','bo-r4-app','bo-r4-script','bo-r4-js','bo-r4-resource','bo-r4-reject','bo-r4-note','bo-r4-writer'];
+ var cells=[],i,token=Object.freeze({}),bad=[],jsSeen=false,resourceSeen=false,rejectSeen=false,lastBoundary=0;
+ if(!root||root.getAttribute('data-r4-static')!=='4'||root.getAttribute('data-r4-active')!=='0')return;
+ if(d.querySelectorAll('[id="'+RID+'"]').length!==1||Object.getOwnPropertyDescriptor(root,NS))return;
+ for(i=0;i<ids.length;i++){
+  cells[i]=d.getElementById(ids[i]);
+  if(!cells[i]||!root.contains(cells[i])||d.querySelectorAll('[id="'+ids[i]+'"]').length!==1||Object.getOwnPropertyDescriptor(cells[i],NS))return;
+ }
+ for(i=0;i<C.files.length;i++)bad[i]=false;
+ var origin=typeof w.location.origin==='string'?w.location.origin:'';
+ function live(){
+  var a=Object.getOwnPropertyDescriptor(w,NS),b=Object.getOwnPropertyDescriptor(root,NS),j;
+  if(!a||!b||a.value!==token||b.value!==token||d.getElementById(RID)!==root||root.getAttribute('data-r4-active')!=='1')return false;
+  for(j=0;j<ids.length;j++)if(d.getElementById(ids[j])!==cells[j])return false;
+  return true;
+ }
+ function put(index,text,max){cells[index].textContent=text.slice(0,max);}
+ function phase(){
+  var text=cells[1].textContent,j;
+  for(j=0;j<C.phases.length;j++)if(text==='APP '+C.phases[j])return C.phases[j];
+  return 'A000';
+ }
+ function errorName(error){
+  var n='',names=['Error','TypeError','ReferenceError','SyntaxError','RangeError','URIError','EvalError','SecurityError','InvalidStateError','NotSupportedError','QuotaExceededError','AbortError'],j;
+  if(error===null||(typeof error!=='object'&&typeof error!=='function'))return 'UnknownError';
+  try{n=error.name;}catch(ignored){return 'UnknownError';}
+  if(typeof n!=='string')return 'UnknownError';
+  for(j=0;j<names.length;j++)if(n===names[j])return n;
+  return 'UnknownError';
+ }
+ function fileName(id){return id>0&&C.files[id-1]?C.files[id-1].split(/[?#]/)[0]:'unknown';}
+ function scriptId(target){
+  var raw,j;
+  if(!target||target.tagName!=='SCRIPT')return 0;
+  raw=target.getAttribute('src');
+  if(typeof raw!=='string')return 0;
+  for(j=0;j<C.files.length;j++)if(C.files[j]===raw)return j+1;
+  return 0;
+ }
+ function sourceId(filename){
+  var raw,j,prefix=origin+'/';
+  if(!origin||typeof filename!=='string'||filename.indexOf(prefix)!==0)return 0;
+  raw=filename.slice(prefix.length).split(/[?#]/)[0];
+  for(j=0;j<C.files.length;j++)if(C.files[j]&&fileName(j+1)===raw)return j+1;
+  return 0;
+ }
+ function integer(n){return typeof n==='number'&&n>=1&&n<=1000000&&n%1===0;}
+ function locationText(id,line,col){
+  var old=col,j,r,file,columns;
+  if(!id||!integer(line)||!integer(col))return "unknown I?:? O?";
+  file=fileName(id);
+  if(file==="audio-additions-r174.js"||file==="poker-commit-audio-r174.js"||file==="music-data.js?save=14ed90574b5af293"||file==="table-audio-r156.js?save=f009c51fc25c425d"||file==="cloud-save-r172.js"||file==="daily-streak-ui-r168.js"||file==="daily-tasks-ui-r168.js"||file==="emerald-ui-r168.js?jd=16bd651222212c69"||file==="expansion-host-r168.js?arcade-clock=67a9ef696fe0fc17"||file==="feature-power-r168.js"||file==="game-offers-ui-r168.js?arcade=5b83804c0eb804b0"||file==="i18n-r168.js"||file==="late-level-rules-r168.js"||file==="levels-enhancements-r168.js"||file==="levels-ui-r172.js"||file==="moving-panels-r168.js"||file==="native-player-xp-r168.js"||file==="native-profile-host-r172.js"||file==="passive-money-controller-r168.js"||file==="potions-ui-r168.js"||file==="power-settings-ui-r170.js"||file==="save-slots-r172.js"||file==="surveys-ui-r172.js"||file==="table-app-r172.js"||file==="view-options-r172.js")return file+" I"+line+":"+col+" O?";else if(file==="exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js?save=b7987fa2083f95ec"){if(line===4||line===213)return file+" I"+line+":"+col+" O?";columns=C.writerColumns;}else return file+" O"+line+":"+col;
+  for(j=0;j<columns.length;j++){r=columns[j];if(r[0]===line){if(col>=r[1]&&col<r[1]+r[2])return file+" I"+line+":"+col+" O?";if(col>=r[1]+r[2])old-=r[2];}}
+  return file+" I"+line+":"+col+" O"+line+":"+old;
+ }
+ function boundary(id){
+  lastBoundary=id;
+  cells[2].setAttribute('data-r4-failed',bad[id-1]?''+id:'');
+  put(2,'SCRIPT S'+lastBoundary+' '+fileName(id)+(bad[id-1]?' failed boundary':' load boundary (not async done)'),80);
+ }
+ function onLoad(event){try{if(!live())return;var id=scriptId(event.target);if(id)boundary(id);}catch(ignored){}}
+ function onError(event){
+  try{
+   if(!live())return;
+   var target=event.target,id=0,error=null;
+   if(target&&target.tagName==='SCRIPT'){
+    id=scriptId(target);
+    if(id){bad[id-1]=true;boundary(id);}
+    if(!resourceSeen){resourceSeen=true;put(4,'RESOURCE ResourceError '+fileName(id)+' @'+phase(),80);}
+    return;
+   }
+   if(target&&target!==w&&target.tagName)return;
+   id=sourceId(event.filename);
+   if(id){bad[id-1]=true;boundary(id);}
+   try{error=event.error;}catch(ignoredError){}
+   if(!jsSeen){jsSeen=true;put(3,'JS '+errorName(error)+' '+locationText(id,event.lineno,event.colno)+' @'+phase(),96);}
+  }catch(ignored){}
+ }
+ function onReject(event){
+  try{
+   if(!live()||rejectSeen)return;
+   var reason=null;
+   try{reason=event.reason;}catch(ignoredReason){}
+   rejectSeen=true;
+   put(5,'REJECT '+errorName(reason)+' unknown @'+phase(),80);
+  }catch(ignored){}
+ }
+ Object.defineProperty(root,NS,{value:token});
+ for(i=0;i<cells.length;i++)Object.defineProperty(cells[i],NS,{value:token});
+ Object.defineProperty(w,NS,{value:token});
+ w.addEventListener('error',onError,true);
+ w.addEventListener('load',onLoad,true);
+ w.addEventListener('unhandledrejection',onReject,true);
+ root.setAttribute('data-r4-active','1');
+ put(0,'TRACE R4 | NORMAL GAME MAY AUTOSAVE',42);
+ put(1,'APP A000',32);
+ put(2,'SCRIPT - (boundary only)',80);
+ put(6,'Marker is not proof of deadlock.',38);
+ put(7,'WRITER W000',64);
+}catch(ignoredBootstrap){}
+})(window);</script>
+<script id="bo-faucet-chat-authority-v2" data-source-sha256="9050dab4bb7dcab610f9a4e70f67153a762bddd6f13940f766a03501bbdff6a2">/* V2 optional paired authority. No economy, clock awards, transcript or expiry. */
+(function(g){'use strict';
+ const KEY='faucetChatAuthority',MAX=Number.MAX_SAFE_INTEGER,hosts=new WeakMap(),controllers=new WeakMap(),owners=new WeakMap(),views=new WeakSet(),nativeMono=g.performance?.now?.bind(g.performance),nativeWall=Date.now.bind(Date);let claimed=false;
+ const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),copy=v=>JSON.parse(JSON.stringify(v)),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+ function check(ok,message){if(!ok)throw Error('Faucet/chat authority: '+message);}
+ function data(v,names){check(v&&typeof v==='object'&&!Array.isArray(v),'plain record required');const p=Object.getPrototypeOf(v);check(p===Object.prototype||p===null,'plain prototype required');const d=Object.getOwnPropertyDescriptors(v),keys=Reflect.ownKeys(d);check(keys.length===names.length&&keys.every(k=>typeof k==='string'&&names.includes(k)),'unexpected record fields');const out={};for(const k of names){check(d[k]&&own(d[k],'value')&&d[k].enumerable,'own data fields required');out[k]=d[k].value;}return out;}
+ function slot(v){const s=data(v,['id','generation']);check([1,2,3].includes(s.id)&&typeof s.generation==='string'&&s.generation.length>0,'original native slot/generation required');return s;}
+ function validate(v){const pd=v&&Object.getOwnPropertyDescriptor(v,'phase');check(pd&&own(pd,'value'),'phase data required');const phase=pd.value,common=['version','revision','slot','epoch','nonce','phase'];let extra=[];if(phase==='reserved')extra=['path','ordinalBefore'];else if(phase==='closed'){const kd=Object.getOwnPropertyDescriptor(v,'closedKind');check(kd&&own(kd,'value'),'closed kind required');extra=kd.value==='chat'?['closedKind']:['closedKind','path','ordinalBefore','outcome'];}else check(phase==='chat','unknown phase');const s=data(v,common.concat(extra));check(s.version===2&&Number.isSafeInteger(s.revision)&&s.revision>0,'version/revision invalid');slot(s.slot);check(typeof s.epoch==='string'&&s.epoch.length>0&&typeof s.nonce==='string'&&/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(s.nonce),'native epoch/UUID required');if(own(s,'path'))check(['native-faucet','legacy-faucet'].includes(s.path)&&Number.isSafeInteger(s.ordinalBefore)&&s.ordinalBefore>=0&&s.ordinalBefore<MAX,'path/ordinal invalid');if(phase==='closed')check(s.closedKind==='chat'||s.closedKind==='claim'&&['paid','no-commit'].includes(s.outcome),'closed outcome invalid');return v;}
+ function read(profile,run){check(profile&&typeof profile==='object','whole PROFILE required');const p=own(profile,KEY),r=run!==null&&own(run,KEY);check(run===null||p===r,'partial authority pair');if(!p){check(!r,'partial authority pair');return null;}validate(profile[KEY]);if(run!==null){validate(run[KEY]);check(same(profile[KEY],run[KEY]),'authority pair differs');}return copy(profile[KEY]);}
+ function mirror(profile,run){const s=read(profile,run===null?null:own(profile,KEY)?{[KEY]:profile[KEY]}:{});if(run===null)return null;const next=copy(run);if(s)next[KEY]=s;else delete next[KEY];return next;}
+ function ordinal(profile){const f=profile?.progression?.faucet||{},a=Number.isSafeInteger(f.totalClaims)&&f.totalClaims>=0?f.totalClaims:0,b=Number.isSafeInteger(f.claims)&&f.claims>=0?f.claims:0;return Math.max(a,b);}
+ function binding(intent){check(intent&&intent.owner!==null&&typeof intent.owner==='object'&&typeof intent.epoch==='string','genuine opaque native origin required');return{slot:slot(intent.slot),epoch:intent.epoch};}
+ function matches(record,intent){const b=binding(intent);return same(record.slot,b.slot)&&record.epoch===b.epoch;}
+ function bump(r){const n=(r?.revision||0)+1;check(Number.isSafeInteger(n)&&n>0,'revision overflow');return n;}
+ function transition(profile,run,command,intent,proof){const r=read(profile,run),b=binding(intent);check(command&&Number.isSafeInteger(command.expectedRevision)&&command.expectedRevision===(r?.revision||0),'stale authority revision');let next;
+  if(command.op==='begin-chat'||command.op==='reserve'){check(!r||r.phase==='closed','an active/unknown authority blocks new work');if(command.op==='begin-chat'){const model=g.BOYanmaAnorith,y=model?.read(profile);check(profile.progression.level>=9&&y&&fictionLevel(y.form,model.meter(y).level),'actual companion Level5 required');}else check(profile.progression.level>=25,'actual Player25 faucet required');next={version:2,revision:bump(r),slot:copy(b.slot),epoch:b.epoch,nonce:command.nonce,phase:command.op==='begin-chat'?'chat':'reserved'};if(next.phase==='reserved'){next.path=command.path;next.ordinalBefore=ordinal(profile);check(next.ordinalBefore<MAX,'claim ordinal exhausted');}}
+  else {check(r&&r.phase!=='closed','no active authority');check(command.nonce===r.nonce,'stale nonce');if(command.op==='retire-chat'){check(r.phase==='chat'&&proof.chat===true,'chat-only proof required');}else{check(r.phase==='reserved'&&proof.noCommit===true&&ordinal(profile)===r.ordinalBefore,'proven no-commit reservation required');}check(proof.recovered===true||matches(r,intent),'original binding changed');next={...r,revision:bump(r),phase:'closed',closedKind:r.phase==='chat'?'chat':'claim'};if(next.closedKind==='claim')next.outcome='no-commit';}
+  validate(next);return next;
+ }
+ function paid(profile,run,record,intent){const r=read(profile,run);check(r&&r.phase==='reserved'&&same(r,record)&&matches(r,intent),'original reserved pair required before producer');return r;}
+ function markPaid(profile,record){check(ordinal(profile)===record.ordinalBefore+1,'original paid ordinal mismatch');const next={...record,revision:bump(record),phase:'closed',closedKind:'claim',outcome:'paid'};validate(next);profile[KEY]=next;return next;}
+ function claimHost(){check(!claimed,'one original NPH module registration');claimed=true;return Object.freeze({register(host,bridge){check(host&&!hosts.has(host),'host already registered');hosts.set(host,bridge);},transition,paid,markPaid,read,ordinal,matches,validate,ownerActive(owner,nonce,active){const old=owners.get(owner);if(active)owners.set(owner,{nonce,active:true});else if(old?.nonce===nonce)owners.delete(owner);},isLocallyActive(owner,nonce){return owners.get(owner)?.nonce===nonce;}});}
+ function create(options){const host=options?.host,bridge=hosts.get(host);check(bridge&&typeof options.getIntent==='function','matching original host/async adapter required');check(!controllers.has(host),'only one coordinator per original host');const tickets=new WeakMap();let uncertain=false,pendingCleanup=null;const self={};
+  function origin(){const i=options.getIntent();binding(i);return i;}
+  function inspect(){try{const s=bridge.inspect();return{...s,status:uncertain||host.status().paused?'UNKNOWN':s.record?.phase||'idle'};}catch(e){return{status:'UNKNOWN',record:null,error:String(e.message)};}}
+  function available(){check(g.BOFaucetChatAuthority===api,'matching coordinator bootstrap required');check(!uncertain&&!host.status().paused,'saving is uncertain; no retry');check(bridge.locksAvailable(),'original native lock support required');check(typeof options.legacyPrepare==='function'&&typeof bridge.native==='function','matching actual claim adapters required');}
+  function remember(receipt,intent){const permit=bridge.permit(receipt,intent),t=Object.freeze({nonce:receipt.record.nonce,revision:receipt.record.revision,kind:receipt.record.phase});tickets.set(t,{permit,intent,record:receipt.record,used:false});return t;}
+  function ticket(t,path,cleanup=false){const s=tickets.get(t);check(s&&!s.used,'original NEW ticket identity required');const i=origin();check(i.owner===s.intent.owner&&(cleanup||i.epoch===s.intent.epoch)&&same(i.slot,s.intent.slot),'original owner/epoch/slot changed');if(path)check(s.record.path===path,'wrong claim path');return s;}
+  async function admit(op,path,requestedView){available();const i=origin(),state=inspect();check(state.status!=='UNKNOWN','unclassified whole native state');let view;if(op==='begin-chat'){view=options.getVisible?.();check(view&&validView(view,view.contextKey)&&(requestedView===undefined||requestedView===view),'current game-owned view binding required');}const r=await bridge.metadata({op,path,view,expectedRevision:state.record?.revision||0},i);return remember(r,i);}
+  async function retire(t){const known=tickets.get(t);check(known&&!known.used&&known.record.phase==='chat','original live chat ticket required');pendingCleanup=t;try{const s=ticket(t,null,true);const r=await bridge.metadata({op:'retire-chat',expectedRevision:s.record.revision,nonce:s.record.nonce,permit:s.permit},origin());s.used=true;pendingCleanup=null;return r;}catch(e){if(e.attempted||host.status().paused)uncertain=true;throw e;}}
+  async function cancel(t){const s=ticket(t,null,true);check(s.record.phase==='reserved','claim ticket required');const r=await bridge.metadata({op:'cancel-reservation',expectedRevision:s.record.revision,nonce:s.record.nonce,permit:s.permit},origin());s.used=true;return r;}
+  async function settle(t,path,call){const s=ticket(t,path);try{const result=await call(s.permit,origin());s.used=true;return result;}catch(e){if(e.attempted||host.status().paused)uncertain=true;throw e;}}
+  Object.assign(self,{inspect,beginChat:view=>admit('begin-chat',null,view),reserveClaim:path=>{check(['native-faucet','legacy-faucet'].includes(path),'registered claim path required');return admit('reserve',path);},retireChat:retire,cancelBeforeProducer:cancel,
+   assertTicket(t,path){const s=ticket(t,path);bridge.assertPermit(s.permit,origin());return true;},
+   settleLegacy(t,proof){check(typeof options.legacyPrepare==='function'&&typeof proof==='function','actual one-use legacy source adapter required');return settle(t,'legacy-faucet',(p,i)=>bridge.legacy(p,i,(snapshot,c)=>options.legacyPrepare(snapshot,c,proof)));},
+   settleNative(t,original){check(typeof original==='function','original native settlement closure required');return settle(t,'native-faucet',(p,i)=>bridge.native(p,i,original));},
+   completePublication(t){const s=tickets.get(t);check(s,'original publication ticket required');return bridge.completePublication(s.permit);},
+   publicationFailed(error){uncertain=true;bridge.publicationFailed(error);},
+   async recoverReservation(){return await bridge.recover(origin());},
+   async resumeCleanup(){if(!pendingCleanup||uncertain||host.status().paused)return false;const t=pendingCleanup;pendingCleanup=null;try{return await retire(t);}catch(e){if(e.code==='AUTHORITY_DEFERRED')return false;throw e;}},
+   status:()=>({uncertain:uncertain||host.status().paused,pendingCleanup:pendingCleanup!==null}),
+   checkChat(t){const s=ticket(t);check(s.record.phase==='chat','chat-only ticket');const r=inspect();check(r.status==='chat'&&same(r.record,s.record),'current confirmed chat ticket required');return true;}
+  });Object.freeze(self);controllers.set(host,self);return self;
+ }
+ function createViewSource(){let current=null,revision=0,signature='';return Object.freeze({publish(value){const d=data(value,['contextKey','screen','activeForm','companionLevel','emeraldPresent']);check(typeof d.contextKey==='string'&&typeof d.screen==='string'&&['yanma','anorith'].includes(d.activeForm)&&Number.isSafeInteger(d.companionLevel)&&typeof d.emeraldPresent==='boolean','game-owned visible DTO required');const next=JSON.stringify(d);if(next===signature&&current)return current;if(next!==signature){check(revision<MAX,'view revision exhausted');revision++;signature=next;}current=Object.freeze({...d,viewRevision:revision});views.add(current);return current;},clear(){current=null;signature='';},get:()=>current});}
+ function fictionLevel(form,level){return form==='anorith'?level===5:form==='yanma'&&Number.isSafeInteger(level)&&level>=5&&level<=8;}
+ function validView(dto,context){return !!dto&&views.has(dto)&&dto.contextKey===context&&fictionLevel(dto.activeForm,dto.companionLevel)&&dto.emeraldPresent===true;}
+ function clockCheck(s){return !!s&&Number.isFinite(s.start)&&Number.isFinite(s.last)&&Number.isFinite(s.now)&&s.now>=s.last&&s.last>=s.start&&s.now-s.last<=2500&&s.now-s.start<300000&&s.domain===s.startDomain&&Number.isFinite(s.wallStart)&&Number.isFinite(s.wallNow)&&Math.abs((s.wallNow-s.wallStart)-(s.now-s.start))<=2500;}
+ const fictionName=(form,level)=>form==='yanma'?(level>=7?'Yanmega':'Yanma'):'Anorith';
+ function fictionActors(form,level){return fictionLevel(form,level)?['Emerald',fictionName(form,level)]:[];}
+ function fictionLines(form,level=5){const name=fictionName(form,level);return[{speaker:'Emerald',text:'Fiction: imagine a tiny garden floating among the stars. I would bring a lantern.'},{speaker:name,text:'I heard you say a lantern. I would bring a map, so we could find our way together.'},{speaker:'Emerald',text:'A map and a lantern sound like a good team. What would you look for first?'},{speaker:name,text:'I would listen for a friendly bee, then look for a quiet patch of flowers.'},{speaker:'Emerald',text:'I like that plan. We could watch without disturbing anything.'},{speaker:name,text:'And we can stop our little story whenever we like. Breaks are always fine.'}];}
+ function createScene(options){const now=nativeMono,wall=nativeWall,domain=Object.freeze({});check(now&&options.coordinator,'native monotonic clock/coordinator required');let start=0,last=0,wallStart=0,ticket=null,view=null,stopped=true,admitting=false,index=0,nextLine=0,cleanup=null;
+  function quiet(reason){if(stopped&&!ticket&&!admitting)return cleanup;stopped=true;options.clear?.(reason);if(ticket){const t=ticket;ticket=null;cleanup=options.coordinator.retireChat(t).catch(e=>{options.onCleanupBlocked?.(e);return false;}).finally(()=>{cleanup=null;});}return cleanup;}
+  function safe(){const n=now(),w=wall(),dto=options.getVisible();if(stopped||g.document?.hidden||!view||dto!==view||!validView(dto,view.contextKey)||!clockCheck({start,last,now:n,domain,startDomain:domain,wallStart,wallNow:w}))return false;try{options.coordinator.checkChat(ticket);if(options.safe?.()===false)return false;}catch(_){return false;}last=n;return true;}
+  async function begin(){check(stopped&&!admitting,'scene already active');start=last=now();wallStart=wall();view=options.getVisible();check(view&&validView(view,view.contextKey),'current game-owned visible DTO required');admitting=true;stopped=false;try{ticket=await options.coordinator.beginChat(view);}catch(e){stopped=true;throw e;}finally{admitting=false;}if(stopped||!safe()){quiet('admission-interrupted');return false;}index=0;nextLine=now();return true;}
+  function tick(){const previous=last,n=now();if(!safe()||!Number.isFinite(n)||n<previous){quiet('preempted-or-clock-context-changed');return false;}if(n===previous||n<nextLine)return false;const lines=fictionLines(view.activeForm,view.companionLevel);if(index>=lines.length){quiet('authored-story-complete');return false;}const line=lines[index];if(!safe()){quiet('output-check-failed');return false;}options.output?.(line,{fiction:true,listening:index%2?'Emerald':fictionName(view.activeForm,view.companionLevel)});index++;nextLine=n+8000;return true;}
+  return Object.freeze({begin,tick,stop:quiet,status:()=>({active:!stopped,admitting,cleanupPending:!!cleanup}),nativePreempt:()=>quiet('native-priority')});
+ }
+ const api=Object.freeze({version:2,KEY,validate,read,mirror,ordinal,claimHost,create,createViewSource,validView,clockCheck,fictionActors,fictionLines,createScene});g.BOFaucetChatAuthority=api;if(typeof module==='object'&&module.exports)module.exports=api;
+})(typeof window==='object'?window:globalThis);
+</script>
+<script src="game-speed.js?gs50=8ea1b7f7523e" integrity="sha384-R1FTSfSO0ruQesvUoC1djAiy2+pC6Zgpa7DHp54njEDQo/l+EHeExnNVstv73FJ/" crossorigin="anonymous"></script><script src="native-observed-work.js?save=64b0de129978808b" integrity="sha384-GLaZIge7XVNYwUJnd47bC3cK8nQQlAgYweg4V9gwPIIO4C4qwrPU04uQ1Megyh/E" crossorigin="anonymous"></script><script src="game-speed-presentation.js?jd=691fdb0ef58d6cc2" integrity="sha384-eV/x0YViQeqam8V6ncjyVB5zKkygli1MTo5YxHoNV5Og6UFpnUxerSLV6URbqkvn" crossorigin="anonymous"></script>
+<script id="bo-r4-s-2-b">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S2 before (not completion)";}catch(ignored){}})();</script><!--R3:E:HUD--><script src="manual-restoration-model.js"></script><!--R3:I:S_A2--><script id="bo-r4-s-2-a">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S2 "+(c.getAttribute("data-r4-failed")==="2"?"failed boundary":"after boundary (not async done)");}catch(ignored){}})();</script><!--R3:E:S_A2--><script src="i18n-en-US.js?arcade=e76a69c54e24cd15" integrity="sha384-XqHwjlLg0108g6zqR+exLqLBnXQJcgNMp3M4prNVJdCneyPtKFuCW2BI5Emkwg+W" crossorigin="anonymous"></script><script src="i18n-es.js?arcade=7853ae4c63fbc8d2" integrity="sha384-pT4gXEBwXvz7IZQDuzY3R+jP9lXjBK2xZuxL+cUpdqUELVK/0ip+JDAAUTuIvYma" crossorigin="anonymous"></script><script src="i18n-fr.js?arcade=fd2603e09b4cca9f" integrity="sha384-gP8oJhSCKOvNZjKZD/tyRXVOiipKaduQWXfXzHorSiryK9XbrZ5SzSyTrBb16YXJ" crossorigin="anonymous"></script><script src="i18n-bindings.js?perf=2abd89791b3704de" integrity="sha384-pPv08qmVcxNVpNUOouZtTNutDiSB61MQNJwCA2SzCAAGHTqj1gNqQmFbi9N5emEA" crossorigin="anonymous"></script><script src="i18n-r168.js" integrity="sha384-C8OdkhGz5eR6X8GKgWiE770htPSH+vvyH1dyZUsKnqH60Ttnv4/DToaY003VsC/4" crossorigin="anonymous"></script><script src="i18n-authored.js?i18nc=0e98b723ccf3f725" integrity="sha384-r+W5UUIxt4gmhcDPYnWRIgZm5x5RRHL+Q0TFZfWDcKMGwL4QMJ31FIA2U2E0S/yf" crossorigin="anonymous" data-sha256="0e98b723ccf3f7254fe2712bd05335ac3a3a21cb8082a31b87d5b9646e434067"></script><script src="emerald-typewriter.js?r38=17ec8ab04dfa1538" integrity="sha384-JOOv4uKn5qoKEqsj5wTb2Ivqw5nNKa7R/0/2Q9YtG57eWdSWi/y/Z6t+0s/tw7nu" crossorigin="anonymous"></script><script src="emerald-text-quirks.js?r34=cd3bb14e85fed193" integrity="sha384-t/PzDmRid26YRfCyqOCfnzv9hVY39ZzBRgavChQf/5cdiJUuxtG/aK0eR5hoYlWb" crossorigin="anonymous"></script><script src="effect-text.js"></script><script src="emerald-poker.js"></script><script src="emerald-poker-events.js"></script><script src="emerald-friendship.js"></script><script src="poker-levels.js"></script><script src="emerald-strict-poker.js"></script><script src="xp-cost-policy.js?stakeboss=869804960f19fdc8" integrity="sha384-ebxEsY+b+cKjKZI8IPPSOg3rDSHUxV76HsULDQCxI/aya7wtPK5RTDX2rSuBpfCt" crossorigin="anonymous" data-sha256="869804960f19fdc8295077280c85b366934b4f05144135fff29f82754c9ff1bf"></script>
+<script src="emerald-slots.js"></script><script src="originalgames/game-engine.js"></script><script src="arcade-cycle-data.js?arcade=d4f07d3a6d917ac2" integrity="sha384-RIx8CF3PK6Q6/e31MIOO3izqQQVs1v8oJSUk2Em9Zd6o77EYvUvCv5JBNqG2A7F+" crossorigin="anonymous"></script><script src="game-offers.js?arcade=35232556550d0a7c" integrity="sha384-xP+i93u9wnDhcLwnbu5265tvA7idcQkDFuW8nDwKSdvzUmO25iFc+HFgSI0R+GG4" crossorigin="anonymous"></script><script src="expansion-rewards.js"></script><script src="expansion-profile.js"></script><script src="emerald-poker-profile.js"></script><script src="potions.js?ja=95720ad63ccf7ba4" integrity="sha384-3yZp97iC8c8d5V7ZNZ4vk9/WVhX7Q1Q+htlD75txEG5zOrVCLGnR77fztR93ci/A" crossorigin="anonymous"></script><script src="feature-power-r168.js" integrity="sha384-RoGIQDuy/S15SxK5Lzy3KFZwn1JiU+1mUWZz01hHd6P1XF/LtBwGLzJlppVwU6FS" crossorigin="anonymous"></script><script src="battery-display.js"></script><script src="battery.js"></script><script src="battery-controller.js"></script><script src="battery-ui.js"></script><script src="passive-money.js?gs50=0937ccd394de" integrity="sha384-daZZ/zA5XNdiqrEFt3T9qGkPj1WRqhzlMhM6wffu+5zcfmKcHYl7NTUUYxJJHGFq" crossorigin="anonymous"></script><script src="passive-money-controller-r168.js" integrity="sha384-egADXrezbiwoFA6cTiS7w4tMvKxjCKWRlwtaPCB+vWcyX8LZDtndZYb+yBkSt7II" crossorigin="anonymous"></script><script src="run-wallet.js"></script><script src="frenzy.js?jd=d88a2351f2f21f27" integrity="sha384-vB8f4JxIpnSZL2F5rmbJbyHgNrS/nmQ8iaFeaJ5Wb9vhRXcW1+pHNf16h7wDIYn4" crossorigin="anonymous"></script><script src="food-catalog.js"></script><script src="food-effects.js?ja=60f6e220a264a63c" integrity="sha384-4YseoCrDwoz91+UOIrCaVMYKqbLSw+gZ/yo2rfVq/skKsqrojYRm4HDIvfSQiHxY" crossorigin="anonymous"></script><script src="food-bar.js"></script><script src="tutorial-native-policy.js"></script><script src="yanma-anorith.js?ya=222fbafbb9260841" integrity="sha384-VjeACYfyDnGSX1Btm4gpgh+8OoEAau3W0GHpLpa++gKymGWSVvIubk/XSN/IC6Rd" crossorigin="anonymous"></script>
+<script src="yanma-anorith-native.js?r32=83485187d6be2a36" integrity="sha384-bXWqKcOw9ty4Vd19ntC9BQN71lW5lGuI06zgTmWNqamkdfvfbiq9FqMFcAg7nrcu" crossorigin="anonymous"></script>
+<script src="yanma-anorith-ui-r172.js?stakeboss=9e9f463b448cb36a" integrity="sha384-3wMIwgZYOlZZckMclQ/Ig+/rnBWo2z08ljzEn8e2XD3y+iulUF/+sk04+lif6YIR" crossorigin="anonymous"></script>
+<script src="bankroll.js" integrity="sha384-H2ny0xgeuFygVmcjKCSDXbnyyvuv8Ywfn/9cee7a9H8fZOiIXfdMBayCA6zboQRW" crossorigin="anonymous"></script>
+<script src="bankroll-materials.js" integrity="sha384-3H2tc6MULDGzfeuReOW18NUabZArOIN70agelpYr6r1mONqISwqcHlDyvW/6iEIV" crossorigin="anonymous"></script><script src="bankroll-stage2.js?ciw=bd7817cdaa9df82f" integrity="sha384-Q3YIi0Tqr6vlCN/f5kSiFE0fCxoOJEkcNaTe5jalkgJYTKXTj86Gr/TLS5piT5qz" crossorigin="anonymous"></script><script src="bankroll-materials-store.js?ciw=7989158bbde8e970" integrity="sha384-VKOO2fUikCGEPmiYCCDTSGNAGM1aXaM30KPmNSnMq6l4CpJX0ukW7XdZybx/+bOy" crossorigin="anonymous"></script>
+<script src="bankroll-pricing.js" integrity="sha384-OzVChGSa2Dm7TxDhqGs98y3QySiYHWLVIvy52vXvB5ifTs1Xr63OGuUHydhUyxos" crossorigin="anonymous"></script>
+<script src="engine.js?boss20=234fcc6fc3a82e8f" integrity="sha384-khBRIMKuF5SDin60E/MmsJGj+uRnQ8dB/DUqfzK9ui1uNgGm6gFsUmfFdzqPwGpA" crossorigin="anonymous" id="table-boot-engine"></script><script src="achievements-data.js"></script><script src="late-level-costs.js"></script><script src="late-level-rules-r168.js" integrity="sha384-Yw3Q5zEeKfwXWjknSlpJkTyta9kpV1rLHHV7mDJjv2bnA7LAXp67pl0Bpg6wbt81" crossorigin="anonymous"></script><script src="progression.js?stakeboss=31c83e755e298a82" integrity="sha384-ZloBys+ZBCywSwCCIbnKYhlY7sab3+iz0+hZ5EH2oJ3uDWBN6INv3j6o/RqIhT+o" crossorigin="anonymous" id="table-boot-levels"></script><script src="passive-xp.js?gs50=e750e5d70329" integrity="sha384-f9QZvAN/lgqaGK3uc74rX+9IQj4QfNh/YR4y9AvgFCPErm3O3HOb51uhHbkoJxZI" crossorigin="anonymous"></script><script src="interest-settings.js"></script><script src="power-boundary.js"></script><script src="power-settings-ui-r170.js" integrity="sha384-mEcqSqD9HdMVsEXVTg51jutAccsgPEyumT5orhAP66VifAR2qCchjR5Jb/9lbJmH" crossorigin="anonymous"></script><script src="interest-legacy.js"></script><script src="compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js?save=8063427ab12e345b" integrity="sha384-cpXduxCcqJMwfrhmndRdPfMu/GPmhwY7j2MdRnLD9G9knoH5ed/TOaxKk2OKX6Nm" crossorigin="anonymous" id="table-boot-proof"></script><script src="exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js?save=b7987fa2083f95ec" integrity="sha384-owC1yrsIQB9j6HyXoAt5k3E9ECp0/EBy/7OdC40EDMNt44cWhkoFDX/qs0saSFd/" crossorigin="anonymous" id="table-boot-interest"></script><script src="faucet-graph.js"></script><script src="levels-enhancements-r168.js" integrity="sha384-2c/x43uW+GB46n5dBA6VKVRCNWDqH0rzE+ckrZIyfEW0m4P1hHkraRLt1yZLzjHW" crossorigin="anonymous"></script>
+<script src="levels-ui-r172.js?ja=d0b4a62d7fe69041" integrity="sha384-cpT3WQF6lDrqTOb7rzVsEubUOVpWezUz++d1JFPq4r4S3c5FwKOVgX1sqXg8b1tS" crossorigin="anonymous"></script><script src="collection-tracking.js"></script><script src="late-music-data.js"></script><script src="audio-additions-r174.js" integrity="sha384-+lHU9MjN2le2oapPxSNt9goY2crTc63MKcc03P300pbBjAnAWnKUGsqK4ZEPfwS9" crossorigin="anonymous"></script><script src="poker-commit-audio-r174.js" integrity="sha384-MaJ5Pcr/lMF6g0GCl6S+EMXX03p0BydzaE34EGJMU9ezEEKmTUpgcA3PKZREGsox" crossorigin="anonymous"></script><script src="music-data.js?save=14ed90574b5af293" integrity="sha384-5o9QkoE6CvrzS3A4rIm5EVWMGhE+2FtOr5SpUV2NWjQ3ZEGsWf1ygxyJ18XtOVfd" crossorigin="anonymous"></script><script src="game-audio-data.js"></script><script src="table-audio-r156.js?save=f009c51fc25c425d" integrity="sha384-HtnB8RXEImeKK1Umj2Qm0upeqniLSRXOlGgs4Jlmza+/xdOp5ApvLiqZ1LRHx0Fo" crossorigin="anonymous"></script><script src="motion-r172.js?ja=62a880907dbd4fae" integrity="sha384-Tf73k/3k0dZe6ApjBDI6xPtbVuYz/HiS09HP+y6XJmWQodhUpUF6fMEjOjgf15bK" crossorigin="anonymous"></script><script src="stats.js"></script><script src="stock-market.js?market=1cd69534cdb6c5c5" integrity="sha384-CdAcFFGqBJAlAGgpALBl4MQy1qsNFVunVeh0uGg7mn+1kl7zjFSr8HSzCXx+Kx2J" crossorigin="anonymous"></script><script src="stock-market-data.js?market=fa0d92c12818809a" integrity="sha384-pAHIR18PGC3A5HmfhZWU+8hnrd6Z5fFomTpEawjvCwcQ7StKXztDUJ/AyzgNn6+n" crossorigin="anonymous"></script><script src="stock-market-ui.js?market=7e3a04eaf5edd403" integrity="sha384-hwNtxZ5ceBB8pma7wibpdhHCGCYRDMRSQeKuTVVts19GzPlS63w2p1faoBl0IgWF" crossorigin="anonymous"></script><script src="potions-ui-r168.js?ja=9998b39ed038cbf7" integrity="sha384-hvOEW6BVSm4OosXEXRX/QSZGTWUeIGu+m4xvTtQ5QIYRu0KHhFfPAFUh761CDpGn" crossorigin="anonymous"></script><script src="daily-streak.js"></script><script src="daily-tasks.js"></script><script src="daily-tasks-ui-r168.js" integrity="sha384-wWeQzQrh6eISbYo9rfZO+dckx06jJ0L8n6tdw5WUh6F4EYnLA0HMmcB666RRsQig" crossorigin="anonymous"></script><script src="daily-streak-ui-r168.js" integrity="sha384-sq9+OfMzBI408p2KhDZKTJt4eOIbSauLRQrTwtfEPkOfLMnAs/twXoxrkJDBSCaF" crossorigin="anonymous"></script><script src="surveys.js"></script><script src="survey-videos.js"></script><script src="player-identity.js"></script><script src="survey-runner.js"></script><script src="surveys-ui-r172.js" integrity="sha384-RTb0B42D/TxnyD0A7jfov6we6xaWGq6X6yL2tTluf1NKRqEBDlqVMKRVz7N7Q9KJ" crossorigin="anonymous"></script><script src="custom-images.js"></script><script src="moving-panels-r168.js?act=060a694f98dd03f8" integrity="sha384-BjP7ZtWN/JYmg4cZW9gbzUXwX55yYyBQuuA+E4Y5sPWSW3sVLkB3L/uCR2EU7fXi" crossorigin="anonymous"></script><script src="text-customization.js"></script><script src="emerald-progress.js?r45=8f581126a4d0" integrity="sha384-d7vSTENIRwRZGPpznb5V9P3LcEOgCIqH01L9/j3k4wXF2nAU4Yyehr0ldoo2qu76" crossorigin="anonymous"></script><script src="emerald-blackjack.js"></script><script src="emerald-roadmap.js?r45=dc3ea1d89b23" integrity="sha384-u8hVhWukFWHVPR18f8UrFdAot128XCgXutW2LLyzMnoNOtvy1LwwbnETtO3muJ5D" crossorigin="anonymous"></script><script src="emerald-workshop.js?jc=eede94bdda0b387e" integrity="sha384-RNKwttdenK5j4kAXHOwyy6J/rvx8q3/5x5r2nVy+RFjnA2N2m4kkeGkoK9zSseMN" crossorigin="anonymous"></script><script src="emerald-runtime.js?jb=b73b191b2104f7b1" integrity="sha384-SW72qoLoLaQE3PB7UTvomfjerrAyNDEqCS2rHS6u/dAKbs7CZGLDKo8Sh5wahqJA" crossorigin="anonymous"></script><!--R3:I:S_B83--><script id="bo-r4-s-83-b">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S83 before (not completion)";}catch(ignored){}})();</script><!--R3:E:S_B83--><script src="native-feature-transaction.js?ciw=e83e88e74f99b4c1" integrity="sha384-8ALSv5vlXKNj6sHFZBDNbcijMRq+Q82hhBfwhrVY5Qg1flbT5fPMFjhZXjGVN0UD" crossorigin="anonymous"></script><!--R3:I:S_A83--><script id="bo-r4-s-83-a">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S83 "+(c.getAttribute("data-r4-failed")==="83"?"failed boundary":"after boundary (not async done)");}catch(ignored){}})();</script><!--R3:E:S_A83--><script src="tutorial-native-model.js"></script><script src="native-quiet-story.js"></script><script src="native-tutorial-ui.js"></script><script src="emerald-actions.js?jc=498c3446b4325806" integrity="sha384-DB8YcBjdtphN6nV16sLCavqTJiAN5gHnmzD/xJerQ8WrkfWlVwMh5iU6oLrs7hcQ" crossorigin="anonymous"></script><script src="emerald-blackjack-actions.js"></script><script src="emerald-cardgame-dialogue.js"></script><script src="emerald-blackjack-ui.js?r45=bcaf75f098812507" integrity="sha384-iPsi+FdzyR/AgOeCMfNZtFihO4gF2p1qQXLboakOpv+kJYc8zwKK+fv08tF4cYSE" crossorigin="anonymous"></script><script src="emerald-chill-games.js"></script><script src="emerald-chill-actions.js"></script><script src="emerald-chill-ui.js?r45=9cc413e748e61f8a" integrity="sha384-ynmFaK6psw6eY++yRhLYvm4i9NnsAZAwc4klqotJ+LuIcWLLagsf3Y/z/6QNjSzH" crossorigin="anonymous"></script><script src="darts-501.js"></script><script src="darts-native.js"></script><script src="darts-ui.js?shine=10758c2dd1315c0f" integrity="sha384-5YONT4FoZ0FNWeyFp7cQAfR/uxbQSfUmMDObmak/W32BGmPFoF1EACSpn4JU5nB6" crossorigin="anonymous"></script><script src="native-speech.js?three=47923d657b1aa91b" integrity="sha384-ot/dS2a174m8x2SCpXEQ1AI5za9EUEUYZYcns+oOzQaBFH7oPFfAYlWeDknf8GiA" crossorigin="anonymous" data-sha256="47923d657b1aa91b152f58708cb70bf3fbed1901f4bfb54a6928cc93f47f1769"></script>
+<script src="view-options-r172.js" integrity="sha384-FXSoOiWC6+cRStSQmfYRSiT1Kdcjtr8CUtxi9H59fHeT6sQkJ3jE7I/LcvwsBsaK" crossorigin="anonymous" id="table-boot-views"></script><script src="cloud-save-r172.js?save=0ea93116e4cd1438" integrity="sha384-aPiZNoXVuv2Ob+AtnQ/tIJbTUd7ysBOAOtlGWyJQFEKZRg0ky0C2N3/bjtroz+0d" crossorigin="anonymous"></script><script src="save-slots-r172.js?save=ad19596dbdb01cc5" id="table-boot-slots" integrity="sha384-wS4hhZ2X8h1xFZocy0Dj3xaESIi0F8u0gDirWJvXIFeX524hNYnpR7900X4TkBUv" crossorigin="anonymous"></script><script src="native-ending-recovery.js?save=bd9e03c630eebbf3" integrity="sha384-sCMyRGfAwzgdmW+XWtTUM1ulsdzC4CH6vyzLTzC/4h8dWfE7w38bF/ukaKTuuXRc" crossorigin="anonymous"></script><script src="native-quiet-story-ui.js"></script><script src="joker-art.js?jd=a5e10a8d7df7ac10" integrity="sha384-P1/I51s/DVVFVOvkjhyfVlOGxmGyi1p6wzX5HnaP3fQV0JI9dR8Xv1ZxogC7s9jz" crossorigin="anonymous"></script><script src="emerald-asset.js?r45=42ac7cfebb19" integrity="sha384-j69i+ti8KqJMUdsObdyL4292kzTh24XriCnV3MS/cJhGYwfAdY6bVYsIIqPltaxd" crossorigin="anonymous"></script><script src="emerald-adviser.js?r32=c8cdbddcc26f" integrity="sha384-fI1aQQ9dE7l0Z59NYCCmmjR4FVups1Un4YOYdwvU3XMR+ZtAUOPb9EbdDNrr4fCN" crossorigin="anonymous"></script><script src="emerald-conduct.js"></script><script src="emerald-chat.js?r32=dcb2d6f6ff3c" integrity="sha384-ws3tGnDncL9N050Z9zUwFP8Tyk/QwT17b1rKyS9bb2vxUn8JZq3KMITyKhAnunri" crossorigin="anonymous"></script><script src="emerald-attentive.js"></script><script src="emerald-card-frames.js"></script><script src="emerald-ui-r168.js?jd=5042409fd717f470" integrity="sha384-/Vac5qQ+5nSa6E9qEHpGA894lo+QsTde4HTpNcPkSpzqg4/UpHXUx+x42ZsPyDxX" crossorigin="anonymous"></script><script src="emerald-survey.js"></script><script src="emerald-poker-actions.js"></script><script src="emerald-poker-ui.js?r32=54670ccf2b225044" integrity="sha384-vl93Q5LpgFw1gcEpwfGIVuSYSlZHv2SDLjzRKiwoEmV8P6K/2P43WO5MFTzCxfWX" crossorigin="anonymous"></script><script src="emerald-strict-poker-actions.js"></script><script src="emerald-strict-poker-ui.js?shine=e448a1f0a37eea19" integrity="sha384-uGHiBNSNQukP/oSIdaSXWJfWksnkVS9uV4j/n8F2w8sm+RIEFChEMfnDT1vZBZoI" crossorigin="anonymous"></script><script src="emerald-slots-actions.js?r32=2c568799940c" integrity="sha384-GF3CBADxmc8YvDr+bjXnr8PuCu9mikN8Akb2YOA2UVrWPrLw0lzimt7Re5E3qnV3" crossorigin="anonymous"></script><script src="emerald-slots-ui.js?r32=aa17156ef6ea895d" integrity="sha384-LfN3NUgBe9bv1z9jCQCCrtTCp1pJUtIdIwSVQ7VV7+Inpj2v5UzqamCalx6egeWV" crossorigin="anonymous"></script><script src="game-offers-ui-r168.js?arcade=5b83804c0eb804b0" integrity="sha384-OMIHPGILs0TI2OqgWQ+pmjIYOxNmUiYzpYwQTg6/5A+NdKo3lWdRQ8fgrQdkEG2w" crossorigin="anonymous"></script><script src="emerald-slots-lock-audio.js"></script><script src="expansion-host-r168.js?arcade-clock=67a9ef696fe0fc17" integrity="sha384-nAMkbUL2XU8RriNC6VealoPp3PCE4+UGgTzrTVCWLnRuCqd4BP6mvosFWNY/PDNs" crossorigin="anonymous"></script><script src="level100-choice.js"></script><script src="native-player-xp-r168.js" integrity="sha384-oXR4zenYzLfHly1SA3/gNZ7RaVYjKFtN9IcNyP0FCy/r3KVlwMuMBt7TfUf9Vibh" crossorigin="anonymous"></script><script src="achievement-xp.js" integrity="sha384-yqMg1AcLW8DPk5+2/iiFNdb65F68oeI126YQUticcPEKW/M30ogODkM278X3Fr2w" crossorigin="anonymous"></script><!--R3:I:S_B123--><script id="bo-r4-s-123-b">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S123 before (not completion)";}catch(ignored){}})();</script><!--R3:E:S_B123--><script src="bankroll-ui.js?stakeboss=8609e8aedf560e5e" integrity="sha384-XNUkbayjg1tlFtZNcg7PcpDVdRDHpJiZHXDwpeH9KqAPMq+u/XDv6MkxgXszAQSp" crossorigin="anonymous"></script><script src="native-profile-host-r172.js?save=9e92f69e77716876" integrity="sha384-3E5cyC2yAqUk4JFMqHPpS6N/Tl9R4qvNLdG1h+rSXztDOwP1M74G59rlvqVHLapm" crossorigin="anonymous"></script><!--R3:I:S_A123--><script id="bo-r4-s-123-a">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S123 "+(c.getAttribute("data-r4-failed")==="123"?"failed boundary":"after boundary (not async done)");}catch(ignored){}})();</script><script id="bo-r4-s-124-b">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S124 before (not completion)";}catch(ignored){}})();</script><!--R3:E:S_A123--><script src="table-app-r172.js?save=83399aa9e3c53228" id="table-boot-entry" integrity="sha384-pq6EBEJMkbqzmOn/afSaT75A3SnUp3eZlswkhmEtlqeodUo9zGi2TW96ESYR2SYf" crossorigin="anonymous"></script><!--R3:I:S_A124--><script id="bo-r4-s-124-a">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S124 "+(c.getAttribute("data-r4-failed")==="124"?"failed boundary":"after boundary (not async done)");}catch(ignored){}})();</script><script id="bo-r4-s-125-b">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S125 before (not completion)";}catch(ignored){}})();</script><!--R3:E:S_A124--><script src="pwa.js"></script><!--R3:I:S_A125--><script id="bo-r4-s-125-a">(function(){try{var r=document.getElementById("bo-r4-hud"),c=document.getElementById("bo-r4-script");if(!r||!c||r.getAttribute("data-r4-active")!=="1")return;var a=Object.getOwnPropertyDescriptor(window,"__BO_STARTUP_TRACE_R4__"),b=r&&Object.getOwnPropertyDescriptor(r,"__BO_STARTUP_TRACE_R4__"),h=c&&Object.getOwnPropertyDescriptor(c,"__BO_STARTUP_TRACE_R4__");if(r&&c&&a&&a.value&&b&&h&&b.value===a.value&&h.value===a.value&&r.getAttribute("data-r4-active")==="1")c.textContent="SCRIPT S125 "+(c.getAttribute("data-r4-failed")==="125"?"failed boundary":"after boundary (not async done)");}catch(ignored){}})();</script><!--R3:E:S_A125--><script defer src="interest-graphs-r168.js" integrity="sha384-l4lqdsZMmh+BSgaJnx7vakvyc8SGoSLRwWyxaeZuKpZMwS8iMgd74qbWjGdO5Z3r" crossorigin="anonymous"></script><script defer src="session-fps-r168.js" integrity="sha384-dnC8Vp9PHCR9WvGHPkwcjwDi1oHwiPZA3PblqJ0rYhuiusnGi2cSDVimYLqNIm2H" crossorigin="anonymous"></script>
+</body></html>

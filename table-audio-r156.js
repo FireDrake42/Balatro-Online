@@ -60,7 +60,8 @@
   const EDITION_SFX = ['edition_foil', 'edition_holo', 'edition_poly'];
   const SFX_NAMES = new Set([...EDITION_SFX, 'select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'money_loss',
-    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', ...Object.keys(GAME_AUDIO?.sounds || {})]);
+    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right',
+    'faucet_tick', 'faucet_ready', 'material_stone', 'material_gem', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1, money_loss: 0.1,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16,
@@ -551,9 +552,31 @@
     ((track !== MUSIC_DATA?.userRecording && !ADDED_IDS.has(track.id)) || level >= track.unlockMusicLevel)) ? id : DEFAULTS.track;
 
   function faucetTickSound(graph,at,options){
-    const intensity=unit(options&&options.intensity,1),v=voice(graph,'fx',at,0,0.05);
-    tone(graph,v,at,84,0.055,0.05*intensity,'sine',2400,0.004,0.22);
-    tone(graph,v,at+0.004,96,0.035,0.009*intensity,'sine',3000,0.003,0.2);
+    const intensity=unit(options&&options.intensity,1),pitch=clamp(number(options?.pitch,0),0,7),v=voice(graph,'fx',at,0,0.05);
+    tone(graph,v,at,84+pitch,0.055,0.05*intensity,'sine',2400+pitch*130,0.004,0.22);
+    tone(graph,v,at+0.004,96+pitch,0.035,0.009*intensity,'sine',3000+pitch*135,0.003,0.2);
+    return v;
+  }
+
+  // Filtered mallets, soft attacks, and one bounded FX voice per pickup/cue.
+  function pickupSound(graph,name,at,options){
+    const intensity=unit(options?.intensity,1),stone=name==='material_stone',gem=name==='material_gem';
+    const v=voice(graph,'fx',at,0,stone ? .04 : gem ? .12 : .14);
+    const note=(delay,midi,length,level,shape='sine',cutoff=3000)=>tone(graph,v,at+delay,midi,length,level*intensity,shape,cutoff,.006,.30);
+    if(stone){
+      // Rounded knock, grain, then a short ceramic overtone.
+      note(0,53,.13,.132,'triangle',1400);
+      noise(graph,v,at,.035,.038*intensity,1150,.75,false);
+      note(.021,74,.101,.072,'sine',2400);note(.057,81,.081,.026,'sine',3000);
+    }else if(gem){
+      // Two glass taps with a small off-centre harmonic on each.
+      note(0,77,.151,.118);note(.006,89.07,.084,.027,'sine',4000);
+      note(.052,84,.205,.090);note(.059,96.06,.105,.021,'sine',4100);
+    }else{
+      // The ready signal resolves downward, apart from the rising pickup glints.
+      note(0,86,.138,.074);note(.068,81,.190,.094);note(.132,74,.32,.103);
+      note(.137,66,.31,.053,'triangle',1500);note(.146,78,.28,.039);
+    }
     return v;
   }
 
@@ -593,6 +616,7 @@
     if(name==='money_loss')return moneyLossSound(graph,at,options);
     if(name==='slots_lock_left'||name==='slots_lock_middle'||name==='slots_lock_right')return slotsLockSound(graph,name,at,options);
     if(name==='faucet_tick')return faucetTickSound(graph,at,options);
+    if(name==='faucet_ready'||name==='material_stone'||name==='material_gem')return pickupSound(graph,name,at,options);
     const intensity = unit(options && options.intensity, 1);
     const rawPitch = number(options && options.pitch, 0);
     const step = PENTATONIC[clamp(Math.floor(rawPitch), 0, PENTATONIC.length - 1)];

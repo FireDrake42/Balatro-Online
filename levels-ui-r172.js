@@ -147,44 +147,62 @@ function faucetShown(){return api?.faucetView?.()!==false;}
 function countdownShown(){return api?.faucetCountdown?.()!==false;}
 function faucetClaimView(f){
  const ms=f?Math.max(0,f.remainingMs||0):0,ready=!!f&&f.unlocked===true&&ms===0&&claimable(f),status=f&&!f.unlocked?'locked':ms>0?'cooldown':ready?'ready':'blocked';
- return {ready,status,reward:f?faucetCoinNumber(f.rewardCoins??f.rewardHalf/2)+' in-game coins + '+exactXp(f.awardedXp??f.awardXp??10)+' XP':'Reward unavailable',remaining:status==='locked'?'Level 25':ms>0?(countdownShown()?time(ms):'') :ready?'Ready':'Unavailable',caption:status==='locked'?'Unlocks at Level 25':ms>0?'Cooling down':ready?'Ready to start claim':'Claim unavailable'};
+ return {ready,status,reward:f?faucetCoinNumber(f.rewardCoins??f.rewardHalf/2)+' in-game coins + '+exactXp(f.awardedXp??f.awardXp??10)+' XP':'Reward unavailable',remaining:status==='locked'?'Level 25':ms>0?(countdownShown()?faucetRemainingText(ms):'') :ready?'Ready':'Unavailable',caption:status==='locked'?'Unlocks at Level 25':ms>0?'Cooling down':ready?'Ready to start claim':'Claim unavailable'};
 }
 function faucetClaimSummary(f,primary=false){
  const v=faucetClaimView(f),ids=primary?{reward:' id="faucet-claim-reward"',status:' id="faucet-claim-status"',time:' id="faucet-live-countdown"'}:{reward:'',status:'',time:''};
  return '<section class="faucet-claim-control" data-faucet-claim-control data-faucet-state="'+v.status+'" aria-label="Current Faucet claim"><span class="faucet-claim-label">Current claim reward</span><strong'+ids.reward+' data-faucet-claim-reward>'+escape(v.reward)+'</strong><div class="faucet-claim-eligibility"><span'+ids.status+' data-faucet-claim-status role="status">'+escape(v.caption)+'</span><strong'+ids.time+' data-faucet-remaining role="timer" aria-live="off">'+escape(v.remaining)+'</strong></div><small data-faucet-cooldown-copy'+(countdownShown()?'':' hidden')+'>After a successful claim: <span class="faucet-new-cooldown">'+(countdownShown()?time(f.cooldownMs):'')+'</span> cooldown</small>'+(primary?'<button type="button" class="btn primary" id="faucet-begin" data-level-action="begin-claim" aria-describedby="faucet-claim-reward faucet-claim-status faucet-live-countdown" '+(v.ready?'':'disabled')+'>Start claim</button>':'')+(progress().level>=60&&root.BONativePlayerXP?'<small data-faucet-button-xp>Native button XP: +5 per eligible click; separate from the Faucet claim reward.</small>':'')+'</section>';
 }
 function paintFaucetClaim(f){
- const v=faucetClaimView(f);for(const [selector,value]of [['[data-faucet-claim-reward]',v.reward],['[data-faucet-remaining]',v.remaining],['[data-faucet-claim-status]',v.caption]])document.querySelectorAll(selector).forEach(node=>{if(node.textContent!==value)node.textContent=value});
+ const v=faucetClaimView(f),step=countdownShown()?faucetFinalStep(f):null;
+ for(const [selector,value]of [['[data-faucet-claim-reward]',v.reward],['[data-faucet-remaining]',v.remaining],['[data-faucet-claim-status]',v.caption]])document.querySelectorAll(selector).forEach(node=>{if(node.textContent!==value)node.textContent=value;if(selector==='[data-faucet-remaining]')setFaucetCosmeticAttribute(node,'data-faucet-final-step',step)});
  document.querySelectorAll('[data-faucet-claim-control]').forEach(node=>{node.dataset.faucetState=v.status});const button=$('#faucet-begin');if(button){button.disabled=!v.ready;button.title=v.caption}
 }
 // Level26 presentation only. Never saves/advances the canonical Faucet clock or emits a claim.
-let faucetTickSession=null;
+let faucetTickSession=null,faucetReadyCue=null;
 function faucetCooldownUnlocked(){const level=api?.getProfile?.()?.progression?.level??progress().level;return Number.isInteger(level)&&level>=26}
 function faucetCooldownPrecision(settings={}){if(!settings||typeof settings!=='object'||Array.isArray(settings))throw Error('Invalid Faucet cooldown preferences.');if(!Object.prototype.hasOwnProperty.call(settings,'faucetCooldownDp'))return 3;const value=settings.faucetCooldownDp;if(!Number.isInteger(value)||value<1||value>5)throw Error('Invalid Faucet cooldown precision.');return value}
 function faucetCooldownTime(ms,dp){if(!Number.isFinite(ms)||ms<0||!Number.isInteger(dp)||dp<1||dp>5)throw Error('Invalid Faucet countdown display.');const scale=10**dp,wholeMs=Math.ceil(ms),units=dp<=3?Math.ceil(wholeMs/(1000/scale)):wholeMs*(scale/1000),seconds=Math.floor(units/scale),fraction=units%scale;return String(Math.floor(seconds/60)).padStart(2,'0')+':'+String(seconds%60).padStart(2,'0')+'.'+String(fraction).padStart(dp,'0')}
+function faucetRemainingText(ms){return ms<60000?(Math.min(59999,Math.max(0,Math.ceil(ms)))/1000).toFixed(3):time(ms)}
+function faucetFinalStep(f){const ms=f?.remainingMs;return f?.unlocked===true&&f.clockRollback!==true&&ms>0&&ms<=5000?String(Math.ceil(ms/1000)):null}
 function resetFaucetCooldownTick(){faucetTickSession=null}
+root.addEventListener('pagehide',resetFaucetCooldownTick);
 function faucetCooldownOwner(){try{if(api.canNotify?.()===false||typeof api.assertCurrent!=='function'||typeof api.faucetUiOwner!=='function')return null;api.assertCurrent();const key=api.faucetUiOwner();return typeof key==='string'&&key?key:null}catch(_){return null}}
+function faucetCooldownScope(f){try{if(!faucetCooldownUnlocked()||!f||f.unlocked!==true||!Number.isFinite(f.remainingMs)||f.remainingMs<0||f.clockRollback===true)return null;faucetCooldownPrecision(api.getSettings?.()||{});return faucetCooldownOwner()}catch(_){return null}}
 function setFaucetCosmeticAttribute(button,name,value){if(value===null){if(button.hasAttribute(name))button.removeAttribute(name)}else if(button.getAttribute(name)!==value)button.setAttribute(name,value)}
-function paintFaucetAppearance(button,f){
- if(!countdownShown()||!faucetCooldownUnlocked()){for(const name of ['data-faucet-cd-ui','data-faucet-cd-band','data-faucet-cd-motion'])setFaucetCosmeticAttribute(button,name,null);resetFaucetCooldownTick();return true}
- let valid=false;try{faucetCooldownPrecision(api.getSettings?.()||{});valid=!!f&&f.unlocked===true&&Number.isFinite(f.remainingMs)&&f.remainingMs>=0&&f.clockRollback!==true&&faucetCooldownOwner()!==null}catch(_){}
+function paintFaucetAppearance(button,f,owner=null){
+ const shown=countdownShown();setFaucetCosmeticAttribute(button,'data-faucet-final-step',shown?faucetFinalStep(f):null);
+ if(!shown||!faucetCooldownUnlocked()){for(const name of ['data-faucet-cd-ui','data-faucet-cd-band','data-faucet-cd-motion'])setFaucetCosmeticAttribute(button,name,null);return true}
+ const valid=owner!==null;
  const ms=f?.remainingMs,ready=valid&&ms===0&&claimable(f),band=!valid||ms===0&&!ready?'neutral':ready?'ready':ms>=180000?'red':ms>=120000?'orange':'green';
  const motion=band!=='neutral'&&!document.hidden&&api.motionEnabled?.()!==false&&!document.body.matches('.reduced-motion,.motion-off');
  setFaucetCosmeticAttribute(button,'data-faucet-cd-ui','26');setFaucetCosmeticAttribute(button,'data-faucet-cd-band',band);setFaucetCosmeticAttribute(button,'data-faucet-cd-motion',String(motion));return valid&&(ms>0||ready);
 }
-function faucetCooldownTick(f){
- if(!countdownShown()||!faucetCooldownUnlocked()||document.hidden||!f||f.unlocked!==true||!Number.isFinite(f.remainingMs)||f.remainingMs<=0||f.clockRollback===true||api.canNotify?.()===false){resetFaucetCooldownTick();return false}
- const audio=root.BOAudio,status=audio?.status?.();if(!audio?.sfx||!status?.fxEnabled||!status.unlocked||status.contextState!=='running'||status.muted){resetFaucetCooldownTick();return false}
- const owner=faucetCooldownOwner(),profile=api.getProfile?.(),deadline=f.effectiveNextClaimAt??f.nextClaimAt,now=root.performance?.now?.();if(!owner||!profile||!Number.isFinite(deadline)||!Number.isFinite(now)){resetFaucetCooldownTick();return false}
- let session=faucetTickSession;if(!session||session.owner!==owner||session.profile!==profile||session.deadline!==deadline||now<session.lastObserved||now-session.lastObserved>1500){faucetTickSession={owner,profile,deadline,anchor:now,lastObserved:now,bucket:0};return false}
- session.lastObserved=now;const bucket=Math.floor((now-session.anchor)/1000);if(bucket<=session.bucket)return false;if(bucket-session.bucket>1){faucetTickSession={owner,profile,deadline,anchor:now,lastObserved:now,bucket:0};return false}session.bucket=bucket;return audio.sfx('faucet_tick')===true;
+function faucetCooldownTick(button,f,owner){
+ // Only consecutive observations of the existing absolute model clock. No queued cues or unlocks.
+ if(!owner||document.hidden||!button?.isConnected||button.closest('[hidden],[inert]')){resetFaucetCooldownTick();return}
+ try{
+  const audio=root.BOAudio,status=audio?.status?.();if(!audio?.sfx||!status?.fxEnabled||!status.unlocked||status.contextState!=='running'||status.muted){resetFaucetCooldownTick();return}
+  const now=root.performance.now(),wall=Date.now(),ms=f.remainingMs,deadline=f.effectiveNextClaimAt??f.nextClaimAt,policy=f.pokerCooldownMultiplier;
+  if(!Number.isFinite(now)||!Number.isFinite(wall)||!Number.isFinite(deadline)){resetFaucetCooldownTick();return}
+  const cycle=JSON.stringify([owner,f.totalClaims,f.lastClaimAt,f.nextClaimAt]),bucket=Math.ceil(ms/1000),observed=progress().faucet.gameSpeedCooldown?.totalObservedMs??0;
+  const prev=faucetTickSession;faucetTickSession={button,cycle,now,wall,bucket,deadline,policy,observed};
+  if(!prev||prev.button!==button||prev.cycle!==cycle||prev.policy!==policy)return;
+  const gap=now-prev.now,wallGap=wall-prev.wall;
+  if(gap<0||gap>1500||wallGap<0||Math.abs(wallGap-gap)>150)return;
+  // Accept a small advancing native Game Speed observation, not an unrelated deadline jump.
+  if(deadline!==prev.deadline&&(deadline>prev.deadline||prev.deadline-deadline>750||observed<=prev.observed))return;
+  if(ms===0&&prev.bucket>0&&faucetReadyCue!==cycle&&claimable(f)&&api.faucetAdmissionReady?.()===true){
+   faucetReadyCue=cycle;audio.sfx('faucet_ready');
+  }else if(ms>0&&prev.bucket-bucket===1)audio.sfx('faucet_tick',{pitch:ms<=10000?7:ms<30000?3:0});
+ }catch(_){resetFaucetCooldownTick()}
 }
 
 function paintFaucetCaption(button,ready,ms,unlocked){
  // Display only: ms/ready are the existing canonical snapshot, never an admission or clock.
  const locale=globalThis.BOTranslation?.getLocale?.(),copy=locale==='es'?{name:'Grifo',ready:'Grifo listo',unavailable:'Grifo no disponible',locked:'Grifo · Nv25'}:locale==='fr'?{name:'Robinet',ready:'Robinet prêt',unavailable:'Robinet indisponible',locked:'Robinet · Niv25'}:{name:'Faucet',ready:'Faucet ready',unavailable:'Faucet unavailable',locked:'Faucet · Lv25'};
  let dp=null;const countdown=countdownShown();if(countdown&&faucetCooldownUnlocked())try{dp=faucetCooldownPrecision(api.getSettings?.()||{})}catch(_){}
- const text=!unlocked?copy.locked:!Number.isFinite(ms)||ms<0?copy.unavailable:ms>0?(countdown?copy.name+' · '+(dp===null?time(ms):faucetCooldownTime(ms,dp)):copy.name+' · Cooling down'):ready===true?copy.ready:copy.unavailable;
+ const text=!unlocked?copy.locked:!Number.isFinite(ms)||ms<0?copy.unavailable:ms>0?(countdown?copy.name+' · '+(ms<60000||dp===null?faucetRemainingText(ms):faucetCooldownTime(ms,dp)):copy.name+' · Cooling down'):ready===true?copy.ready:copy.unavailable;
  button.removeAttribute('data-i18n');button.removeAttribute('data-i18n-params');if(button.textContent!==text)button.textContent=text;
 }
 function refreshClock(){
@@ -203,8 +221,8 @@ function paintFaucetClock(){
  if(!api||!P()){resetFaucetCooldownTick();return}if(!P().buffs(progress().level).faucet){resetFaucetCooldownTick();paintEmeraldAssist(null);faucetNotice(null);return}let f;try{f=info()}catch(_){paintEmeraldAssist(null);faucetNotice(null);paintFaucetClaim(null);const button=$('#faucet-hud-button');if(button){paintFaucetAppearance(button,null);paintFaucetCaption(button,false,NaN,true)}resetFaucetCooldownTick();return}paintEmeraldAssist(f);faucetNotice(f);if(document.hidden){resetFaucetCooldownTick();const hiddenButton=$('#faucet-hud-button');if(hiddenButton?.hasAttribute('data-faucet-cd-ui'))setFaucetCosmeticAttribute(hiddenButton,'data-faucet-cd-motion','false');return}
  const daily=$('.faucet-activity'),resetAt=Number(daily?.dataset.resetAt);if(daily&&resetAt>0&&Date.now()>=resetAt)daily.outerHTML=faucetActivity(f);
  document.querySelectorAll('.faucet-claim-xp').forEach(el=>{const text=xpNumber(f.awardedXp??f.awardXp??10)+' XP';if(el.textContent!==text)el.textContent=text});const showCountdown=countdownShown();document.querySelectorAll('[data-faucet-cooldown-copy]').forEach(node=>{node.hidden=!showCountdown;if(!showCountdown)return;const el=node.querySelector('.faucet-new-cooldown'),text=time(f.cooldownMs);if(el&&el.textContent!==text)el.textContent=text});
- const ms=f.remainingMs,ready=claimable(f),button=$('#faucet-hud-button');if(button){const displayReady=paintFaucetAppearance(button,f);paintFaucetCaption(button,ready&&displayReady,ms,true);button.dataset.claimable=String(ready);if(ready)_auxSetAttribute(button,"title","aux.levels.ui.1cdb8be03cfb","Open the faucet and solve the claim challenges");else if(ms>0&&!countdownShown())_auxSetAttribute(button,"title","aux.levels.ui.409db68707c2","The Coin Faucet");else if(ms>0)_auxSetAttribute(button,"title","aux.levels.ui.6585a1662410","Next claim in {value1}",{value1:time(ms)});else _auxSetAttribute(button,"title","aux.levels.ui.ed701c907008","The current balance, save ownership or clock cannot accept a claim.");}
- faucetCooldownTick(f);paintFaucetClaim(f);
+ const ms=f.remainingMs,ready=claimable(f),button=$('#faucet-hud-button'),owner=button&&showCountdown?faucetCooldownScope(f):null;if(button){const displayReady=paintFaucetAppearance(button,f,owner);paintFaucetCaption(button,ready&&displayReady,ms,true);button.dataset.claimable=String(ready);if(ready)_auxSetAttribute(button,"title","aux.levels.ui.1cdb8be03cfb","Open the faucet and solve the claim challenges");else if(ms>0&&!countdownShown())_auxSetAttribute(button,"title","aux.levels.ui.409db68707c2","The Coin Faucet");else if(ms>0)_auxSetAttribute(button,"title","aux.levels.ui.6585a1662410","Next claim in {value1}",{value1:faucetRemainingText(ms)});else _auxSetAttribute(button,"title","aux.levels.ui.ed701c907008","The current balance, save ownership or clock cannot accept a claim.");}
+ faucetCooldownTick(button,f,owner);paintFaucetClaim(f);api.paintFaucetShortcut?.(f);
  const busy=api.faucetSkillBusy?.()===true;document.querySelectorAll('#faucet-hud-button,[data-action="open-faucet"],[data-level-action="faucet"],[data-level-action="begin-claim"],[data-tab="faucet"]').forEach(el=>{if(busy){if(!fskFencedControls.has(el))fskFencedControls.set(el,el.disabled);el.disabled=true;}else if(fskFencedControls.has(el)){el.disabled=fskFencedControls.get(el);fskFencedControls.delete(el);}});
 }
 
@@ -537,5 +555,5 @@ root.BOI18n?.onChange?.(paintLocaleLeaves);
 let faucetLifecycleObserver=null;function observeFaucetLifecycle(){if(faucetLifecycleObserver||typeof root.MutationObserver!=='function')return;const overlay=$('#overlay');if(!overlay)return;faucetLifecycleObserver=new root.MutationObserver(()=>{if(!attempt||fskSolving||faucetAssisting||attempt.stage==='claimed')return;const present=attempt.stage==='captcha'?$('#faucet-captcha-input'):$('.faucet-answers');if(overlay.hidden||!present)stopFaucetAttempt();});faucetLifecycleObserver.observe(overlay,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});}observeFaucetLifecycle();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!fskSolving&&!faucetAssisting)stopFaucetAttempt();refreshClock()});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='faucet-captcha-input'){event.preventDefault();checkCaptcha()}});
-root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
+root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
 })(window);
