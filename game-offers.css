@@ -9,3 +9,18 @@
 .go-campaign-grid .go-tile-name{overflow-wrap:anywhere}
 .go-waiting{padding:12px 14px;border:1px solid #71e4c455;border-radius:12px;background:#123d35;color:#d6fff3;font-size:.88rem;line-height:1.6}
 
+
+/* ARCADE hall: a marquee, bounded attract strip and individual CRT cabinets. */
+.go-root .go-marquee{position:relative;max-width:none;overflow:hidden;padding:clamp(16px,5vw,36px);margin:0 0 17px;border:1px solid #a68fc3;border-radius:20px 20px 10px 10px;background:repeating-linear-gradient(130deg,#ffffff06 0 1px,transparent 1px 14px),radial-gradient(ellipse at 68% 0%,#513568,#211b3c 59%,#15182b 100%);box-shadow:inset 0 0 22px #a18cdd2a,0 6px #10101e}
+.go-marquee::after{content:"";display:block;margin-top:14px;height:4px;border-radius:4px;background:repeating-linear-gradient(90deg,#ffcc84 0 6px,#ffcc841a 7px 14px);background-size:140px 100%;opacity:.85}
+@media (prefers-reduced-motion:no-preference){html:not(.fps-boost) .go-marquee::after{animation:go-attract 3s linear 2}}
+@keyframes go-attract{to{background-position:140px 0}}
+.go-marquee .go-kicker{color:#efd0ff;margin:0;font:800 .76rem ui-monospace,monospace;letter-spacing:.14em}.go-root .go-marquee .go-wordmark{font:950 clamp(2.4rem,9vw,5.7rem)/.98 ui-monospace,monospace;letter-spacing:-.06em;margin:.11em 0;color:#ffe4a9;text-shadow:2px 3px #20112e,4px 5px #301748}.go-marquee .go-subtitle{color:#f3e7ff;font-size:.95rem;margin:.5em 0 0}
+.go-filter{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0 18px}.go-filter-chip{border:1px solid #967ab6;background:#2c2445;color:#f6eeff;padding:7px 11px;min-height:44px;border-radius:8px;font:750 .8rem/1.26 system-ui,sans-serif;cursor:pointer}.go-filter-chip[aria-pressed=true]{background:#ffdf9a;color:#271a31;border-color:#ffdf9a}.go-filter-chip:focus-visible{outline:2px solid #fff;outline-offset:3px}.go-section-label{margin:18px 0 5px;color:inherit;font:850 clamp(1.05rem,3.8vw,1.42rem)/1.2 system-ui,sans-serif}.go-window-policy{max-width:76ch}
+.go-root .go-grid{margin:11px 0 20px}.go-root .go-tile{min-height:196px;aspect-ratio:auto;border-radius:12px;padding:8px 8px 0;justify-content:flex-start;background:linear-gradient(180deg,#302642 0 72%,#151321 100%);border:1px solid color-mix(in srgb,var(--go-accent) 51%,#3c2b54);box-shadow:inset 0 2px #ffffff1f,0 5px #100f1c;text-decoration:none;transition:transform .12s,border-color .12s,background .12s}
+.go-root .go-tile-art{width:100%;min-height:56px;max-height:92px;flex:1 1 77px;padding:4px 16%;margin:6px 0 7px;border:1px solid #ffffff27;border-bottom-color:#ffffff12;border-radius:5px;filter:none;background:repeating-linear-gradient(0deg,#100c1e19 0 1px,transparent 1px 4px),radial-gradient(ellipse at 50% 30%,color-mix(in srgb,var(--go-accent) 19%,#242139),#121527 80%)}
+.go-root .go-tile-name{color:#f8f2ff;overflow-wrap:anywhere;white-space:normal;margin:0 0 8px}.go-root .go-tile-bottom{width:calc(100% + 16px);min-height:39px;white-space:normal;flex-wrap:wrap;background:#161326;color:var(--go-accent);padding:6px 4px;box-shadow:inset 0 1px #ffffff0f}.go-root .go-free-tile .go-tile-bottom{font-family:ui-monospace,monospace;letter-spacing:.1em}.go-root .go-tile:active{transform:translateY(3px);box-shadow:inset 0 2px #ffffff1f,0 2px #100f1c}
+@media(min-width:940px){.go-root .go-free-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+@media(max-width:560px){.go-root .go-tile{min-height:160px}.go-root .go-tile-art{min-height:44px;max-height:59px;flex-basis:56px}.go-root .go-tile-bottom{min-height:34px}}
+html.fps-boost .go-root .go-tile{transition:none}
+@media(prefers-reduced-motion:reduce){.go-root .go-tile{transition:none}.go-root .go-tile:is(:hover,:active){transform:none}.go-marquee::after{animation:none}}

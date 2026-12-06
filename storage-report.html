@@ -11,7 +11,7 @@
 (()=>{'use strict';
  const REF=5*1024*1024, encoder=new TextEncoder(), fmt=n=>n.toLocaleString('en-US')+' B';
  const status=document.getElementById('status'), report=document.getElementById('report'), select=document.getElementById('select');
- const labels=['Slots and archives','Save journals','Cloud restore journal','Cloud backup','Other recovery backups','Bankroll materials and paid receipts','Arcade / Original Games','Images / custom keys','Settings','Active profile and run','Daily banks','Survey data','Other'];
+ const labels=['Slots and archives','Save journals','Cloud restore journal','Cloud backup','Other recovery backups','Bankroll materials and paid receipts','ARCADE · Play & Earn','Images / custom keys','Settings','Active profile and run','Daily banks','Survey data','Other'];
  const name=k=>JSON.stringify(k).replace(/[\u202a-\u202e\u2066-\u2069]/g,c=>'\\u'+c.charCodeAt(0).toString(16));
  function group(k){
   if(k==='danis-table.cloud-restore-journal.v1')return labels[2];
