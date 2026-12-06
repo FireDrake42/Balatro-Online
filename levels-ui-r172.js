@@ -351,7 +351,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   const rankRewards=[
    [1,'discard','+1 discard per round'],[2,'hand-size','+1 hand size'],[3,'round-xp','+10 Player XP per played round'],
    [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[6,'starting-chips','+2 permanent Chips per starting card in a new run'],[7,'super-crit','Super Crit: 0.1% after a crit, ×10 payout'],
-   [8,'free-reroll','1 free reroll per shop'],[9,'colourful-deck','Unlocks the Colourful Deck'],[10,'round-hand','+1 hand per round'],[11,'start-hand','+3 levels to one chosen hand per new run'],[12,'interest-cap','+$5 base Interest cap'],[16,'booster-slot','+1 Booster slot per shop']
+   [8,'free-reroll','1 free reroll per shop'],[9,'colourful-deck','Unlocks the Colourful Deck'],[10,'round-hand','+1 hand per round'],[11,'start-hand','+3 levels to one chosen hand per new run'],[12,'interest-cap','+$5 base Interest cap'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[16,'booster-slot','+1 Booster slot per shop']
   ];
   function rankRewardCount(tier){let count=0;while(count<rankRewards.length&&rankRewards[count][0]<=tier)count++;return count;}
   function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
@@ -594,7 +594,7 @@ async function assistFaucet(request,confirmation){
  if(P().faucetSkillInfo(api.getProfile().faucetSkill).level<5&&!confirmation){
   const view=emeraldAssistView(info());if(!view)return false;
   api.openModal(_aux('fsk.title','Faucet Skill'),'<section id="fsk-confirm-window"><form id="fsk-confirm-form"><label for="fsk-confirm-input">'+escape(_aux('fsk.confirmPrompt','Type exactly: Please Emerald, claim it!!!'))+'</label><input id="fsk-confirm-input" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="80"></form></section>');
-  const window=$('#fsk-confirm-window'),input=$('#fsk-confirm-input'),button=document.createElement('button');button.type='submit';button.setAttribute('form','fsk-confirm-form');button.className='btn primary';button.dataset.levelAction='fsk-confirm';_auxSetText(button,'fsk.confirmButton','Ask Emerald');fskOwnedControls.add(button);window.prepend(root.BOEmeraldPortrait.create(document,view.petLevel,progress().level));window.append(button);fskConfirmation={request,input,button};input.focus();return true;
+   const window=$('#fsk-confirm-window'),input=$('#fsk-confirm-input'),button=document.createElement('button');button.type='submit';button.setAttribute('form','fsk-confirm-form');button.className='btn primary';button.dataset.levelAction='fsk-confirm';_auxSetText(button,'fsk.confirmButton','Ask Emerald');fskOwnedControls.add(button);window.prepend(root.BOEmeraldPortrait.create(document,view.petLevel,progress().level,'',api.getPetRankTier?.()));window.append(button);fskConfirmation={request,input,button};input.focus();return true;
  }
  if(confirmation){if(fskConfirmation?.request!==request||fskConfirmation.input.value!==FSK_CONFIRM||!fskConfirmation.input.isConnected)return false;fskConfirmation=null;api.closeModal();}
  let authorityTicket;faucetAdmissionPending=true;try{authorityTicket=await api.reserveFaucetClaim('native-faucet');if(!fskOwnedRequests.has(request)||document.hidden||!assistStartAllowed())throw Error('Original native request changed.');fskAuthorityTicket=authorityTicket;
