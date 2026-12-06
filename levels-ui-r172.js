@@ -95,7 +95,7 @@ function paintFractionTitle(v){$('#player-xp-fraction').title=v.maxLevel||v.capp
  }
  function refreshDisplay(){
   if(!api||!P()||!$('#player-xp-fill'))return;
-  const p=progress(),v=P().progress(p,xpConfig());paintHudReadout(p,v);paintSummaryReadout(p,v);
+  const p=progress(),v=P().progress(p,xpConfig());paintHudReadout(p,v);paintSummaryReadout(p,v);paintRanks();
  }
  function capGateHtml(g){
  if(!g?.active)return '';
@@ -343,9 +343,45 @@ function applyTheme(preferences){const id=P().buffs(progress().level).themes&&th
 function themeOptions(preferences){const unlocked=P().buffs(progress().level).themes;return ("<label for=\"theme-select\">"+_auxInline("settings.theme","Table theme")+" ")+(!unlocked?_auxInline("aux.levels.ui.ffc617bf38f0","· unlocks at level 10"):'')+'</label><select id="theme-select" '+(!unlocked?'disabled':'')+'>'+themes.map(t=>{const key=_auxKeys[t.name];return '<option value="'+t.id+'" '+((unlocked?preferences.theme||'classic':'classic')===t.id?'selected':'')+(key?' data-i18n="'+_auxEsc(key)+'"':'')+'>'+escape(key?_aux(key,t.name):t.name)+'</option>'}).join('')+'</select>'}
 function graphButton(label=_aux("aux.levels.ui.801a7d03ec92","View separate faucet graph")){if(!faucetShown())return '';const locked=progress().level<25;return '<button class="btn ghost small" data-level-action="faucet-graph"'+(locked?' disabled title="Unlocks at Player Level 25"':'')+'>'+escape(label)+(locked?_auxInline("aux.levels.ui.afbdbe7765f6"," · Level 25"):'')+'</button>'}
 function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P().cost(35,c),f=api.faucetConfig?.().claimRequirements||{},entries=Object.keys(c.costOverrides||{}).map(level=>Number(level)+1).sort((a,b)=>a-b);return ("<p class=\"inline-note\"><b"+" data-i18n=\"aux.levels.ui.c7a86c2c0ce1\""+">"+_auxEsc(_aux("aux.levels.ui.c7a86c2c0ce1","Configured XP requirements:"))+"</b> "+_auxInline("aux.levels.ui.9a7f29b03a8b","player level 25 → 26 currently needs")+" ")+(cost25===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost25))+_auxInline("aux.levels.ui.30e0c68a2ce9"," XP; level 35 → 36 currently needs ")+(cost35===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost35))+_auxInline("aux.levels.ui.810fce653994"," XP, including permanent reductions and any active Discount Potion. ")+(entries.length?_auxInline("aux.levels.ui.35c4d275bf62","Final normal entry-cost overrides apply to Levels {value1}, after permanent reductions. Discount Potion still takes another 10% off those normal requirements (rounded up). ",{value1:(entries.map(number).join(', '))}):'')+_auxInline("aux.levels.ui.0f11114f22aa","For other configured transitions from Level 35 onward, growth is ×")+(c.exponentialFactor||'?')+_auxInline("aux.levels.ui.d21bdcf685fc"," per level before integer rounding and permanent reductions; overridden entries do not use this formula. Faucet levels 3 / 14 use ")+(f[3]?number(f[3]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' / '+(f[14]?number(f[14]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' claims. '+_auxInline('interest.costNeutral','Interest rate and its actual cap never increase these XP requirements. These balancing defaults can be adjusted in a later update.')+'</p>'}
+ // Player ranks: stable tier IDs and ranges. Presentation only; no grants or save state.
+ const rankTiers=Object.freeze([
+  ['beginner',1,9,'Beginner','classic'],
+  ['average',10,19,'Average','timber'],
+  ['pro',20,29,'Pro','copper'],
+  ['good-pro',30,39,'Good Pro','velvet'],
+  ['excellent',40,49,'Excellent','velvet'],
+  ['incredible',50,59,'Incredible','private'],
+  ['magnificent',60,69,'Magnificent','private'],
+  ['the-best',70,79,'THE BEST','private'],
+  ['the-very-best',80,89,'THE VERY BEST','private'],
+  ['the-creator',90,100,'THE CREATOR OF THE GAME','private']
+ ].map(([id,minLevel,maxLevel,name,palette])=>Object.freeze({id,minLevel,maxLevel,name,palette,key:'uiC.ranks.'+id})));
+ function rankForLevel(level){return Number.isInteger(level)?rankTiers.find(tier=>level>=tier.minLevel&&level<=tier.maxLevel)??null:null}
+ function rankView(){
+  // Use the owning profile, never a run mirror, cap, or presentation XP snapshot.
+  const level=api?.getProfile?.()?.progression?.level,rank=displayAllowed('playerLevel')?rankForLevel(level):null;
+  return {rank,palette:rank?(level===1?'deserted':rank.palette):undefined};
+ }
+ function rankNameHtml(rank){return rank?_auxInline(rank.key,rank.name):'—';}
+ function ranksHtml(){
+  const {rank,palette}=rankView();
+  const identity=rank?' data-rank-tier="'+rank.id+'" data-rank-palette="'+palette+'"':'';
+  return '<p class="levels-ranks"'+identity+'><span class="level-rank-label"><span class="level-rank-mark" aria-hidden="true">✦</span>'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankNameHtml(rank)+'</strong></p>';
+ }
+ function paintRanks(){
+  try{
+   const line=$('#dialog-body > .levels-ranks');if(!line||$('#overlay')?.hidden)return;
+   const {rank,palette}=rankView();
+   if(line.dataset.rankTier!==rank?.id){
+    line.querySelector('.level-rank-value').innerHTML=rankNameHtml(rank);
+    if(rank)line.dataset.rankTier=rank.id;else delete line.dataset.rankTier;
+   }
+   if(line.dataset.rankPalette!==palette){if(palette)line.dataset.rankPalette=palette;else delete line.dataset.rankPalette;}
+  }catch(_){/* Optional rank paint must not interrupt the original Levels refresh. */}
+ }
 // Top-level owned modal descriptor only; ordinary/nested parameters remain opaque in I18n.
 function openLevelModal(key,source,params,html){api.openModal(_aux(key,source,params),html,Object.freeze({kind:'authored-message',key,source,params:Object.freeze({...params})}))}
-function details(page){detailCostSignature=xpCostSignature();const p=progress(),last=Math.floor((playerMax()-1)/11),unlocked=Math.min(last,Math.floor(p.level/11));roadmapPage=Number.isInteger(page)&&page>=0&&page<=unlocked?page:unlocked;const start=roadmapPage===0?1:roadmapPage*11,end=Math.min(playerMax(),(roadmapPage+1)*11),rows=[];for(let i=start;i<=end;i++){const cost=i===p.level?P().progress(p,xpConfig()).required:P().costForProfile(p,i,xpConfig());rows.push('<article class="level-roadmap-row '+(i<=p.level?'earned':'')+("\"><b>"+_auxInline("aux.levels.ui.1709305c9fa9","Level")+" ")+number(i)+'</b><span>'+rewardHtml(i)+'</span><small>'+ (i===playerMax()?_auxInline("aux.levels.ui.2f99273b1bce","MAX PLAYER LEVEL"):cost===null?_auxInline("aux.levels.ui.17989085ad72","XP to next not supplied yet"):_auxInline("aux.levels.ui.a3e234d42600","{value1} XP to next",{value1:(exactXpParameter(cost))}))+'</small></article>')}const tabs=[];for(let i=0;i<=Math.min(last,unlocked+1);i++){const from=i===0?1:i*11,to=Math.min(playerMax(),(i+1)*11);tabs.push('<button class="btn ghost small '+(i===roadmapPage?'roadmap-active':'')+'" data-level-action="roadmap-page" data-page="'+i+'" '+(i>unlocked?'disabled':'')+'>'+from+'–'+to+(i>unlocked?_auxInline("aux.levels.ui.4b3af8277a9b"," · Level {value1}",{value1:(from)}):'')+'</button>')}openLevelModal("aux.levels.ui.09867241265e","Player levels · {value1}–{value2}",{value1:(start),value2:(end)},_auxMarkup(("<p"+" data-i18n=\"aux.levels.ui.cd3ad306d393\""+">"+_auxEsc(_aux("aux.levels.ui.cd3ad306d393","Your level persists across runs. Rewards apply immediately; XP at a locked cap is banked, not lost."))+"</p>")+workingDefaultsNote()+("<p"+" data-i18n=\"aux.levels.ui.b09426842348\""+">"+_auxEsc(_aux("aux.levels.ui.b09426842348","Base action XP: 1 per actual $1 spent, +3 per shop Joker purchase, +3 per successful Tarot use, +5 per Small/Big Blind skip, and 1 per card played. Small/Big/Boss wins: 3/5/10 × Ante. Positive hand-level gains: 3 XP each. Level15, Exp Potion, active physical Exp Jokers and manual22 multipliers apply to action rewards. Compound interest has no payment ceiling; Knowledge keeps its separate native rules."))+"</p><p>")+escape(capRulesText(p))+("</p><nav class=\"roadmap-pages\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.cea868a23797","Buff pages")+"\">")+tabs.join('')+'</nav><div class="level-roadmap">'+rows.join('')+'</div><div class="sheet-actions">'+graphButton()+'</div>'))}
+function details(page){detailCostSignature=xpCostSignature();const p=progress(),last=Math.floor((playerMax()-1)/11),unlocked=Math.min(last,Math.floor(p.level/11));roadmapPage=Number.isInteger(page)&&page>=0&&page<=unlocked?page:unlocked;const start=roadmapPage===0?1:roadmapPage*11,end=Math.min(playerMax(),(roadmapPage+1)*11),rows=[];for(let i=start;i<=end;i++){const cost=i===p.level?P().progress(p,xpConfig()).required:P().costForProfile(p,i,xpConfig());rows.push('<article class="level-roadmap-row '+(i<=p.level?'earned':'')+("\"><b>"+_auxInline("aux.levels.ui.1709305c9fa9","Level")+" ")+number(i)+'</b><span>'+rewardHtml(i)+'</span><small>'+ (i===playerMax()?_auxInline("aux.levels.ui.2f99273b1bce","MAX PLAYER LEVEL"):cost===null?_auxInline("aux.levels.ui.17989085ad72","XP to next not supplied yet"):_auxInline("aux.levels.ui.a3e234d42600","{value1} XP to next",{value1:(exactXpParameter(cost))}))+'</small></article>')}const tabs=[];for(let i=0;i<=Math.min(last,unlocked+1);i++){const from=i===0?1:i*11,to=Math.min(playerMax(),(i+1)*11);tabs.push('<button class="btn ghost small '+(i===roadmapPage?'roadmap-active':'')+'" data-level-action="roadmap-page" data-page="'+i+'" '+(i>unlocked?'disabled':'')+'>'+from+'–'+to+(i>unlocked?_auxInline("aux.levels.ui.4b3af8277a9b"," · Level {value1}",{value1:(from)}):'')+'</button>')}openLevelModal("aux.levels.ui.09867241265e","Player levels · {value1}–{value2}",{value1:(start),value2:(end)},_auxMarkup(("<p"+" data-i18n=\"aux.levels.ui.cd3ad306d393\""+">"+_auxEsc(_aux("aux.levels.ui.cd3ad306d393","Your level persists across runs. Rewards apply immediately; XP at a locked cap is banked, not lost."))+"</p>")+workingDefaultsNote()+("<p"+" data-i18n=\"aux.levels.ui.b09426842348\""+">"+_auxEsc(_aux("aux.levels.ui.b09426842348","Base action XP: 1 per actual $1 spent, +3 per shop Joker purchase, +3 per successful Tarot use, +5 per Small/Big Blind skip, and 1 per card played. Small/Big/Boss wins: 3/5/10 × Ante. Positive hand-level gains: 3 XP each. Level15, Exp Potion, active physical Exp Jokers and manual22 multipliers apply to action rewards. Compound interest has no payment ceiling; Knowledge keeps its separate native rules."))+"</p><p>")+escape(capRulesText(p))+("</p><nav class=\"roadmap-pages\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.cea868a23797","Buff pages")+"\">")+tabs.join('')+'</nav><div class="level-roadmap">'+rows.join('')+'</div><div class="sheet-actions">'+graphButton()+'</div>'+ranksHtml()))}
 // Level 18 changes only this presentation. Reward eligibility, XP and page gates stay in the model.
 function levelReward(level){return _auxNewReward(level)?rewards(level):_aux("aux.levels.noNewUnlock","No new unlock at this level. Earlier rewards stay active.")}
 function summaryFractionHtml(p,v){
@@ -392,6 +428,7 @@ function enhancedDetails(page){
 }
 function refreshDetails(p,buff){
  if(!$('#dialog-body .level-roadmap')||$('#overlay')?.hidden)return;
+  paintRanks();
  if(detailCostSignature!==xpCostSignature()){
   const sheet=$('.sheet'),top=sheet.scrollTop,focused=document.activeElement,page=focused?.dataset.levelAction==='roadmap-page'?focused.dataset.page:null;
   details(roadmapPage);sheet.scrollTop=top;
@@ -555,5 +592,5 @@ root.BOI18n?.onChange?.(paintLocaleLeaves);
 let faucetLifecycleObserver=null;function observeFaucetLifecycle(){if(faucetLifecycleObserver||typeof root.MutationObserver!=='function')return;const overlay=$('#overlay');if(!overlay)return;faucetLifecycleObserver=new root.MutationObserver(()=>{if(!attempt||fskSolving||faucetAssisting||attempt.stage==='claimed')return;const present=attempt.stage==='captcha'?$('#faucet-captcha-input'):$('.faucet-answers');if(overlay.hidden||!present)stopFaucetAttempt();});faucetLifecycleObserver.observe(overlay,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});}observeFaucetLifecycle();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!fskSolving&&!faucetAssisting)stopFaucetAttempt();refreshClock()});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='faucet-captcha-input'){event.preventDefault();checkCaptcha()}});
-root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
+root.BOLevelUI={authorityVersion:2,rankTiers,rankForLevel,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrate,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
 })(window);
