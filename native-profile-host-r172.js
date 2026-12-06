@@ -29,7 +29,9 @@
   let authorityRegistration=null;
  function create(options){const authorityModule=globalThis.BOFaucetChatAuthority;if(authorityModule&&!authorityRegistration)authorityRegistration=authorityModule.claimHost();const authorityRegistrationForHost=authorityModule?authorityRegistration:null;const yanmaNativeHost=yanmaHostRegistration.create(options,()=>({profileRaw:options.storage.getItem(PROFILE),runRaw:options.storage.getItem(RUN)}));
   check(M.NFT&&M.N&&M.AX&&M.CS&&M.BO&&KEYS.length===3,'complete native model dependencies required');check(options&&['withLocks','context','assertOwner','assertContext','get','assertWritable','validateBank','validateImage','token','now','xpConfig','apply'].every(k=>typeof options[k]==='function'),'existing native whole-owner callbacks required');
-  const interestProofs=new WeakMap(),sourcePublications=new WeakMap(),postPreviewCore=new WeakMap(),storage=options.storage;check(storage&&['getItem','setItem','removeItem'].every(k=>typeof storage[k]==='function'),'native Storage required');let paused=false,reason='',activeGuard=null,activeHistory=null,recovering=false,tail=Promise.resolve(),pending=0,pendingRecovery=0;
+   const interestProofs=new WeakMap(),sourcePublications=new WeakMap(),postPreviewCore=new WeakMap(),storage=options.storage;check(storage&&['getItem','setItem','removeItem'].every(k=>typeof storage[k]==='function'),'native Storage required');let paused=false,reason='',activeGuard=null,activeHistory=null,recovering=false,tail=Promise.resolve(),pending=0,pendingRecovery=0;
+   const rankPostimages=new WeakMap(),rankModel=M.CS.playerRank;
+   const rankBytes=profile=>own(profile,'playerRank')?JSON.stringify(profile.playerRank):undefined;
    function setTail(job){pending++;tail=job.catch(()=>{});void tail.then(()=>{pending--;});}
    let activeOwnedPlay=null,ownedPlayBinding=null,fixedOwnedPlay=null,fixedInterestCore=null;
     const cd=Object.getOwnPropertyDescriptor(options,'interestCore');
@@ -91,7 +93,10 @@
     function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     function confirm(prepared,history,stage){
       if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared);interestProofs.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
-     const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};assertBankrollPreserved(JSON.parse(before[PROFILE]),JSON.parse(after[PROFILE]));assertInterestTransition(JSON.parse(before[RUN]),JSON.parse(after[RUN]),proof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
+      const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
+      const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
+      check(rankBytes(c.profile)===oldRank&&rankBytes(nextProfile)===newRank&&rankBytes(rawAfterProfile)===newRank,'only confirmed physical PLAY may advance Player Rank');
+      assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);assertInterestTransition(JSON.parse(before[RUN]),JSON.parse(after[RUN]),proof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
      if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
       if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
@@ -262,7 +267,19 @@
      const fresh=replace&&candidate.run&&candidate.run!==snapshot.run;
       const proof=owned?ownedPlayBinding.proof(yanmaFrame):original?.proof||(fresh?{replacement:true}:null);
      assertInterestTransition(JSON.parse(c.before[RUN]),candidate.run,proof);
-    if(yanmaFrame)yanmaNativeHost.reduce(yanmaFrame,candidate);
+     if(yanmaFrame)yanmaNativeHost.reduce(yanmaFrame,candidate);
+      let advancedRank,promotedTier;
+      if(owned){
+        // reduce authenticated the native frame's whole RUN/PROFILE before and
+        // after the exact one-use physical action. Do not look at stored results.
+        check(yanmaFrame.state==='prepared'&&rankModel&&rankBytes(candidate.profile)===rankBytes(yanmaFrame.beforeProfile),'confirmed scoring-card source changed');
+        const prior=rankModel.read(candidate.profile);
+        if(yanmaFrame.triggers.length&&prior.tier<rankModel.tiers.length){
+         const physicalCards=new Set();for(const t of yanmaFrame.triggers)physicalCards.add(t.cardId);
+         const next=rankModel.advance(candidate.profile,physicalCards.size);
+         candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
+        }
+      }
      check(candidate.finalizeRewards===undefined||kind==='emerald-poker'&&typeof candidate.finalizeRewards==='function','only Poker may finalize its detached PXP contract');
      const before={...c.before};for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
      if(activeHistory)options.assertOwnedCI(activeHistory,candidate.profile,candidate.run);
@@ -270,9 +287,10 @@
      function finish(){
       if(owned)fixedOwnedPlay.verify();
       if(yanmaFrame)yanmaNativeHost.authorizeModel(yanmaFrame,candidate);
-      const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
+       const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
+       if(advancedRank!==undefined)rankPostimages.set(prepared,advancedRank);
       check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...prepared.summaries];
-      if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,fixedOwnedPlay.onCommitted);else if(fixed)sourcePublications.set(prepared,()=>fixedInterestCore.onCommitted(sourceId));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
+       if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,promotedTier===undefined?fixedOwnedPlay.onCommitted:()=>fixedOwnedPlay.onCommitted(promotedTier));else if(fixed)sourcePublications.set(prepared,()=>fixedInterestCore.onCommitted(sourceId));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
      }
      if(!preview)return finish();
      check(owned||fixed,'detached instant preview requires an original model');postPreviewCore.set(candidate,finish);return candidate;

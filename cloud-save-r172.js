@@ -7,6 +7,40 @@
  function check(ok,message){if(!ok)throw new Error(message)}
  function fields(value,allowed,label){check(record(value)&&Object.keys(value).every(k=>allowed.includes(k)),'Unsupported '+label+' fields. Use a matching game version.');}
  function version(value,versions,label){check(record(value)&&versions.includes(value.version),'Unsupported or malformed '+label+' version.');}
+ // One optional PROFILE-only record. A missing record is a read-only Beginner 0;
+ // neither old Player Levels, old played-card totals nor RUN mirrors seed it.
+ const playerRank=(()=>{
+  const tiers=Object.freeze([
+    ['beginner','Beginner',263],['novice','Novice',331],
+    ['average','Average',420],['skilled','Skilled',543],
+    ['pro','Pro',709],['veteran','Veteran',945],
+    ['good-pro','Good Pro',1270],['expert','Expert',1740],
+    ['excellent','Excellent',2415],['outstanding','Outstanding',3405],
+    ['incredible','Incredible',4865],['phenomenal','Phenomenal',7055],
+    ['magnificent','Magnificent',10380],['legendary','Legendary',15450],
+    ['the-best','THE BEST',23330],['the-greatest','The Greatest',35700],
+    ['the-very-best','THE VERY BEST',55335],['the-ultimate','The Ultimate',86870],
+    ['the-creator','THE CREATOR OF THE GAME',null]
+   ].map(([id,name,required])=>Object.freeze({id,name,required,key:'uiC.ranks.'+id})));
+  const start=Object.freeze({version:1,tier:1,cards:0});
+  function read(profile){
+   if(!own(profile,'playerRank'))return start;
+   const state=profile.playerRank;
+   fields(state,['version','tier','cards'],'Player Rank');
+   check(Object.keys(state).length===3&&own(state,'version')&&own(state,'tier')&&own(state,'cards')&&state.version===1&&count(state.tier)&&state.tier>=1&&state.tier<=tiers.length&&count(state.cards)&&!Object.is(state.cards,-0),'Invalid Player Rank record.');
+   const required=tiers[state.tier-1].required;
+   check(required===null?state.cards===0:state.cards<required,'Invalid Player Rank scoring-card progress.');return state;
+  }
+  function advance(profile,scored){
+   const before=read(profile);
+   check(count(scored)&&scored<=6,'Player Rank requires the unique scoring-card count of one physical hand.');
+   if(!scored||before.tier===tiers.length)return before;
+   let tier=before.tier,cards=before.cards+scored;
+   while(tier<tiers.length&&cards>=tiers[tier-1].required){cards-=tiers[tier-1].required;tier++;}
+   return Object.freeze({version:1,tier,cards:tier===tiers.length?0:cards});
+  }
+  return Object.freeze({tiers,read,advance});
+ })();
  function requireModel(name,method='normalize'){check(typeof M[name]?.[method]==='function','Save validation module unavailable: '+name+'.');return M[name];}
  function safeTree(value,depth=0){check(depth<=48,'Save is nested too deeply.');if(typeof value==='number')check(Number.isFinite(value),'Save contains a non-finite number.');if(value&&typeof value==='object')for(const key of Object.keys(value)){check(!['__proto__','constructor','prototype'].includes(key)&&!/^(?:password|access_token|refresh_token|token|auth|authorization|apikey|api_key|secret|secrets|lease|writer|resetToken|writerToken)$/i.test(key),'Save contains private or unsupported fields.');safeTree(value[key],depth+1);}}
  function json(raw,label,known){check(typeof raw==='string'&&raw.length<=MAX_BYTES,'Invalid '+label+' bytes.');let value;try{value=known===undefined?JSON.parse(raw):known}catch(_){throw new Error('Invalid JSON in '+label+'.')}check(record(value),'Invalid '+label+' object.');safeTree(value);return value;}
@@ -68,7 +102,7 @@
  function validateProfile(p,history){
   validateGameSpeed(p);
    if(own(p,'bankroll')){const model=typeof module==='object'&&module.exports?require('./bankroll'):root.BOBankroll;check(typeof model?.read==='function','Matching Bankroll save model is missing.');model.read(p);}
-  const counters=['runs','wins','losses','hands','discards','cardsPlayed','cardsDiscarded','blinds','money','best','ante'];fields(p,counters.concat(['faucetChatAuthority','yanmaAnorith','handCounts','deckWins','deckStakeWins','originalDeckStakeWins','jokerStakeWins','challengeWins','achievements','achievementXp','progression','advancedStats','passiveXp','stockMarket','potions','expInterest','economy','dailyStreak','dailyTasks','discovery','emerald','frenzy','emeraldFriendship','emeraldBlackjack','emeraldBaccarat','emeraldHighLow','emeraldPoker','emeraldPokerEvents','pokerLevelRewards','expansionCurrency','emeraldStrictPoker','emeraldSlots','emeraldDarts','gameOffers','gameOfferRewards','gameOfferAccess','battery','nativeTutorial','nativeQuietStory','nativeSpeech','manualRestoration','faucetSkill','gameSpeed','bankroll']),'profile');if(own(p,'yanmaAnorith'))globalThis.BOYanmaAnorith.read(p);if(own(p,'faucetChatAuthority'))originalAuthoritySchema().validate(p.faucetChatAuthority);
+   const counters=['runs','wins','losses','hands','discards','cardsPlayed','cardsDiscarded','blinds','money','best','ante'];fields(p,counters.concat(['playerRank','faucetChatAuthority','yanmaAnorith','handCounts','deckWins','deckStakeWins','originalDeckStakeWins','jokerStakeWins','challengeWins','achievements','achievementXp','progression','advancedStats','passiveXp','stockMarket','potions','expInterest','economy','dailyStreak','dailyTasks','discovery','emerald','frenzy','emeraldFriendship','emeraldBlackjack','emeraldBaccarat','emeraldHighLow','emeraldPoker','emeraldPokerEvents','pokerLevelRewards','expansionCurrency','emeraldStrictPoker','emeraldSlots','emeraldDarts','gameOffers','gameOfferRewards','gameOfferAccess','battery','nativeTutorial','nativeQuietStory','nativeSpeech','manualRestoration','faucetSkill','gameSpeed','bankroll']),'profile');playerRank.read(p);if(own(p,'yanmaAnorith'))globalThis.BOYanmaAnorith.read(p);if(own(p,'faucetChatAuthority'))originalAuthoritySchema().validate(p.faucetChatAuthority);
   for(const key of counters)check(amount(p[key]),'Invalid profile counter: '+key+'.');check(Array.isArray(p.achievements)&&p.achievements.every(x=>typeof x==='string'),'Invalid achievements.');for(const k of ['handCounts','deckWins','deckStakeWins','jokerStakeWins','challengeWins'])check(record(p[k]),'Invalid profile history.');for(const k of ['handCounts','deckWins'])check(Object.values(p[k]).every(count),'Invalid saved win or hand count.');for(const k of ['deckStakeWins','jokerStakeWins'])check(Object.values(p[k]).every(n=>Number.isInteger(n)&&n>=0&&n<=9),'Invalid saved Stake history.');check(Object.values(p.challengeWins).every(v=>v===true),'Invalid challenge win history.');
   if(own(p,'nativeTutorial'))check(requireModel('TN','validate').validate(p.nativeTutorial),'Invalid native Tutorial record.');if(own(p,'nativeQuietStory'))check(requireModel('NS','validate').validate(p.nativeQuietStory),'Invalid optional Quiet-story record.');
   if(own(p,'faucetSkill')){check(p.faucetSkill!==undefined,'Incomplete optional Faucet Skill receipt.');requireModel('PG','validateFaucetSkill').validateFaucetSkill(p.faucetSkill,p.progression?.faucet?.totalClaims);}
@@ -90,7 +124,8 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
  }
  function validateMarket(s){version(s,[1],'Stock Market');check(count(s.revision)&&Array.isArray(s.history)&&record(s.receipts),'Invalid Stock Market ledger.');check(!requireModel('SM').normalize(s).blockedReason,'Stock Market save needs attention.');}
  function validateRun(r,history){
-  if(own(r,'faucetChatAuthority'))originalAuthoritySchema().validate(r.faucetChatAuthority);
+   check(!own(r,'playerRank')&&(!record(r._potionProfile)||!own(r._potionProfile,'playerRank')),'Player Rank belongs only to PROFILE.');
+   if(own(r,'faucetChatAuthority'))originalAuthoritySchema().validate(r.faucetChatAuthority);
   const engine=requireModel('BO','validateRunVersion');check(engine.validateRunVersion(r),'Unsupported or malformed run version/mode.');check(!engine.isLabMarked(r),'Practice reports cannot be imported as a real run.');check(engine.validateRunEvolution(r),'Invalid Joker evolution.');
   check(requireModel('BO','validateDeckProfile').validateDeckProfile(r),'Invalid saved deck starting profile.');
   check(['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(r.phase),'Invalid run phase.');for(const k of ['cards','hand','drawPile','discardPile','jokers','consumables'])check(Array.isArray(r[k])&&r[k].length<=20000,'Invalid run '+k+'.');
@@ -418,7 +453,7 @@ validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementR
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
+ const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });
