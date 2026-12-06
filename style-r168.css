@@ -826,3 +826,31 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 @media(prefers-reduced-motion:no-preference){html:not(.fps-boost) body:not(.reduced-motion,.motion-off) .level-rank-up{animation:bo-rank-up 680ms ease-out}}
 @keyframes bo-rank-up{from{opacity:.9}to{opacity:0}}
 @media(max-width:360px){.level-rank-value{font-size:.8rem}}
+
+/* Home opens the earned list below the existing fixed band. Level details can
+   show it inline. No shared HUD clearance or table rules are changed. */
+#rank-hud > .levels-ranks:has(> .level-rank-rewards-toggle){grid-template-columns:auto minmax(0,1fr) auto}
+#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-value{grid-column:2/-1}
+#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-meter{grid-column:1/3}
+.level-rank-rewards-toggle{
+  grid-column:3;grid-row:2;display:flex;align-items:center;gap:4px;padding:0;border:0;
+  background:none;color:#d3e8db;font:700 .72rem/1.15 system-ui,sans-serif;cursor:pointer;
+}
+.level-rank-rewards-toggle::before{content:"";position:absolute;inset:0;border-radius:inherit}
+.level-rank-rewards-toggle:focus-visible::before{outline:2px solid #d3e8db;outline-offset:2px}
+.level-rank-rewards-toggle::after{content:"▾"}
+.level-rank-rewards-toggle[aria-expanded=true]::after{content:"▴"}
+.levels-ranks > .level-rank-rewards{
+  grid-column:1/-1;min-inline-size:0;display:flex;flex-wrap:wrap;gap:4px;
+  list-style:none;margin:2px 0 0;padding:4px 0 0;border-block-start:1px solid #35443e;
+}
+.levels-ranks > .level-rank-rewards[hidden]{display:none}
+#rank-home-rewards{
+  position:absolute;inset:calc(100% + 4px) -1px auto;margin:0;padding:7px;
+  max-block-size:max(40px,calc(100svh - var(--bo-hud-space,152px) - 89px - env(safe-area-inset-bottom,0px)));
+  overflow:auto;overscroll-behavior:contain;border:1px solid var(--rank-color);border-radius:8px;background:#050608;
+}
+.level-rank-rewards > li{
+  max-inline-size:100%;padding:2px 6px;border:1px solid #4d6157;border-radius:6px;
+  color:#e3f2e9;background:#1a2924;font-size:max(12px,.8rem);font-weight:650;line-height:1.25;overflow-wrap:anywhere;
+}

@@ -346,6 +346,56 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   // Both surfaces use the selected committed PROFILE. No polling, game-grid
   // rebuilds, layout reads, changes to XP, or writes from the rank widget.
   const rankPainted=new WeakMap();
+  // Display only the shipped B1 entitlements. Rank alone never advertises an
+  // unreleased reward. Beginner is also the effective rank of an old PROFILE.
+  const rankRewards=[
+   [1,'discard','+1 discard per round'],[2,'hand-size','+1 hand size'],[3,'round-xp','+10 Player XP per played round'],
+   [4,'joker-slot','+1 Joker slot'],[6,'consumable-slot','+1 consumable slot'],[10,'round-hand','+1 hand per round']
+  ];
+  function rankRewardCount(tier){let count=0;while(count<rankRewards.length&&rankRewards[count][0]<=tier)count++;return count;}
+  function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
+  function rankRewardItems(count){return rankRewards.slice(0,count).map(([,id,text])=>'<li data-rank-reward="'+id+'">'+_auxInline('uiC.ranks.reward.'+id,text)+'</li>').join('');}
+  function rankRewardsHtml(count){
+   return count?'<ul class="level-rank-rewards" role="list" aria-label="'+_auxEsc(rankRewardsLabel())+'">'+rankRewardItems(count)+'</ul>':'';
+  }
+  // Home has no room for an extra fixed row. Only an explicit tap opens the
+  // wrapped list; transient open state is never persisted or an XP action.
+  let openRankRewards=null;
+  function closeRankRewards(focus=false){
+   if(!openRankRewards)return;
+   const {toggle,list,events}=openRankRewards;openRankRewards=null;events.abort();
+   list.hidden=true;toggle.setAttribute('aria-expanded','false');
+   if(focus)toggle.focus({preventScroll:true});
+  }
+  function toggleRankRewards(toggle,list){
+   if(openRankRewards){closeRankRewards();return;}
+   const events=new AbortController(), options={capture:true,signal:events.signal};
+   openRankRewards={toggle,list,events};list.hidden=false;toggle.setAttribute('aria-expanded','true');
+   const outside=e=>{if(!toggle.contains(e.target)&&!list.contains(e.target))closeRankRewards();};
+   document.addEventListener('pointerdown',outside,options);
+   document.addEventListener('focusin',outside,options);
+   document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRankRewards(true);}},options);
+  }
+  function paintRankRewards(line,count,mode,locale,old){
+   let list=line.querySelector('.level-rank-rewards');
+   if(!count){
+    if(openRankRewards?.list===list)closeRankRewards();
+    list?.remove();line.querySelector('.level-rank-rewards-toggle')?.remove();return;
+   }
+   if(!list){line.insertAdjacentHTML('beforeend',rankRewardsHtml(count));list=line.querySelector('.level-rank-rewards');}
+   else if(list.childElementCount!==count||old&&old.locale!==locale){
+    list.setAttribute('aria-label',rankRewardsLabel());list.innerHTML=rankRewardItems(count);
+   }
+   if(mode!=='home')return;
+   let toggle=line.querySelector('.level-rank-rewards-toggle');
+   if(!toggle){
+    list.id='rank-home-rewards';list.hidden=true;list.tabIndex=0;
+    toggle=document.createElement('button');toggle.type='button';toggle.className='level-rank-rewards-toggle';
+    toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',list.id);
+    line.insertBefore(toggle,list);toggle.addEventListener('click',()=>toggleRankRewards(toggle,list));
+   }else if(old?.locale===locale)return;
+   toggle.textContent=_aux('uiC.ranks.rewardsToggle','Rewards');toggle.setAttribute('aria-label',rankRewardsLabel());
+  }
   function rankView(){
    const model=root.BOCloudSave?.playerRank,profile=api?.getProfile?.();
    if(!model||!profile||api?.rankHere?.()!==true||!displayAllowed('playerLevel'))return null;
@@ -358,14 +408,14 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    const done=localized(cards,{group:true}),needed=localized(max,{group:true});
    return {max,value:cards,percent,spoken:_aux('uiC.ranks.scoringProgress','Scoring cards: {done} of {needed}',{done,needed})};
   }
-  function ranksHtml(view=rankView()){
+  function ranksHtml(view=rankView(),earned=true){
    const rank=view?.rank,meter=view?rankMeter(view):{max:1,value:0,percent:'',spoken:''};
    const identity=rank?' data-rank-tier="'+rank.id+'"':'';
-   return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+(rank?_auxInline(rank.key,rank.name):'—')+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><div class="level-rank-track"><progress max="'+meter.max+'" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div></div>';
+   return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+(rank?_auxInline(rank.key,rank.name):'—')+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><div class="level-rank-track"><progress max="'+meter.max+'" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div>'+(earned?rankRewardsHtml(rankRewardCount(view?.tier)):'')+'</div>';
   }
-  function paintRankLine(line,view){
+  function paintRankLine(line,view,mode){
     const rank=view?.rank,cards=view?.cards,locale=root.BOTranslation?.getLocale?.(),old=rankPainted.get(line);
-   if(old&&old.rank===rank&&old.cards===cards&&old.locale===locale)return;
+   if(old&&old.rank===rank&&old.cards===cards&&old.locale===locale&&old.mode===mode)return;
    const meter=line.querySelector('.level-rank-meter');
    if(line.dataset.rankTier!==rank?.id){
      line.querySelector('.level-rank-value').innerHTML=rank?_auxInline(rank.key,rank.name):'—';
@@ -380,22 +430,27 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(bar.getAttribute('aria-valuetext')!==data.percent)bar.setAttribute('aria-valuetext',data.percent);
     if(percent.textContent!==data.percent)percent.textContent=data.percent;
    }
-    rankPainted.set(line,{rank,cards,locale});
+   if((mode||old?.mode)&&(!old||old.rank!==rank||old.locale!==locale||old.mode!==mode)){
+    paintRankRewards(line,mode?rankRewardCount(view?.tier):0,mode,locale,old);
+   }
+   rankPainted.set(line,{rank,cards,locale,mode});
   }
   function paintRanks(){
    const hud=$('#rank-hud');
    try{
-    const line=$('#overlay')?.hidden?null:$('#dialog-body > .levels-ranks');
-    if(!line&&!hud)return;
-    const view=rankView();
-    if(hud){
-      const hidden=!view;if(hud.hidden!==hidden){if(hidden)hud.querySelector('.level-rank-up')?.remove();hud.hidden=hidden;}
-     if(view){
-      if(!hud.firstElementChild)hud.innerHTML=ranksHtml(view);
-      paintRankLine(hud.firstElementChild,view);
-     }
-    }
-    if(line)paintRankLine(line,view);
+     const modalOpen=!$('#overlay')?.hidden,line=modalOpen?$('#dialog-body > .levels-ranks'):null;
+     if(!line&&!hud)return;
+     const view=rankView();
+     if(openRankRewards&&(!view||modalOpen))closeRankRewards();
+      if(hud){
+        const hidden=!view;if(hud.hidden!==hidden){if(hidden)hud.querySelector('.level-rank-up')?.remove();hud.hidden=hidden;}
+       if(view){
+        const mode=api?.rankRewardsHere?.()===true?'home':'';
+        if(!hud.firstElementChild)hud.innerHTML=ranksHtml(view,false);
+        paintRankLine(hud.firstElementChild,view,mode);
+       }
+      }
+      if(line)paintRankLine(line,view,'levels');
    }catch(_){if(hud)hud.hidden=true;/* Don't disrupt existing Levels refresh. */}
   }
   function celebrateRank(tier){
