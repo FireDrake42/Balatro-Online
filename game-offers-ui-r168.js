@@ -66,7 +66,7 @@
       for(const id of genres){const b=make('button','go-filter-chip',genreLabel(id));b.type='button';b.dataset.arcadeGenre=id;b.setAttribute('aria-pressed',String(category===id));b.onclick=()=>{category=id;render();};filter.append(b);}element.append(filter);
       const inGenre=g=>category==='all'||category===g;
       const featured=cabinets.filter(g=>inGenre(g.genre));if(featured.length){const title=make('h3','go-section-label',words[2]),sub=make('p','go-policy',words[3]),grid=make('div','go-grid go-free-grid');
-        for(const game of featured){const a=make('a','go-tile go-free-tile'),screen=make('span','go-tile-art');a.dataset.cabinet=game.id;a.href='arcade/'+game.id+'.html';a.style.setProperty('--go-accent',game.color);screen.innerHTML=artwork(game);a.append(make('span','go-state',genreLabel(game.genre)),screen,make('span','go-tile-name',game.name),make('span','go-tile-bottom',words[9]+'  ▸'));grid.append(a);}element.append(title,sub,grid);}
+        for(const game of featured){const a=make('a','go-tile go-free-tile'),screen=make('span','go-tile-art');a.dataset.cabinet=game.id;a.href='arcade-'+game.id+'.html';a.style.setProperty('--go-accent',game.color);screen.innerHTML=artwork(game);a.append(make('span','go-state',genreLabel(game.genre)),screen,make('span','go-tile-name',game.name),make('span','go-tile-bottom',words[9]+'  ▸'));grid.append(a);}element.append(title,sub,grid);}
       if(focusedGenre)filter.querySelector('[data-arcade-genre="'+focusedGenre+'"]')?.focus();
       const earning=view.ok&&view.tiles.some(t=>t.visible!==false&&!t.completed&&inGenre(originals[t.id]));
       if(!earning&&!featured.length&&view.ok)element.append(make('p','go-policy',words[8]));

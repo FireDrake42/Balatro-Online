@@ -24,7 +24,19 @@
   lockAudio=M.LA?.create({now,peek:audioPeek,schedule:(fn,delay)=>root.setTimeout(fn,delay),clear:id=>root.clearTimeout(id),paint:paintSlots,play:name=>root.BOAudio?.sfx(name)});
   const snapshot=()=>{const c=context(),b=host.binding();return {...c,...b,origin:host.origin(),stamp:host.stamp()}};
   function gameFence(c,expected){assertWritable('games-background');const v=context(),binding=host.binding();check(v.profile===c.profile&&v.run===c.run&&v.level===c.level&&host.stamp()===c.stamp&&binding.slot===c.slot&&binding.generation===c.generation,'The Games owner, slot, level or view changed.');check(json(v.profile)===c.profileJSON&&json(v.run??null)===c.runJSON&&host.read('profile')===expected&&host.read('run')===c.runRaw,'The complete Games PROFILE or RUN changed.');assertWritable('games-background')}
-  function commitGame(proposal){check(!destroyed&&!gameBusy,'Games saving is busy.');gameBusy=true;let attempted=false,applied=false;try{assertWritable('games-background');const v=context(),b=host.binding(),c={...v,...b,stamp:host.stamp(),profileJSON:json(v.profile),runJSON:json(v.run??null),profileRaw:host.read('profile'),runRaw:host.read('run')};check(proposal.beforeProfile===c.profile&&proposal.beforeJSON===c.profileJSON&&proposal.slot===c.slot&&proposal.generation===c.generation&&proposal.stamp===c.stamp,'The Games claim waited for a different profile.');check(typeof c.profileRaw==='string'&&json(JSON.parse(c.profileRaw))===c.profileJSON,'Saved and live whole profiles disagree. Reload safely before collecting.');host.validateProfile(c.profile);const next=JSON.parse(c.profileJSON);next.gameOffers=proposal.nextGameOffers;let xpResult=null;
+  function sameGameProfile(c){
+   if(typeof c.profileRaw!=='string')return false;
+   const saved=JSON.parse(c.profileRaw);
+   if(json(saved)===c.profileJSON)return true;
+   const base=saved?.advancedStats?.visibleSeconds;
+   if(!Number.isFinite(base)||base<0)return false;
+   const seconds=host.arcadeVisibleSeconds?.(c.profileRaw,c.profile,base);
+   if(!Number.isFinite(seconds)||seconds<=base)return false;
+   // Change only the comparison image. The complete JSON is still fenced.
+   saved.advancedStats.visibleSeconds=seconds;
+   return json(saved)===c.profileJSON;
+  }
+  function commitGame(proposal){check(!destroyed&&!gameBusy,'Games saving is busy.');gameBusy=true;let attempted=false,applied=false;try{assertWritable('games-background');const v=context(),b=host.binding(),c={...v,...b,stamp:host.stamp(),profileJSON:json(v.profile),runJSON:json(v.run??null),profileRaw:host.read('profile'),runRaw:host.read('run')};check(proposal.beforeProfile===c.profile&&proposal.beforeJSON===c.profileJSON&&proposal.slot===c.slot&&proposal.generation===c.generation&&proposal.stamp===c.stamp,'The Games claim waited for a different profile.');check(sameGameProfile(c),'Saved and live whole profiles disagree. Reload safely before collecting.');host.validateProfile(c.profile);const next=JSON.parse(c.profileJSON);next.gameOffers=proposal.nextGameOffers;let xpResult=null;
     if(proposal.reason==='games:link'){
      check(c.page==='home'&&c.tab==='games','Open the actual GAMES view before explicitly linking these offers.');
      check(proposal.confirmed===true&&own(proposal,'nextGameOfferAccess')&&proposal.xp===0&&proposal.coins===0&&json(proposal.receiptIds)==='[]','Explicit confirmation and a reward-free Games link are required.');
