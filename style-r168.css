@@ -830,14 +830,15 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 /* Home opens the earned list below the existing fixed band. Level details can
    show it inline. No shared HUD clearance or table rules are changed. */
 #rank-hud > .levels-ranks:has(> .level-rank-rewards-toggle){grid-template-columns:auto minmax(0,1fr) auto}
-#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-value{grid-column:2/-1}
-#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-meter{grid-column:1/3}
+#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-value{grid-column:2/-1;grid-row:1}
+#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-meter{grid-column:1/3;grid-row:2}
 .level-rank-rewards-toggle{
-  grid-column:3;grid-row:2;display:flex;align-items:center;gap:4px;padding:0;border:0;
-  background:none;color:#d3e8db;font:700 .72rem/1.15 system-ui,sans-serif;cursor:pointer;
+  /* The button itself spans both rows; mobile hit testing can skip a pseudo-element halo. */
+  grid-column:3;grid-row:1/3;align-self:stretch;position:relative;z-index:1;
+  display:flex;align-items:flex-end;gap:4px;margin:-5px -9px -5px -4px;padding:0 9px 5px 4px;border:0;
+  background:none;color:#d3e8db;font:700 .72rem/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
 }
-.level-rank-rewards-toggle::before{content:"";position:absolute;inset:0;border-radius:inherit}
-.level-rank-rewards-toggle:focus-visible::before{outline:2px solid #d3e8db;outline-offset:2px}
+.level-rank-rewards-toggle:focus-visible{outline:2px solid #d3e8db;outline-offset:-2px;border-radius:7px}
 .level-rank-rewards-toggle::after{content:"▾"}
 .level-rank-rewards-toggle[aria-expanded=true]::after{content:"▴"}
 .levels-ranks > .level-rank-rewards{
