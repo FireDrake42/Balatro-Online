@@ -778,19 +778,19 @@ html.fps-boost-ultra .bo-browser-fps{
 .instant-preview-failed{border-color:#f5a99e;background:#412728;pointer-events:auto}
 .instant-preview-failed button{justify-self:end}
 
-/* Levels rank: a static, single-row badge with wrapping room for large text.
+/* Home and Levels rank: a static, single-row badge with wrapping room for large text.
    Casino-sheen badge colors are scoped here so they also work off-table. */
-#dialog-body > .levels-ranks{
+:is(#dialog-body,#level-hud) > .levels-ranks{
   display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:.7rem;
   margin:.85rem 0 0;padding:.4rem .8rem;border:1px solid var(--rank-rim,var(--line));border-radius:10px;
   color:var(--rank-type,var(--gold));background-color:var(--rank-badge,#183337);line-height:1.28;
 }
-#dialog-body > .levels-ranks[data-rank-palette="deserted"]{--rank-type:#e2e4d7;--rank-badge:#363e3d;--rank-rim:#73786b;--rank-halo:#c2c7ac38}
-#dialog-body > .levels-ranks[data-rank-palette="timber"]{--rank-type:#f0d7b4;--rank-badge:#392b22;--rank-rim:#ac865c;--rank-halo:#daa96d46}
-#dialog-body > .levels-ranks[data-rank-palette="copper"]{--rank-type:#ffe0cc;--rank-badge:#4a2929;--rank-rim:#b9775a;--rank-halo:#eb9b663d}
-#dialog-body > .levels-ranks[data-rank-palette="velvet"]{--rank-type:#f7e4bc;--rank-badge:#3c2940;--rank-rim:#bb9b5b;--rank-halo:#d4a0b344}
-#dialog-body > .levels-ranks[data-rank-palette="private"]{--rank-type:#f8e6bc;--rank-badge:#272421;--rank-rim:#c3a16a;--rank-halo:#f2ca6944}
-html:not(.fps-boost) body:not(.bo-basic-style) #dialog-body > .levels-ranks[data-rank-palette]:not([data-rank-palette="classic"]){
+:is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette="deserted"]{--rank-type:#e2e4d7;--rank-badge:#363e3d;--rank-rim:#73786b;--rank-halo:#c2c7ac38}
+:is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette="timber"]{--rank-type:#f0d7b4;--rank-badge:#392b22;--rank-rim:#ac865c;--rank-halo:#daa96d46}
+:is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette="copper"]{--rank-type:#ffe0cc;--rank-badge:#4a2929;--rank-rim:#b9775a;--rank-halo:#eb9b663d}
+:is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette="velvet"]{--rank-type:#f7e4bc;--rank-badge:#3c2940;--rank-rim:#bb9b5b;--rank-halo:#d4a0b344}
+:is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette="private"]{--rank-type:#f8e6bc;--rank-badge:#272421;--rank-rim:#c3a16a;--rank-halo:#f2ca6944}
+html:not(.fps-boost) body:not(.bo-basic-style) :is(#dialog-body,#level-hud) > .levels-ranks[data-rank-palette]:not([data-rank-palette="classic"]){
   box-shadow:inset 0 1px 0 var(--rank-halo),0 0 7px var(--rank-halo);
 }
 .levels-ranks .level-rank-label{display:flex;align-items:center;gap:.38rem;font-size:.89rem;font-weight:750}
@@ -799,8 +799,15 @@ html:not(.fps-boost) body:not(.bo-basic-style) #dialog-body > .levels-ranks[data
   display:grid;align-content:center;min-block-size:2.56em;min-inline-size:0;
   font-size:1.067rem;font-weight:850;text-align:end;overflow-wrap:anywhere;
 }
+#level-hud:has(> .level-home-rank){flex-wrap:wrap;row-gap:7px}
+#level-hud > .level-home-rank{flex:0 0 100%;order:1;margin:0;padding:.18rem .55rem}
+#level-hud > .level-home-rank .level-rank-value{min-block-size:0}
+#level-hud:has(> .level-home-rank) .xp-main{margin-bottom:8px}
+body:has(#overlay:not([hidden]) #dialog-body > .levels-ranks) #level-hud > .level-home-rank{visibility:hidden}
 @media(max-width:700px){
   #dialog-body > .levels-ranks{gap:.35rem;padding-inline:.5rem}
+  #level-hud:has(> .level-home-rank) :is(.player-coins,.faucet-hud-button){order:2}
+  #level-hud:has(> .level-home-rank) .faucet-mini{order:3}
   .levels-ranks .level-rank-mark{display:none}
   .levels-ranks .level-rank-value{font-size:1rem;letter-spacing:-.012em}
 }

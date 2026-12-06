@@ -363,22 +363,28 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   return {rank,palette:rank?(level===1?'deserted':rank.palette):undefined};
  }
  function rankNameHtml(rank){return rank?_auxInline(rank.key,rank.name):'—';}
- function ranksHtml(){
-  const {rank,palette}=rankView();
-  const identity=rank?' data-rank-tier="'+rank.id+'" data-rank-palette="'+palette+'"':'';
-  return '<p class="levels-ranks"'+identity+'><span class="level-rank-label"><span class="level-rank-mark" aria-hidden="true">✦</span>'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankNameHtml(rank)+'</strong></p>';
- }
- function paintRanks(){
-  try{
-   const line=$('#dialog-body > .levels-ranks');if(!line||$('#overlay')?.hidden)return;
-   const {rank,palette}=rankView();
+  function ranksHtml({rank,palette}=rankView(),home=false){
+   const identity=rank?' data-rank-tier="'+rank.id+'" data-rank-palette="'+palette+'"':'';
+   return '<p class="levels-ranks'+(home?' level-home-rank':'')+'"'+identity+'><span class="level-rank-label"><span class="level-rank-mark" aria-hidden="true">✦</span>'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankNameHtml(rank)+'</strong></p>';
+  }
+  function paintRankLine(line,{rank,palette}){
    if(line.dataset.rankTier!==rank?.id){
     line.querySelector('.level-rank-value').innerHTML=rankNameHtml(rank);
     if(rank)line.dataset.rankTier=rank.id;else delete line.dataset.rankTier;
    }
    if(line.dataset.rankPalette!==palette){if(palette)line.dataset.rankPalette=palette;else delete line.dataset.rankPalette;}
-  }catch(_){/* Optional rank paint must not interrupt the original Levels refresh. */}
- }
+  }
+  function paintRanks(){
+   try{
+    const line=$('#overlay')?.hidden?null:$('#dialog-body > .levels-ranks'),home=$('#level-hud > .level-home-rank'),atHome=api?.homeRankHere?.()===true;
+    if(!line&&!home&&!atHome)return;
+    const view=rankView();
+    if(atHome&&view.rank){
+     if(home)paintRankLine(home,view);else $('#level-hud > .xp-main')?.insertAdjacentHTML('afterend',ranksHtml(view,true));
+    }else home?.remove();
+    if(line)paintRankLine(line,view);
+   }catch(_){/* Optional rank paint must not interrupt the original Levels refresh. */}
+  }
 // Top-level owned modal descriptor only; ordinary/nested parameters remain opaque in I18n.
 function openLevelModal(key,source,params,html){api.openModal(_aux(key,source,params),html,Object.freeze({kind:'authored-message',key,source,params:Object.freeze({...params})}))}
 function details(page){detailCostSignature=xpCostSignature();const p=progress(),last=Math.floor((playerMax()-1)/11),unlocked=Math.min(last,Math.floor(p.level/11));roadmapPage=Number.isInteger(page)&&page>=0&&page<=unlocked?page:unlocked;const start=roadmapPage===0?1:roadmapPage*11,end=Math.min(playerMax(),(roadmapPage+1)*11),rows=[];for(let i=start;i<=end;i++){const cost=i===p.level?P().progress(p,xpConfig()).required:P().costForProfile(p,i,xpConfig());rows.push('<article class="level-roadmap-row '+(i<=p.level?'earned':'')+("\"><b>"+_auxInline("aux.levels.ui.1709305c9fa9","Level")+" ")+number(i)+'</b><span>'+rewardHtml(i)+'</span><small>'+ (i===playerMax()?_auxInline("aux.levels.ui.2f99273b1bce","MAX PLAYER LEVEL"):cost===null?_auxInline("aux.levels.ui.17989085ad72","XP to next not supplied yet"):_auxInline("aux.levels.ui.a3e234d42600","{value1} XP to next",{value1:(exactXpParameter(cost))}))+'</small></article>')}const tabs=[];for(let i=0;i<=Math.min(last,unlocked+1);i++){const from=i===0?1:i*11,to=Math.min(playerMax(),(i+1)*11);tabs.push('<button class="btn ghost small '+(i===roadmapPage?'roadmap-active':'')+'" data-level-action="roadmap-page" data-page="'+i+'" '+(i>unlocked?'disabled':'')+'>'+from+'–'+to+(i>unlocked?_auxInline("aux.levels.ui.4b3af8277a9b"," · Level {value1}",{value1:(from)}):'')+'</button>')}openLevelModal("aux.levels.ui.09867241265e","Player levels · {value1}–{value2}",{value1:(start),value2:(end)},_auxMarkup(("<p"+" data-i18n=\"aux.levels.ui.cd3ad306d393\""+">"+_auxEsc(_aux("aux.levels.ui.cd3ad306d393","Your level persists across runs. Rewards apply immediately; XP at a locked cap is banked, not lost."))+"</p>")+workingDefaultsNote()+("<p"+" data-i18n=\"aux.levels.ui.b09426842348\""+">"+_auxEsc(_aux("aux.levels.ui.b09426842348","Base action XP: 1 per actual $1 spent, +3 per shop Joker purchase, +3 per successful Tarot use, +5 per Small/Big Blind skip, and 1 per card played. Small/Big/Boss wins: 3/5/10 × Ante. Positive hand-level gains: 3 XP each. Level15, Exp Potion, active physical Exp Jokers and manual22 multipliers apply to action rewards. Compound interest has no payment ceiling; Knowledge keeps its separate native rules."))+"</p><p>")+escape(capRulesText(p))+("</p><nav class=\"roadmap-pages\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.cea868a23797","Buff pages")+"\">")+tabs.join('')+'</nav><div class="level-roadmap">'+rows.join('')+'</div><div class="sheet-actions">'+graphButton()+'</div>'+ranksHtml()))}
