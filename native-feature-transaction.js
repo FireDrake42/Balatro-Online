@@ -9,12 +9,11 @@
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.BONativeFeatureTransaction=api;})(typeof window!=='undefined'?window:null,function(){'use strict';
  const JOURNAL_KEY='danis-table.tutorial-journal.v1';
  const KEYS=Object.freeze(['danis-table.profile.v1','danis-table.run.v1','danis-table.settings.v1']);
- // v1 KEYS/API/serialized record stay unchanged. v2 uses the SAME journal key
- // and only these existing canonical native banks, in this fixed order.
- const AUX_KEYS=Object.freeze(['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']);
- // v3 is reserved for a fixed paid Bankroll operation. Neither v1 nor v2
- // changes format, accepted keys, or proof/recovery behavior.
- const BUILD_KEYS=Object.freeze(['danis-table.bankroll-materials.v1','danis-table.bankroll-materials.backup.v1','danis-table.bankroll-paid.v1']);
+  // Semantic journal families (legacy wire v1/v2/v3). The v5 encoder changes
+  // only representation; it uses the same fixed image keys, evidence and locks.
+  const AUX_KEYS=Object.freeze(['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']);
+  const BUILD_KEYS=Object.freeze(['danis-table.bankroll-materials.v1','danis-table.bankroll-materials.backup.v1','danis-table.bankroll-paid.v1']);
+  const AUX_IMAGE_KEYS=Object.freeze([...KEYS,...AUX_KEYS]),BUILD_IMAGE_KEYS=Object.freeze([...KEYS,BUILD_KEYS[1],BUILD_KEYS[0],BUILD_KEYS[2]]);
  const TASK_COUNTERS=Object.freeze(['handsPlayed','cardsPlayed','moneyEarned','blindsWon','tarotsUsed']);
  function check(ok,message){if(!ok)throw new Error('Tutorial save: '+message);}
  function fields(value,names){
@@ -34,28 +33,59 @@
    check(Reflect.ownKeys(descriptors).length===length+1,'unexpected native source array fields.');
    const out=[];for(let i=0;i<length;i++){const d=descriptors[String(i)];check(d&&Object.hasOwn(d,'value')&&d.enumerable===true,'native source accessors/holes are unsupported.');out.push(d.value);}return out;
   }
-  // v4 is only emitted by Settings Save and proven stopped-claim cancellation. Its beforeimage is exact;
-  // after is an independent reconstruction, never a patch onto live storage.
+   // The deployed v4 pair remains readable. In both compact formats the before
+   // image is exact; after is reconstructed from that image, never live banks.
   // Offsets are UTF-16 code units (including inside surrogate pairs).
   const V4_MAX_UNITS=5*1024*1024;
   function boundedBanks(image){check(KEYS.reduce((n,k)=>n+(image[k]?.length??0),0)<=V4_MAX_UNITS,'Settings recovery image exceeds its size limit.');return image;}
-  function bankDelta(before,after){
+   const COPY_BLOCK=64,MAX_PARTS=512;
+   function copyRuns(before,after,left,right){
+    const oldEnd=before.length-right,end=after.length-right,anchors=new Map();
+    for(let i=left;i+COPY_BLOCK<=oldEnd;i+=COPY_BLOCK){const block=before.slice(i,i+COPY_BLOCK);if(!anchors.has(block))anchors.set(block,i);}
+    const parts=[];let literal=left,i=left;
+    while(i+COPY_BLOCK<=end){
+     const from=anchors.get(after.slice(i,i+COPY_BLOCK));if(from===undefined){i++;continue;}
+     let count=COPY_BLOCK;while(from+count<oldEnd&&i+count<end&&before.charCodeAt(from+count)===after.charCodeAt(i+count))count++;
+     if(i>literal)parts.push(after.slice(literal,i));parts.push([from,count]);i+=count;literal=i;
+     if(parts.length>=MAX_PARTS)return null;
+    }
+    if(!parts.length)return null;
+    if(literal<end)parts.push(after.slice(literal,end));return ['runs',left,right,parts];
+   }
+   function bankDelta(before,after){
    if(before===after)return ['same'];
    const raw=['raw',after];if(before===null||after===null)return raw;
    const limit=Math.min(before.length,after.length);let left=0,right=0;
    while(left<limit&&before.charCodeAt(left)===after.charCodeAt(left))left++;
    while(right<limit-left&&before.charCodeAt(before.length-1-right)===after.charCodeAt(after.length-1-right))right++;
-   if(left===0&&right===0)return raw;
-   const splice=['splice',left,right,after.slice(left,after.length-right)];
-   return JSON.stringify(splice).length<JSON.stringify(raw).length?splice:raw;
-  }
-  function decodeBankDelta(before,input){
+    const splice=['splice',left,right,after.slice(left,after.length-right)];
+    const rawUnits=JSON.stringify(raw).length,spliceUnits=JSON.stringify(splice).length;
+    const basic=spliceUnits<rawUnits?splice:raw;
+    // Independent edits far apart must not force a second copy of the large
+    // common middle. Spend this extra exact scan only on a large literal.
+    if(splice[3].length<16384)return basic;
+    const runs=copyRuns(before,after,left,right);
+    return runs&&JSON.stringify(runs).length<Math.min(rawUnits,spliceUnits)?runs:basic;
+   }
+   function decodeBankDelta(before,input,allowRuns=false){
    const op=list(input,4,1);
    if(op[0]==='same'&&op.length===1)return before;
    if(op[0]==='raw'&&op.length===2&&(op[1]===null||typeof op[1]==='string'))return op[1];
    const [kind,left,right,middle]=op;
-   check(kind==='splice'&&op.length===4&&typeof before==='string'&&Number.isSafeInteger(left)&&Number.isSafeInteger(right)&&left>=0&&right>=0&&left<=before.length&&right<=before.length-left&&typeof middle==='string'&&left+right+middle.length<=V4_MAX_UNITS,'invalid Settings recovery splice.');
-   return before.slice(0,left)+middle+before.slice(before.length-right);
+    check(op.length===4&&typeof before==='string'&&Number.isSafeInteger(left)&&Number.isSafeInteger(right)&&left>=0&&right>=0&&left<=before.length&&right<=before.length-left,'invalid compact recovery bounds.');
+    if(kind==='splice')check(typeof middle==='string'&&left+right+middle.length<=V4_MAX_UNITS,'invalid compact recovery splice.');
+    else check(allowRuns&&kind==='runs','invalid compact recovery operation.');
+    let text=middle;
+    if(kind==='runs'){
+     let units=left+right;
+     text=list(middle,MAX_PARTS,1).map(part=>{
+      if(typeof part==='string'){units+=part.length;check(units<=V4_MAX_UNITS,'compact recovery output exceeds its size limit.');return part;}
+      const [from,count]=list(part,2,2);
+      check(Number.isSafeInteger(from)&&Number.isSafeInteger(count)&&from>=0&&count>0&&from<=before.length&&count<=before.length-from,'invalid compact recovery copy.');
+      units+=count;check(units<=V4_MAX_UNITS,'compact recovery output exceeds its size limit.');return before.slice(from,from+count);
+     }).join('');
+    }
+    return before.slice(0,left)+text+before.slice(before.length-right);
   }
   function decodeSettings(raw,parsed){
    check(raw.length<=V4_MAX_UNITS,'Settings recovery frame exceeds its size limit.');
@@ -66,10 +96,26 @@
    const after=boundedBanks(Object.fromEntries(KEYS.map(key=>[key,decodeBankDelta(before[key],delta[key])])));
    return {...j,before,after};
   }
-  function encodeSettings(id,context,before,after){
-   boundedBanks(before);boundedBanks(after);
-   return {version:4,id,state:'prepared',context,before,afterDelta:Object.fromEntries(KEYS.map(key=>[key,bankDelta(before[key],after[key])]))};
-  }
+   const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']}});
+   function compactShape(kind){check(typeof kind==='string'&&Object.hasOwn(compactKinds,kind),'unsupported compact recovery kind.');return compactKinds[kind];}
+   function compactBanks(image,keys){const out=fields(image,keys);let units=0;for(const k of keys){check(out[k]===null||typeof out[k]==='string','raw compact banks must be strings or null.');units+=out[k]?.length??0;}check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');return out;}
+   function decodeCompact(raw,parsed){
+    check(raw.length<=V4_MAX_UNITS,'compact recovery frame exceeds its size limit.');
+    const {version,keys,evidence}=compactShape(parsed.kind),j=fields(parsed,['version','kind','id','state','context','before','afterDelta',...evidence]);
+    const before=compactBanks(j.before,keys),afterDelta=fields(j.afterDelta,keys);
+    check(j.version===5&&JSON.stringify({...j,before,afterDelta})===raw,'noncanonical compact recovery frame.');
+    const after={};let units=0;
+    for(const k of keys){after[k]=decodeBankDelta(before[k],afterDelta[k],true);units+=after[k]?.length??0;check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');}
+    return {version,id:j.id,state:j.state,context:j.context,before,after,...Object.fromEntries(evidence.map(k=>[k,j[k]]))};
+   }
+   function compactWires(kind,id,context,before,after,evidence={}){
+    const shape=compactShape(kind),keys=shape.keys;
+    compactBanks(before,keys);compactBanks(after,keys);
+    const journal={version:5,kind,id,state:'prepared',context,before,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence};
+    const prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'}),decoded=decodeCompact(prepared,JSON.parse(prepared));
+    check(committed.length<=V4_MAX_UNITS&&keys.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k])&&shape.evidence.every(k=>JSON.stringify(decoded[k])===JSON.stringify(evidence[k])),'invalid or oversized compact recovery frame.');
+    return {prepared,committed};
+   }
   function sourceKeys(value){const keys=list(value,2,1);check(keys.every((key,i)=>AUX_KEYS.includes(key)&&(i===0||AUX_KEYS.indexOf(keys[i-1])<AUX_KEYS.indexOf(key))),'unknown, duplicate or unordered native source banks.');return keys;}
  function stamp(value){check(Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000,'invalid original native source time.');return value;}
  function taskCounters(value,after=false){const hasScore=!!value&&Object.hasOwn(value,'handScore'),names=[...TASK_COUNTERS,...hasScore?['handScore']:[]],out=fields(value,names);check(!after||hasScore,'native task after score is required.');for(const n of Object.values(out))check(typeof n==='number'&&Number.isFinite(n)&&n>=0,'invalid native task counter.');return out;}
@@ -108,16 +154,14 @@
    if(mustPause){paused=true;reason=result.message;if(typeof onPause==='function'){try{onPause(result);}catch(_){/* Never let a UI callback erase the original uncertainty. */}}}
    throw result;
   }
-   function commitPair(request,settings){
+    function commit(request){
    let attempted=false;
    try{
     const input=fields(request,['context','before','after']),before=banks(input.before),after=banks(input.after),context=input.context;
     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');
     validate(before);validate(after);exact(before,null,context);
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-     const journal=settings?encodeSettings(id,context,before,after):{version:1,id,state:'prepared',context,before,after};
-     const prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
-     if(settings){const decoded=decodeSettings(prepared,JSON.parse(prepared));check(committed.length<=V4_MAX_UNITS&&KEYS.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k]),'invalid or oversized Settings recovery frame.');}
+     const {prepared,committed}=compactWires('pair',id,context,before,after);
     exact(before,null,context);
     attempted=true;storage.setItem(JOURNAL_KEY,prepared);exact(before,prepared,context);
     for(const key of KEYS){
@@ -130,8 +174,8 @@
     return Object.freeze({committed:true,id});
     }catch(error){return failure(error,attempted);}
    }
-   function commit(request){return commitPair(request,false);}
-   function commitCompact(request){return commitPair(request,true);}
+    // Keep the deployed Settings/approved cancellation API; both encoders are identical.
+    const commitCompact=commit;
   // v2 validates original source-model evidence before the first journal write.
   // Its commit fences require the EXACT phase-known image, not merely either
   // proposed image. New-session recovery alone may inspect known mixed banks.
@@ -153,7 +197,7 @@
     const input=fields(request,['context','before','after','sourceKeys','sources']),a=auxiliary(input),context=input.context;
     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');auxValidate(a,context);const current={...a.before};auxExact(a,current,null,context,'commit');
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-    const journal={version:2,id,state:'prepared',context,before:a.before,after:a.after,sourceKeys:a.sourceKeys,sources:a.sources},prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
+     const {prepared,committed}=compactWires('source',id,context,a.before,a.after,{sourceKeys:a.sourceKeys,sources:a.sources});
     auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
     for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
     auxExact(a,a.after,prepared,context,'commit');storage.setItem(JOURNAL_KEY,committed);auxExact(a,a.after,committed,context,'commit');storage.removeItem(JOURNAL_KEY);auxExact(a,a.after,null,context,'commit');
@@ -168,7 +212,7 @@
    auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
   }
   function builds(input){
-   const keys=[...KEYS,BUILD_KEYS[1],BUILD_KEYS[0],BUILD_KEYS[2]],before=fields(input.before,keys),after=fields(input.after,keys),at=stamp(input.at);
+    const keys=BUILD_IMAGE_KEYS,before=fields(input.before,keys),after=fields(input.after,keys),at=stamp(input.at);
    for(const image of [before,after])for(const key of keys)check(image[key]===null||typeof image[key]==='string','raw paid-build banks must be strings or null.');
    check(typeof input.context==='string'&&input.context.length>0&&typeof options.validateBuildTransition==='function'&&typeof options.assertBuildLock==='function','this reader cannot validate a paid-build journal; keep it for the matching main game.');
    options.assertBuildLock();
@@ -182,7 +226,7 @@
     const input=fields(request,['context','before','after','command','at']),a=builds(input),{context,command}=input,current={...a.before};
     auxExact(a,current,null,context,'commit');
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-    const journal={version:3,id,state:'prepared',context,before:a.before,after:a.after,command,at:a.at},prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
+     const {prepared,committed}=compactWires('build',id,context,a.before,a.after,{command,at:a.at});
     auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
     // Preserve the materials backup-before-overwrite rule in the same journal.
     for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
@@ -203,7 +247,8 @@
    try{
     check(!paused,'saving is paused; a new session is required for recovery.');
     const raw=readable(JOURNAL_KEY);if(raw===null)return Object.freeze({recovered:false});
-    const parsed=JSON.parse(raw);if(parsed&&parsed.version===2)return recoverAux(raw,parsed,()=>{attempted=true;});
+     const wire=JSON.parse(raw),parsed=wire?.version===5?decodeCompact(raw,wire):wire;
+     if(parsed?.version===2)return recoverAux(raw,parsed,()=>{attempted=true;});
     if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
      const j=parsed?.version===4?decodeSettings(raw,parsed):fields(parsed,['version','id','state','context','before','after']);
      check((j.version===1||j.version===4)&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported recovery journal.');

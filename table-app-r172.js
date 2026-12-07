@@ -67,12 +67,32 @@ const __boGPDiagD1=(function(){'use strict';
    __boGPDiagD1_first=__boGPDiagD1_token.candidate;__boGPDiagD1_token.candidate=null;
   }catch(__boGPDiagD1_ignored){}}
   function __boGPDiagD1_snapshot(){try{return __boGPDiagD1_first?JSON.parse(JSON.stringify(__boGPDiagD1_first)):__boGPDiagD1_unavailable();}catch(__boGPDiagD1_ignored){return __boGPDiagD1_unavailable();}}
+   function __boGPDiagD1_census(details){
+    const census=document.createElement('pre'),ceiling=document.createElement('p');
+    census.setAttribute('data-gp-storage','census');census.style.whiteSpace='pre-wrap';census.style.overflowWrap='anywhere';
+    ceiling.textContent='localStorage ceiling: not reported by this browser.';
+    try{
+     const bank=window.localStorage,count=bank.length,rows=new Map();let total=0;
+     for(let i=0;i<count;i++){
+      const key=bank.key(i),units=key===null?null:bank.getItem(key)?.length;
+      if(key===null||units==null||rows.has(key))throw Error('Storage changed.');
+      const bytes=2*(key.length+units);rows.set(key,bytes);total+=bytes;
+     }
+     if(bank.length!==count)throw Error('Storage changed.');
+     census.textContent=['Read-only localStorage census (key + value, UTF-16 bytes)',`Total: ${total} B across ${count} keys`,...[...rows.keys()].sort().map(key=>`${JSON.stringify(key)}: ${rows.get(key)} B`)].join('\n');
+    }catch(_){census.textContent='Read-only localStorage census unavailable (access denied or storage changed during the read).';}
+    details.append(census,ceiling);
+    try{window.navigator.storage?.estimate?.().then(report=>{
+     if(Number.isSafeInteger(report?.quota)&&report.quota>=0)ceiling.textContent+=` Browser origin-wide estimate: ${report.quota} B (not the localStorage ceiling).`;
+    }).catch(()=>{});}catch(_){}
+   }
   function __boGPDiagD1_append(__boGPDiagD1_root){try{
    const __boGPDiagD1_details=document.createElement('details'),__boGPDiagD1_summary=document.createElement('summary'),__boGPDiagD1_pre=document.createElement('pre');
    __boGPDiagD1_details.setAttribute('data-gp-diag','GP-D1');__boGPDiagD1_summary.textContent='Games save diagnostic GP-D1 (diagnostic only, not a fix)';
    const __boGPDiagD1_state=__boGPDiagD1_snapshot();
    __boGPDiagD1_pre.textContent=__boGPDiagD1_state&&__boGPDiagD1_state.relation==='confirmed-games-warning'?'setItem attempted means the call boundary was reached, not proof of native body entry or write commit. Returned is not durability proof.\n'+JSON.stringify(__boGPDiagD1_state):'GP-D1: No matching store failure captured. Cause, commit and durability are unknown. Do not retry the reward.';
-   __boGPDiagD1_details.append(__boGPDiagD1_summary,__boGPDiagD1_pre);__boGPDiagD1_root.append(__boGPDiagD1_details);
+    __boGPDiagD1_details.append(__boGPDiagD1_summary,__boGPDiagD1_pre);__boGPDiagD1_root.append(__boGPDiagD1_details);
+    __boGPDiagD1_census(__boGPDiagD1_details);
   }catch(__boGPDiagD1_ignored){}}
   return {enter:__boGPDiagD1_enter,end:__boGPDiagD1_end,capture:__boGPDiagD1_capture,promote:__boGPDiagD1_promote,snapshot:__boGPDiagD1_snapshot,append:__boGPDiagD1_append};
  }catch(__boGPDiagD1_ignored){return {enter(){return null;},end(){},capture(){},promote(){},snapshot(){try{return {schemaVersion:1,buildId:'GP-D1',relation:'unavailable',captureUnavailable:true,sourceFrames:[]};}catch(__boGPDiagD1_ignored){return null;}},append(){}};}
@@ -726,7 +746,7 @@ const bankrollPayment=window.BOBankrollMaterialsStore;
    buildLockHeld=true;try{return fn();}finally{buildLockHeld=false;}
   });
  }
- function recoverBankrollAware(tx){const raw=localStorage.getItem(NFT.JOURNAL_KEY);return raw!==null&&JSON.parse(raw)?.version===3?withBuildLock(()=>tx.recover()):tx.recover();}
+ function recoverBankrollAware(tx){const raw=localStorage.getItem(NFT.JOURNAL_KEY),j=raw===null?null:JSON.parse(raw);return j?.version===3||j?.version===5&&j.kind==='build'?withBuildLock(()=>tx.recover()):tx.recover();}
  function nativeFeatureTransaction(){if(!NFT)throw Error('The paired native save module is unavailable.');return NFT.create({storage:localStorage,assertOwner(){if(!nativeFeaturePermit)throw Error('Native feature permit is missing.');nativeFeaturePermit.assert();},assertContext:assertFeatureContext,validateBank:validateFeatureBank,validateImage:validateFeatureImage,validateAuxTransition:request=>CS.validateAuxTransition(request),validateBuildTransition:bankrollPayment?.validateBuildTransition,assertBuildLock,token:()=>newRunId().replace(/[^a-zA-Z0-9_-]/g,'_'),onPause:pauseNativeFeature});}
 async function recoverNativeFeature(){try{if(localStorage.getItem('danis-table.tutorial-journal.v1')===null)return;if(!NFT)throw Error('The complete native recovery module is unavailable. All pending save images were retained.');await slotLocks(async()=>{nativeFeaturePermit={assert(){writerGuard.assert();slotStore.assertCurrent();if(!conductAllowed())throw Error('Playing is paused.');}};try{await recoverBankrollAware(nativeFeatureTransaction());}finally{nativeFeaturePermit=null;}});}catch(error){pauseNativeFeature(error);throw error;}}
 function rememberFreshTutorialGeneration(){nativeSettingsWitness=localStorage.getItem(SETTINGS);const m=slotStore.read(),s=m.slots[m.active-1];if(s.profileSeen===false&&s.archive===null&&SS.KEYS.filter(k=>k!==SS.RESET_KEY).every(k=>localStorage.getItem(k)===null)&&!NR?.isResetGeneration(localStorage,m.active,s.generation))tutorialFreshProof=Object.freeze({fresh:true,slot:m.active,generation:s.generation});}

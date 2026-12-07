@@ -2,7 +2,7 @@
    has its full storage budget for saves. Restores offline support when the
    device has room again. */
 'use strict';
-const VERSION = 'bankroll-gems-r1-651d2334f391-online-only';
+const VERSION = 'bankroll-gems-r1-09d3c33edc55-online-only';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {
