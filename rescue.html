@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · repair</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:20px;font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#10161b;color:#e8f0f2}
+  h1{font-size:20px;margin:0 0 4px}
+  p.lead{margin:0 0 18px;color:#9fb3ba;font-size:14px}
+  section{background:#172129;border:1px solid #24333d;border-radius:12px;padding:14px;margin:0 0 14px}
+  h2{font-size:15px;margin:0 0 8px;color:#8fe3b0}
+  button{display:block;width:100%;padding:14px;margin:8px 0 0;font-size:16px;font-weight:600;border-radius:10px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2}
+  button:active{background:#26404e}
+  button.primary{background:#1f6f4a;border-color:#2f9c6a}
+  button.danger{background:#6d2430;border-color:#a3394a}
+  pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:#9fb3ba;margin:10px 0 0;max-height:230px;overflow:auto}
+  small{color:#7d9099}
+</style>
+</head>
+<body>
+<h1>Balatro Online · repair page</h1>
+<p class="lead">This page only touches cached website files. Your saved game lives in this browser's storage and is <b>not</b> touched.</p>
+
+<section>
+  <h2>1 · Check</h2>
+  <button id="check">Check storage &amp; offline cache</button>
+  <pre id="status">Tap to check.</pre>
+</section>
+
+<section>
+  <h2>2 · Save a backup copy</h2>
+  <button id="backup" class="primary">Download my save backup</button>
+  <small>Downloads a JSON file with every saved key. Keep it somewhere safe.</small>
+  <pre id="backupOut"></pre>
+</section>
+
+<section>
+  <h2>3 · Repair the offline cache</h2>
+  <button id="repair" class="danger">Delete cached files and reload the game</button>
+  <small>Deletes only the offline file cache and the service worker. Saved progress is untouched.</small>
+  <pre id="repairOut"></pre>
+</section>
+
+<script>
+(function(){
+  'use strict';
+  var statusEl=document.getElementById('status');
+  var backupOut=document.getElementById('backupOut');
+  var repairOut=document.getElementById('repairOut');
+  function say(el,text){el.textContent=text;}
+  function keys(){var out=[];try{for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)out.push(k);}}catch(e){}return out.sort();}
+  function saved(){return keys().filter(function(k){return k.indexOf('danis-table')===0;});}
+
+  document.getElementById('check').addEventListener('click',async function(){
+    say(statusEl,'Checking…');
+    var lines=[];
+    try{
+      var s=keys();
+      lines.push('Saved keys in this browser: '+s.length);
+      lines.push('Game keys: '+saved().length);
+      var regs=navigator.serviceWorker?await navigator.serviceWorker.getRegistrations():[];
+      lines.push('Service workers: '+regs.length);
+      if(window.caches&&caches.keys){
+        var names=await caches.keys();
+        lines.push('Caches: '+names.length);
+        for(var i=0;i<names.length;i++){
+          var c=await caches.open(names[i]);
+          var ks=await c.keys();
+          lines.push('  · '+names[i]+' → '+ks.length+' files');
+        }
+      }
+      lines.push('');
+      lines.push('If “Caches” shows a build with very few files, or the game shows the offline message, use step 3.');
+    }catch(e){lines.push('Error: '+e.message);}
+    say(statusEl,lines.join('\n'));
+  });
+
+  document.getElementById('backup').addEventListener('click',function(){
+    try{
+      var data={};
+      keys().forEach(function(k){data[k]=localStorage.getItem(k);});
+      var payload=JSON.stringify({exportedAt:new Date().toISOString(),origin:location.origin,keys:data},null,1);
+      var blob=new Blob([payload],{type:'application/json'});
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download='balatro-save-backup-'+new Date().toISOString().slice(0,19).replace(/[:T]/g,'-')+'.json';
+      document.body.appendChild(a);a.click();a.remove();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      say(backupOut,'Backup created with '+Object.keys(data).length+' keys. If Safari asked where to save it, choose “Files”.');
+    }catch(e){say(backupOut,'Could not create the backup: '+e.message);}
+  });
+
+  document.getElementById('repair').addEventListener('click',async function(){
+    say(repairOut,'Repairing…');
+    var log=[];
+    try{
+      if(window.caches&&caches.keys){
+        var names=await caches.keys();
+        for(var i=0;i<names.length;i++){await caches.delete(names[i]);log.push('deleted cache '+names[i]);}
+        log.push('caches deleted: '+names.length);
+      }
+      if(navigator.serviceWorker){
+        var regs=await navigator.serviceWorker.getRegistrations();
+        for(var j=0;j<regs.length;j++){await regs[j].unregister();}
+        log.push('service workers removed: '+regs.length);
+      }
+      log.push('saved keys still present: '+saved().length);
+      log.push('Reloading the game…');
+      say(repairOut,log.join('\n'));
+      setTimeout(function(){location.replace('/index.html?repaired='+Date.now());},900);
+    }catch(e){log.push('Error: '+e.message);say(repairOut,log.join('\n'));}
+  });
+})();
+</script>
+</body>
+</html>
