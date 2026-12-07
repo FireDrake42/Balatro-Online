@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · write test</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:10px;font:15px/1.4 -apple-system,system-ui,sans-serif;background:#000;color:#fff}
+  h1{font-size:18px;margin:0 0 8px}
+  pre{white-space:pre-wrap;font-size:52px;line-height:1.25;font-weight:900;color:#000;background:#fff;border-radius:8px;padding:14px;min-height:200px}
+  button{width:100%;padding:15px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2;margin-top:10px}
+  button.go{background:#1f6f4a;border-color:#2f9c6a}
+</style>
+</head>
+<body>
+<h1 style="font-size:14px;margin:0 0 6px">Write test</h1>
+<pre id="out">Tap the button.</pre>
+<button id="run" class="go">Test saving</button>
+<button id="copy">Copy report</button>
+<script>
+(function(){
+  'use strict';
+  var out=document.getElementById('out');
+  function log(t){out.textContent+='\n'+t;}
+  document.getElementById('run').addEventListener('click',function(){
+    out.textContent='Testing…';
+    try{
+      localStorage.setItem('__probe_small','1');
+      log('Small write: OK');
+      localStorage.removeItem('__probe_small');
+    }catch(e){log('Small write FAILED: '+(e.name||'?')+' — '+(e.message||''));}
+    try{
+      var big='x'.repeat(300*1024);
+      localStorage.setItem('__probe_big',big);
+      log('300 KB write: OK ('+localStorage.getItem('__probe_big').length+' chars)');
+      localStorage.removeItem('__probe_big');
+    }catch(e){log('300 KB write FAILED: '+(e.name||'?')+' — '+(e.message||''));}
+    try{
+      var n=0,b=0;
+      for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);n++;b+=(localStorage.getItem(k)||'').length;}
+      log('Keys now: '+n+', total ~'+(b/1024).toFixed(0)+' KB');
+    }catch(e){log('Count failed: '+e.name);}
+    log('If both writes are OK, saving works and the pause was the tab lock.');
+  });
+  document.getElementById('copy').addEventListener('click',async function(){
+    try{await navigator.clipboard.writeText(out.textContent);document.getElementById('copy').textContent='Copied';}
+    catch(e){
+      var ta=document.createElement('textarea');ta.value=out.textContent;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');document.getElementById('copy').textContent='Copied';}catch(_){}
+      ta.remove();
+    }
+  });
+})();
+</script>
+</body>
+</html>
