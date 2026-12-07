@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · capacity</title>
+<style>
+body{margin:0;padding:8px;background:#000;color:#fff;font:14px/1.3 -apple-system,system-ui,sans-serif}
+pre{white-space:pre-wrap;font-size:30px;line-height:1.25;font-weight:900;color:#000;background:#fff;border-radius:8px;padding:10px;margin:0}
+button{width:100%;padding:14px;font-size:18px;font-weight:800;border-radius:10px;border:0;background:#1f6f4a;color:#fff;margin:8px 0}
+</style></head><body>
+<button id="run">Measure save capacity</button>
+<pre id="out">Tap the button.</pre>
+<script>
+(function(){
+ var out=document.getElementById('out');
+ function tryWrite(kb){
+   var s='x'.repeat(kb*1024);
+   try{localStorage.setItem('__cap',s);localStorage.removeItem('__cap');return null;}
+   catch(e){return e.name||'error';}
+ }
+ document.getElementById('run').addEventListener('click',function(){
+   var lines=[],max=0;
+   [512,1024,1536,2048,2560,3072,3584,4096].forEach(function(kb){
+     var err=tryWrite(kb);
+     if(!err){max=kb;lines.push(kb+' KB OK');}
+     else{lines.push(kb+' KB FAIL');}
+   });
+   out.textContent='Biggest single write: '+max+' KB\n'+lines.join('\n');
+ });
+})();
+</script></body></html>
