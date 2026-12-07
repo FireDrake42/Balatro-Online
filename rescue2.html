@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · repair 2</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:18px;font:16px/1.4 -apple-system,system-ui,sans-serif;background:#0f1519;color:#e8f0f2}
+  h1{font-size:19px;margin:0 0 6px}
+  p{margin:0 0 14px;color:#9fb3ba;font-size:14px}
+  button{display:block;width:100%;padding:16px;margin:10px 0;font-size:17px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2}
+  button.go{background:#1f6f4a;border-color:#2f9c6a}
+  pre{white-space:pre-wrap;font-size:12px;color:#8fd7a8;background:#141d23;border-radius:10px;padding:10px;max-height:260px;overflow:auto;margin:12px 0 0}
+  small{color:#7d9099}
+</style>
+</head>
+<body>
+<h1>Repair the game files</h1>
+<p>This removes the broken offline copy only. Your saved progress is never touched.</p>
+<button id="go" class="go">Repair now</button>
+<button id="backup">Download my save backup first</button>
+<small>If nothing happens within 20 seconds, close this tab and reopen the game online.</small>
+<pre id="log">Ready.</pre>
+<script>
+(function(){
+  'use strict';
+  var logEl=document.getElementById('log'), lines=[];
+  function log(t){lines.push(t);logEl.textContent=lines.join('\n');}
+  function timeout(p,ms,label){
+    return Promise.race([p,new Promise(function(res){setTimeout(function(){res('timeout:'+label);},ms);})]);
+  }
+  document.getElementById('backup').addEventListener('click',function(){
+    try{
+      var data={};for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)data[k]=localStorage.getItem(k);}
+      var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),keys:data},null,1)],{type:'application/json'});
+      var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+      a.download='balatro-save-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();
+      log('Backup downloaded ('+Object.keys(data).length+' keys).');
+    }catch(e){log('Backup failed: '+e.message);}
+  });
+  document.getElementById('go').addEventListener('click',async function(){
+    var btn=document.getElementById('go');btn.disabled=true;btn.textContent='Working…';
+    log('1. Removing the broken worker…');
+    try{
+      if(navigator.serviceWorker){
+        var regs=await timeout(navigator.serviceWorker.getRegistrations(),4000,'list');
+        if(typeof regs==='string'){log('   '+regs);}
+        else{
+          for(var i=0;i<regs.length;i++){
+            var r=await timeout(regs[i].unregister(),4000,'unregister');
+            log('   worker '+i+': '+(typeof r==='string'?r:'removed'));
+          }
+          if(!regs.length)log('   no workers registered');
+        }
+      }
+    }catch(e){log('   error: '+e.message);}
+    log('2. Dropping cached files…');
+    try{
+      if(window.caches&&caches.keys){
+        var names=await timeout(caches.keys(),4000,'keys');
+        if(typeof names==='string'){log('   '+names+' (skipping)');}
+        else{
+          for(var j=0;j<names.length;j++){
+            var d=await timeout(caches.delete(names[j]),4000,'delete');
+            log('   '+names[j]+': '+(typeof d==='string'?d:'deleted'));
+          }
+          if(!names.length)log('   nothing cached');
+        }
+      }
+    }catch(e){log('   error: '+e.message);}
+    log('3. Reloading the game…');
+    btn.textContent='Reloading…';
+    setTimeout(function(){location.href='/index.html?r='+Date.now();},400);
+  });
+})();
+</script>
+</body>
+</html>
