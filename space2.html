@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · space check</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:16px;font:15px/1.45 -apple-system,system-ui,sans-serif;background:#0f1519;color:#e8f0f2}
+  h1{font-size:18px;margin:0 0 8px}
+  p{margin:0 0 12px;color:#9fb3ba;font-size:13px}
+  pre{white-space:pre-wrap;font-size:26px;line-height:1.35;font-weight:700;color:#b9ffd0;background:#141d23;border-radius:10px;padding:12px;min-height:120px}
+  button{width:100%;padding:15px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2;margin-top:10px}
+  button.go{background:#1f6f4a;border-color:#2f9c6a}
+</style>
+</head>
+<body>
+<h1>Space check</h1>
+<p>Shows how much room this site is using, then can drop the offline file cache.</p>
+<button id="scan" class="go">Check space</button>
+<button id="wipe">Drop offline file cache</button>
+<button id="copy">Copy report (paste it to Seviper)</button>
+<pre id="out">Tap “Check space”.</pre>
+<script>
+(function(){
+  'use strict';
+  var out=document.getElementById('out');
+  function log(t){out.textContent+='\n'+t;}
+  function mb(n){return (n/1024/1024).toFixed(1)+' MB';}
+  function timeout(p,ms,label){return Promise.race([p,new Promise(function(r){setTimeout(function(){r('timeout:'+label);},ms);})]);}
+  document.getElementById('scan').addEventListener('click',async function(){
+    out.textContent='Scanning…';
+    try{
+      if(navigator.storage&&navigator.storage.estimate){
+        var e=await navigator.storage.estimate();
+        log('Site usage: '+mb(e.usage||0)+' of '+mb(e.quota||0)+' allowed');
+        if(e.usageDetails)log('  caches '+(e.usageDetails.caches?mb(e.usageDetails.caches):'0 MB')+', storage '+(e.usageDetails.indexedDB?mb(e.usageDetails.indexedDB):'0 MB'));
+      }else{log('This browser does not report usage.');}
+      var names=await timeout(caches.keys(),5000,'keys');
+      if(typeof names==='string'){log(names);}
+      else{
+        log('Cached file sets: '+names.length);
+        for(var i=0;i<names.length;i++){
+          var c=await timeout(caches.open(names[i]),4000,'open');
+          if(typeof c==='string'){log('  '+names[i]+': '+c);continue;}
+          var ks=await timeout(c.keys(),4000,'list');
+          log('  '+names[i]+': '+(typeof ks==='string'?ks:ks.length+' files'));
+        }
+      }
+      var n=localStorage.length;var b=0;
+      for(var j=0;j<n;j++){var k=localStorage.key(j);b+=(localStorage.getItem(k)||'').length;}
+      log('Saved keys: '+n+' (~'+(b/1024).toFixed(0)+' KB)');
+    }catch(err){log('Error: '+err.message);}
+  });
+  document.getElementById('copy').addEventListener('click',async function(){
+    var t=out.textContent;
+    try{await navigator.clipboard.writeText(t);document.getElementById('copy').textContent='Copied — now paste it in Telegram';}
+    catch(e){
+      var ta=document.createElement('textarea');ta.value=t;document.body.appendChild(ta);ta.select();
+      try{document.execCommand('copy');document.getElementById('copy').textContent='Copied — now paste it in Telegram';}
+      catch(_){document.getElementById('copy').textContent='Copy failed — read the text above';}
+      ta.remove();
+    }
+  });
+  document.getElementById('wipe').addEventListener('click',async function(){
+    out.textContent='Dropping cached files…';
+    try{
+      var names=await timeout(caches.keys(),5000,'keys');
+      if(typeof names==='string'){log(names);return;}
+      for(var i=0;i<names.length;i++){
+        var d=await timeout(caches.delete(names[i]),6000,'delete');
+        log(names[i]+': '+(typeof d==='string'?d:(d?'deleted':'not found')));
+      }
+      log('Done. Reopen /index.html');
+    }catch(err){log('Error: '+err.message);}
+  });
+})();
+</script>
+</body>
+</html>
