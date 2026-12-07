@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · free space</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:16px;font:15px/1.4 -apple-system,system-ui,sans-serif;background:#0f1519;color:#e8f0f2}
+  h1{font-size:18px;margin:0 0 6px}
+  p{margin:0 0 10px;color:#9fb3ba;font-size:13px}
+  .row{display:flex;align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid #22313a}
+  .row input{width:22px;height:22px;flex:0 0 auto}
+  .name{flex:1;font-size:12px;word-break:break-all}
+  .sz{font-size:12px;color:#9fb3ba;flex:0 0 auto}
+  .keep{color:#8fd7a8}
+  button{width:100%;padding:15px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2;margin-top:12px}
+  button.del{background:#6d2430;border-color:#a3394a}
+  #msg{font-size:13px;color:#8fd7a8;margin-top:10px;white-space:pre-wrap}
+</style>
+</head>
+<body>
+<h1>Free space</h1>
+<p>Progress keys are marked <span class="keep">protected</span> and cannot be selected. Tick the extra keys you are happy to drop, then delete.</p>
+<div id="list"></div>
+<button id="all">Select every non-protected key</button>
+<button id="del" class="del">Delete selected</button>
+<div id="msg"></div>
+<script>
+(function(){
+  'use strict';
+  var PROTECT=/^danis-table\.(profile\.v1|run\.v1|settings\.v1|cloud-auth\.v1|bankroll|emerald|originalgames|daily-streak|paid)/;
+  var JUNK=/^danis-table\.(survey-session\.|daily-tasks\.v1|tutorial-journal\.v1|maximum-choice\.session\.v1|cloud-restore-journal\.v1|manual-recovery\.)/;
+  function bytes(s){return new Blob([s]).size;}
+  var items=[];
+  for(var i=0;i<localStorage.length;i++){
+    var k=localStorage.key(i);if(!k)continue;
+    var v=localStorage.getItem(k)||'';
+    items.push({k:k,n:bytes(v),protect:PROTECT.test(k),junk:JUNK.test(k)});
+  }
+  items.sort(function(a,b){return b.n-a.n;});
+  var list=document.getElementById('list');
+  items.forEach(function(it,idx){
+    var row=document.createElement('label');row.className='row';
+    var cb=document.createElement('input');cb.type='checkbox';cb.dataset.i=idx;
+    cb.disabled=it.protect; cb.checked=!it.protect&&it.junk;
+    var nm=document.createElement('span');nm.className='name'+(it.protect?' keep':'');nm.textContent=it.k+(it.protect?' · protected':'');
+    var sz=document.createElement('span');sz.className='sz';sz.textContent=(it.n/1024).toFixed(1)+' KB';
+    row.append(cb,nm,sz);list.appendChild(row);
+  });
+  document.getElementById('all').addEventListener('click',function(){
+    document.querySelectorAll('#list input').forEach(function(c){if(!c.disabled)c.checked=true;});
+  });
+  document.getElementById('del').addEventListener('click',function(){
+    var freed=0,n=0;
+    document.querySelectorAll('#list input').forEach(function(c){
+      if(!c.checked||c.disabled)return;
+      var it=items[Number(c.dataset.i)];
+      try{localStorage.removeItem(it.k);freed+=it.n;n++;}catch(e){}
+    });
+    document.getElementById('msg').textContent='Deleted '+n+' keys, freed '+(freed/1024).toFixed(1)+' KB.\nNow reopen the game: /index.html';
+  });
+})();
+</script>
+</body>
+</html>
