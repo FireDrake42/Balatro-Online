@@ -748,7 +748,7 @@ async function commitNativeFeature(make,story=false){
  }));return result;}catch(error){if(error.reloadRequired&&!cloudRestoring)pauseNativeFeature(error);throw error;}finally{nativeFeatureBusy=false;}
 }
 // Settings checkpoints are not gameplay sources. They keep the same owned
-// models and exercise full v1 validation/readback without entering reward scope.
+ // models and exercise full paired validation/readback without entering reward scope.
 const MANUAL_SAVE_REPEAT_MS=600;
 let settingsSaveBinding=null,settingsSaveRequest=null;
 let manualRepeatUntil=0,manualSavedAt=null,manualSaveError='';
@@ -803,16 +803,16 @@ function commitSettingsSave(request){
  function exactLive(){if(JSON.stringify(profile)!==seen.p||JSON.stringify(run)!==seen.r||JSON.stringify(prefs)!==seen.s)throw Error('The live save candidate changed before publication.');}
  // The final admission, full transaction and local publication are one
  // synchronous turn under the original no-wait locks; no action may interleave.
- assertSettingsSaveReady(request);exactLive();nativeFeaturePermit={assert:fence};
- let committed=false;
- try{
-  const result=nativeFeatureTransaction().commit({context,before,after});committed=result.committed===true;
+  assertSettingsSaveReady(request);exactLive();nativeFeaturePermit={assert:fence};
+  let committed=false;
+  try{
+   const result=nativeFeatureTransaction().commitCompact({context,before,after});committed=result.committed===true;
   if(!committed)throw Error('The local checkpoint was not confirmed.');fence();exactLive();
    if(profile.advancedStats&&seconds!==seen.visibleSeconds)profile.advancedStats.visibleSeconds=seconds;statsClock=at;
   if(NFT.KEYS.some(k=>after[k]!==before[k]))nativeCIRevoke();
   lastProfileWriteRaw=after[PROFILE];lastRunWriteRaw=after[SAVE];nativeSettingsWitness=after[SETTINGS];
    if(goldPlan){run.gold=JSON.parse(after[SAVE]).gold;finishGoldPlan(goldPlan);}
-   // Rebind admitted foreground work only after exact v1 confirmation. No
+    // Rebind admitted foreground work only after exact paired confirmation. No
   // earnings, new receipts, queue drain, identity swap or timer restart here.
   continueCI?.();continueFaucet?.();return Date.now();
  }catch(error){

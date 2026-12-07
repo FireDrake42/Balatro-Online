@@ -27,14 +27,50 @@
   return result;
  }
  function banks(value){const result=fields(value,KEYS);for(const key of KEYS)check(result[key]===null||typeof result[key]==='string','raw banks must be strings or null.');return result;}
- function list(value,max,min=0){
-  check(Array.isArray(value)&&Object.getPrototypeOf(value)===Array.prototype,'a native finite data array is required.');
-  const descriptors=Object.getOwnPropertyDescriptors(value),length=descriptors.length?.value;
-  check(Number.isInteger(length)&&length>=min&&length<=max,'native source array budget exceeded.');
-  check(Reflect.ownKeys(descriptors).length===length+1,'unexpected native source array fields.');
-  const out=[];for(let i=0;i<length;i++){const d=descriptors[String(i)];check(d&&Object.hasOwn(d,'value')&&d.enumerable===true,'native source accessors/holes are unsupported.');out.push(d.value);}return out;
- }
- function sourceKeys(value){const keys=list(value,2,1);check(keys.every((key,i)=>AUX_KEYS.includes(key)&&(i===0||AUX_KEYS.indexOf(keys[i-1])<AUX_KEYS.indexOf(key))),'unknown, duplicate or unordered native source banks.');return keys;}
+  function list(value,max,min=0){
+   check(Array.isArray(value)&&Object.getPrototypeOf(value)===Array.prototype,'a native finite data array is required.');
+   const descriptors=Object.getOwnPropertyDescriptors(value),length=descriptors.length?.value;
+   check(Number.isInteger(length)&&length>=min&&length<=max,'native source array budget exceeded.');
+   check(Reflect.ownKeys(descriptors).length===length+1,'unexpected native source array fields.');
+   const out=[];for(let i=0;i<length;i++){const d=descriptors[String(i)];check(d&&Object.hasOwn(d,'value')&&d.enumerable===true,'native source accessors/holes are unsupported.');out.push(d.value);}return out;
+  }
+  // v4 is only emitted by Settings Save and proven stopped-claim cancellation. Its beforeimage is exact;
+  // after is an independent reconstruction, never a patch onto live storage.
+  // Offsets are UTF-16 code units (including inside surrogate pairs).
+  const V4_MAX_UNITS=5*1024*1024;
+  function boundedBanks(image){check(KEYS.reduce((n,k)=>n+(image[k]?.length??0),0)<=V4_MAX_UNITS,'Settings recovery image exceeds its size limit.');return image;}
+  function bankDelta(before,after){
+   if(before===after)return ['same'];
+   const raw=['raw',after];if(before===null||after===null)return raw;
+   const limit=Math.min(before.length,after.length);let left=0,right=0;
+   while(left<limit&&before.charCodeAt(left)===after.charCodeAt(left))left++;
+   while(right<limit-left&&before.charCodeAt(before.length-1-right)===after.charCodeAt(after.length-1-right))right++;
+   if(left===0&&right===0)return raw;
+   const splice=['splice',left,right,after.slice(left,after.length-right)];
+   return JSON.stringify(splice).length<JSON.stringify(raw).length?splice:raw;
+  }
+  function decodeBankDelta(before,input){
+   const op=list(input,4,1);
+   if(op[0]==='same'&&op.length===1)return before;
+   if(op[0]==='raw'&&op.length===2&&(op[1]===null||typeof op[1]==='string'))return op[1];
+   const [kind,left,right,middle]=op;
+   check(kind==='splice'&&op.length===4&&typeof before==='string'&&Number.isSafeInteger(left)&&Number.isSafeInteger(right)&&left>=0&&right>=0&&left<=before.length&&right<=before.length-left&&typeof middle==='string'&&left+right+middle.length<=V4_MAX_UNITS,'invalid Settings recovery splice.');
+   return before.slice(0,left)+middle+before.slice(before.length-right);
+  }
+  function decodeSettings(raw,parsed){
+   check(raw.length<=V4_MAX_UNITS,'Settings recovery frame exceeds its size limit.');
+   const j=fields(parsed,['version','id','state','context','before','afterDelta']),before=boundedBanks(banks(j.before)),delta=fields(j.afterDelta,KEYS);
+   // Our writer always emits canonical JSON. Re-encode exact frame fields to
+   // reject even identical duplicate names which JSON.parse would collapse.
+   check(JSON.stringify({...j,before,afterDelta:delta})===raw,'noncanonical Settings recovery frame.');
+   const after=boundedBanks(Object.fromEntries(KEYS.map(key=>[key,decodeBankDelta(before[key],delta[key])])));
+   return {...j,before,after};
+  }
+  function encodeSettings(id,context,before,after){
+   boundedBanks(before);boundedBanks(after);
+   return {version:4,id,state:'prepared',context,before,afterDelta:Object.fromEntries(KEYS.map(key=>[key,bankDelta(before[key],after[key])]))};
+  }
+  function sourceKeys(value){const keys=list(value,2,1);check(keys.every((key,i)=>AUX_KEYS.includes(key)&&(i===0||AUX_KEYS.indexOf(keys[i-1])<AUX_KEYS.indexOf(key))),'unknown, duplicate or unordered native source banks.');return keys;}
  function stamp(value){check(Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000,'invalid original native source time.');return value;}
  function taskCounters(value,after=false){const hasScore=!!value&&Object.hasOwn(value,'handScore'),names=[...TASK_COUNTERS,...hasScore?['handScore']:[]],out=fields(value,names);check(!after||hasScore,'native task after score is required.');for(const n of Object.values(out))check(typeof n==='number'&&Number.isFinite(n)&&n>=0,'invalid native task counter.');return out;}
  function observation(value){const o=fields(value,['runId','at','before','after']);check(typeof o.runId==='string'&&o.runId.trim().length>0&&o.runId.length<=1024,'invalid original task run identity.');return {runId:o.runId,at:stamp(o.at),before:taskCounters(o.before),after:taskCounters(o.after,true)};}
@@ -72,15 +108,16 @@
    if(mustPause){paused=true;reason=result.message;if(typeof onPause==='function'){try{onPause(result);}catch(_){/* Never let a UI callback erase the original uncertainty. */}}}
    throw result;
   }
-  function commit(request){
+   function commitPair(request,settings){
    let attempted=false;
    try{
     const input=fields(request,['context','before','after']),before=banks(input.before),after=banks(input.after),context=input.context;
     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');
     validate(before);validate(after);exact(before,null,context);
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-    const journal={version:1,id,state:'prepared',context,before,after};
-    const prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
+     const journal=settings?encodeSettings(id,context,before,after):{version:1,id,state:'prepared',context,before,after};
+     const prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'});
+     if(settings){const decoded=decodeSettings(prepared,JSON.parse(prepared));check(committed.length<=V4_MAX_UNITS&&KEYS.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k]),'invalid or oversized Settings recovery frame.');}
     exact(before,null,context);
     attempted=true;storage.setItem(JOURNAL_KEY,prepared);exact(before,prepared,context);
     for(const key of KEYS){
@@ -91,8 +128,10 @@
     storage.setItem(JOURNAL_KEY,committed);exact(after,committed,context);
     storage.removeItem(JOURNAL_KEY);exact(after,null,context);
     return Object.freeze({committed:true,id});
-   }catch(error){return failure(error,attempted);}
-  }
+    }catch(error){return failure(error,attempted);}
+   }
+   function commit(request){return commitPair(request,false);}
+   function commitCompact(request){return commitPair(request,true);}
   // v2 validates original source-model evidence before the first journal write.
   // Its commit fences require the EXACT phase-known image, not merely either
   // proposed image. New-session recovery alone may inspect known mixed banks.
@@ -166,10 +205,10 @@
     const raw=readable(JOURNAL_KEY);if(raw===null)return Object.freeze({recovered:false});
     const parsed=JSON.parse(raw);if(parsed&&parsed.version===2)return recoverAux(raw,parsed,()=>{attempted=true;});
     if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
-    const j=fields(parsed,['version','id','state','context','before','after']);
-    check(j.version===1&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported recovery journal.');
+     const j=parsed?.version===4?decodeSettings(raw,parsed):fields(parsed,['version','id','state','context','before','after']);
+     check((j.version===1||j.version===4)&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported recovery journal.');
     check(typeof j.context==='string'&&j.context.length>0,'missing recovery slot binding.');
-    const before=banks(j.before),after=banks(j.after);validate(before);validate(after);
+     const before=banks(j.before),after=banks(j.after);validate(before);validate(after);
     known(before,after,raw,j.context);known(before,after,raw,j.context);
     const target=j.state==='committed'?after:before;
     for(const key of KEYS){
@@ -181,7 +220,7 @@
     return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
    }catch(error){return failure(error,attempted,true);}
   }
-  return Object.freeze({commit,commitAux,commitBuild,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
+   return Object.freeze({commit,commitCompact,commitAux,commitBuild,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
  }
  return Object.freeze({JOURNAL_KEY,KEYS,AUX_KEYS,BUILD_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
 });
