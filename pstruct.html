@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · profile parts</title>
+<style>
+body{margin:0;padding:8px;background:#000;color:#fff;font:13px/1.3 -apple-system,system-ui,sans-serif}
+pre{white-space:pre-wrap;font-size:26px;line-height:1.25;font-weight:900;color:#000;background:#fff;border-radius:8px;padding:10px;margin:0}
+button{width:100%;padding:13px;font-size:16px;font-weight:800;border-radius:10px;border:0;background:#1f6f4a;color:#fff;margin:6px 0}
+button.b{background:#2b4b63}
+</style></head><body>
+<button id="run">Show profile parts</button>
+<button id="backup" class="b">Download full backup</button>
+<pre id="out">Tap the button.</pre>
+<script>
+(function(){
+ var out=document.getElementById('out');
+ function kb(s){return (new Blob([s]).size/1024).toFixed(0);}
+ document.getElementById('run').addEventListener('click',function(){
+   var raw=localStorage.getItem('danis-table.profile.v1');
+   if(!raw){out.textContent='No profile key found.';return;}
+   var p;try{p=JSON.parse(raw);}catch(e){out.textContent='Profile is not valid JSON.';return;}
+   var rows=[];
+   Object.keys(p).forEach(function(k){
+     var v=p[k];var s;
+     try{s=JSON.stringify(v)||'';}catch(e){s='';}
+     rows.push([k,new Blob([s]).size]);
+   });
+   rows.sort(function(a,b){return b[1]-a[1];});
+   var t='profile '+kb(raw)+' KB\n';
+   rows.slice(0,5).forEach(function(r){t+=r[0]+' '+ (r[1]/1024).toFixed(0) +' KB\n';});
+   out.textContent=t;
+ });
+ document.getElementById('backup').addEventListener('click',function(){
+   var data={};
+   for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)data[k]=localStorage.getItem(k);}
+   var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),keys:data},null,1)],{type:'application/json'});
+   var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='balatro-save-'+Date.now()+'.json';
+   document.body.appendChild(a);a.click();a.remove();
+   out.textContent='Backup downloaded.';
+ });
+})();
+</script></body></html>
