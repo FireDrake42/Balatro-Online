@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · restore save</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:18px;font:16px/1.45 -apple-system,system-ui,sans-serif;background:#0f1519;color:#e8f0f2}
+  h1{font-size:19px;margin:0 0 6px}
+  p{margin:0 0 14px;color:#9fb3ba;font-size:14px}
+  label{display:block;padding:16px;margin:10px 0;border:1px dashed #2f4653;border-radius:12px;text-align:center;background:#16212a}
+  input[type=file]{width:100%;font-size:14px}
+  button{display:block;width:100%;padding:16px;margin:10px 0;font-size:17px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2}
+  button.go{background:#1f6f4a;border-color:#2f9c6a}
+  pre{white-space:pre-wrap;font-size:12px;color:#8fd7a8;background:#141d23;border-radius:10px;padding:10px;max-height:260px;overflow:auto}
+</style>
+</head>
+<body>
+<h1>Restore your saved game</h1>
+<p>Choose the backup file you downloaded. It writes your saved keys back into this browser, then opens the game.</p>
+<label>Backup file (.json)<input id="file" type="file" accept="application/json,.json"></label>
+<button id="do" class="go">Restore this backup</button>
+<pre id="log">Waiting for a file…</pre>
+<script>
+(function(){
+  'use strict';
+  var logEl=document.getElementById('log'), payload=null;
+  function log(t){logEl.textContent+='\n'+t;}
+  document.getElementById('file').addEventListener('change',function(e){
+    var f=e.target.files&&e.target.files[0];
+    if(!f){return;}
+    var r=new FileReader();
+    r.onload=function(){
+      try{
+        var data=JSON.parse(String(r.result));
+        var keys=data&&data.keys?data.keys:(data&&data.danisTable?data.danisTable:null);
+        if(!keys||typeof keys!=='object'){logEl.textContent='That file does not look like a Balatro backup.';payload=null;return;}
+        payload=keys;
+        var n=Object.keys(keys).length;
+        logEl.textContent='Backup loaded: '+n+' keys.\nExported: '+(data.exportedAt||'unknown')+'\n\nTap “Restore this backup” to write them back.';
+      }catch(err){logEl.textContent='Could not read that file: '+err.message;payload=null;}
+    };
+    r.readAsText(f);
+  });
+  document.getElementById('do').addEventListener('click',function(){
+    if(!payload){logEl.textContent='Load a backup file first.';return;}
+    var ok=0,fail=[];
+    Object.keys(payload).forEach(function(k){
+      try{localStorage.setItem(k,payload[k]);ok++;}catch(err){fail.push(k);}
+    });
+    logEl.textContent='Restored '+ok+' keys.'+(fail.length?('\nFailed: '+fail.join(', ')):'')+'\nOpening the game…';
+    setTimeout(function(){location.href='/index.html?restored='+Date.now();},900);
+  });
+})();
+</script>
+</body>
+</html>
