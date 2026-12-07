@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · storage report</title>
+<style>
+  :root{color-scheme:dark}
+  body{margin:0;padding:16px;font:15px/1.4 -apple-system,system-ui,sans-serif;background:#0f1519;color:#e8f0f2}
+  h1{font-size:18px;margin:0 0 8px}
+  p{margin:0 0 12px;color:#9fb3ba;font-size:13px}
+  table{width:100%;border-collapse:collapse;font-size:12px}
+  td,th{padding:5px 4px;border-bottom:1px solid #22313a;text-align:left;word-break:break-all}
+  th{color:#8fd7a8}
+  .big{color:#ffb4b4;font-weight:700}
+  .keep{color:#8fd7a8}
+  #total{font-size:15px;font-weight:700;margin:10px 0}
+  button{width:100%;padding:15px;font-size:16px;font-weight:700;border-radius:12px;border:1px solid #2f4653;background:#1d2b35;color:#e8f0f2;margin-top:10px}
+</style>
+</head>
+<body>
+<h1>Storage report</h1>
+<p>Read-only. Nothing is changed or deleted by this page.</p>
+<button id="run">Show what is using space</button>
+<div id="total"></div>
+<table id="t"><tbody></tbody></table>
+<script>
+(function(){
+  'use strict';
+  function bytes(s){return new Blob([s]).size;}
+  document.getElementById('run').addEventListener('click',function(){
+    var rows=[],total=0;
+    for(var i=0;i<localStorage.length;i++){
+      var k=localStorage.key(i);if(!k)continue;
+      var v=localStorage.getItem(k)||'';
+      var n=bytes(v);total+=n;
+      rows.push([k,n,v.length]);
+    }
+    rows.sort(function(a,b){return b[1]-a[1];});
+    var tb=document.querySelector('#t tbody');tb.innerHTML='';
+    rows.forEach(function(r){
+      var tr=document.createElement('tr');
+      var keep=/profile\.v1|run\.v1|settings\.v1|cloud-auth/.test(r[0]);
+      tr.innerHTML='<td class="'+(r[1]>20000?'big':(keep?'keep':''))+'">'+r[0]+'</td><td class="'+(r[1]>20000?'big':'')+'">'+(r[1]/1024).toFixed(1)+' KB</td>';
+      tb.appendChild(tr);
+    });
+    document.getElementById('total').textContent='Total: '+(total/1024/1024).toFixed(2)+' MB in '+rows.length+' keys';
+  });
+})();
+</script>
+</body>
+</html>
