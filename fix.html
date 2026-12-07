@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Balatro Online · fix my save</title>
+<style>
+  body{margin:0;padding:10px;background:#000;color:#fff;font:14px/1.35 -apple-system,system-ui,sans-serif}
+  h1{font-size:15px;margin:0 0 8px;color:#9fb3ba}
+  button{width:100%;padding:18px;font-size:20px;font-weight:900;border-radius:12px;border:0;background:#1f6f4a;color:#fff;margin:8px 0}
+  pre{white-space:pre-wrap;font-size:26px;line-height:1.25;font-weight:900;color:#000;background:#fff;border-radius:8px;padding:10px;margin:10px 0 0;min-height:180px}
+</style>
+</head>
+<body>
+<h1>One tap: refresh your save, keep everything</h1>
+<button id="fix">FIX MY SAVE</button>
+<pre id="out">Tap the button once.</pre>
+<script>
+(function(){
+  'use strict';
+  var out=document.getElementById('out');
+  function say(t){out.textContent=t;}
+  function backupDownload(){
+    var data={};
+    for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)data[k]=localStorage.getItem(k);}
+    var blob=new Blob([JSON.stringify({exportedAt:new Date().toISOString(),keys:data},null,1)],{type:'application/json'});
+    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
+    a.download='balatro-save-'+Date.now()+'.json';document.body.appendChild(a);a.click();a.remove();
+    return Object.keys(data).length;
+  }
+  var JUNK=['danis-table.daily-tasks.v1','danis-table.tutorial-journal.v1','danis-table.cloud-local-backup.v1',
+            'danis-table.bankroll-materials.journal.v1','danis-table.maximum-choice.session.v1',
+            'danis-table.manual-recovery.journal.v1'];
+  document.getElementById('fix').addEventListener('click',function(){
+    var log=[];
+    try{log.push('Backup: '+backupDownload()+' keys saved');}catch(e){log.push('Backup FAILED: '+e.message);}
+    // 1. drop regenerable keys
+    var freed=0;
+    for(var j=0;j<JUNK.length;j++){
+      try{var v=localStorage.getItem(JUNK[j]);if(v!=null){freed+=new Blob([v]).size;localStorage.removeItem(JUNK[j]);log.push('dropped '+JUNK[j].replace('danis-table.',''));}}catch(e){}
+    }
+    for(var i=localStorage.length-1;i>=0;i--){
+      var k=localStorage.key(i);
+      if(k&&k.indexOf('danis-table.survey-session.')===0){try{freed+=new Blob([localStorage.getItem(k)||'']).size;localStorage.removeItem(k);log.push('dropped '+k.replace('danis-table.',''));}catch(e){}}
+    }
+    // 2. rewrite every remaining key (refreshes the quota accounting)
+    var keys=[];for(var m=0;m<localStorage.length;m++){var kk=localStorage.key(m);if(kk)keys.push(kk);}
+    var rewritten=0,failed=[];
+    keys.forEach(function(k){
+      try{var val=localStorage.getItem(k);localStorage.removeItem(k);localStorage.setItem(k,val);rewritten++;}
+      catch(e){failed.push(k.replace('danis-table.','')+': '+e.name);}
+    });
+    log.push('rewrote '+rewritten+' keys');
+    if(failed.length)log.push('FAILED: '+failed.join(', '));
+    // 3. probe: can we write a big value now?
+    try{localStorage.setItem('__probe','y'.repeat(900*1024));localStorage.removeItem('__probe');log.push('probe 900 KB: OK');}
+    catch(e){log.push('probe 900 KB: '+e.name);}
+    log.push('Now open /index.html');
+    say(log.join('\n'));
+  });
+})();
+</script>
+</body>
+</html>
