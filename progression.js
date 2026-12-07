@@ -171,6 +171,8 @@
     table.sourceAt = record(config) && own(config, 'now') ? config.now : 0;
     // Historical EI5 receipts replay the exact pre-RCI settlement law.
     table.legacyLevelInterest = config?.legacyLevelInterest === true;
+    // The new native stream retires the choice, not its stored history.
+    table.liveLevelInterest = !table.legacyLevelInterest && config?.levelInterestPolicy !== 2;
     return table;
   }
   function cost(level, config) { validLevel(level); return playerCosts(config)[level - 1]; }
@@ -336,7 +338,7 @@
           p.xpDiscountSavings = savings;
         }
       }
-      var checkInterest = !table.legacyLevelInterest && own(p, 'levelInterest');
+      var checkInterest = table.liveLevelInterest && own(p, 'levelInterest');
       if (checkInterest && readLevelInterest(p)) delete p.levelInterest;
       p.xp = stake===undefined ? p.xp - required : XP.stakeBalance(p.xp,required,true); p.level++;
       // A stale record for a later level must never reappear after settlement.
@@ -624,7 +626,7 @@
       throw new RangeError('XP overflow; no XP was applied.');
     }
     var beforeXp = p.xp, level = p.level;
-    var reverse = earned > 0 && !table.legacyLevelInterest && readLevelInterest(p)?.mode === 'reverse';
+    var reverse = earned > 0 && table.liveLevelInterest && readLevelInterest(p)?.mode === 'reverse';
     var decay = reverse && interestProgressWithCosts(p, table) >= 1000;
     p.xp = xp;
     if (earned > 0) { p.totalXp = totalXp; settleXp(p, table, table.costSource, stake); }
@@ -659,11 +661,20 @@
     // interest. Legacy callers stay final; source exclusions remain mandatory.
     multiplier *= extraRewardMultiplier(config);
     var earned = award(draft, baseXp, multiplier, table);
+    // Cost activation uses the frozen generic award-receipt convention. Reserve
+    // just the activating ordinal, not an ever-growing receipt for every cycle.
+    if (table.costActivated && config?.levelInterestPolicy===2 && table.sourceKind==='compound-interest' && fixedAward && eventId===undefined) {
+      var activation=draft.xpDiscountSavings.activation;
+      if (!/^compound-interest:[1-9][0-9]*$/.test(activation.id)||!Number.isSafeInteger(Number(activation.id.slice(18)))) throw new Error('Compound Interest cost activation needs its native payment ordinal.');
+      if (!draft.receipts) draft.receipts={};
+      if (own(draft.receipts,activation.id)) throw new Error('Compound Interest cost activation ordinal already used.');
+      put(draft.receipts,activation.id,true);
+    }
     if (eventId !== undefined) {
       if (!draft.receipts) draft.receipts = {};
       put(draft.receipts, eventId, true);
     }
-    commit(p, draft, earned > 0 && !table.legacyLevelInterest);
+    commit(p, draft, earned > 0 && table.liveLevelInterest);
     return Object.assign(summary(draft, fromLevel, earned, table), {baseXp: baseXp, duplicate: false});
   }
   function addXp(p, baseXp, eventId, config) { return addXpWithPolicy(p, baseXp, eventId, config, false); }
@@ -774,7 +785,7 @@
     if (!processed && !record(draft.xpDiscountSavings)) settleXp(draft, table);
     // Even an empty/replayed batch can settle a newly configured cost, without
     // moving the cursor or replaying any XP/counter award.
-    commit(p, draft, processed > 0 && !table.legacyLevelInterest);
+    commit(p, draft, processed > 0 && table.liveLevelInterest);
     return Object.assign(summary(draft, fromLevel, earned, table), {baseXp: baseXp, processed: processed, duplicates: duplicates,
       duplicate: processed === 0 && duplicates > 0, cursor: cursor, runId: runId, qualifiedRunsAdded: qualifiedRunsAdded,
       wholeAntesCompleted: capClearsAdded, capClearsAdded: capClearsAdded});
@@ -784,7 +795,7 @@
     if (mode !== null && mode !== 'single-run' && mode !== 'cumulative') throw new TypeError('Gate mode must be null, single-run or cumulative.');
     var table = playerCosts(config), fromLevel = savedLevel(p), draft = normalizeWithCosts(p, table);
     var changed = draft.gateMode !== mode;
-    draft.gateMode = mode; settleXp(draft, table); commit(p, draft, changed && !table.legacyLevelInterest);
+    draft.gateMode = mode; settleXp(draft, table); commit(p, draft, changed && table.liveLevelInterest);
     return Object.assign(summary(draft, fromLevel, 0, table), {gateMode: mode});
   }
 
@@ -1056,7 +1067,7 @@
     while (f.level < MAX_FAUCET_LEVEL && table[f.level - 1] !== null && combinedClaims(f) >= table[f.level - 1]) {
       f.level++;
     }
-    commit(p, draft, !settings.playerTable.legacyLevelInterest);
+    commit(p, draft, settings.playerTable.liveLevelInterest);
     var xpSummary = summary(draft, fromLevel, earnedXp, settings.playerTable);
     return Object.assign({}, xpSummary, {
       ok: true, awardXp: earnedXp, xpSummary: xpSummary, playerConfigurationMissing: xpSummary.configurationMissing,

@@ -5,7 +5,9 @@
  * PROFILE ownership. Both main and direct original-games use this same host. */
 (function(root,factory){'use strict';const n=typeof module==='object'&&module.exports,api=factory({NFT:n?require('./native-feature-transaction'):root.BONativeFeatureTransaction,N:n?require('./native-player-xp-r168'):root.BONativePlayerXP,AX:n?require('./achievement-xp'):root.BOAchievementXP,CS:n?require('./cloud-save-r172'):root.BOCloudSave,BO:n?require('./engine'):root.BO});if(n)module.exports=api;else root.BONativeProfileHost=api;})(typeof globalThis!=='undefined'?globalThis:this,function(M){'use strict';
  const copy=v=>JSON.parse(JSON.stringify(v)),own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),same=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
- const check=(ok,message)=>{if(!ok)throw Error('Native reward save: '+message)};
+  const check=(ok,message)=>{if(!ok)throw Error('Native reward save: '+message)};
+  const compoundModel=()=>typeof module==='object'&&module.exports?require('./compound-interest-receipt-v1'):globalThis.BOCompoundInterestReceipt;
+  function keepCompound(before,after){if(own(before,'compoundInterest')||own(after,'compoundInterest'))check(compoundModel()?.preserved(before,after),'only the original Compound Interest observation may change its receipt');}
  // Exact pre-existing app95 cost configuration, shared without a second rule fork.
  const PLAYER_XP_CONFIG=Object.freeze({level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,costOverrides:Object.freeze({35:25000,36:27500,37:30000,38:33000,39:36000,40:45000,41:50000,42:55000,43:60000,44:65000,45:70000,46:80000,47:90000,48:95000,49:100000})});
  const KEYS=M.NFT?.KEYS||[],PROFILE=KEYS[0],RUN=KEYS[1],SETTINGS=KEYS[2];
@@ -13,7 +15,7 @@
  function mirrorBase(profile,run,at){if(run===null)return null;const next=copy(run);check(!M.BO.isLabMarked(next),'Lab/practice is not an earning source');
   M.CS.bindRankRewards(profile,next,true);
   if(next.playerLevel!==profile.progression.level)M.BO.setPlayerLevel(next,profile.progression.level);
-  if(own(profile,'potions')){if(profile.progression.level>=12||own(next,'potions'))M.BO.setPotionState(next,profile.potions,at);next._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};for(const k of ['passiveXp','expInterest','achievementXp'])if(own(profile,k))next._potionProfile[k]=copy(profile[k]);}
+   if(own(profile,'potions')){if(profile.progression.level>=12||own(next,'potions'))M.BO.setPotionState(next,profile.potions,at);next._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};for(const k of ['passiveXp','expInterest','achievementXp','compoundInterest'])if(own(profile,k))next._potionProfile[k]=copy(profile[k]);}
   else check(!own(next,'potions')&&!own(next,'_potionProfile'),'RUN Potion mirror is missing its whole PROFILE source');return next;
  }
  const bankrollModel=()=>typeof module==='object'&&module.exports?require('./bankroll'):globalThis.BOBankroll;
@@ -97,7 +99,8 @@
    }
   const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,token:options.token,onPause:pause});
   function selected(c,intent){const slot=M.N.binding(c.slot);M.AX.assertHost(c.profile,slot);if(intent)check(slot.id===intent.slot?.id&&slot.generation===intent.slot?.generation,'original selected slot/generation changed');return slot;}
-  async function transact(make,intent,auxiliary=false,sourceFence,preflight,historicalRunReplay=false,ownedCI=false,turn=null){
+   const compoundProofs=new WeakMap();
+   async function transact(make,intent,auxiliary=false,sourceFence,preflight,historicalRunReplay=false,ownedCI=false,turn=null){
    check(typeof make==='function','detached native projector required');const queuedSlot=preflight?M.N.binding(intent.slot):selected(options.get(),intent);options.assertIntent?.(intent);
    // Serialize this owner's valid requests, not a busy/debounce gate. Capture
    // intent ownership now; read financial/source witnesses ONLY inside locks.
@@ -114,10 +117,12 @@
       const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
       const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
       check(rankBytes(c.profile)===oldRank&&rankBytes(nextProfile)===newRank&&rankBytes(rawAfterProfile)===newRank,'only confirmed physical PLAY may advance Player Rank');
-       assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
+        const compound=compoundProofs.get(prepared);compoundProofs.delete(prepared);
+        if(compound)check(same(rawAfterProfile.compoundInterest,compound.state)&&same(rawBeforeProfile.expInterest,rawAfterProfile.expInterest)&&same(c.profile.expInterest,rawAfterProfile.expInterest),'original Compound Interest result or archived receipt changed');else keepCompound(rawBeforeProfile,rawAfterProfile);
+        assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
      if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
-       if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});guard();try{options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+          compound?.beforeWrite();if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});try{compound?.durable();guard();options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});compound?.confirmed(after);const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
      }
@@ -158,8 +163,27 @@
     // four-lock scope must await this entire promise before releasing authority.
     writable();options.assertIntent?.(intent);sourceFence?.();const context=options.context();
     return Promise.resolve().then(preflight).then(()=>{writable();options.assertContext(context);options.assertIntent?.(intent);sourceFence?.();return enter();});
-   }));setTail(job);return job;
-  }
+    }));setTail(job);return job;
+   }
+
+   // Main-table installation only. No public host command or secondary-page
+   // path can create a rate epoch, change cadence or spend observation work.
+   if(typeof options.registerCompoundInterest==='function')options.registerCompoundInterest((request,intent)=>transact((snap,c)=>{
+    const admission=request.admit(c.at);if(!admission)return {accepted:false};
+    const {profile,run}=snap,C=compoundModel(),state=C.read(profile),level=profile.progression.level,ms=globalThis.BOCompoundInterestPolicy.interval(level);let result;
+    check(ms!==null&&!M.BO.isLabMarked(run),'Compound Interest requires actual Player Lv20 and an original RUN or no RUN');
+    if(admission.kind==='activate'){
+     check(state===null,'the current activation already has a whole witness');
+     const entropy=()=>{const r=new Uint32Array(1);do{globalThis.crypto.getRandomValues(r);}while(!r[0]);return r[0];};
+     result={state:C.init(profile,c.at,C.legacySeed(profile)??entropy()),consumedWork:0,switched:true};
+    }else if(admission.kind==='shift'){
+     check(state&&ms<state.anchor.ms,'no proven cadence shift');result={state:C.shift(state,c.at,ms),consumedWork:0,switched:true};
+    }else{
+     check(admission.kind==='pay'&&state,'invalid original work purpose');result=C.advance(profile,run,c.slot,c.at,admission.amount);if(result.unchanged)return {accepted:false};profile.progression=result.progression;
+    }
+    profile.compoundInterest=result.state;
+    const prepared={profile,ciResult:result};compoundProofs.set(prepared,{state:result.state,beforeWrite:request.beforeWrite,durable:request.durable,confirmed:after=>request.confirm(result,{profile:after[PROFILE],run:after[RUN],settings:after[SETTINGS]})});return prepared;
+   },intent,false,request.fence,request.preflight,true,true));
 
   // Fixed Bankroll ledger and its owned material payment only: no generic projector or mirror changes.
   let bankrollClock=null;
@@ -243,7 +267,7 @@
 
   function source(request,intent){
    check(request&&['check-in','daily-task'].includes(request.kind),'a supported original native source is required');check(intent&&typeof intent==='object','original source owner intent is required');
-   return transact(({profile},c)=>{request.assertCurrent?.();const key=request.kind==='check-in'?M.NFT.AUX_KEYS[0]:M.NFT.AUX_KEYS[1],source={key,kind:request.kind,at:c.at,levelInterestPolicy:1};if(request.kind==='daily-task')source.observations=typeof request.observations==='function'?request.observations():request.observations;const parsed=M.NFT.parseSources([key],[source]),input={context:c.context,before:c.before,...parsed};if(profile.advancedStats&&own(profile.advancedStats,'visibleSeconds'))input.visibleSeconds=profile.advancedStats.visibleSeconds;const prepared={...M.CS.prepareNativeAux(input),...parsed};if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted(copy(prepared.result)));return prepared;},intent,true,request.assertCurrent);
+    return transact(({profile},c)=>{request.assertCurrent?.();const key=request.kind==='check-in'?M.NFT.AUX_KEYS[0]:M.NFT.AUX_KEYS[1],source={key,kind:request.kind,at:c.at,levelInterestPolicy:2};if(request.kind==='daily-task')source.observations=typeof request.observations==='function'?request.observations():request.observations;const parsed=M.NFT.parseSources([key],[source]),input={context:c.context,before:c.before,...parsed};if(profile.advancedStats&&own(profile.advancedStats,'visibleSeconds'))input.visibleSeconds=profile.advancedStats.visibleSeconds;const prepared={...M.CS.prepareNativeAux(input),...parsed};if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted(copy(prepared.result)));return prepared;},intent,true,request.assertCurrent);
   }
   async function createPreferencesIntent(preferences,intent){const issued=await transact((snapshot,c)=>({accepted:false,ticket:yanmaNativeHost.issuePreferences(snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]},intent,preferences)}),intent);return issued.ticket;}
   async function changePreferences(ticket,intent){const attempt=yanmaNativeHost.startPreferences(ticket,intent);return transact((snapshot,c)=>{const prepared=yanmaNativeHost.projectPreferences(attempt,snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]});if(prepared.accepted)yanmaNativeHost.authorizeModel(attempt,prepared);return prepared;},intent).then(result=>yanmaNativeHost.acceptPreferences(attempt,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)})).catch(error=>{if(yanmaNativeHost.reject(attempt,error)){try{pause(error)}catch(ignored){}}throw error;});}

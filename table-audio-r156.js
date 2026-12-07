@@ -60,7 +60,7 @@
   const EDITION_SFX = ['edition_foil', 'edition_holo', 'edition_poly'];
   const SFX_NAMES = new Set([...EDITION_SFX, 'select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'money_loss',
-    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'interest_super_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right',
+    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'interest_super_critical', 'interest_decay', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right',
     'faucet_tick', 'faucet_ready', 'material_stone', 'material_gem', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1, money_loss: 0.1,
@@ -611,6 +611,7 @@
     if(EDITION_SFX.includes(name))return editionSound(graph,name,at,options);
     if(GAME_AUDIO?.sounds[name])return gameSound(graph,GAME_AUDIO.sounds[name],at,options);
     if(name==='poker_select'||name==='poker_unselect'||name==='poker_level_up')return pokerSound(graph,name,at,options);
+    if(name==='interest_decay')return interestDecaySound(graph,at,options);
     if(name==='interest_critical')return interestCriticalSound(graph,at,options);
     if(name==='interest_super_critical')return interestSuperCriticalSound(graph,at,options);
     if(name==='money_gain')return moneyGainSound(graph,at,options);
@@ -1886,6 +1887,7 @@
   function bankrollMoneyLoss(tier=1) { return bankrollMoneyTier(tier)?sfx('money_loss',{bankrollTier:tier}):moneyLoss(); }
   // Original positive critical-CI motif: bright rising G/B/D/E, not the XP chime.
   // Ordinary SFX bus keeps trusted gesture/mute/hidden/volume/resource guards.
+  function interestDecaySound(target,at,options){const v=voice(target,'fx',at,0,.1),intensity=unit(options?.intensity,1);tone(target,v,at,82,.055,.022*intensity,'sine',1250,.005,.28);tone(target,v,at+.039,79,.075,.016*intensity,'sine',1100,.004,.32);return v;}
   function interestCriticalSound(target,at,options){const v=voice(target,'fx',at,0,.14),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [79,83,86,88].entries()){tone(target,v,at+i*.055,midi,.20,.075*intensity,'triangle',3700,.003,.25);tone(target,v,at+i*.055,midi-12,.16,.025*intensity,'sine',2300,.004,.2);}return v;}
   function interestSuperCriticalSound(target,at,options){
     const v=voice(target,'fx',at,0,.19),intensity=unit(options&&options.intensity,1);

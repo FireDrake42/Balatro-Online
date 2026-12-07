@@ -1,0 +1,122 @@
+/* Pure replay for the NEW optional PROFILE receipt, never for expInterest.
+ * One bounded batch, one actual effect/admission time, a separate work cursor.
+ * Authority over the whole source image and its work token stays in the host. */
+(function(root,factory){'use strict';const n=typeof module==='object'&&module.exports,api=factory(n?require('./compound-interest-policy-v1'):root.BOCompoundInterestPolicy,()=>n?require('./progression'):root.BOProgress,()=>n?require('./xp-cost-policy'):root.BOXPCostPolicy,()=>n?require('./emerald-slots'):root.BOEmeraldSlots,()=>n?require('./engine'):root.BO,()=>n?require('./cloud-save-r172').playerRank:root.BOCloudSave?.playerRank,()=>n?require('./native-profile-host-r172').PLAYER_XP_CONFIG:root.BONativeProfileHost?.PLAYER_XP_CONFIG,()=>n?require('./game-speed'):root.BOGameSpeed);if(n)module.exports=api;else root.BOCompoundInterestReceipt=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P,player,cost,slots,engine,rank,rules,speed){'use strict';
+ const MAX=Number.MAX_SAFE_INTEGER,MAX_BATCH=12,VERSION=1,KEY='compoundInterest';
+ const check=(v,m)=>{if(!v)throw Error('Compound Interest receipt: '+m);};
+ const own=(a,k)=>a!=null&&Object.hasOwn(a,k),clone=a=>JSON.parse(JSON.stringify(a)),raw=a=>JSON.stringify(a),same=(a,b)=>raw(a)===raw(b);
+ const integer=(n,min=0,max=MAX)=>Number.isSafeInteger(n)&&n>=min&&n<=max&&!Object.is(n,-0), amount=n=>typeof n==='number'&&Number.isFinite(n)&&n>=0&&n<=MAX&&!Object.is(n,-0);
+ const seed=n=>integer(n,1,0xffffffff),stamp=n=>P.time(n)&&!Object.is(n,-0),level=n=>integer(n,20,100);
+ function fields(o,keys){check(o&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Reflect.ownKeys(o).length===keys.length,'unexpected record shape');for(const k of keys){const d=Object.getOwnPropertyDescriptor(o,k);check(d?.enumerable&&own(d,'value'),'missing data field '+k);}}
+ function data(o){cost().data(o);}
+ function list(a,max){check(Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length<=max&&Reflect.ownKeys(a).length===a.length+1,'invalid bounded receipt list');for(let i=0;i<a.length;i++){const d=Object.getOwnPropertyDescriptor(a,i);check(d?.enumerable&&own(d,'value'),'sparse receipt list');}}
+ function acheck(a){fields(a,['at','ms','units']);check(stamp(a.at)&&P.cadence(a.ms)&&P.rate(a.units),'invalid anchor');}
+ function coverage(p){check(level(p?.level)&&amount(p.xp)&&amount(p.totalXp),'actual eligible saved Player bank required');return {level:p.level,xp:p.xp,totalXp:p.totalXp};}
+ function legacySeed(p){const e=p.expInterest;return (e?.version===4||e?.version===5)&&seed(e.rng)?e.rng:null;}
+ function init(p,at,entropy){
+  const b=coverage(p.progression),old=legacySeed(p),rng=old??entropy,anchor=P.anchor(at,P.interval(b.level));check(!own(p,KEY)&&seed(rng),'new epoch needs one original seed');
+  return {version:VERSION,origin:{...b,at,rng,seedFrom:old===null?'native':'legacy'},rev:1,seq:0,work:0,paid:0,lifetime:b.totalXp,costSource:null,rng,at,anchor,shifts:[],last:null};
+ }
+ function shift(q,at,ms){
+  check(at>=q.at&&ms<q.anchor.ms&&q.shifts.length<80&&integer(q.rev+1),'interval boundary must follow actual level progress');
+  return {...q,rev:q.rev+1,at,anchor:P.next(q.anchor,at,ms),shifts:[...q.shifts,{at,ms}]};
+ }
+ const matchCostId=id=>typeof id==='string'&&/^compound-interest:([1-9][0-9]*)$/.exec(id);
+ function costWitness(a,v){if(a===null)return;fields(a,['id','at','slot','amount']);const m=matchCostId(a.id),n=m&&Number(m[1]);slotCheck(a.slot);check(integer(n,1,v.seq)&&stamp(a.at)&&a.at<=v.at&&amount(a.amount)&&a.amount>0&&a.amount<=v.paid,'invalid native cost activation witness');}
+ function witnessCost(a){return a?.kind==='compound-interest'?{id:a.id,at:a.at,slot:clone(a.slot),amount:a.amount}:null;}
+ function cursor(q){return {rev:q.rev,seq:q.seq,work:q.work,paid:q.paid,lifetime:q.lifetime,costSource:q.costSource,rng:q.rng,at:q.at,anchor:q.anchor};}
+ function validateCursor(v){fields(v,['rev','seq','work','paid','lifetime','costSource','rng','at','anchor']);acheck(v.anchor);check(integer(v.rev,1)&&integer(v.seq)&&integer(v.work)&&amount(v.paid)&&amount(v.lifetime)&&v.lifetime>=v.paid&&(v.seq===0?v.paid===0:v.paid>0)&&seed(v.rng)&&stamp(v.at)&&v.at>=v.anchor.at&&v.seq<v.rev*MAX_BATCH&&Math.ceil(v.work/1e7)<=v.seq&&Math.floor(v.work/1e5)>=v.seq,'invalid earnings/work/RNG cursor');costWitness(v.costSource,v);}
+ function slotCheck(s){fields(s,['id','generation']);check([1,2,3].includes(s.id)&&typeof s.generation==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(s.generation),'original slot generation required');}
+ function jokerTerms(s){return !s||s.phase==='lost'?1:Math.min(MAX,Math.pow(1.2,s.exp));}
+ function originSource(p,r,s,now){
+  slotCheck(s);const projected=r===null?null:{id:r._uiId||null,phase:r.phase,exp:r.phase==='lost'?0:r.jokers.filter(j=>j.id==='exp_joker'&&!(j.disabled||j.permanentDisabled||j.perishable&&j.perishTally<=0)).length};
+  check(!engine().isLabMarked(r)&&jokerTerms(projected)===engine().xpMultiplier(r),'original physical RUN Joker projection changed');
+  return {slot:clone(s),at:now,run:projected,rank:own(p,'playerRank')?clone(p.playerRank):null,potions:own(p,'potions')?clone(p.potions):null,pokerEvents:own(p,'emeraldPokerEvents')?clone(p.emeraldPokerEvents):null,slots:own(p,'emeraldSlots')?clone(p.emeraldSlots):null,gameSpeed:own(p,'gameSpeed')?clone(p.gameSpeed):null};
+ }
+ function readRank(s){check(typeof rank()?.read==='function','matching committed rank model required');return rank().read(s===null?{}:{playerRank:s});}
+ function sourceConfig(s){
+  fields(s,['slot','at','run','rank','potions','pokerEvents','slots','gameSpeed']);slotCheck(s.slot);check(stamp(s.at),'original integer wall acceptance time required');
+  if(s.run!==null){fields(s.run,['id','phase','exp']);check((s.run.id===null||typeof s.run.id==='string'&&s.run.id.length<=1024)&&['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(s.run.phase)&&integer(s.run.exp,0,20000)&&(s.run.phase!=='lost'||s.run.exp===0),'invalid original RUN XP terms');}
+  if(s.gameSpeed!==null)check(speed()?.validate(s.gameSpeed),'invalid historical Game Speed window');
+  const config={...rules(),now:s.at,levelInterestPolicy:2,sourceKind:'compound-interest',xpSource:'interest',jokerXpMultiplier:jokerTerms(s.run),extraRewardMultiplier:slots().effectsAt(s.slots===null?undefined:s.slots,s.at,'interest').xpMultiplier,...(s.potions===null?{}:{potionState:s.potions}),...(s.pokerEvents===null?{}:{pokerEvents:s.pokerEvents})};
+  check(config.costOverrides,'native Player cost policy unavailable');return {config,goodPro:readRank(s.rank).tier>=7};
+ }
+ // Capture only the bounded cost-provenance input, not a nested old receipt or
+ // an unrelated whole profile. PG validates the snapshot again in live/replay.
+ function snapshot(p,progression,config,source,n){
+  // An existing typed policy cannot open a new source snapshot. It was
+  // already checked on the actual whole source bank (not this projection).
+  if(progression.xpDiscountSavings&&typeof progression.xpDiscountSavings==='object')return null;
+  const beforeProfile={progression};for(const key of ['emeraldPoker','pokerLevelRewards','emeraldSlots'])if(own(p,key))beforeProfile[key]=p[key];
+  return player().captureCostContext(progression,{...config,costContext:{beforeProfile,slot:source.slot,at:source.at,id:'compound-interest:'+n}}).snapshot;
+ }
+ function settle(before,prior,source,limit,readSnapshot){
+  const {config,goodPro}=sourceConfig(source),clock=P.project(prior.anchor,source.at),p=clone(before),rows=[];
+  check(clock.valid&&prior.anchor.ms>=P.interval(coverage(before).level)&&before.totalXp>=prior.lifetime&&same(witnessCost(before.xpDiscountSavings?.activation),prior.costSource),'impossible real/cadence/earnings preimage');
+  let rng=prior.rng,work=prior.work,paid=prior.paid,lifetime=prior.lifetime,costSource=prior.costSource,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,superCriticalPayments=0;
+  for(let i=0;i<limit&&p.xp>0;i++){
+   const base=p.xp*P.fraction(clock.units)*config.jokerXpMultiplier*player().earnedXpMultiplier(p.level)*player().pokerXpMultiplier(config),c=P.crit(p.level);
+   check(base>0&&amount(base),'native positive payment is not representable');
+   if(c.chance)rng=P.draw(rng);
+   const critical=c.chance>0&&rng/4294967296<c.chance,superCritical=critical&&goodPro&&P.superCrit(rng),pay=base*(critical?c.factor:1)*(superCritical?10:1);
+   const seq=prior.seq+i+1,costSnapshot=readSnapshot(i,p,config),cfg={...config,costContext:{slot:source.slot,at:source.at,id:'compound-interest:'+seq,snapshot:costSnapshot}},bank=p.xp,total=p.totalXp;
+   check(amount(pay)&&bank+pay*config.extraRewardMultiplier>bank&&total+pay*config.extraRewardMultiplier>total,'native Player balances cannot represent this payment');
+   const baseline=player().normalize(p,cfg).totalXp,s=player().addAwardedXp(p,pay,undefined,cfg);
+   check(s.awardedXp===pay*config.extraRewardMultiplier&&coverage(p).totalXp>baseline,'native lifetime growth is not representable');
+   rows.push({snapshot:costSnapshot,award:s.awardedXp,critical,superCritical});
+   work+=P.target(prior.anchor.ms);const nextPaid=paid+s.awardedXp;check(nextPaid>paid,'cumulative interest growth cannot be represented');paid=nextPaid;lifetime=p.totalXp;costSource=witnessCost(p.xpDiscountSavings?.activation);
+   awardedXp+=s.awardedXp;baseAwardedXp+=base;if(critical){criticalPayments++;criticalAwardedXp+=s.awardedXp;}if(superCritical)superCriticalPayments++;
+   check(integer(seq,1)&&integer(work,1)&&amount(paid)&&amount(lifetime)&&amount(awardedXp)&&amount(baseAwardedXp),'receipt capacity reached');
+   // A previous level's surplus cannot finance even one successor payment.
+   if(P.interval(p.level)!==prior.anchor.ms)break;
+  }
+  const to=P.interval(p.level),anchor=to===prior.anchor.ms?prior.anchor:P.next(prior.anchor,source.at,to);
+  return {rows,progression:p,after:coverage(p),anchor,rng,work,paid,lifetime,costSource,awardedXp,baseAwardedXp,criticalAwardedXp,criticalPayments,superCriticalPayments};
+ }
+ function advance(p,run,slot,at,budget){
+  const q=p[KEY];check(q&&integer(budget,1,1e7)&&integer(q.rev+1)&&at>q.at,'payment needs an advancing accepted time and bounded work');
+  const prior=cursor(q),target=P.target(prior.anchor.ms),limit=Math.min(MAX_BATCH,Math.floor(budget/target));
+  if(!limit||p.progression.xp===0)return {ok:true,unchanged:true};
+  const source=originSource(p,run,slot,at),before=p.progression,r=settle(before,prior,source,limit,(_i,b,c)=>snapshot(p,b,c,source,prior.seq+_i+1));
+  const payments=r.rows.length;check(payments>0,'nonempty native paid batch required');
+  const next={...q,rev:q.rev+1,seq:q.seq+payments,work:r.work,paid:r.paid,lifetime:r.lifetime,costSource:r.costSource,rng:r.rng,at,anchor:r.anchor,shifts:[],last:{prior,source,before:clone(before),rows:r.rows,after:r.after}};
+  return {ok:true,unchanged:false,state:next,progression:r.progression,fromLevel:before.level,toLevel:r.after.level,payments,consumedWork:r.work-q.work,switched:r.anchor.ms!==q.anchor.ms,awardedXp:r.awardedXp,baseAwardedXp:r.baseAwardedXp,critical:r.criticalPayments>0,criticalAwardedXp:r.criticalAwardedXp,criticalPayments:r.criticalPayments,superCriticalPayments:r.superCriticalPayments};
+ }
+ // Cache only identical, already checked data, never a caller's object or a
+ // whole-profile verdict. Whole/mirror coverage is independently checked below.
+ const cache=new Map();let replayEnvironment=[];
+ function replay(last){
+  fields(last,['prior','source','before','rows','after']);list(last.rows,MAX_BATCH);check(last.rows.length>0,'empty paid proof');
+  validateCursor(last.prior);check(last.source.at>last.prior.at,'acceptance must advance real clock');
+  for(const row of last.rows)fields(row,['snapshot','award','critical','superCritical']);
+  fields(last.after,['level','xp','totalXp']);data(last);
+  const environment=[player(),cost(),slots(),rank(),rules(),speed()];if(!environment.every((model,i)=>model===replayEnvironment[i])){cache.clear();replayEnvironment=environment;}
+  const key=raw(last);let r=cache.get(key);
+  if(!r){const played=settle(last.before,last.prior,last.source,last.rows.length,i=>last.rows[i].snapshot);check(same(played.after,last.after)&&same(played.rows,last.rows),'paid Player evidence disagrees with native replay');r={anchor:played.anchor,rng:played.rng,work:played.work,paid:played.paid,lifetime:played.lifetime,costSource:played.costSource};if(cache.size>=3)cache.delete(cache.keys().next().value);cache.set(key,r);}
+  return r;
+ }
+ function read(p,whole=true){
+   const activation=p?.progression?.xpDiscountSavings?.activation,d=Object.getOwnPropertyDescriptor(p||{},KEY);if(!d){check(activation?.kind!=='compound-interest','native cost activation needs its whole Compound Interest record');return null;}check(d.enumerable&&own(d,'value'),'record must be own native data');const q=d.value;
+  fields(q,['version','origin','rev','seq','work','paid','lifetime','costSource','rng','at','anchor','shifts','last']);check(q.version===VERSION,'unsupported version');
+  fields(q.origin,['level','xp','totalXp','at','rng','seedFrom']);const o=q.origin, b=coverage(p.progression);coverage(o);validateCursor(cursor(q));
+   check(stamp(o.at)&&seed(o.rng)&&['native','legacy'].includes(o.seedFrom)&&b.level>=o.level&&b.totalXp>=q.lifetime&&q.lifetime>=o.totalXp&&P.interval(b.level)<=q.anchor.ms&&same(witnessCost(activation),q.costSource),'invalid activation/whole Player coverage');
+   if(q.costSource)check(p.progression.receipts?.[q.costSource.id]===true&&own(p.progression.receipts,q.costSource.id),'missing accepted activating payment ordinal');
+  if(whole)check(o.seedFrom==='legacy'?o.rng===legacySeed(p):legacySeed(p)===null,'original archived RNG disagrees');
+  let a=P.anchor(o.at,P.interval(o.level)),rev=1,seq=0,rng=o.rng,work=0,paid=0,lifetime=o.totalXp,costSource=null,at=o.at;
+  if(q.last!==null){
+   const r=replay(q.last),l=q.last;check(l.before.level>=o.level&&l.prior.lifetime>=o.totalXp&&l.prior.anchor.at>=o.at&&l.prior.anchor.ms<=a.ms&&l.prior.anchor.units<=P.project(a,l.prior.anchor.at).units&&(!r.costSource||r.costSource.at>=o.at),'paid prefix is outside its original epoch');
+   if(l.prior.seq===0)check(l.prior.rng===o.rng&&l.prior.lifetime===o.totalXp,'first paid prefix is not the original activation');
+   if(whole){const was=readRank(l.source.rank),now=readRank(own(p,'playerRank')?p.playerRank:null);check(now.tier>was.tier||now.tier===was.tier&&now.cards>=was.cards,'whole PROFILE must cover historical rank');}
+   check(r.work<=3*(l.source.at-o.at+50)*1000,'recorded logical work exceeds the original real epoch');
+   a=r.anchor;rev=l.prior.rev+1;seq=l.prior.seq+l.rows.length;rng=r.rng;work=r.work;paid=r.paid;lifetime=r.lifetime;costSource=r.costSource;at=l.source.at;
+   check(b.level>=l.after.level&&b.totalXp>=l.after.totalXp,'later Player XP does not cover paid growth');
+  }
+  list(q.shifts,80);for(const s of q.shifts){fields(s,['at','ms']);check(stamp(s.at)&&s.at>=at&&P.cadence(s.ms)&&s.ms<a.ms,'invalid actual interval boundary');a=P.next(a,s.at,s.ms);at=s.at;rev++;}
+  check(q.rev===rev&&q.seq===seq&&q.rng===rng&&q.work===work&&q.paid===paid&&q.lifetime===lifetime&&q.at===at&&same(q.anchor,a)&&same(q.costSource,costSource),'saved highwater differs from native proof');return q;
+ }
+ function mirrors(profile,run){
+  const a=read(profile);if(run!==null){const b=read(run?._potionProfile,false);check(a===null&&b===null||a!==null&&b!==null&&same(a,b),'whole PROFILE and RUN Compound Interest receipts differ');}return true;
+ }
+ function preserved(before,after){return own(before,KEY)===own(after,KEY)&&same(before?.[KEY],after?.[KEY]);}
+  return Object.freeze({KEY,MAX_BATCH,init,shift,advance,read,mirrors,preserved,legacySeed});
+});

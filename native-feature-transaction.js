@@ -42,9 +42,9 @@
   const task=keys[i]===AUX_KEYS[1],marked=value!=null&&Object.hasOwn(value,'levelInterestPolicy'),names=task?['key','kind','at','observations']:['key','kind','at'];
   // Old v2 journals lack this marker; replay their original payout semantics.
   const s=fields(value,marked?[...names,'levelInterestPolicy']:names);check(s.key===keys[i]&&s.kind===(task?'daily-task':'check-in'),'native source key/kind/order disagrees.');
-  check(!marked||s.levelInterestPolicy===1,'invalid source level interest policy.');
+   check(!marked||s.levelInterestPolicy===1||s.levelInterestPolicy===2,'invalid source level interest policy.');
   const source=task?{key:s.key,kind:s.kind,at:stamp(s.at),observations:list(s.observations,256,1).map(observation)}:{key:s.key,kind:s.kind,at:stamp(s.at)};
-  if(marked)source.levelInterestPolicy=1;
+   if(marked)source.levelInterestPolicy=s.levelInterestPolicy;
   return source;
  });}
  function auxiliary(value){const keys=sourceKeys(value.sourceKeys),sources=sourceInputs(value.sources,keys),all=[...KEYS,...AUX_KEYS],before=fields(value.before,all),after=fields(value.after,all);for(const image of [before,after])for(const key of all)check(image[key]===null||typeof image[key]==='string','raw native source banks must be strings or null.');check(before[KEYS[2]]===after[KEYS[2]],'a native source transaction cannot change settings.');for(const key of AUX_KEYS)if(!keys.includes(key))check(before[key]===after[key],'an unproduced native daily witness cannot change.');return {sourceKeys:keys,sources,keys:all,before,after};}
