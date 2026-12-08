@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+  <link rel="icon" href="data:,">
+  <title>Local storage key inventory</title>
+  <style>
+    html { color-scheme: light dark; font: 16px/1.5 system-ui, sans-serif; }
+    body { max-width: 56rem; margin: 2rem auto; padding: 0 1rem; }
+    h1 { font-size: 1.6rem; }
+    button { font: inherit; margin: 0 .4rem .8rem 0; padding: .5rem .85rem; }
+    textarea { box-sizing: border-box; width: 100%; min-height: 17rem; font: 16px/1.45 ui-monospace, monospace; }
+  </style>
+</head>
+<body>
+  <h1>Local storage key inventory</h1>
+  <p>This page only reads local storage for this site. It does not open the game, change, move, or delete anything, or send data anywhere. It shows every key name and sizes only, never stored values.</p>
+  <p>Sizes include the key and its stored value. They are text lengths, not disk usage. Names are JSON-quoted so even spaces and line breaks stay exact. Largest first by UTF-16 code units.</p>
+  <button type="button" id="read">Read keys</button>
+  <button type="button" id="select" disabled>Select text</button>
+  <p id="status" role="status">Tap Read keys. You can then copy the text or take a screenshot.</p>
+  <label for="inventory">Copyable inventory</label>
+  <textarea id="inventory" readonly spellcheck="false" autocomplete="off" dir="ltr"></textarea>
+  <script>
+    (() => {
+      'use strict';
+      const read = document.getElementById('read');
+      const select = document.getElementById('select');
+      const status = document.getElementById('status');
+      const output = document.getElementById('inventory');
+
+      // UTF-8 length without allocating a byte copy of the value. Unpaired
+      // surrogates encode as U+FFFD, the same as TextEncoder.
+      function utf8Length(text) {
+        let bytes = 0;
+        for (let i = 0; i < text.length; i++) {
+          const unit = text.charCodeAt(i);
+          if (unit < 0x80) bytes++;
+          else if (unit < 0x800) bytes += 2;
+          else if (unit >= 0xd800 && unit <= 0xdbff && text.charCodeAt(i + 1) >= 0xdc00 && text.charCodeAt(i + 1) <= 0xdfff) {
+            bytes += 4;
+            i++;
+          } else bytes += 3;
+        }
+        return bytes;
+      }
+
+      function measure(storage) {
+        const count = storage.length;
+        const rows = new Map();
+        for (let i = 0; i < count; i++) {
+          const name = storage.key(i);
+          if (name === null || rows.has(name)) throw new Error('inconsistent enumeration');
+          const value = storage.getItem(name);
+          if (value === null) throw new Error('missing entry');
+          rows.set(name, { utf8: utf8Length(name) + utf8Length(value), utf16: name.length + value.length });
+        }
+        if (count !== storage.length) throw new Error('changed enumeration');
+        return rows;
+      }
+
+      function quotedName(name) {
+        return JSON.stringify(name).replace(/[\u007f-\u009f\u2028\u2029\u202a-\u202e\u2066-\u2069]/g,
+          char => '\\u' + char.charCodeAt(0).toString(16).padStart(4, '0'));
+      }
+
+      read.addEventListener('click', () => {
+        output.value = '';
+        select.disabled = true;
+        try {
+          const storage = window.localStorage;
+          const first = measure(storage);
+          const second = measure(storage);
+          if (first.size !== second.size) throw new Error('changed count');
+          let utf8 = 0, utf16 = 0;
+          const rows = [];
+          for (const [name, size] of first) {
+            const check = second.get(name);
+            if (size.utf8 !== check?.utf8 || size.utf16 !== check?.utf16) throw new Error('changed lengths');
+            utf8 += size.utf8;
+            utf16 += size.utf16;
+            rows.push({ name, ...size });
+          }
+          rows.sort((a, b) => b.utf16 - a.utf16 || b.utf8 - a.utf8 || (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+          const totals = 'Raw key count: ' + rows.length + '\nTotal UTF-8 bytes: ' + utf8 + '\nTotal UTF-16 code units: ' + utf16;
+          output.value = totals + '\n\nKey (JSON)\tUTF-8 bytes\tUTF-16 code units\n' +
+            rows.map(row => quotedName(row.name) + '\t' + row.utf8 + '\t' + row.utf16).join('\n');
+          status.textContent = rows.length + ' keys · ' + utf8 + ' UTF-8 bytes · ' + utf16 + ' UTF-16 code units. Nothing was written.';
+          select.disabled = false;
+        } catch (_) {
+          status.textContent = 'Could not read consistent key names and sizes. Nothing was written. Close other active tabs of this site and try again here.';
+        }
+      });
+      select.addEventListener('click', () => {
+        output.focus();
+        output.select();
+        output.setSelectionRange(0, output.value.length);
+      });
+    })();
+  </script>
+</body>
+</html>
