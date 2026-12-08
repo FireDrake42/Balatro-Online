@@ -557,6 +557,7 @@ const SU=window.BOSurveysUI;
 let economyLedgerError='',economyCanonicalSignature=null,economyResetSignature=null,economyMayCreate=true,lastProfileWriteRaw=null,lastRunWriteRaw=null;
 // Explicit award receipts only: startup/recovery/normalization are not XP events.
 const xpAwardsSeen=new WeakSet(),xpAwardsPresented=new WeakSet();let pendingXpAwards=[],xpAudioReady=false,progressSaveCommitted=false;
+let levelArtThrough=1,levelArtPending=null,levelArtFrame=0;
 function economySignature(value){return value===undefined?null:JSON.stringify(SU.normalizeEconomy(value))}
 function interestSignature(value,partialMirror=false,history=null){if(!EI||!Object.prototype.hasOwnProperty.call(value||{},'expInterest'))return null;if(Object.getOwnPropertyDescriptor(value.expInterest||{},'version')?.value===5&&window.BOCompoundProof)return window.BOCompoundProof.checkedSignature(value,!partialMirror,history);if(partialMirror)EI.validateMirror(value,history);else EI.validateProfile(value,history);return JSON.stringify(EI.normalize(value.expInterest,history))}
 function readEconomicProfile(readonly=false){const raw=localStorage.getItem(PROFILE);if(raw===null)return {raw,value:null};const w=readonly?exactNativeCIRead(raw):null;const value=w?.profile||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw new Error('Profile save needs attention; its stored data has not been overwritten.');if(Object.prototype.hasOwnProperty.call(value,'economy'))SU.normalizeEconomy(value.economy);if(w){BT.profileState(value);return {raw,value,immutableInterestSignature:w.signature};}const immutable=readonly&&Object.prototype.hasOwnProperty.call(value,'expInterest')&&value.expInterest?.version===5?EI.readImmutableStoredProfileV5(raw):null;if(immutable){BT.profileState(immutable.value);return {raw,value:immutable.value,immutableInterestSignature:immutable.signature}}interestSignature(value);BT.profileState(value);return {raw,value}}
@@ -714,7 +715,7 @@ function commitNativePokerSource(kind,project,assertSource){
  return nativeRewardHost.core({kind,id:kind+':native:'+crypto.randomUUID(),assertCurrent(){assertNativeRewardIntent(intent);if(profile!==originProfile||run!==originRun||page!==originPage||tab!==originTab)throw Error('The original Poker view or source owner changed.');assertSource();},project},intent);
 }
 function initializeEconomy(){if(!SU)return;try{economyResetSignature=localStorage.getItem(SU.RESET_KEY);const saved=readEconomicProfile();economyCanonicalSignature=economySignature(saved.value?.economy);interestCanonicalSignature=interestSignature(saved.value);validateCompanionProfile(saved.value);companionCanonicalSignature=companionSignature(saved.value);establishOwnedBankWitness(saved.raw,localStorage.getItem(SAVE),saved.value);economyMayCreate=saved.raw===null;}catch(error){economyLedgerError=error.message||'Medal wallet save needs attention.';}}
-function refreshSaveOwnership(){const status=writerGuard?.status(),badge=$('.local-badge');if(expansionHost&&status?.writable){try{const key=JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature]);if(expansionOwnership!==key){expansionOwnership=key;queueMicrotask(()=>expansionHost?.wake())}}catch(_){}}else expansionOwnership=null;if(badge&&status){badge.dataset.saveState=status.writable?'writable':'view-only';badge.title=status.reason||status.note||'This tab owns the local game save.'}refreshPlayerIdentity();movingPanels?.refresh();if(profile)syncDisplayViews();paintSettingsSave()}
+function refreshSaveOwnership(){const status=writerGuard?.status(),badge=$('.local-badge');if(status?.writable===false)dismissLevelArt();if(expansionHost&&status?.writable){try{const key=JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature]);if(expansionOwnership!==key){expansionOwnership=key;queueMicrotask(()=>expansionHost?.wake())}}catch(_){}}else expansionOwnership=null;if(badge&&status){badge.dataset.saveState=status.writable?'writable':'view-only';badge.title=status.reason||status.note||'This tab owns the local game save.'}refreshPlayerIdentity();movingPanels?.refresh();if(profile)syncDisplayViews();paintSettingsSave()}
 function refreshSurveyPresentation(){render();surveys?.paint();dailyStreak?.paint();}
 function openSurveys(){if(!attentiveFeatureEnabled('surveys')){toast('Surveys are disabled in feature settings. Your survey history is kept.');return}page='home';tab='surveys';render();void surveys?.refresh();window.scrollTo(0,0)}
 function defaultPreferences(){return {motion:true,sound:true,music:true,sfxVolume:.6,musicVolume:.22,muted:false,audioVersion:1,track:'poker_lounge',speed:1,stake:'white',xpDecimals:5,level10Deal:false,handSortMode:'rank'}}
@@ -1053,7 +1054,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
  function viewLocale(){if(!i18n)return;const allowed=viewAllowed('languages'),observe=allowed&&viewProtectionActive(),preferred=prefs.preferredLanguage,locale=allowed&&i18n.availableLanguage(preferred)?preferred:'en-US';if(!observe)i18n.pauseObservation?.();if(i18n.getLocale()!==locale)i18n.setLocale(locale);if(observe)i18n.observe();const select=$('#preferred-language');if(select)select.value=i18n.getLocale();}
  function viewProtectionActive(){return !!profile&&slotChosen&&!viewPageAway&&!saveReadBlocked&&!cloudRestoring&&!conductPaused&&!document.hidden;}
  function syncViewAudioCapture(on){if(on===viewAudioCapture)return;viewAudioCapture=on;const method=on?'addEventListener':'removeEventListener';document[method]('pointerdown',viewAudioPointer,true);document[method]('keydown',viewAudioKey,true);}
- function suspendDisplayViews(keepBinding=false){clearBankrollWatcher();bankrollUI?.suspend();if(viewSettingsBinding)viewSettingsBinding.gesture=null;if(!keepBinding)viewSettingsBinding=null;viewRuntimeStamp=null;const graphs=viewGraphs;viewGraphs=null;for(const stop of [()=>graphs?.destroy(),()=>window.__boBrowserFPSCounter?.setCounterEnabled(false),()=>syncViewAudioCapture(false),()=>{if(window.BOAudio?.status().abandonedCasino)window.BOAudio.configure({abandonedPaused:true});},()=>i18n?.pauseObservation(),syncMovingView,()=>market?.viewChanged(),()=>dailyStreak?.refreshView(),()=>potions?.refresh(),()=>emerald?.update()])try{stop();}catch(error){console.warn('Display cleanup unavailable while pausing.',error);}}
+ function suspendDisplayViews(keepBinding=false){clearBankrollWatcher();bankrollUI?.suspend();if(viewSettingsBinding)viewSettingsBinding.gesture=null;if(!keepBinding)viewSettingsBinding=null;viewRuntimeStamp=null;const graphs=viewGraphs;viewGraphs=null;for(const stop of [dismissLevelArt,()=>graphs?.destroy(),()=>window.__boBrowserFPSCounter?.setCounterEnabled(false),()=>syncViewAudioCapture(false),()=>{if(window.BOAudio?.status().abandonedCasino)window.BOAudio.configure({abandonedPaused:true});},()=>i18n?.pauseObservation(),syncMovingView,()=>market?.viewChanged(),()=>dailyStreak?.refreshView(),()=>potions?.refresh(),()=>emerald?.update()])try{stop();}catch(error){console.warn('Display cleanup unavailable while pausing.',error);}}
  function paintViewVisibility(){for(const node of document.querySelectorAll('[data-view-part]')){const key=node.dataset.viewPart;if(VO.KEYS.includes(key))node.hidden=!viewAllowed(key);}paintBankrollWatcher();renderBankroll();}
  function syncMovingView(){if(!viewMovingReady)return;movingPanels?.setEditingEnabled?.(viewProtectionActive()&&viewAllowed('movingMode'));}
  function refreshViewHome(key){
@@ -1949,6 +1950,42 @@ window.addEventListener('bo-audio-status',refreshMusicStatus);
 function coinUnlockIds(){return [...new Set((profile.progression?.unlockedJokers||[]).filter(id=>E.jokers.some(j=>j.id===id&&j.requiresCoinUnlock)))].sort()}
 function newRunId(){return window.crypto?.randomUUID?'run-'+window.crypto.randomUUID():'run-'+Date.now()+'-'+(profile.runs+1)}
 function presentLevelUp(result){if(!surveyViewActive())window.BOLevelUI?.awardXp?.(result);if(result?.fromLevel<100&&result?.toLevel===100)queueMicrotask(showMaximumLevel);}
+function dismissLevelArt(){
+ if(levelArtFrame)cancelAnimationFrame(levelArtFrame);
+ levelArtFrame=0;levelArtPending=null;window.BOLevelUI?.hideLevelArt?.();
+}
+function levelArtAllowed(){
+ return xpAudioReady&&viewProtectionActive()&&!slotBusy&&storageOK&&!cloudBusy&&!cloudPending&&!cloudRecoveryView&&
+   !surveyViewActive()&&!nativeCoreProjection;
+}
+function queueConfirmedLevelArt(result){
+ const {fromLevel,toLevel}=result;
+ if(!Number.isInteger(fromLevel)||!Number.isInteger(toLevel)||fromLevel<1||toLevel>100||toLevel>playerLevel())return;
+ const from=Math.max(levelArtThrough,fromLevel);
+ if(toLevel<=from)return;
+ // Only confirmed awards advance this tab-local display ceiling. Never queue a
+ // replay for another page, slot, restore, or a temporarily hidden view.
+ levelArtThrough=toLevel;
+ if(!levelArtAllowed())return;
+ const old=levelArtPending;
+ if(old&&old.owner===writerGuard&&old.serial===cloudSerial){old.toLevel=toLevel;return;}
+ const next=levelArtPending={fromLevel:from,toLevel,owner:writerGuard,serial:cloudSerial};
+ // Observe the existing completion tail from the side. The action and its
+ // auxiliary saves never await or depend on the artwork or the next frame.
+ void Promise.resolve(window.BONativePlayerXP?.settled()).then(()=>{
+  if(levelArtPending!==next)return;
+  levelArtFrame=requestAnimationFrame(()=>{
+   if(levelArtPending!==next)return;
+   levelArtFrame=0;levelArtPending=null;
+   try{
+    if(!levelArtAllowed()||next.owner!==writerGuard||next.serial!==cloudSerial||next.toLevel>playerLevel()||!writerGuard?.status().writable||
+       nativeRewardLockScope!==null||pairedSavePending()||surveys?.status().screenPhase)return;
+    slotStore.assertCurrent();
+    window.BOLevelUI?.showLevelArt?.(next.fromLevel,next.toLevel);
+   }catch(_){/* Optional artwork never participates in save success or recovery. */}
+  });
+ }).catch(()=>{if(levelArtPending===next)dismissLevelArt();});
+}
 function xpAudioAllowed(){return xpAudioReady&&!cloudRestoring&&!saveReadBlocked&&!document.hidden&&writerGuard?.status().writable!==false}
 function presentXpAward(result){
  // Detached registration is not presentation; the same original summary returns
@@ -1964,6 +2001,7 @@ function presentXpAward(result){
    const credits=$('#soundtrack-credits');if(credits?.hasAttribute('data-casino-prelude')){credits.removeAttribute('data-casino-prelude');credits.innerHTML=soundtrackCreditsHTML();refreshMusicOptions();refreshMusicStatus();}
   }
   presentLevelUp(result);
+  try{queueConfirmedLevelArt(result)}catch(_){/* The award is already confirmed; presentation is optional. */}
 }
 function queueLevelUp(result,committed=false){
  if(result&&typeof result==='object'&&Number.isFinite(result.awardedXp)&&result.awardedXp>0&&!result.duplicate&&result.ok!==false){
@@ -4137,7 +4175,7 @@ initAttentivePowerBoundary();
 initPassiveMoney();updatePassiveMoneyButton();
  if(PX||passiveMoneyController){passiveHeartbeat();passiveMoneyHeartbeat();clearInterval(passiveTimer);passiveTimer=setInterval(()=>{passiveMoneyHeartbeat();if(!document.hidden)passiveHeartbeat()},250)}
  document.addEventListener('keydown',event=>{if($('#overlay')?.hidden&&!animating&&!tutorialActive())bankrollUI?.key(event)});
- document.addEventListener('visibilitychange',()=>{if(viewSettingsBinding)viewSettingsBinding.gesture=null;if(profile)syncDisplayViews();if(document.hidden)bankrollUI?.suspend();else void bankrollUI?.resume();});
+ document.addEventListener('visibilitychange',()=>{if(viewSettingsBinding)viewSettingsBinding.gesture=null;if(document.hidden)dismissLevelArt();if(profile)syncDisplayViews();if(document.hidden)bankrollUI?.suspend();else void bankrollUI?.resume();});
  window.addEventListener('blur',()=>{if(viewSettingsBinding)viewSettingsBinding.gesture=null;clearBankrollWatcher();bankrollUI?.suspend();});
  window.addEventListener('focus',()=>{void bankrollUI?.resume();paintBankrollWatcher();});
  window.addEventListener('pagehide',event=>{viewPageAway=true;suspendDisplayViews(event.persisted===true)});
@@ -4145,10 +4183,11 @@ initPassiveMoney();updatePassiveMoneyButton();
  tableBoot('tutorial');/*R3:I:A1996_WAIT*/;__boR4App("A1996_WAIT");/*R3:E:A1996_WAIT*/await initializeNativeTutorial();/*R3:I:A1996_DONE*/;__boR4App("A1996_DONE");/*R3:E:A1996_DONE*/
 tableBoot('story');
 /*R3:I:A1997_WAIT*/;__boR4App("A1997_WAIT");/*R3:E:A1997_WAIT*/await initializeNativeStory();/*R3:I:A1997_DONE*/;__boR4App("A1997_DONE");/*R3:E:A1997_DONE*/
-tableBoot('render');
-/*R3:I:A1998_ENTER*/;__boR4App("A1998_ENTER");/*R3:E:A1998_ENTER*/const tableDidRender=render(tableBoot)===true;/*R3:I:A1998_DONE*/;__boR4App("A1998_DONE");/*R3:E:A1998_DONE*/
-refreshSaveOwnership();
-xpAudioReady=true;
+ tableBoot('render');
+ /*R3:I:A1998_ENTER*/;__boR4App("A1998_ENTER");/*R3:E:A1998_ENTER*/const tableDidRender=render(tableBoot)===true;/*R3:I:A1998_DONE*/;__boR4App("A1998_DONE");/*R3:E:A1998_DONE*/
+ refreshSaveOwnership();
+ levelArtThrough=playerLevel();
+ xpAudioReady=true;
 if(!storyEndingActive())interest?.start();
 if(market){marketHeartbeat();clearInterval(marketTimer);marketTimer=setInterval(()=>{if(!document.hidden)marketHeartbeat()},1000)}
 if(PT){clearInterval(potionTimer);potionTimer=setInterval(()=>{if(!document.hidden){potionHeartbeat();paintStageB();}},250)}

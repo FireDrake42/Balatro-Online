@@ -25,6 +25,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
 
 let api=null,timer=null,attempt=null,serial=0,roadmapPage=0,graphMetric='claims',detailCostSignature=null;
 let xpHud=null,xpGain=null,xpGainTimer=null,xpGainAmount=0,xpCriticalAmount=0;
+let levelArt=null,levelArtTimer=null,levelArtObserver=null;
 const xpAwardsSeen=new WeakSet(),XP_GAIN_LIFETIME=1400;
 const critReward='Permanent +1% CRIT per actual scoring card trigger';
 const $=s=>document.querySelector(s),P=()=>root.BOProgress,progress=()=>api.getProgress();
@@ -253,8 +254,53 @@ function awardXp(result){
  xpGainAmount=xpGain?Number(sum.toPrecision(15)):result.awardedXp;
  if(!xpGain){xpGain=document.createElement('span');xpGain.className='xp-gain-label';xpGain.setAttribute('aria-hidden','true');xpHud.querySelector('.xp-main').append(xpGain);xpGainTimer=setTimeout(clearXpGain,XP_GAIN_LIFETIME)}
  if(result.critical&&result.criticalAwardedXp>0){xpCriticalAmount=Number((xpCriticalAmount+result.criticalAwardedXp).toPrecision(15));xpGain.dataset.critical='true';xpGain.classList.add('ci-critical');xpGain.title=_aux('ci.critProof','Confirmed critical XP only. Ordinary critical hits multiply the entire payment. At Good Pro or higher, a qualifying critical hit can multiply it by another ×10.');}xpGain.dataset.criticalAmount=String(xpCriticalAmount);xpGain.dataset.xpGain=String(xpCriticalAmount>0?xpCriticalAmount:xpGainAmount);xpGain.textContent=gainText();
- return true;
-}
+  return true;
+ }
+ // Artwork from levels-ui.js. No HUD refresh, audio, reward hook, or save.
+ function hideLevelArt(){
+  if(!levelArt)return;
+  clearTimeout(levelArtTimer);levelArtTimer=null;
+  levelArtObserver?.disconnect();levelArtObserver=null;
+  document.removeEventListener('pointerdown',dismissLevelArtOnInput,true);
+  document.removeEventListener('keydown',dismissLevelArtOnInput,true);
+  levelArt.remove();levelArt=null;
+ }
+ function dismissLevelArtOnInput(event){
+  // The same tap still reaches whatever is under the artwork.
+  if(event.isTrusted&&(event.type==='pointerdown'?event.isPrimary!==false:event.key==='Escape'))hideLevelArt();
+ }
+ function showLevelArt(fromLevel,toLevel){
+  if(!api||document.hidden||root.BOSurveyRunner?.isMounted?.())return;
+  const still=api.motionEnabled?.()===false||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const el=document.createElement('aside');el.id='level-celebration';
+  el.className='level-celebration'+(toLevel>=3?' level-celebration-colourful':'');
+  el.classList.toggle('levels-motion-static',!!still);
+  el.setAttribute('role','status');el.setAttribute('aria-live','polite');el.setAttribute('aria-atomic','true');
+  if(still)el.style.animation='none';
+  const earned=[];for(let i=fromLevel+1;i<=toLevel;i++)if(_auxNewReward(i))earned.push(rewards(i));
+  el.innerHTML='<div class="level-star" aria-hidden="true">✦</div><div class="eyebrow" data-i18n="aux.levels.ui.676c31534af0">'+
+    _auxEsc(_aux('aux.levels.ui.676c31534af0','LEVEL UP!'))+'</div><strong>'+_auxInline('aux.levels.ui.1709305c9fa9','Level')+
+    ' '+number(toLevel)+'</strong><p>'+escape(earned.join(' · ')||rewards(toLevel))+'</p>';
+  for(let i=0;i<20;i++){
+   const particle=document.createElement('i');particle.setAttribute('aria-hidden','true');
+   if(toLevel>=3){particle.className='level-up-blue-arrows';particle.textContent='↑'}
+   particle.style.setProperty('--particle-x',Math.cos(i*Math.PI/10)*(80+i%4*23)+'px');
+   particle.style.setProperty('--particle-y',Math.sin(i*Math.PI/10)*90+'px');
+   particle.style.setProperty('--particle-hue',String(i*18));particle.style.animationDelay=i%4*.08+'s';
+   if(still){particle.style.animation='none';particle.style.transform='translate(var(--particle-x),var(--particle-y))';particle.style.opacity='.55';}
+   el.append(particle);
+  }
+  hideLevelArt();document.body.append(el);levelArt=el;
+  document.addEventListener('pointerdown',dismissLevelArtOnInput,{capture:true,passive:true});
+  document.addEventListener('keydown',dismissLevelArtOnInput,{capture:true,passive:true});
+  // In-place surveys park the body children in a hidden container. Discard,
+  // rather than resurrecting the old celebration when the game is unparked.
+  if(typeof root.MutationObserver==='function'){
+   levelArtObserver=new root.MutationObserver(()=>{if(el.parentNode!==document.body)hideLevelArt();});
+   levelArtObserver.observe(document.body,{childList:true});
+  }
+  levelArtTimer=setTimeout(hideLevelArt,5000);
+ }
 function init(context){api=context;const hud=$('#level-hud');if(!hud||!P()){clearXpGain();xpHud=null;clearInterval(timer);timer=null;return}if(hud!==xpHud||!hud.querySelector('#player-xp-fill')||!hud.classList.contains('bo-classic-level-hud')){clearXpGain();xpHud?.querySelector('.xp-shine')?.remove();xpHud=hud;hud.classList.add('bo-classic-level-hud');hud.innerHTML=("<button class=\"level-badge\" data-level-action=\"details\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.f846aca8830b","View player levels")+"\"><span id=\"player-level-label\""+" data-i18n=\"aux.levels.ui.b75cf05d6d2a\""+">"+_auxEsc(_aux("aux.levels.ui.b75cf05d6d2a","Level 1"))+"</span></button><div class=\"xp-main\"><div class=\"xp-caption\"><span class=\"player-xp-counts\" data-view-part=\"xpFraction\"><span id=\"player-xp-fraction\"></span></span><span id=\"player-xp-percent\">0%</span></div><div class=\"xp-track\" id=\"player-xp-progress\" role=\"progressbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.d29fee51b77b","Player level experience")+"\" aria-valuemin=\"0\" aria-valuemax=\"100\"><span id=\"player-xp-fill\"></span></div><small id=\"player-xp-cap\"></small><button id=\"player-exp-interest\" data-level-action=\"interest-details\" type=\"button\" hidden></button></div><span class=\"player-coins\" id=\"player-coins\" hidden></span><button class=\"faucet-hud-button\" id=\"faucet-hud-button\" data-level-action=\"faucet\" title=\""+_auxAttribute("title","\"","aux.levels.ui.3460156682cc","Unlocks at player level 25")+"\""+" data-i18n=\"aux.levels.ui.aa868471c09c\""+">"+_auxEsc(_aux("aux.levels.ui.aa868471c09c","Faucet · Lv25"))+"</button><div class=\"faucet-mini\" id=\"faucet-mini\" hidden><button type=\"button\" id=\"faucet-next-reward\" data-level-action=\"faucet-preview\" data-level=\"\" hidden></button><div class=\"faucet-mini-caption\"><button type=\"button\" class=\"faucet-level-link\" id=\"faucet-mini-level\" data-level-action=\"faucet-levels\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.de65f8079d91","Preview faucet levels")+"\"></button><span class=\"faucet-claims-group\"><span class=\"faucet-fraction\" id=\"faucet-mini-fraction\"></span><span class=\"faucet-remaining\" id=\"faucet-mini-remaining\" hidden></span></span><span id=\"faucet-mini-percent\"></span></div><div class=\"faucet-claim-track\" role=\"progressbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.levels.ui.eca3457d8873","Faucet claim progress")+"\" id=\"faucet-mini-progress\" aria-valuemin=\"0\" aria-valuemax=\"100\"><span id=\"faucet-mini-fill\"></span></div></div>");}clearInterval(timer);timer=setInterval(refreshClock,200);refresh()}
 function refresh(){if(!api||!P()||!$('#level-hud')){clearXpGain();xpHud?.querySelector('.xp-shine')?.remove();return}const p=progress(),v=P().progress(p,xpConfig()),buff=P().buffs(p.level);if(p.level<40)root.BOLevelEnhancements?.clearProgressBars(document);paintInterest(p);paintHudReadout(p,v);paintCapGate(v);paintSummaryReadout(p,v);$('#level-hud').classList.toggle('xp-cap-full',!!(v.maxLevel||v.capped));document.body.classList.toggle('enhanced-ui',!!buff.enhancedUI);$('#level-hud').dataset.level=String(p.level);$('#player-xp-cap').textContent=v.maxLevel||v.capped?_aux("aux.levels.ui.fad78482b16c","Banked XP: {value1} · all XP saved",{value1:(xpNumberParameter(p.xp))}):v.configurationMissing?_aux("aux.levels.ui.943240189d4d","Next XP cost awaiting confirmation · all XP saved"):v.banked>0?_aux("aux.levels.ui.fca7b58aad46","+{value1} XP banked · cap {value2}",{value1:(xpNumberParameter(v.banked)),value2:(numberParameter(v.cap))}):v.capped&&!v.maxLevel?_aux("aux.levels.ui.9218684158d5","Level cap {value1} · clear its Ante requirement",{value1:(numberParameter(v.cap))}):'';$('#player-xp-cap').title=$('#player-xp-cap').textContent;paintFaucetViews(p);paintRanks();refreshDetails(p,buff);refreshClock()}
 function paintFaucetViews(p){
@@ -687,5 +733,5 @@ function paintLocaleLeaves(){
 let faucetLifecycleObserver=null;function observeFaucetLifecycle(){if(faucetLifecycleObserver||typeof root.MutationObserver!=='function')return;const overlay=$('#overlay');if(!overlay)return;faucetLifecycleObserver=new root.MutationObserver(()=>{if(!attempt||fskSolving||faucetAssisting||attempt.stage==='claimed')return;const present=attempt.stage==='captcha'?$('#faucet-captcha-input'):$('.faucet-answers');if(overlay.hidden||!present)stopFaucetAttempt();});faucetLifecycleObserver.observe(overlay,{subtree:true,childList:true,attributes:true,attributeFilter:['hidden']});}observeFaucetLifecycle();
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!fskSolving&&!faucetAssisting)stopFaucetAttempt();refreshClock()});
 document.addEventListener('keydown',event=>{if(event.key==='Enter'&&event.target.id==='faucet-captcha-input'){event.preventDefault();checkCaptcha()}});
- root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,refreshInterest,interestView,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,celebrateRank,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
+ root.BOLevelUI={authorityVersion:2,faucetCooldownPrecision,faucetRemainingText,faucetFinalStep,init,refresh,refreshViews,refreshDisplay,refreshInterest,interestView,faucetViewBusy:()=>!!attempt||faucetAdmissionPending||faucetAssisting||fskSolving,awardXp,showLevelArt,hideLevelArt,celebrateRank,applyTheme,themeOptions,themes,details,showFaucet,faucetHTML,coinUnlocks,assistFaucet,_test:{challenge:()=>!faucetAssisting&&attempt?JSON.parse(JSON.stringify(attempt)):null}};
 })(window);
