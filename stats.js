@@ -211,7 +211,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     } else if (meta.action === 'pack' && before.phase === 'shop') {
       boughtOffers(before.shop.packs, after.shop.packs, meta.index).forEach(function (p) { add(a, 'packsOpened', 1, true); if (p.price === 0) add(a, 'freePacksOpened', 1, true); });
     } else if (meta.action === 'reroll' && before.phase === 'shop' && after.phase === 'shop' && JSON.stringify(before) !== JSON.stringify(after)) {
-      add(a, 'rerolls', 1, true); if (before.shop.rerollCost === 0) add(a, 'freeRerolls', 1, true);
+      add(a, 'rerolls', 1, true); if (before.shop.rerollCost === 0 || meta.momentumReroll === true) add(a, 'freeRerolls', 1, true);
     } else if (meta.action === 'reroll-boss' && JSON.stringify(before) !== JSON.stringify(after)) add(a, 'bossRerolls', 1, true);
     else if ((meta.action === 'sell-joker' || meta.action === 'mothim-attack') && removedJokers.length) add(a, 'jokersSold', 1, true);
     else if (meta.action === 'use-consumable' || meta.action === 'sell-consumable') {

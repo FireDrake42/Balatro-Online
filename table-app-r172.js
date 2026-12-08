@@ -525,7 +525,7 @@ function requestGoldPurchase(el){
   const q=E.purchaseQuote(run,kind,index,GOLD_TENDER,frame.goldPlan.clock);
   if(q.token!==source.token||q.units!==units||!q.affordable)throw Error('The offer or Gold balance changed. Choose the offer again.');
   discoverRunPurchase(applyRunPurchase(run,kind,index,GOLD_TENDER,source.targets));
- },runPurchaseSound(kind),runPurchaseMeta(kind,index));
+  },runPurchaseSound(kind),runPurchaseMeta(kind,index,false));
 }
 
 let bankrollUI=null,bankrollPassiveCue=false;
@@ -1532,7 +1532,7 @@ function paintPassiveMoneyBank(){
   const action=button.dataset.action,index=Number(button.dataset.index),shop=run.shop||{};
   const offer=action==='buy'||action==='buy-use'?shop.items?.[index]:action==='open-pack'?shop.packs?.[index]:action==='buy-voucher'?shop.voucher:null;
   if(offer){const kind=action==='buy-voucher'?'voucher':action==='open-pack'?'pack':'item';button.disabled=!!offer.sold||!E.shopOfferQuote(run,kind,index).affordable;}
-  else if(action==='reroll')button.disabled=!E.rankFreeReroll(run)&&!canAfford(shop.rerollCost);
+   else if(action==='reroll')button.disabled=!E.rankFreeReroll(run)&&!E.momentumFreeReroll(run)&&!canAfford(shop.rerollCost);
  }
 }
 // Private view adapter only: never sync clocks, advance payouts or write from paint.
@@ -2011,7 +2011,10 @@ function validateLegacyRunWallet(){if(!run)return;if(Object.prototype.hasOwnProp
 function runSlotStamp(){if(!slotStore||!slotChosen)throw new Error('Choose a writable save slot first.');slotStore.assertCurrent();const m=slotStore.read();return JSON.stringify([m.active,m.revision,m.slots[m.active-1].generation])}
 function assertRunPurchaseReady(gold=false){slotIdle();if(!E.purchaseQuote)throw new Error('The purchase module is unavailable.');if(page!=='game'||document.hidden||!$('#overlay').hidden||slotBusy||customImageBusy||movingPanels?.status().editing||cloudPending||passivePolling)throw new Error('Finish the current dialog, save, image, Moving Mode or cloud action, then retry.');if(!writerGuard)throw new Error('Save ownership is unavailable. Reload safely.');writerGuard.assert();runSlotStamp();if((!gold&&playerLevel()<33)||!run||!['select','play','cashout','shop','pack'].includes(run.phase))throw new Error('An active run is required.');if(!run._uiId||run.progressionEnabled!==true||run.playerLevel!==playerLevel())throw new Error('This run’s actual level has not been saved yet. Finish the current action or reload safely.');validateLegacyRunWallet();}
 function runPurchasePotionStamp(){return JSON.stringify([profile.potions?.revision||0,PT&&profile.potions?PT.current(profile.potions,Date.now())?.uid||null:null])}
- function runPurchaseMeta(kind,index){return kind==='item-use'?{action:'buy-use',index,itemType:run.shop.items[index]?.type}:kind==='item'?{action:'buy',index,itemType:run.shop.items[index]?.type}:kind==='voucher'?{action:'voucher'}:kind==='pack'?{action:'pack',index}:kind==='boss'?{action:'reroll-boss'}:{action:E.rankFreeReroll(run)?'rank-free-reroll':'reroll'}}
+ function runPurchaseMeta(kind,index,bank=true){
+  if(kind==='reroll'&&bank&&E.momentumFreeReroll(run))return {action:'reroll',momentumReroll:true};
+  return kind==='item-use'?{action:'buy-use',index,itemType:run.shop.items[index]?.type}:kind==='item'?{action:'buy',index,itemType:run.shop.items[index]?.type}:kind==='voucher'?{action:'voucher'}:kind==='pack'?{action:'pack',index}:kind==='boss'?{action:'reroll-boss'}:{action:E.rankFreeReroll(run)?'rank-free-reroll':'reroll'};
+ }
 function runPurchaseSound(kind){return kind==='pack'?'pack':kind==='reroll'||kind==='boss'?'reroll':'purchase'}
 function withNativeShopSource(target,fn){const source=nativeCoreProjection?.bankrollSource;return target&&source?E.withBankrollSource(target,source,fn):fn()}
  function applyRunPurchase(target,kind,index,payment,targets){CS.bindRankRewards(profile,target);return withNativeShopSource(target,()=>withPokerEngine(target,()=>{
@@ -2391,8 +2394,13 @@ function paintRoundScore(){
  if(masked)score.setAttribute('data-round-score-masked','');else score.removeAttribute('data-round-score-masked');
  score.textContent=masked?'???':fmt(roundScoreInPlay()?run.score:0);
 }
-function sidebar(){const b=safeBlind(),inShop=['shop','pack'].includes(run.phase),inRound=roundScoreInPlay(),target=(inRound?run.target:b.target)||b.target||0,displayScore=inRound?run.score:0,showScore=viewAllowed('roundScore');
-const card=inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&run.pack?.source==='tag'?'FREE PACK':'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&run.pack?.source==='tag'?'Tag reward · no purchase needed':'Improve your run!!!'}</p>`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`;
+ function momentumMeter(){
+  const m=run.phase==='won'||tutorialActive()?null:E.momentumStatus(run);if(!m)return '';
+  const surge=m.nextHand||m.rerolls>0;
+  return `<div class="momentum-meter" data-momentum-meter${surge?' data-momentum-surge':''} data-i18n-skip><div class="momentum-readout"><span>Momentum</span><strong>${m.value} / 100</strong></div><progress max="100" value="${m.value}" aria-label="Momentum"></progress><div class="momentum-surge-label">${surge?'MOMENTUM SURGE':'Charge by playing'}</div><div class="momentum-details" title="${m.rerolls} free Shop rerolls banked">${m.nextHand?'+1 held next':'—'} · Shop: ${m.rerolls>99?'99+':m.rerolls}</div></div>`;
+ }
+ function sidebar(){const b=safeBlind(),inShop=['shop','pack'].includes(run.phase),inRound=roundScoreInPlay(),target=(inRound?run.target:b.target)||b.target||0,displayScore=inRound?run.score:0,showScore=viewAllowed('roundScore');
+ const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&run.pack?.source==='tag'?'FREE PACK':'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&run.pack?.source==='tag'?'Tag reward · no purchase needed':'Improve your run!!!'}</p>`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
 return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div><div data-move-panel="bank" data-bankroll-bank class="resource cash"${viewSurface('bank')}><div class="tiny-label">Bank</div><strong class="money-amount" data-bankroll-counter>$${fmtBank(run.money)}</strong></div><div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${hasRunMode(run)?rushLabel():'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
 function jokerTray(){const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
 function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
@@ -2689,7 +2697,9 @@ function paintStageB(){
  }
 }
  function renderShop(){if(isFoodBarOpen())return window.BOFoodBar.html(foodHost().status());const sh=run.shop||{items:[],packs:[]},voucherRows=[sh.voucher,sh.cinemaVoucher],goldObservation=stageGoldViewClock();
-   const freeReroll=E.rankFreeReroll(run),rerollLabel=freeReroll?viewCopy('uiC.ranks.freeRerollReady','Free reroll'):'Reroll · $'+fmt(sh.rerollCost||0);
+  const rankFree=E.rankFreeReroll(run),freeReroll=rankFree||E.momentumFreeReroll(run),banked=E.momentumStatus(run)?.rerolls||0;
+  const badge=banked?`<span class="momentum-reroll-badge" data-momentum-reroll="${banked}" data-i18n-skip title="${banked} free Shop reroll${banked===1?'':'s'} banked">Momentum · ${banked>99?'99+':banked} free</span>`:'';
+  const rerollLabel=(rankFree?viewCopy('uiC.ranks.freeRerollReady','Free reroll'):freeReroll?'Free reroll':'Reroll · $'+fmt(sh.rerollCost||0))+badge;
   const pricing=window.BOBankrollPricing;
   let polished=false;
   try{
