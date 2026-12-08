@@ -111,6 +111,7 @@ let nativeCoreProjection=null,nativeCoreSequence=0,nativeOwnedCIHistory=null,nat
  },true);
 // Native source adapters only; the original kernels and whole-bank host own money/XP.
 let nativeGSState=null,nativeGSLastIntent=null,nativeGSFaucetBusy=false,nativeGSKnowledgeBusy=false,nativeGSMoneyDepth=0,nativeGSMoneyPhase=null;
+const passiveMoneyNativePauses=new WeakSet();
 const nativeGSPublications=new Map(),nativeGSConfirmations=new WeakSet();
 function nativeGameSpeedContext(flags){
  if(!writerGuard||!slotStore||!profile)return {eligible:false};
@@ -732,7 +733,13 @@ function validateFeatureBank(key,raw){if(CS?.validateBank)CS.validateBank(key,ra
 function validateNativeHostBank(key,raw,schema,history){if(typeof schema!=='function'||schema!==CS?.validateBank||(raw!==null&&typeof raw!=='string'))return validateFeatureBank(key,raw);return validateFeatureBankDetails(key,raw,history);}
 function validateFeatureBankDetails(key,raw,history){if(raw===null)return true;const value=history&&nativeCompoundProof.readOwnedBank(raw,key,history)||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Paired native bank needs attention.');if(key===PROFILE){validateCompanionProfile(value,history);const p=value.progression;if(!p||!Number.isInteger(p.level)||p.level<1||p.level>100||!Number.isFinite(p.totalXp)||p.totalXp<0||!Number.isFinite(value.runs)||value.runs<0)throw Error('Native progression bank needs attention.');}else if(key===SAVE&&!validRun(value,history,history?raw:undefined))throw Error('Paired native RUN needs attention.');return true;}
  function nativeRecoveryExport(){try{const keys=[...(NFT?.KEYS||[PROFILE,SAVE,SETTINGS]),...(NFT?.AUX_KEYS||['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']),...(NFT?.BUILD_KEYS||[]),SS.META_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey],pack={version:1,kind:'native-paired-save-recovery-evidence',createdAt:Date.now(),keys:Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),diagnostics:{gamesProfileWrite:__boGPDiagD1.snapshot()}},blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balatro-Native-Recovery-Evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){toast('Recovery evidence could not be read: '+error.message);}}
-function pauseNativeFeature(error){tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;saveReadBlocked=true;storageOK=false;slotFailure(error);}
+function pauseNativeFeature(error){
+ tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;saveReadBlocked=true;storageOK=false;
+ // The host can report the same uncertain error again after releasing the
+ // locks. Keep the player message scoped to that exact Passive Money failure.
+ if(nativeGSMoneyPhase&&nativeGSMoneyPhase.scope===nativeRewardLockScope&&error instanceof Error)passiveMoneyNativePauses.add(error);
+ slotFailure(passiveMoneyNativePauses.has(error)?Error(passiveMoneyUnconfirmedText()):error);
+}
 function validateFeatureImage(image){const p=image[PROFILE]===null?null:JSON.parse(image[PROFILE]),r=image[SAVE]===null?null:JSON.parse(image[SAVE]);if(p===null){E.validateBankrollPair(null,r);if(r?._potionProfile?.progression?.xpDiscountSavings&&typeof r._potionProfile.progression.xpDiscountSavings==='object')throw Error('A typed Player mirror requires its whole PROFILE; use supported whole-profile restore.');return true;}return CS.validateMirrors(p,r)}
 function validateNativeHostImage(image,schema,profileRaw,runRaw){
  if(typeof schema==='function'&&schema===CS?.validateMirrors&&typeof profileRaw==='string'&&(runRaw===null||typeof runRaw==='string')&&image[PROFILE]===profileRaw&&image[SAVE]===runRaw)return true;
@@ -1515,10 +1522,13 @@ function passiveMoneyEligible(phase){
   return !!slotChosen&&!saveReadBlocked&&!conductPaused&&!animating&&!slotBusy&&!customImageBusy&&!cloudBusy&&!cloudRestoring&&!cloudPending&&!passivePolling&&!movingPanels?.status().editing&&!surveyViewActive()&&$('#overlay')?.hidden===true&&writerGuard?.canWrite()===true;
  }catch(_){return false}
 }
+function copyPassiveMoneyFields(target,next){
+ target.money=next.money;target.stats.moneyEarned=next.stats.moneyEarned;target.passiveMoney=next.passiveMoney;
+}
 function applyPassiveMoneyRun(next){
  // Exact complete-RUN durable readback already happened. Preserve the origin
  // object, native card aliases, stats object and every unrelated live field.
- run.money=next.money;run.stats.moneyEarned=next.stats.moneyEarned;run.passiveMoney=next.passiveMoney;
+ copyPassiveMoneyFields(run,next);
 }
 function paintPassiveMoneyBank(){
  if(page==='home')paintBankrollWatcher();
@@ -1723,21 +1733,27 @@ async function commitNativePassiveMoney(kind,options){
    // A queued tick can become modal/off-policy. Refuse before any private stage; retain original elapsed.
     if(kind==='tick'&&(!passiveMoneyEligible({nativeTransaction:true})||controller.status().powerPaused))return {accepted:false,profile:snapshot.profile,run:snapshot.run};
     stage=controller.stageCommand(kind,options);prepared=controller.prepareStage(stage);
-   if(!prepared.result.ok||!prepared.result.changed)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
-   if(JSON.stringify(snapshot.profile)!==prepared.beforeProfileJSON||JSON.stringify(snapshot.run)!==prepared.beforeRunJSON)throw Error('The complete original Passive Money source changed before its atomic projection.');
-   const saved={profile,run,pendingXpAwards,statsClock,statsVisible,potionCostMultiplier,potionClockSignature,potionLedgerError,progressSaveCommitted,nativeCoreProjection};
-   frame={at:c.at,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:dailyTasks.stage(null,null,c.at),bankrollBefore:captureBankrollBalance(snapshot.run)};
-   try{
-    profile=snapshot.profile;run=prepared.run;pendingXpAwards=[];nativeCoreProjection=frame;
-    if(persist()!==true||!frame.persisted)throw Error('The original whole Passive Money source could not be projected.');
-    frame.statsClock=statsClock;frame.statsVisible=statsVisible;frame.potionCostMultiplier=potionCostMultiplier;frame.potionClockSignature=potionClockSignature;
-    return {profile,run,summaries:pendingXpAwards.filter(item=>item.progression===profile.progression).map(item=>item.result)};
-   }finally{profile=saved.profile;run=saved.run;pendingXpAwards=saved.pendingXpAwards;statsClock=saved.statsClock;statsVisible=saved.statsVisible;potionCostMultiplier=saved.potionCostMultiplier;potionClockSignature=saved.potionClockSignature;potionLedgerError=saved.potionLedgerError;progressSaveCommitted=saved.progressSaveCommitted;nativeCoreProjection=saved.nativeCoreProjection;}
+    if(!prepared.result.ok||!prepared.result.changed)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
+    if(JSON.stringify(snapshot.profile)!==prepared.beforeProfileJSON||JSON.stringify(snapshot.run)!==prepared.beforeRunJSON)throw Error('The complete original Passive Money source changed before its atomic projection.');
+    // The controller authenticates its full proposal. Check the exact three
+    // permitted changes without rebinding the detached RUN or its stats/cards.
+    const projection={...snapshot.run,stats:{...snapshot.run.stats}};
+    copyPassiveMoneyFields(projection,prepared.run);
+    if(JSON.stringify(projection)!==JSON.stringify(prepared.run))throw Error('Passive Money proposed an unrelated RUN change.');
+    const saved={profile,run,pendingXpAwards,statsClock,statsVisible,potionCostMultiplier,potionClockSignature,potionLedgerError,progressSaveCommitted,nativeCoreProjection};
+    frame={at:c.at,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:dailyTasks.stage(null,null,c.at),bankrollBefore:captureBankrollBalance(snapshot.run)};
+    try{
+     profile=snapshot.profile;run=snapshot.run;pendingXpAwards=[];nativeCoreProjection=frame;
+     copyPassiveMoneyFields(run,prepared.run);
+     if(persist()!==true||!frame.persisted)throw Error('The original whole Passive Money source could not be projected.');
+     frame.statsClock=statsClock;frame.statsVisible=statsVisible;frame.potionCostMultiplier=potionCostMultiplier;frame.potionClockSignature=potionClockSignature;
+     return {profile,run,summaries:pendingXpAwards.filter(item=>item.progression===profile.progression).map(item=>item.result)};
+    }finally{profile=saved.profile;run=saved.run;pendingXpAwards=saved.pendingXpAwards;statsClock=saved.statsClock;statsVisible=saved.statsVisible;potionCostMultiplier=saved.potionCostMultiplier;potionClockSignature=saved.potionClockSignature;potionLedgerError=saved.potionLedgerError;progressSaveCommitted=saved.progressSaveCommitted;nativeCoreProjection=saved.nativeCoreProjection;}
   },onCommitted(){
    dailyTasks.publishStage(frame.taskStage);controller.publishStage(stage);statsClock=frame.statsClock;statsVisible=frame.statsVisible;potionCostMultiplier=frame.potionCostMultiplier;potionClockSignature=frame.potionClockSignature;progressSaveCommitted=true;economyMayCreate=false;
    for(const value of frame.levelOnly)presentLevelUp(value);for(const message of frame.notices)toast(message);
   }},intent);
-  if(result.committed!==true){if(stage)controller.discardStage(stage);return prepared?.result||{ok:false,changed:false,awardedCents:0,reason:'The native Passive Money source was not accepted.'};}
+   if(result.committed!==true){if(stage)controller.discardStage(stage);if(prepared?.result.changed===true)throw Error('The changed Passive Money source was not committed.');return prepared?.result||{ok:false,changed:false,awardedCents:0,reason:'The native Passive Money source was not accepted.'};}
   // Original cash presentation/audio is outside the four-lock owner, after the
   // paired readback AND private cursor publication. No second source write.
   for(const effect of frame.uiEffects)effect();
@@ -1787,14 +1803,29 @@ async function passiveMoneyHeartbeat(){
  }catch(error){nativeRewardUnavailable(error)}
  finally{nativePassiveMoneyPolling=false;finishQueuedDialga(finished);updatePassiveMoneyButton();paintBankrollWatcher();}
 }
+function passiveMoneyUnconfirmedText(){return 'Passive Money’s save could not be confirmed. It may already be saved. Reload safely and check the timer before starting it again.';}
+function passiveMoneyStartRefusal(failure){
+ if(failure?.attempted===true||failure?.reloadRequired===true||failure?.code==='uncertain')return passiveMoneyUnconfirmedText();
+ if(saveReadBlocked||!storageOK)return 'Saving is paused. Keep your browser data, reload safely, and check the Passive Money timer.';
+ switch(failure?.code){
+  case 'power-paused':case 'paused':return 'Passive Money is paused. Check Power Settings and the timer.';
+  case 'active':return 'Passive Money is already running for this run.';
+  case 'cooldown':return 'Passive Money is on cooldown. Check the timer for when it’s ready.';
+  case 'locked':return 'Passive Money unlocks at Player Level 40.';
+  case 'ineligible-run':return 'Passive Money needs an active run in this save slot.';
+  case 'clock-rollback':return 'The device clock moved backwards. Passive Money did not start.';
+  case 'native-profile-lock-timeout':return 'Another save is still finishing. Passive Money did not start.';
+  default:return 'Passive Money could not confirm a start. Check the current run and its timer.';
+ }
+}
 async function startPassiveMoney(){
  if(document.hidden||!$('#overlay').hidden)return false;
- const controller=initPassiveMoney();if(!controller)return toast('Passive Money is unavailable. Keep all website files together.');
+ if(!initPassiveMoney())return toast('Passive Money is unavailable on this page.');
  try{
-  const result=await commitNativePassiveMoney('start');updatePassiveMoneyButton();
-  if(!result.ok){toast(result.reason||'Passive Money could not start. Return to a writable active run.');return false}
-  toast('Passive Money started: +$0.01 per elapsed second into this run’s Bank, including other tabs and closed time, within this captured session. Turning Passive Money off pauses it.');return true;
- }catch(error){nativeRewardUnavailable(error);return false;}
+   const result=await commitNativePassiveMoney('start');updatePassiveMoneyButton();
+   if(!result.ok||!result.changed){toast(passiveMoneyStartRefusal(result));return false}
+   toast('Passive Money started: +$0.01 per elapsed second into this run’s Bank, including other tabs and closed time, within this captured session. Turning Passive Money off pauses it.');return true;
+ }catch(error){nativeRewardUnavailable(Error(passiveMoneyStartRefusal(error)));updatePassiveMoneyButton();return false;}
 }
 function updatePassiveMoneyButton(status){
  if(surveyViewActive())return;
