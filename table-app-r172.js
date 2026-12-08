@@ -526,7 +526,7 @@ function requestGoldPurchase(el){
   const q=E.purchaseQuote(run,kind,index,GOLD_TENDER,frame.goldPlan.clock);
   if(q.token!==source.token||q.units!==units||!q.affordable)throw Error('The offer or Gold balance changed. Choose the offer again.');
   discoverRunPurchase(applyRunPurchase(run,kind,index,GOLD_TENDER,source.targets));
-  },runPurchaseSound(kind),runPurchaseMeta(kind,index,false));
+ },runPurchaseSound(kind),runPurchaseMeta(kind,index,false));
 }
 
 let bankrollUI=null,bankrollPassiveCue=false;
@@ -822,8 +822,16 @@ function commitSettingsSave(request){
   const after={...before},at=performance.now();let seconds=seen.visibleSeconds;
   if(profile.advancedStats&&statsVisible)seconds=(seconds||0)+Math.max(0,at-statsClock)/1000;
   after[PROFILE]=seconds===seen.visibleSeconds?seen.p:JSON.stringify({...profile,advancedStats:{...profile.advancedStats,visibleSeconds:seconds}});
-  const goldPlan=saveGoldPlan(Date.now()),purse=projectGold(goldPlan);
-  after[SAVE]=run===null?null:purse?JSON.stringify({...run,gold:purse}):seen.r;
+   const wall=Date.now(),goldPlan=saveGoldPlan(wall),purse=projectGold(goldPlan);
+   const boundary=captureNativePassiveMoney({at:wall},run);
+   const money=boundary&&!boundary.speed&&run._uiStats?.moneyEarned===run.stats.moneyEarned?elapsedPassiveMoney(boundary,run):null;
+   if(money){
+    const savedProfile=JSON.parse(after[PROFILE]);savedProfile.money+=money.stats.moneyEarned-run.stats.moneyEarned;after[PROFILE]=JSON.stringify(savedProfile);
+   }
+   const savedRun=money?{...run,money:money.money,stats:{...run.stats,moneyEarned:money.stats.moneyEarned},_uiStats:{...run._uiStats,moneyEarned:money.stats.moneyEarned},passiveMoney:money.passiveMoney}:purse?{...run}:null;
+   if(money&&boundary.cutoff!==null)delete savedRun._uiPassiveMoneyRetiredAt;
+   if(purse)savedRun.gold=purse;
+   after[SAVE]=savedRun?JSON.stringify(savedRun):seen.r;
  const continueCI=after[PROFILE]!==before[PROFILE]||after[SAVE]!==before[SAVE]?nativeCIObserved?.checkpoint():null;
  const continueFaucet=after[PROFILE]!==before[PROFILE]||after[SAVE]!==before[SAVE]?nativeGSState?.faucet.checkpoint():null;
  function fence(){
@@ -842,8 +850,9 @@ function commitSettingsSave(request){
   if(NFT.KEYS.some(k=>after[k]!==before[k]))nativeCIRevoke();
   lastProfileWriteRaw=after[PROFILE];lastRunWriteRaw=after[SAVE];nativeSettingsWitness=after[SETTINGS];
    if(goldPlan){run.gold=JSON.parse(after[SAVE]).gold;finishGoldPlan(goldPlan);}
-    // Rebind admitted foreground work only after exact paired confirmation. No
-  // earnings, new receipts, queue drain, identity swap or timer restart here.
+   if(money){profile.money+=money.stats.moneyEarned-run.stats.moneyEarned;copyPassiveMoneyFields(run,money);run._uiStats.moneyEarned=money.stats.moneyEarned;if(boundary.cutoff!==null)delete run._uiPassiveMoneyRetiredAt;}
+   // Rebind admitted foreground work only after exact paired confirmation. No
+   // CI/XP earnings, new receipts, queue drain, identity swap or timer restart.
   continueCI?.();continueFaucet?.();return Date.now();
  }catch(error){
   if(committed){const failure=Object.assign(Error('Save publication could not be confirmed. Reload safely before retrying. '+error.message),{reloadRequired:true});pauseNativeFeature(failure);throw failure;}
@@ -1523,9 +1532,57 @@ function passiveMoneyEligible(phase){
   return !!slotChosen&&!saveReadBlocked&&!conductPaused&&!animating&&!slotBusy&&!customImageBusy&&!cloudBusy&&!cloudRestoring&&!cloudPending&&!passivePolling&&!movingPanels?.status().editing&&!surveyViewActive()&&$('#overlay')?.hidden===true&&writerGuard?.canWrite()===true;
  }catch(_){return false}
 }
-function copyPassiveMoneyFields(target,next){
- target.money=next.money;target.stats.moneyEarned=next.stats.moneyEarned;target.passiveMoney=next.passiveMoney;
-}
+ function copyPassiveMoneyFields(target,next){
+  target.money=next.money;target.stats.moneyEarned=next.stats.moneyEarned;target.passiveMoney=next.passiveMoney;
+ }
+ function passiveMoneyCompletedRun(r){
+   return r?.phase==='won'&&r.ante===8&&r.blindIndex===2&&!r.endless||
+     r?.phase==='boss-rush-won'&&r.version===2&&r.runMode?.id==='boss-rush'&&r.runMode.cleared===5&&r.ante===5&&r.round===5&&r.blindIndex===2&&!r.endless;
+ }
+ function retiredPassiveMoneyCutoff(r,now){
+   const at=r?._uiPassiveMoneyRetiredAt,s=r?.passiveMoney;
+   return Number.isSafeInteger(at)&&at>s?.lastAt&&at<=now&&s.pausedAt==null&&r.abandoned!==true&&passiveMoneyCompletedRun(r)&&(r.phase!=='won'||r._uiOutcome==='won')?at:null;
+ }
+ function captureNativePassiveMoney(c,origin,retiring=false){
+   const r=origin,s=r?.passiveMoney,level=playerLevel(),cutoff=retiredPassiveMoneyCutoff(r,c.at);
+   if(!PM||!s||powerBoundary||level<40||r.progressionEnabled!==true||r.playerLevel!==level||r.abandoned===true||
+      (s.version===PM.BOOST_VERSION?s.base.endsAt-s.lastAt+s.sessionPausedMs-s.sessionBonusMs<=0:s.settled)||c.at<=s.lastAt||s.pausedAt!=null)return null;
+   if(cutoff===null&&(!PM.PHASES.includes(r.phase)||!window.BOFeaturePower?.enabled(profile,prefs,'passiveMoney')))return null;
+   confirmedPowerPreferences();
+   const speed=cutoff===null&&level>=50&&profile.gameSpeed&&c.at<=profile.gameSpeed.activeUntil+2500;
+   return {id:r._uiId,phase:cutoff===null?r.phase:'cashout',state:JSON.stringify(s),level,at:cutoff??c.at,events:JSON.stringify(profile.emeraldPokerEvents),retiring,origin:r,speed,interest:E.bankrollInterestLedger(r),cutoff};
+ }
+ function elapsedPassiveMoney(c,r){
+   if(JSON.stringify(r.passiveMoney)!==c.state||JSON.stringify(profile.emeraldPokerEvents)!==c.events)return null;
+   const source={_uiId:c.id,phase:c.phase,money:r.money,stats:{moneyEarned:r.stats.moneyEarned},passiveMoney:r.passiveMoney};
+   const next=PM.pollElapsed(source,c.level,c.at,c.events===undefined?undefined:{pokerEvents:JSON.parse(c.events)});
+   return next.result.ok&&next.result.changed&&(next.result.awardedCents>0||next.result.code==='settled')?next.run:null;
+ }
+ function foldNativePassiveMoney(frame,abandoning=false){
+   const c=frame.moneyBoundary;if(!c)return;
+   frame.moneyBoundary=null;
+   const sameOrigin=c.id===run?._uiId,r=sameOrigin?run:c.retiring?c.origin:null;
+   if(!r)return;
+   // Preserve the original gameplay / exact Interest proof. A live origin
+   // can finish this interval in its next compatible save. At a final Cash Out
+   // persist ONLY the earned interval's end, never affect the frozen bill or
+   // any original Bank-dependent refresh. An independent native pair pays it.
+   if(sameOrigin&&!abandoning&&(c.cutoff===null&&c.phase==='cashout'&&c.interest!==null||E.bankrollInterestLedger(r)!==c.interest)){
+    if(c.cutoff===null&&c.phase==='cashout'&&passiveMoneyCompletedRun(r)&&elapsedPassiveMoney(c,r))r._uiPassiveMoneyRetiredAt=c.at;
+    return;
+   }
+   // Leave a live REAL bracket for the original controller. A terminal or
+   // replaced origin can't preserve observation authority, but can save BASE.
+   if(c.speed&&sameOrigin&&!abandoning&&PM.PHASES.includes(r.phase)&&r.abandoned!==true)return;
+   const next=elapsedPassiveMoney(c,r);if(!next)return;
+   if(!sameOrigin){
+    // A real replacement discards the old Bank, never transfers it. Preserve
+    // only earned lifetime income, once, in the native replacement pair.
+    if(!hasRunMode(r))profile.money+=Math.max(0,next.stats.moneyEarned-r.stats.moneyEarned);
+    return;
+   }
+   copyPassiveMoneyFields(r,next);if(c.cutoff!==null)delete r._uiPassiveMoneyRetiredAt;
+  }
 function applyPassiveMoneyRun(next){
  // Exact complete-RUN durable readback already happened. Preserve the origin
  // object, native card aliases, stats object and every unrelated live field.
@@ -1717,10 +1774,10 @@ function passiveMoneyChanged(result){
  // This is source presentation only, never an XP observer or an extra write.
  try{paintPassiveMoneyBank();updatePassiveMoneyButton();if(result.awardedCents>0&&!bankrollPassiveCue)window.BOAudio?.moneyGain?.(run.money);}catch(error){console.warn('Passive Money presentation:',error.message)}
 }
-async function commitNativePassiveMoney(kind,options){
- const controller=passiveMoneyController,origin={profile,run};
+ async function commitNativePassiveMoney(kind,options){
+  const controller=passiveMoneyController,origin={profile,run};
  if(!controller||!nativeRewardHost?.core||!dailyTasks||['stage','assertStage','prepareStage','publishStage'].some(key=>typeof dailyTasks[key]!=='function')||['stageCommand','assertStage','prepareStage','publishStage','finishStage','discardStage'].some(key=>typeof controller[key]!=='function'))throw Error('The complete native Passive Money source is unavailable. No RUN-only source was saved.');
- const intent=nativeRewardOrigin();let stage=null,prepared=null,frame=null,publicationPhase=null;
+  const intent=nativeRewardOrigin();let stage=null,prepared=null,retired=null,frame=null,publicationPhase=null;
  const assertCurrent=()=>{assertNativeRewardIntent(intent);if(controller!==passiveMoneyController||profile!==origin.profile||run!==origin.run)throw Error('The original Passive Money owner or run changed. No source was repeated.');if(stage)controller.assertStage(stage,{nativeTransaction:true});if(frame?.taskStage)dailyTasks.assertStage(frame.taskStage);};
  if(nativeCoreSequence>=Number.MAX_SAFE_INTEGER)throw Error('The original Passive Money source sequence is full.');
  const id='balatro:passive-money:'+intent.slot.id+':'+intent.slot.generation+':'+window.BONativePlayerXP.status().session+':'+(++nativeCoreSequence);
@@ -1732,33 +1789,41 @@ async function commitNativePassiveMoney(kind,options){
    // Stage against the real original controller context BEFORE installing any
    // detached app globals. Its first write is intercepted, never pretended saved.
    // A queued tick can become modal/off-policy. Refuse before any private stage; retain original elapsed.
-    if(kind==='tick'&&(!passiveMoneyEligible({nativeTransaction:true})||controller.status().powerPaused))return {accepted:false,profile:snapshot.profile,run:snapshot.run};
-    stage=controller.stageCommand(kind,options);prepared=controller.prepareStage(stage);
-    if(!prepared.result.ok||!prepared.result.changed)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
-    if(JSON.stringify(snapshot.profile)!==prepared.beforeProfileJSON||JSON.stringify(snapshot.run)!==prepared.beforeRunJSON)throw Error('The complete original Passive Money source changed before its atomic projection.');
-    // The controller authenticates its full proposal. Check the exact three
-    // permitted changes without rebinding the detached RUN or its stats/cards.
-    const projection={...snapshot.run,stats:{...snapshot.run.stats}};
-    copyPassiveMoneyFields(projection,prepared.run);
-    if(JSON.stringify(projection)!==JSON.stringify(prepared.run))throw Error('Passive Money proposed an unrelated RUN change.');
+    if(kind==='retired'){
+     if(!passiveMoneyEligible({nativeTransaction:true})||retiredPassiveMoneyCutoff(snapshot.run,c.at)===null)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
+     const captured=captureNativePassiveMoney(c,snapshot.run);
+     if(captured?.cutoff!=null)retired=elapsedPassiveMoney(captured,snapshot.run);
+     if(!retired)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
+    }else{
+     if(kind==='tick'&&(!passiveMoneyEligible({nativeTransaction:true})||controller.checkpointDue(options?.boundary===true)!=='tick'))return {accepted:false,profile:snapshot.profile,run:snapshot.run};
+     stage=controller.stageCommand(kind,kind==='tick'?undefined:options);prepared=controller.prepareStage(stage);
+     if(!prepared.result.ok||!prepared.result.changed)return {accepted:false,profile:snapshot.profile,run:snapshot.run};
+     if(JSON.stringify(snapshot.profile)!==prepared.beforeProfileJSON||JSON.stringify(snapshot.run)!==prepared.beforeRunJSON)throw Error('The complete original Passive Money source changed before its atomic projection.');
+     // Check the controller's authenticated whole proposal has only these fields.
+     const projection={...snapshot.run,stats:{...snapshot.run.stats}};
+     copyPassiveMoneyFields(projection,prepared.run);
+     if(JSON.stringify(projection)!==JSON.stringify(prepared.run))throw Error('Passive Money proposed an unrelated RUN change.');
+    }
     const saved={profile,run,pendingXpAwards,statsClock,statsVisible,potionCostMultiplier,potionClockSignature,potionLedgerError,progressSaveCommitted,nativeCoreProjection};
     frame={at:c.at,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:dailyTasks.stage(null,null,c.at),bankrollBefore:captureBankrollBalance(snapshot.run)};
     try{
      profile=snapshot.profile;run=snapshot.run;pendingXpAwards=[];nativeCoreProjection=frame;
-     copyPassiveMoneyFields(run,prepared.run);
+      copyPassiveMoneyFields(run,retired||prepared.run);
+      if(retired)delete run._uiPassiveMoneyRetiredAt;
      if(persist()!==true||!frame.persisted)throw Error('The original whole Passive Money source could not be projected.');
      frame.statsClock=statsClock;frame.statsVisible=statsVisible;frame.potionCostMultiplier=potionCostMultiplier;frame.potionClockSignature=potionClockSignature;
      return {profile,run,summaries:pendingXpAwards.filter(item=>item.progression===profile.progression).map(item=>item.result)};
     }finally{profile=saved.profile;run=saved.run;pendingXpAwards=saved.pendingXpAwards;statsClock=saved.statsClock;statsVisible=saved.statsVisible;potionCostMultiplier=saved.potionCostMultiplier;potionClockSignature=saved.potionClockSignature;potionLedgerError=saved.potionLedgerError;progressSaveCommitted=saved.progressSaveCommitted;nativeCoreProjection=saved.nativeCoreProjection;}
   },onCommitted(){
-   dailyTasks.publishStage(frame.taskStage);controller.publishStage(stage);statsClock=frame.statsClock;statsVisible=frame.statsVisible;potionCostMultiplier=frame.potionCostMultiplier;potionClockSignature=frame.potionClockSignature;progressSaveCommitted=true;economyMayCreate=false;
+    dailyTasks.publishStage(frame.taskStage);if(stage)controller.publishStage(stage);statsClock=frame.statsClock;statsVisible=frame.statsVisible;potionCostMultiplier=frame.potionCostMultiplier;potionClockSignature=frame.potionClockSignature;progressSaveCommitted=true;economyMayCreate=false;
    for(const value of frame.levelOnly)presentLevelUp(value);for(const message of frame.notices)toast(message);
   }},intent);
-   if(result.committed!==true){if(stage)controller.discardStage(stage);if(prepared?.result.changed===true)throw Error('The changed Passive Money source was not committed.');return prepared?.result||{ok:false,changed:false,awardedCents:0,reason:'The native Passive Money source was not accepted.'};}
+   if(result.committed!==true){if(stage)controller.discardStage(stage);if(retired||prepared?.result.changed===true)throw Error('The changed Passive Money source was not committed.');return prepared?.result||{ok:false,changed:false,awardedCents:0,reason:'The native Passive Money source was not accepted.'};}
   // Original cash presentation/audio is outside the four-lock owner, after the
-  // paired readback AND private cursor publication. No second source write.
-  for(const effect of frame.uiEffects)effect();
-   const fx=confirmBankrollBalance(frame,result,'passive');
+   // paired readback AND private cursor publication. No second source write.
+   for(const effect of frame.uiEffects)effect();
+    const fx=confirmBankrollBalance(frame,result,'passive');
+    if(retired){const outcome={ok:true,changed:true};passiveMoneyChanged(outcome);presentBankrollBalance(fx);return outcome;}
    let finished;
    // finishStage synchronously invokes the original cash presentation once.
    bankrollPassiveCue=fx?.sounds===true;
@@ -1782,24 +1847,22 @@ function initPassiveMoney(){
   pause:message=>{economyLedgerError=message;slotFailure(new Error(message))},applyRun:applyPassiveMoneyRun,changed:passiveMoneyChanged,notify:toast
  });return passiveMoneyController;
 }
-let nativePassiveMoneyPolling=false;
-async function passiveMoneyHeartbeat(){
- if(!passiveMoneyController||nativePassiveMoneyPolling||backgroundPower?.status().busy)return;
- if(playerLevel()<40){passiveMoneyController.resetObservation();updatePassiveMoneyButton();return}
+ let nativePassiveMoneyPolling=false,nativePassiveMoneyDisplaySecond=null;
+ async function passiveMoneyHeartbeat(boundary=false){
+  const controller=passiveMoneyController;
+  if(!controller||nativePassiveMoneyPolling||backgroundPower?.status().busy||playerLevel()<40)return;
+  if(!document.hidden){const second=Math.floor(Date.now()/1000);if(second!==nativePassiveMoneyDisplaySecond){nativePassiveMoneyDisplaySecond=second;updatePassiveMoneyButton();}}
+   let due;try{due=retiredPassiveMoneyCutoff(run,Date.now())!==null?'retired':controller.checkpointDue(boundary);}catch(_){return;}
+  if(!due||!passiveMoneyEligible({queuePassiveMoney:true}))return;
  // Preserve the original controller's single-command busy exclusion across its
  // new awaited durability boundary; do not queue duplicate automatic polls.
  nativePassiveMoneyPolling=true;
  let finished=false;
  try{
-  // Queue one original source; actual pending Interest cannot write inside OUR held PROFILE lock.
-  if(passiveMoneyEligible({queuePassiveMoney:true})){
-   const status=passiveMoneyController.status();
-   // A real null/invalid RUN has no original automatic source to stage.
-   if(status.ok!==true)return;
-   // Pure status does not migrate old ledgers or invent historical pause time.
-   if(status.paused!==status.powerPaused||status.legacyClock===true&&status.powerPaused===true)await commitNativePassiveMoney('syncPower',{explicit:status.legacyClock===true&&status.powerPaused===true});
-  }
-  if(passiveMoneyEligible({queuePassiveMoney:true})&&!backgroundPower?.status().busy&&!passiveMoneyController.status().powerPaused)await commitNativePassiveMoney('tick');
+   // The due hint grants no permission. Stage the original command under the
+   // original ordered owner locks with all whole-bank/power checks.
+   if(due==='syncPower')await commitNativePassiveMoney('syncPower',{explicit:controller.status().legacyClock===true});
+    else await commitNativePassiveMoney(due,{boundary});
   finished=true;
  }catch(error){nativeRewardUnavailable(error)}
  finally{nativePassiveMoneyPolling=false;finishQueuedDialga(finished);updatePassiveMoneyButton();paintBankrollWatcher();}
@@ -1843,14 +1906,14 @@ function updatePassiveMoneyButton(status){
  const seconds=Number.isFinite(remaining)?Math.max(0,Math.ceil(remaining/1000)):null,clock=seconds===null?'—':Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
  const label=state==='active'?'Passive Money active':state==='cooldown'?'Passive Money cooldown':state==='ready'?'Start Passive Money':state==='paused'?'Passive Money paused':state==='waiting'?'Passive Money waiting to settle':state==='expired'?'Passive Money expired':'Passive Money unavailable';
  const caption=state==='ready'?'next session':seconds===null?'check status':s.coolingDown?(state==='paused'?'cooldown remaining':'until ready'):s.expired?'session ended':'remaining';
- const note=s.clockRollback?'Clock moved backwards · earning paused':s.uncertain?'Saving uncertain · reload safely':s.ok!==true||s.destroyed?'Status unavailable · no new session started':s.paused?'Timer frozen · no paused-time earnings':s.powerPaused?(s.legacyClock?'Power paused · legacy checkpoint pending':'Power paused · timer checkpoint pending'):!s.eligibleRun?'Origin run ended or unavailable · no restart':!eligible&&hasSession?'Waiting for safe settlement · elapsed session time is retained':s.active?'+$0.01/sec · $'+((s.creditedCents||0)/100).toFixed(2)+' earned':s.coolingDown?'Resting · current-run Bank only':s.expired&&state!=='ready'?'Session ended · current-run Bank only':'+$0.01/sec · '+Math.round((s.nextCooldownMs||0)/6000)/10+' min cooldown';
+  const note=s.clockRollback?'Clock moved backwards · earning paused':s.uncertain?'Saving uncertain · reload safely':s.ok!==true||s.destroyed?'Status unavailable · no new session started':s.paused?'Timer frozen · no paused-time earnings':s.powerPaused?(s.legacyClock?'Power paused · legacy checkpoint pending':'Power paused · timer checkpoint pending'):!s.eligibleRun?'Origin run ended or unavailable · no restart':!eligible&&hasSession?'Waiting for safe settlement · elapsed session time is retained':s.active?'+$0.01/sec · $'+((s.creditedCents||0)/100).toFixed(2)+' banked':s.coolingDown?'Resting · current-run Bank only':s.expired&&state!=='ready'?'Session ended · current-run Bank only':'+$0.01/sec · '+Math.round((s.nextCooldownMs||0)/6000)/10+' min cooldown';
  const dial='<svg class="passive-clock" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.8"/><path class="passive-clock-hand" d="M12 6v6l4 2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
  const icon=s.coolingDown?dial.repeat(3):['$','€','£'].map((symbol,i)=>'<span class="passive-money-symbol" style="--money-symbol:'+i+'">'+symbol+'</span>').join('');
  const html='<span class="passive-panel-icon" aria-hidden="true">'+icon+'</span><span class="passive-panel-copy"><span class="passive-panel-label">'+label+'</span><small class="passive-panel-note">'+note+'</small></span><span class="passive-panel-time"><strong class="passive-panel-clock">'+clock+'</strong><small class="passive-panel-caption">'+caption+'</small></span><span class="passive-panel-meter" aria-hidden="true"><i></i></span>';
  if(button.innerHTML!==html)button.innerHTML=html;
  const progress=s.ok===true&&hasSession?(s.coolingDown?100*(1-s.cooldownRemainingMs/s.cooldownMs):100*(1-(s.sessionRemainingMs||0)/s.durationMs)):0;
  button.style.setProperty('--passive-progress',Math.max(0,Math.min(100,Number.isFinite(progress)?progress:0))+'%');
- button.setAttribute('aria-label',label+'. '+note+'. '+clock+' '+caption+'. Elapsed time is credited only within this captured session, including hidden, dialog and closed time. Turning Passive Money off freezes its clocks.');
+  button.setAttribute('aria-label',label+'. '+note+'. '+clock+' '+caption+'. Earned money reaches your Bank on a safe save or when this session ends. Elapsed time is retained even while closed. Turning Passive Money off freezes its clocks.');
  button.title='Actual player Level '+playerLevel()+'. '+Math.round((s.durationMs||s.nextDurationMs)/60000)+' minutes active; '+((s.cooldownMs||s.nextCooldownMs)/60000)+' minutes cooldown. Current-run Bank only. '+(s.legacyClock?'Legacy absolute deadlines; an explicit power checkpoint preserves remaining from NOW. ':'Turning Passive Money off freezes session and cooldown. ')+'Elapsed session time is retained across hidden tabs, dialogs and closing the game; settlement waits for the same safe, writable origin run.';
 }
 function updatePassiveButton(status){
@@ -2072,7 +2135,7 @@ function playEditionCues(cues){
 const supportedAchievements=new Set(['ante_up','ante_upper','heads_up','card_player','card_discarder','nest_egg','royale','retrograde','score_10k','score_1000k','score_100000k','tiny_hands','big_hands','speedrunner','you_get_what_you_get','roi','flushed','shattered','legendary','astronomy','cartomancy','clairvoyance','extreme_couponer']);
 if((E?.stakes||[]).length>=8)for(const id of ['low_stakes','mid_stakes','high_stakes','completionist_plus'])supportedAchievements.add(id);if((E?.jokers||[]).length>=150)supportedAchievements.add('completionist_plus_plus');if((E?.challenges||[]).length===20)for(const id of ['rule_bender','rule_breaker'])supportedAchievements.add(id);if((E?.jokers||[]).length>=150&&(E?.packs||[]).length>=15)supportedAchievements.add('completionist');
 function checkAchievements(){if(!run||hasRunMode(run))return;const checks={ante_up:run.ante>=4,ante_upper:run.ante>=8,heads_up:run._uiOutcome==='won',card_player:profile.cardsPlayed>=2500,card_discarder:profile.cardsDiscarded>=2500,nest_egg:run.money>=400,royale:!!run._uiRoyal||run.lastResult?.name==='Royal Flush',retrograde:Object.values(run.levels||{}).some(n=>n>=10),score_10k:profile.best>=10000,score_1000k:profile.best>=1000000,score_100000k:profile.best>=100000000,tiny_hands:run.cards.length<=20,big_hands:run.cards.length>=80,speedrunner:run._uiOutcome==='won'&&(run._uiRoundsStarted??99)<=12,you_get_what_you_get:run._uiOutcome==='won'&&(run._uiRerolls||0)===0,roi:(run._uiVouchersByAnte4||0)>=5,flushed:!!run._uiFlushed,shattered:(run.lastResult?.glassBroken||0)>=2,low_stakes:!run.challengeId&&run._uiOutcome==='won'&&run.stakeIndex>=1,mid_stakes:!run.challengeId&&run._uiOutcome==='won'&&run.stakeIndex>=3,high_stakes:!run.challengeId&&run._uiOutcome==='won'&&run.stakeIndex>=7,completionist_plus:E.decks.every(d=>profile.deckStakeWins[d.id]>=7),completionist_plus_plus:E.jokers.length>=150&&E.jokers.every(j=>profile.jokerStakeWins[j.id]>=7),rule_bender:Object.keys(profile.challengeWins).some(id=>E.challenges?.some(c=>c.id===id)),rule_breaker:E.challenges?.length===20&&E.challenges.every(c=>profile.challengeWins[c.id])};if(window.BOCollection)Object.assign(checks,window.BOCollection.milestones(profile,run,E));for(const a of window.BOAchievements||[]){if(supportedAchievements.has(a.id)&&checks[a.id]&&!profile.achievements.includes(a.id)){profile.achievements.push(a.id);if(nativeCoreProjection)nativeCoreProjection.notices.push('Local milestone: '+a.name);else toast('Local milestone: '+a.name)}}}
-function syncStats(){flushVisibleTime();syncProgression();if(!run||hasRunMode(run))return;if(run.ante>4)run._uiPassedAnte4=true;const s=run.stats||{},old=run._uiStats||{};for(const [field,key]of [['handsPlayed','hands'],['discardsUsed','discards'],['cardsPlayed','cardsPlayed'],['cardsDiscarded','cardsDiscarded'],['blindsWon','blinds'],['moneyEarned','money']])profile[key]+=Math.max(0,(Number(s[field])||0)-(Number(old[field])||0));profile.best=Math.max(profile.best,Number(s.bestHand)||0,Number(run.lastResult?.total)||0);profile.ante=Math.max(profile.ante,run.ante||1);for(const[k,v]of Object.entries(s.handCounts||{}))profile.handCounts[k]=(profile.handCounts[k]||0)+Math.max(0,v-(old.handCounts?.[k]||0));run._uiStats=JSON.parse(JSON.stringify(s));if(!run._uiOutcome&&['won','lost'].includes(run.phase)){run._uiOutcome=run.phase;if(run.phase==='won'){profile.wins++;profile.deckWins[run.deckId]=(profile.deckWins[run.deckId]||0)+1;const stake=Number.isInteger(run.stakeIndex)?run.stakeIndex:0;if(run.challengeId)profile.challengeWins[run.challengeId]=true;else{const original=originalStakeRecords();if(stake<=7)original[run.deckId]=Math.max(original[run.deckId]??-1,stake);profile.deckStakeWins[run.deckId]=Math.max(profile.deckStakeWins[run.deckId]??-1,stake);for(const j of run.jokers)profile.jokerStakeWins[j.id]=Math.max(profile.jokerStakeWins[j.id]??-1,stake)}}else profile.losses++}checkAchievements()}
+ function syncStats(){flushVisibleTime();syncProgression();if(nativeCoreProjection)foldNativePassiveMoney(nativeCoreProjection);if(!run||hasRunMode(run))return;if(run.ante>4)run._uiPassedAnte4=true;const s=run.stats||{},old=run._uiStats||{};for(const [field,key]of [['handsPlayed','hands'],['discardsUsed','discards'],['cardsPlayed','cardsPlayed'],['cardsDiscarded','cardsDiscarded'],['blindsWon','blinds'],['moneyEarned','money']])profile[key]+=Math.max(0,(Number(s[field])||0)-(Number(old[field])||0));profile.best=Math.max(profile.best,Number(s.bestHand)||0,Number(run.lastResult?.total)||0);profile.ante=Math.max(profile.ante,run.ante||1);for(const[k,v]of Object.entries(s.handCounts||{}))profile.handCounts[k]=(profile.handCounts[k]||0)+Math.max(0,v-(old.handCounts?.[k]||0));run._uiStats=JSON.parse(JSON.stringify(s));if(!run._uiOutcome&&['won','lost'].includes(run.phase)){run._uiOutcome=run.phase;if(run.phase==='won'){profile.wins++;profile.deckWins[run.deckId]=(profile.deckWins[run.deckId]||0)+1;const stake=Number.isInteger(run.stakeIndex)?run.stakeIndex:0;if(run.challengeId)profile.challengeWins[run.challengeId]=true;else{const original=originalStakeRecords();if(stake<=7)original[run.deckId]=Math.max(original[run.deckId]??-1,stake);profile.deckStakeWins[run.deckId]=Math.max(profile.deckStakeWins[run.deckId]??-1,stake);for(const j of run.jokers)profile.jokerStakeWins[j.id]=Math.max(profile.jokerStakeWins[j.id]??-1,stake)}}else profile.losses++}checkAchievements()}
 
 // Older run.wallet fields are inert compatibility metadata: never grant, spend,
 // convert, initialize or remove them. Ordinary game money is the only payment.
@@ -2155,10 +2218,14 @@ let unchangedBootBanks=null;
   if(unchangedBootBanks&&!run?.gold?.open){
    try{
     assertEconomyWritable();const current=readOwnedBootBanks();
-    if(current&&NFT.KEYS.every(key=>current[key]===unchangedBootBanks[key])&&unchangedLiveBootBanks(current))return true;
+     if(current&&NFT.KEYS.every(key=>current[key]===unchangedBootBanks[key])&&unchangedLiveBootBanks(current)){void passiveMoneyHeartbeat(true);return true;}
    }catch(_){return false;}
   }
-  return persist(closed);
+   const saved=persist(closed);
+   // Best effort only: page termination can stop the existing lock request.
+   // The retained UTC cursor in the last confirmed pair is the fallback.
+   if(saved)void passiveMoneyHeartbeat(true);
+   return saved;
  }
  function persist(goldClosed=false,boot=false){
   progressSaveCommitted=false;let coldBefore=null;
@@ -3446,7 +3513,7 @@ function assertAbandonSource(input,inside=false){
   if(!input.pending||input.pending!==pendingAbandonRun||input.pending.run!==run||input.pending.market!==JSON.stringify(profile.stockMarket?.active||null)||$('#overlay').hidden||$('#dialog-body [data-action="confirm-abandon-run"]')!==input.element)throw Error('The run or prediction changed. Reopen Abandon run to confirm the current state.');
   assertAbandonReady(inside?{nativeTransaction:true}:undefined);
  }
- function abandonCurrentRun(){const context=pendingAbandonRun,staged=nativeCoreProjection?.abandon;let completed=false;const saved=act(()=>{assertAbandonReady();if(!context||(staged?staged.pending!==context:context.run!==run)||context.market!==JSON.stringify(profile.stockMarket?.active||null))throw new Error('The run or prediction changed. Reopen Abandon run to confirm the current state.');const next=staged?run:JSON.parse(JSON.stringify(run));E.abandon(next);forfeitMarketForReplacement('Confirmed abandonment of origin run: stake and possible return forfeited.');nativeCoreUI(()=>{market?.reset();abandonedReview=null;});run=next;selected=[];page='home';if(playerLevel()>=8)tab='decks';closeModal();completed=true},'',{action:'abandon'});if(completed)nativeCoreUI(()=>toast(saved?'Run abandoned. Earned XP and unlocks are saved.':'Run ended in this tab, but saving failed. Reload may restore the earlier run.'));return saved}
+ function abandonCurrentRun(){const context=pendingAbandonRun,staged=nativeCoreProjection?.abandon;let completed=false;const saved=act(()=>{assertAbandonReady();if(!context||(staged?staged.pending!==context:context.run!==run)||context.market!==JSON.stringify(profile.stockMarket?.active||null))throw new Error('The run or prediction changed. Reopen Abandon run to confirm the current state.');const next=staged?run:JSON.parse(JSON.stringify(run));if(staged&&next.phase==='cashout')foldNativePassiveMoney(nativeCoreProjection,true);E.abandon(next);forfeitMarketForReplacement('Confirmed abandonment of origin run: stake and possible return forfeited.');nativeCoreUI(()=>{market?.reset();abandonedReview=null;});run=next;selected=[];page='home';if(playerLevel()>=8)tab='decks';closeModal();completed=true},'',{action:'abandon'});if(completed)nativeCoreUI(()=>toast(saved?'Run abandoned. Earned XP and unlocks are saved.':'Run ended in this tab, but saving failed. Reload may restore the earlier run.'));return saved}
 const rankHandCopy='Incredible reward: choose one hand to start 3 levels higher.',rankHandBlank='Choose a poker hand…';
 function rankStartChoiceRequired(){return !tutorialActive()&&CS.playerRank.read(profile).tier>=11}
 function rankStartRequired(){return rankStartChoiceRequired()||deckId==='colourful'}
@@ -3514,7 +3581,7 @@ const handlers={
 'enter-fullscreen':async()=>{if(playerLevel()<31)return;try{if(!document.documentElement.requestFullscreen)throw new Error('Fullscreen is not supported by this browser.');await document.documentElement.requestFullscreen();closeModal();render()}catch(e){toast(e.message||'Fullscreen request was declined.')}},'exit-fullscreen':async()=>{if(playerLevel()<31)return;try{if(document.fullscreenElement&&document.exitFullscreen)await document.exitFullscreen();toast('Exited fullscreen. A webpage cannot minimize the OS window; use your device controls.')}catch(e){toast(e.message||'Could not exit fullscreen.')}},'start-passive-money':startPassiveMoney,'start-passive-xp':startPassiveXp,'show-stats':()=>detailedStats('overview'),'stats-section':el=>detailedStats(el.dataset.section),'reset-progress':resetProgressPrompt,'confirm-reset-progress':resetAllProgress,'ipad-help':ipadHelp,'skip-animation':()=>window.BOMotion?.skip(),'help':help,'settings':settings,'coverage':buildNotes,'close-modal':closeModal,'none':()=>{},'focus-decks':()=>{$('#home-content').scrollIntoView({behavior:motionPreference()?'smooth':'instant'})},
 'inspect-tag':el=>inspectTag(el.dataset.tagId,el.dataset.tagKind),'open-tag-pack':()=>act(()=>{if(!canOpenPendingTagPack())throw new Error('Open this saved reward between blinds or in the shop.');E.openPendingTagPack(run);window.BOCollection?.add(profile,'packs','mega_buffoon');closeModal()},'pack',{action:'tag-pack'}),
 'potions-open':openPotions,'market-open':openMarket,'market-guide':()=>modal('How to Use Stock Market',market?market.guideHTML():'<p>Market module unavailable.</p>'),'market-quote':()=>market?.refreshQuote(),'market-retry-graph':()=>market?.refreshGraph(true),'market-call':()=>market?.predict('call'),'market-put':()=>market?.predict('put'),
-'abandon-run':confirmAbandonRun,'confirm-abandon-run':abandonCurrentRun,'new-run':confirmNew,'confirm-new':()=>startNew(true),'confirm-set-run':()=>{if(pendingRunReplacement)setAppRun(pendingRunReplacement,true);closeModal()},'view-abandoned-run':viewAbandonedRun,'resume':()=>{if(run?.abandoned)return;abandonedReview=null;cancelMotion();closeModal();page='game';render();window.scrollTo(0,0)},'menu':()=>{persist(true);abandonedReview=null;page='home';if(playerLevel()>=8)tab='decks';render();window.scrollTo(0,0)},
+'abandon-run':confirmAbandonRun,'confirm-abandon-run':abandonCurrentRun,'new-run':confirmNew,'confirm-new':()=>startNew(true),'confirm-set-run':()=>{if(pendingRunReplacement)setAppRun(pendingRunReplacement,true);closeModal()},'view-abandoned-run':viewAbandonedRun,'resume':()=>{if(run?.abandoned)return;abandonedReview=null;cancelMotion();closeModal();page='game';render();window.scrollTo(0,0)},'menu':()=>{const saved=persist(true);abandonedReview=null;page='home';if(playerLevel()>=8)tab='decks';render();window.scrollTo(0,0);if(saved)void passiveMoneyHeartbeat(true)},
 'start-blind':()=>act(()=>{E.startBlind(run);run._uiRoundsStarted=(run._uiRoundsStarted||0)+1},'deal'),'skip-blind':()=>{const b=safeBlind();modal('Skip this blind?',`<p>You will lose this round's payout and shop.</p><p><b>${esc(b.tag?.name||'Tag')}</b><br>${descriptionHTML(b.tag?.description||'Receive the skip reward.')}</p><div class="sheet-actions">${btn('Take the tag','confirm-skip','primary')}${btn('Keep the blind','close-modal','ghost')}</div>`)},'confirm-skip':()=>act(()=>{const tag=safeBlind().tag?.id;E.skipBlind(run);if(tag)window.BOCollection?.add(profile,'tags',tag);closeModal()}),
 'play':()=>act(()=>{const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=E.evaluate(cards);E.play(run,nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden());collectMaterials();if(evaluation.key==='straight_flush'&&cards.length===5&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation.key==='flush'&&cards.length===5&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play'),'discard':()=>act(()=>{E.discard(run,nativeIds(),{actualLevel:playerLevel()});selected=[]},'discard'),'cashout':()=>act(()=>E.cashout(run),'cashout'),'leave-shop':()=>act(()=>E.leaveShop(run)),
 'food-bar-open':openFoodBar,'food-bar-close':()=>{foodBarContext=null;render()},'food-buy':buyFoodPlate,
@@ -3572,7 +3639,7 @@ function prepareNativeOwnedPlay(snapshot,c){
  const input=nativeOwnedPlayInput;if(!input||input.prepared||input.claimed||input.id!==c.ownedPlayActionId||JSON.stringify(input.selected)!==JSON.stringify(c.ownedPlaySelection)||input.element.dataset.action!=='play'||input.event.isTrusted!==true)throw Error('The approved original PLAY preparation changed.');
  assertNativeOwnedPlayDependencies();input.prepared=true;
  const saved={profile,run,selected,pendingXpAwards,potionCostMultiplier,potionClockSignature,potionLedgerError,nativeCoreProjection};
- const frame={ownedPlay:true,sourceProfile:snapshot.profile,sourceRun:snapshot.run,at:c.at,goldPlan:hasGold(run)?captureGoldPlan(c.at):null,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:null,finish:null,speechIdentity:input.speechIdentity,bankrollBefore:captureBankrollBalance(snapshot.run)};input.frame=frame;
+ const frame={ownedPlay:true,sourceProfile:snapshot.profile,sourceRun:snapshot.run,at:c.at,moneyBoundary:captureNativePassiveMoney(c,snapshot.run),goldPlan:hasGold(run)?captureGoldPlan(c.at):null,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:null,finish:null,speechIdentity:input.speechIdentity,bankrollBefore:captureBankrollBalance(snapshot.run)};input.frame=frame;
  try{
   profile=snapshot.profile;run=snapshot.run;selected=[...input.selected];pendingXpAwards=[];nativeCoreProjection=frame;
   // Give a legacy RUN its original native id only inside an admitted action,
@@ -3622,8 +3689,8 @@ const nativeInterestCoreInputs=new Map(),nativeInterestCoreEvents=new WeakSet();
    if(input.freshStart&&(c.before[SAVE]!==input.freshStartRaw||JSON.stringify(input.freshStart.pending.setup)!==JSON.stringify(freshSetup(input.freshStart.mode,JSON.parse(c.before[PROFILE])))))throw Error('The committed fresh-run PROFILE or RUN changed.');
    input.claimed=true;input.projecting=true;
     const saved={profile,run,selected,page,tab,pendingXpAwards,statsClock,statsVisible,potionCostMultiplier,potionClockSignature,potionLedgerError,progressSaveCommitted,nativeCoreProjection};
-     const frame=input.frame={at:c.at,goldPlan:hasGold(run)?captureGoldPlan(c.at):null,goldPurchase:input.gold,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:null,finish:null,speechIdentity:input.speechIdentity,bossRush:input.bossRush,freshStart:input.freshStart,constructStart:c.start,abandon:input.abandon,potion:input.potion,bankrollSource:JSON.parse(c.before[PROFILE]),bankrollBefore:captureBankrollBalance(snapshot.run)};
-    try{
+     const frame=input.frame={at:c.at,moneyBoundary:captureNativePassiveMoney(c,snapshot.run,['new-run','confirm-new','confirm-boss-rush'].includes(c.interestAction)),goldPlan:hasGold(run)?captureGoldPlan(c.at):null,goldPurchase:input.gold,notices:[],levelOnly:[],uiEffects:[],persisted:false,taskStage:null,finish:null,speechIdentity:input.speechIdentity,bossRush:input.bossRush,freshStart:input.freshStart,constructStart:c.start,abandon:input.abandon,potion:input.potion,bankrollSource:JSON.parse(c.before[PROFILE]),bankrollBefore:captureBankrollBalance(snapshot.run)};
+     try{
      profile=snapshot.profile;run=snapshot.run;selected=[...input.selected];pendingXpAwards=[];nativeCoreProjection=frame;
      if(run&&!run._uiId)run._uiId=newRunId();
       const value=input.potion?.kind==='sell'?sellStoredPotionModel(input.potion):input.potion?consumePotionModel(input.potion.uid,input.potion.consent):dispatchClickCommand(input.event,input.element);if(value&&typeof value.then==='function')throw Error('The original core source must remain synchronous.');
@@ -3676,7 +3743,7 @@ const nativeInterestCoreInputs=new Map(),nativeInterestCoreEvents=new WeakSet();
    if(!ownedInput||!animating)presentBankrollBalance(frame.bankrollMoney);
   // Never recursively acquire DS from the primary four-lock owner. Private
   // input is already published; auxiliary source/200 runs after lock release.
-  await dailyTasks.retry();return frame.originalResult;
+   await dailyTasks.retry();if(retiredPassiveMoneyCutoff(run,Date.now())!==null)await passiveMoneyHeartbeat(true);return frame.originalResult;
  }catch(error){finishInstantPreview(null,error);nativeRewardUnavailable(error);if(confirmed)return true;return false;}finally{if(nativeOwnedPlayInput===ownedInput)nativeOwnedPlayInput=null;if(coreInput)nativeInterestCoreInputs.delete(coreInput.id);if(bossRush&&pendingBossRush===bossRush.pending)pendingBossRush=null;}
 }
 function dispatchClick(event){if(cloudRestoring||surveyViewActive())return;if(interceptTutorialClick(event))return;const el=event.target.closest('button');if(el?.closest('[data-bankroll-pet]')){if(el.hasAttribute('data-bankroll-cancel')){try{if(window.BONativePlayerXP.trustedControl(event,window)!==el||!currentBankrollCancelControl(el))return;}catch(_){return;}}if(!el.disabled&&!el.closest('[hidden],[inert]')&&$('#overlay')?.hidden&&!movingPanels?.status().editing)return bankrollUI?.click(event);return;}if(!el||el.disabled||!viewActionAllowed(el))return;if(el.dataset.action==='dialga-activate')return activateStageDDialga(event,el);if(el.dataset.action==='repair-achievement-xp'||el.id==='repair-achievement-xp'){try{if(window.BONativePlayerXP.trustedControl(event,window)!==el||!currentAchievementRepairControl(el))return;}catch(_){return;}return repairAchievementXp(el).then(result=>{if(!result.changed)toast('This slot’s Achievement XP is already linked.');return result;},error=>{if(!error.reloadRequired&&!cloudRestoring)toast(error.message);return {ok:false};});}if(el.dataset.tab&&!attentiveTabEnabled(el.dataset.tab)){toast('This feature is paused in power settings. Your saved history is kept.');return}if(animating&&el.dataset.action!=='skip-animation')return;if(Date.now()<suppressClickUntil&&el.dataset.card===suppressedCardId)return;const route=el.dataset.action&&handlers[el.dataset.action]||el.dataset.strictAction&&el.closest('#emerald-strict-poker-table')||el.dataset.slotsAction&&el.closest('.emerald-slots')||el.matches('[data-action="emerald-poker"][data-poker-action]')&&el.closest('#emerald-poker-table')||el.dataset.chillAction&&el.closest('.emerald-chill-table')||el.dataset.blackjackAction&&el.closest('#emerald-blackjack-table')||el.dataset.customImageRemove||el.dataset.tab||el.dataset.deck||el.dataset.joker!==undefined||el.dataset.card!==undefined&&['hand','deck'].includes(el.dataset.context)||el.dataset.consumable!==undefined;if(marketMultiUnlocked()&&(el.dataset.tab==='stock-market'||VIEW_ACTIONS[el.dataset.action]==='stockMarket'))return dispatchMarketControl(event,el);if(!route)return;return window.BONativePlayerXP.handle(event,()=>dispatchNativeCore(event,el,()=>dispatchClickCommand(event,el)),{owner:'app:native-dispatch',sourceWindow:window});}
@@ -3756,7 +3823,7 @@ document.addEventListener('input',e=>{if(e.target.matches('[data-text-style-sett
 function viewAudioPointer(e){if(e.isTrusted&&!surveyViewActive()&&!e.target.closest('#audio-toggle'))unlockAudio()}
 function viewAudioKey(e){if(e.isTrusted&&!surveyViewActive()&&['Enter',' '].includes(e.key)&&e.target.id!=='audio-toggle')unlockAudio()}
 if($('#audio-toggle'))$('#audio-toggle').onclick=event=>{if(viewAllowed('sound'))return nativePlayerButton(event,toggleAudio,'app:audio');};
-$('#home').onclick=event=>{if(animating)return;return nativePlayerButton(event,()=>{page='home';persist();render()},'app:home')};$('#help').onclick=event=>{if(viewAllowed('howToPlay'))return nativePlayerButton(event,help,'app:help');};$('#settings').onclick=headerSettings;$('#coverage').onclick=event=>nativePlayerButton(event,buildNotes,'app:coverage');$('#close-dialog').onclick=event=>{if($('#dialog-body .sm-guide-live')){try{if(window.BONativePlayerXP.trustedControl(event,window)!==event.currentTarget)return;}catch(_){return;}return closeModal();}return nativePlayerButton(event,closeModal,'app:dialog-close');};$('#overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};document.addEventListener('visibilitychange',()=>{market?.viewChanged();if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();flushVisibleTime();if(!document.hidden){potionHeartbeat();passiveHeartbeat();marketHeartbeat();passiveMoneyHeartbeat()}persistLifecycle()});window.addEventListener('pagehide',()=>{if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();persistLifecycle(true)});window.addEventListener('online',()=>marketHeartbeat());window.addEventListener('offline',()=>market?.viewChanged());
+$('#home').onclick=event=>{if(animating)return;return nativePlayerButton(event,()=>{page='home';const saved=persist();render();if(saved)void passiveMoneyHeartbeat(true)},'app:home')};$('#help').onclick=event=>{if(viewAllowed('howToPlay'))return nativePlayerButton(event,help,'app:help');};$('#settings').onclick=headerSettings;$('#coverage').onclick=event=>nativePlayerButton(event,buildNotes,'app:coverage');$('#close-dialog').onclick=event=>{if($('#dialog-body .sm-guide-live')){try{if(window.BONativePlayerXP.trustedControl(event,window)!==event.currentTarget)return;}catch(_){return;}return closeModal();}return nativePlayerButton(event,closeModal,'app:dialog-close');};$('#overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};document.addEventListener('visibilitychange',()=>{market?.viewChanged();if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();flushVisibleTime();if(!document.hidden){potionHeartbeat();passiveHeartbeat();marketHeartbeat();passiveMoneyHeartbeat()}persistLifecycle()});window.addEventListener('pagehide',()=>{if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();persistLifecycle(true)});window.addEventListener('online',()=>marketHeartbeat());window.addEventListener('offline',()=>market?.viewChanged());
 window.addEventListener('blur',()=>{if(hasGold(run))observeGold(true);});
 window.addEventListener('focus',()=>{if(hasGold(run))observeGold();});
 window.addEventListener('storage',event=>{if(hasGold(run)&&(event.key===null||[SAVE,SU.RESET_KEY,SS.META_KEY,SS.JOURNAL_KEY,PROFILE+'.writer-lease.v1'].includes(event.key)))goldClock=goldBoot=null;});
@@ -3847,7 +3914,7 @@ pokerActions=window.BOEmeraldPokerActions.create({
  now:()=>Date.now(),xpConfig:(next,now)=>({...playerXpConfig(now,next.potions,next),claimRequirements:LEVEL_RULES.claimRequirements}),
  render:presentPokerTransition,notify:toast
 });
-window.addEventListener('focus',()=>{expansionHost?.wake();passiveMoneyHeartbeat()});window.addEventListener('pageshow',()=>{expansionHost?.wake();passiveMoneyHeartbeat()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)expansionHost?.wake()});
+ window.addEventListener('focus',()=>{expansionHost?.wake();passiveMoneyHeartbeat(true)});window.addEventListener('pageshow',()=>{expansionHost?.wake();passiveMoneyHeartbeat(true)});document.addEventListener('visibilitychange',()=>{if(!document.hidden)expansionHost?.wake()});
 cardGameClock=setInterval(()=>{chillActions?.observe();refreshPokerTimedRewards();},100);window.addEventListener('offline',()=>{chillActions?.resetObservation();discardCardPresentation()});window.addEventListener('online',()=>chillActions?.resetObservation());
 function paintExpansionBars(){const H=window.BOLevelEnhancements;if(!H)return;try{const level=playerLevel();if(level<40){H.clearProgressBars(document);return}const pet=ER.progress(profile,level),friend=EF.info(profile.emeraldFriendship),poker=window.BOExpansionRewards.publicPoker(profile)?.level?.level||1,slots=profile.emeraldSlots?window.BOEmeraldSlots.publicState(profile.emeraldSlots).progress.level:1,faucet=PG.faucetInfo(profile.progression,Date.now(),faucetConfig()).level,owners={player:{level,maxLevel:100},faucet:{level:faucet,maxLevel:50},emerald:{level:pet.level,maxLevel:50},friendship:{level:friend.level,maxLevel:EF.MAX_LEVEL},poker:{level:poker,maxLevel:40},slots:{level:slots,maxLevel:40}};for(const [owner,selector]of Object.entries({poker:'.poker-level-progress .poker-meter>i',slots:'.slots-level-progress>span',friendship:'.poker-friendship .poker-meter>i,.chill-progress:not(.chill-own) .chill-meter>i,.blackjack-friendship .blackjack-meter>i',emerald:'.poker-own .poker-meter>i,.chill-own .chill-meter>i,.blackjack-emerald-progress .blackjack-meter>i'})){const info=owners[owner];if(info.level>=1||owner==='emerald'&&info.level===0)for(const node of document.querySelectorAll(selector))H.paintBar(node,owner,info.level,info.maxLevel)}H.paintProgressBars(document,owners)}catch(error){console.warn('Owner-level presentation unavailable.',error)}}
 function expansionContext(){return {profile,run,level:playerLevel(),page,tab,hidden:document.hidden,protected:!$('#overlay').hidden,animating,conductPaused,cloudRestoring,slotBusy,survey:surveyViewActive(),surveyActive:surveyViewActive(),suspended:cloudPending||cloudBusy||customImageBusy,gamesEnabled:attentiveFeatureEnabled('cardGames')}}
@@ -4173,7 +4240,7 @@ if(attentiveIoEnabled('surveys'))void surveys?.refresh();
 void dailyTasks?.retry();
 initAttentivePowerBoundary();
 initPassiveMoney();updatePassiveMoneyButton();
- if(PX||passiveMoneyController){passiveHeartbeat();passiveMoneyHeartbeat();clearInterval(passiveTimer);passiveTimer=setInterval(()=>{passiveMoneyHeartbeat();if(!document.hidden)passiveHeartbeat()},250)}
+  if(PX||passiveMoneyController){passiveHeartbeat();passiveMoneyHeartbeat(true);clearInterval(passiveTimer);passiveTimer=setInterval(()=>{passiveMoneyHeartbeat();if(!document.hidden)passiveHeartbeat()},250)}
  document.addEventListener('keydown',event=>{if($('#overlay')?.hidden&&!animating&&!tutorialActive())bankrollUI?.key(event)});
  document.addEventListener('visibilitychange',()=>{if(viewSettingsBinding)viewSettingsBinding.gesture=null;if(document.hidden)dismissLevelArt();if(profile)syncDisplayViews();if(document.hidden)bankrollUI?.suspend();else void bankrollUI?.resume();});
  window.addEventListener('blur',()=>{if(viewSettingsBinding)viewSettingsBinding.gesture=null;clearBankrollWatcher();bankrollUI?.suspend();});

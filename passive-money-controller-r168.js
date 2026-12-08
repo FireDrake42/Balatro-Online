@@ -137,8 +137,37 @@
     function observeGameSpeed(){
       check(arguments.length===0,'invalid-observation','Native observations take no public timestamp or budget.');
       if(!nativeGameSpeed||destroyed||uncertain){discardGameSpeed();return false;}
-      try{const t=clocks();retentionGuard();const c={...liveContext(),stamp:host.stamp()};return sampleGameSpeed(c,t);}
+      try{
+        const v=host.get();requireCompatibleSavedClock(v?.run);
+        const receipt=v?.profile?.gameSpeed,at=nativeWall();
+        // Merely a cold-path filter. The original owner, raw banks, receipt,
+        // elapsed-clock and monotonic checks still run for every usable piece.
+        if(!gameSpeedObservation&&(v?.level<50||!v?.run?.passiveMoney||!receipt||at<receipt.startedAt||at>=receipt.activeUntil))return false;
+        const t=clocks();retentionGuard();const c={...liveContext(),stamp:host.stamp()};return sampleGameSpeed(c,t);
+      }
       catch(_){discardGameSpeed();return false;}
+    }
+    function checkpointDue(boundary=false){
+      // Scheduling only: do not touch storage, take a lock or use this result
+      // as authority. An ordinary UTC cursor can remain unchanged until the
+      // next real boundary. Keep short batches ONLY for live native bonus.
+      if(!elapsedClock||destroyed||uncertain||busy)return null;
+      const {run,profile,level,page}=host.get();
+      if(!run?.passiveMoney||level<40||level>100||run.abandoned===true||!M.PHASES.includes(run.phase)||page!=='game'&&page!=='home')return null;
+      const s=M.normalize(run.passiveMoney),at=nativeGameSpeed?nativeWall():host.now();
+      if(!s||at<s.lastAt)return null;
+      const {powerPaused}=power(),paused=s.pausedAt!=null;
+      if(paused!==powerPaused)return 'syncPower';
+      if(paused)return null;
+      const left=s.version===M.BOOST_VERSION?s.base.endsAt-at+s.sessionPausedMs-s.sessionBonusMs:s.endsAt-at;
+      const settled=s.version===M.BOOST_VERSION?s.base.endsAt-s.lastAt+s.sessionPausedMs-s.sessionBonusMs<=0:s.settled;
+      if(!settled&&(left<=0||boundary===true&&at>s.lastAt))return 'tick';
+      const o=gameSpeedObservation,first=o?.slices[0];
+      if(first&&o.run===run&&o.profile===profile){
+        const age=nativeMono()-first.fromMono;
+        if(age>=0&&age<=2500&&(boundary===true||age>=1500||at>=o.receipt.activeUntil))return 'tick';
+      }
+      return null;
     }
     function takeGameSpeed(c,t){
       if(!nativeGameSpeed||!staging)return undefined;
@@ -645,7 +674,7 @@
       return true;
     }
     function destroy() { destroyed = true; resetObservation(); }
-    return Object.freeze({status,viewBusy:()=>busy||retaining||!!staging||uncertain||destroyed,start,tick,syncPower,observeGameSpeed,resetObservation,destroy,stageCommand,assertStage,prepareStage,publishStage,finishStage,discardStage});
+    return Object.freeze({status,checkpointDue,viewBusy:()=>busy||retaining||!!staging||uncertain||destroyed,start,tick,syncPower,observeGameSpeed,resetObservation,destroy,stageCommand,assertStage,prepareStage,publishStage,finishStage,discardStage});
   }
   return Object.freeze({create});
 }));
