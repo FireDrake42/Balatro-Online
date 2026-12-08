@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Balatro · Full local save backup</title>
+<style>
+  html{color-scheme:light dark}body{max-width:42rem;margin:2rem auto;padding:0 1rem;font:1rem/1.5 system-ui,sans-serif}
+  button,a[download]{font:inherit;padding:.45rem .7rem}button:disabled{opacity:.55}textarea{box-sizing:border-box;width:100%;font-size:1rem}
+  [hidden]{display:none!important}input{font-size:1rem}
+</style>
+<body data-view="backup">
+<h1>Full local save backup</h1>
+<p>Close Balatro (including the Home Screen app), game tabs, survey tabs and other save tools. Use the same non-private browser storage where you play. Keep only this page open for Balatro.</p>
+<p>This reads all localStorage entries in this browser, without saving anything to the site. Your downloaded file contains private save values. <strong>Keep it in Files; don't send it to anyone.</strong></p>
+<p><button id="prepare" disabled>Prepare full backup</button> <a id="download" hidden>Download backup file</a></p>
+<p id="status" role="status" aria-live="polite" data-state="ready">Nothing read yet. Do not clear website data.</p>
+<section id="details" hidden>
+  <h2>Verification manifest</h2>
+  <p>Save a screenshot or copy this text. It shows names, sizes and checksums, not values. If the key list differs, ask for help before sharing anything or clearing.</p>
+  <p><button id="select">Select manifest text</button></p>
+  <textarea id="manifest" rows="12" readonly spellcheck="false" aria-label="Manifest (no save values)"></textarea>
+</section>
+<p>After downloading, open the <a href="full-save-restore.html">backup verification page</a> in this tab to check the file against the original data. Downloading alone isn't proof.</p>
+<noscript>JavaScript is required. Do not clear website data.</noscript>
+<script src="local-storage-backup-v1.js" integrity="sha384-ko7OBp2nj26tpd9djt1kNv0+vb8GdwaYRef8bjjUgRgf7SwB2BYWFwpinafiBFBo"></script>
+</body>
+</html>

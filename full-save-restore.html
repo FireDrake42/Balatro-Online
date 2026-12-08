@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<link rel="icon" href="data:,">
+<title>Balatro · Verify or restore local save</title>
+<style>
+  html{color-scheme:light dark}body{max-width:42rem;margin:2rem auto;padding:0 1rem;font:1rem/1.5 system-ui,sans-serif}
+  button{font:inherit;padding:.45rem .7rem}button:disabled{opacity:.55}textarea{box-sizing:border-box;width:100%;font-size:1rem}
+  [hidden]{display:none!important}input{font-size:1rem}
+</style>
+<body data-view="restore">
+<h1>Verify or restore local save</h1>
+<p>Keep Balatro, its Home Screen app, and all other game, survey and save-tool tabs closed. Use the same non-private browser storage where you play. This page does not load the game or upload your file.</p>
+<p><label for="file">Choose the downloaded backup from Files:</label><br><input type="file" id="file" disabled></p>
+<p><button id="prepare" disabled>Verify file (read-only)</button></p>
+<p id="status" role="status" aria-live="polite" data-state="ready">No file verified. Do not clear website data.</p>
+<section id="details" hidden>
+  <h2>Verified manifest</h2>
+  <p>Compare the <strong>File SHA-256</strong> with the manifest you saved at backup time. Same-file verification on an identical origin makes no writes.</p>
+  <p><button id="select">Select manifest text</button></p>
+  <textarea id="manifest" rows="12" readonly spellcheck="false" aria-label="Manifest (no save values)"></textarea>
+</section>
+<p><label><input id="consent" type="checkbox" disabled> I've closed the game and other site tabs and checked the file SHA-256 against my saved manifest.</label></p>
+<p><button id="confirm" disabled>Restore to this empty origin</button></p>
+<p>No button here clears website data. Do not clear anything without separate approval and a verified, readable copy in Files.</p>
+<noscript>JavaScript is required. Do not clear website data.</noscript>
+<script src="local-storage-backup-v1.js" integrity="sha384-ko7OBp2nj26tpd9djt1kNv0+vb8GdwaYRef8bjjUgRgf7SwB2BYWFwpinafiBFBo"></script>
+</body>
+</html>
