@@ -8,7 +8,7 @@
  const JOURNAL_KEY='danis-table.bankroll-materials.journal.v1';
  const RECOVERY_KEY='danis-table.manual-recovery.journal.v1';
  const JOURNAL_LIMIT=20;
- const FEATURE_KEY='danis-table.tutorial-journal.v1',PAID_KEY='danis-table.bankroll-paid.v1';
+ const FEATURE_KEY='danis-table.tutorial-journal.v1',MARKER_KEY='danis-table.tutorial-journal.commit-marker.v6',PAID_KEY='danis-table.bankroll-paid.v1';
  const PROFILE='danis-table.profile.v1',BUILD_KEYS=Object.freeze([KEY,BACKUP_KEY,PAID_KEY]);
  const node=typeof module==='object'&&module.exports;
  const rules=()=>node?require('./bankroll-stage2.js'):globalThis.BOBankrollStage2;
@@ -105,7 +105,7 @@
   }
   function safeRead(){
    try{
-     if(env.getItem(FEATURE_KEY)!==null)throw tagged('recovery','A native save is being confirmed.');
+     if(env.getItem(FEATURE_KEY)!==null||env.getItem(MARKER_KEY)!==null)throw tagged('recovery','A native save is being confirmed.');
      return {ok:true,state:read()};
     }
    catch(error){return {ok:false,code:error.code||'corrupt',message:error.message,state:model.empty()}}
@@ -117,7 +117,7 @@
    try{env.setItem(JOURNAL_KEY,JSON.stringify(list))}catch(_){/* the journal is a convenience, never a gate */}
   }
   function assertWritable(){
-   if(env.getItem(RECOVERY_KEY)!==null||env.getItem(FEATURE_KEY)!==null)throw tagged('recovery','A native save needs recovery. Reload before changing materials.');
+   if(env.getItem(RECOVERY_KEY)!==null||env.getItem(FEATURE_KEY)!==null||env.getItem(MARKER_KEY)!==null)throw tagged('recovery','A native save needs recovery. Reload before changing materials.');
   }
   function write(next,meta){
    assertWritable();

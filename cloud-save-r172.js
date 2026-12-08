@@ -248,7 +248,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   for(const size of sizes.values())total+=size;
   if(total>RESTORE_ESTIMATE_LIMIT)throw Object.assign(Error('Not enough estimated browser storage to safely keep the backup and both restore images. Restore did not start. Keep your browser data and export a copy.'),{code:'restore-space-estimate'});
  }
- function otherRestorePending(storage,SS){return [SS.JOURNAL_KEY,'danis-table.tutorial-journal.v1','danis-table.manual-recovery.journal.v1'].some(k=>storage.getItem(k)!==null);}
+ function otherRestorePending(storage,SS){return [SS.JOURNAL_KEY,'danis-table.tutorial-journal.v1','danis-table.tutorial-journal.commit-marker.v6','danis-table.manual-recovery.journal.v1'].some(k=>storage.getItem(k)!==null);}
  function token(){return root?.crypto?.randomUUID?.()||'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
  function validateLocalBackup(value,currentUrl=root?.location?.href){return value?.version===2?validateSnapshotImage(value,currentUrl??null,true):validateSnapshot(value);}
  function readBackup(storage,currentUrl=root?.location?.href){
@@ -276,7 +276,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  // Read-only, fixed to the selected CURRENT image. APP owns locks and commit.
  function currentAchievementRepair(storage){
   const slot=selectedAchievementSlot(storage),SS=requireModel('SS','snapshot');SS.assertNoPendingSurvey(SS.snapshot(storage));
-  check(storage.getItem(JOURNAL_KEY)===null&&storage.getItem('danis-table.tutorial-journal.v1')===null,'An existing save journal needs recovery first.');
+  check(storage.getItem(JOURNAL_KEY)===null&&!otherRestorePending(storage,SS),'An existing save journal needs recovery first.');
   const before=validateSnapshot(capture(storage)),p=JSON.parse(before.keys[PROFILE]);
   check(p.faucetChatAuthority?.phase!=='reserved'&&!p.passiveXp?.pokerTick,'Finish pending native work before repairing achievement XP.');
   return {before:before.keys,after:bindRestoredAchievement(before,slot).keys};

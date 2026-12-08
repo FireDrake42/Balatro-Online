@@ -107,7 +107,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   }
   function commit(){
    let fresh,result,at;
-   try{api.assertWritable?.();if(root.localStorage.getItem('danis-table.tutorial-journal.v1')!==null)throw tagged('source-recovery','A complete native save needs recovery. Reload before claiming.');fresh=readCanonical();at=clock();result=model.checkIn(fresh,at)}catch(error){return fail(error)}
+    try{api.assertWritable?.();if(root.localStorage.getItem('danis-table.tutorial-journal.v1')!==null||root.localStorage.getItem('danis-table.tutorial-journal.commit-marker.v6')!==null)throw tagged('source-recovery','A complete native save needs recovery. Reload before claiming.');fresh=readCanonical();at=clock();result=model.checkIn(fresh,at)}catch(error){return fail(error)}
    if(!result.ok){warning='';errorCode='';accept(fresh);lastToday=todayKey();paint();api.notify?.(result.code==='already-claimed'?'You already checked in today. Come back after midnight in Tenerife.':'Your device clock moved backwards. Correct it before checking in.');return result}
    // No await between this fresh read and the write. Neither cached profile/run
    // data nor their save outcomes are allowed to participate in this receipt.

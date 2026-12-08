@@ -128,7 +128,9 @@ function nativeGameSpeedContext(flags){
 // Private one-successor evidence, never a public receipt or eligibility cache.
 let nativeCICursor=Object.freeze({}),nativeCIStage=null,nativeCIProof=null;
 function nativeCIRevoke(){nativeInstantCIRead=null;nativeCICursor=Object.freeze({});nativeCIProof=null;if(nativeCIStage){nativeCIStage.invalid=true;nativeCIStage.provisional=null;}}
-function nativeCIProtectedKey(key){return key===null||key===PROFILE||key===SAVE||key===SETTINGS||key===SU?.RESET_KEY||key===PROFILE+'.writer-lease.v1'||key===SS?.META_KEY||key===SS?.JOURNAL_KEY||key===CS?.JOURNAL_KEY||key===NFT?.JOURNAL_KEY||key==='danis-table.daily-streak.v1'||key==='danis-table.daily-tasks.v1';}
+const pairedFrameKey='danis-table.tutorial-journal.v1',pairedMarkerKey='danis-table.tutorial-journal.commit-marker.v6';
+function pairedSavePending(bank=localStorage){return bank.getItem(pairedFrameKey)!==null||bank.getItem(pairedMarkerKey)!==null;}
+function nativeCIProtectedKey(key){return key===null||key===PROFILE||key===SAVE||key===SETTINGS||key===SU?.RESET_KEY||key===PROFILE+'.writer-lease.v1'||key===SS?.META_KEY||key===SS?.JOURNAL_KEY||key===CS?.JOURNAL_KEY||key===pairedFrameKey||key===pairedMarkerKey||key==='danis-table.daily-streak.v1'||key==='danis-table.daily-tasks.v1';}
  function nativeCIStorageEvent(event){if(nativeCIProtectedKey(event.key)||event.key==='danis-table.manual-recovery.journal.v1'){cancelInstantPreview('Another tab changed save data.');invalidateNativePair();nativeCIRevoke();nativeCIObserved?.reset();}}
  function nativeCIBeginScope(scope){nativeCIProof=null;nativeCIStage={scope,cursor:nativeCICursor,count:0,invalid:false,provisional:null};}
  function nativeCIWitness(profileRaw,runRaw,settingsRaw){return Object.freeze({owner:writerGuard,epoch:nativeRewardEpoch(),key:powerPreferenceSignature(prefs),profile,run,profileRaw,runRaw,settingsRaw,gameSpeed:profile.gameSpeed,ms:profile.compoundInterest?.anchor.ms??window.BOCompoundInterestPolicy.interval(playerLevel())});}
@@ -147,7 +149,7 @@ function nativeCITake(proof){if(nativeCIProof!==proof||nativeCICursor!==proof.af
 function nativeCIConfirm(scope,result){
  const s=nativeCIStage,previous=nativeCICursor;nativeCIStage=null;nativeCIProof=null;nativeCICursor=Object.freeze({});
  try{if(!s||s.scope!==scope||nativeRewardLockScope!==scope||s.invalid||s.cursor!==previous||s.count!==1||!s.provisional||result?.committed!==true)return;
- const p=s.provisional;if(!NFT||localStorage.getItem(NFT.JOURNAL_KEY)!==null||nativeRewardHost.status().paused!==false||localStorage.getItem(SETTINGS)!==p.settings||p.settingsRaw!==p.settings)return;
+  const p=s.provisional;if(!NFT||pairedSavePending()||nativeRewardHost.status().paused!==false||localStorage.getItem(SETTINGS)!==p.settings||p.settingsRaw!==p.settings)return;
   const c=nativeCIContext({nativeTransaction:true,confirmedNative:true}),b=p.before;
   if(!c.eligible||c.owner!==b.owner||c.epoch!==b.epoch||c.key!==b.key||c.profile!==b.profile||c.run!==b.run||c.profileRaw!==p.profileRaw||c.runRaw!==p.runRaw||c.settingsRaw!==p.settingsRaw)return;
  const proof={beforeCursor:previous,afterCursor:nativeCICursor,before:b,after:Object.freeze(c),settingsRaw:p.settingsRaw,take:()=>nativeCITake(proof)};nativeCIProof=Object.freeze(proof);}catch(_){nativeCIProof=null;}
@@ -156,7 +158,7 @@ function nativeCIConfirm(scope,result){
   if(!writerGuard?.canWrite()||!slotStore||!profile||!slotChosen||!storageOK||saveReadBlocked||!conductAllowed()||cloudRestoring||slotBusy||document.visibilityState!=='visible'||nativeInstantPreview!==null||nativeRewardLockScope!==null&&flags?.nativeTransaction!==true&&flags?.confirmedNative!==true)return {eligible:false};
   writerGuard.assert();slotStore.assertCurrent();
   const p=localStorage.getItem(PROFILE),r=localStorage.getItem(SAVE),s=localStorage.getItem(SETTINGS);
-  if(localStorage.getItem(NFT.JOURNAL_KEY)!==null||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||s!==nativeSettingsWitness||p!== (lastProfileWriteRaw??initialProfileRaw)||r!==(lastRunWriteRaw??initialRunRaw)||p===null)return {eligible:false};
+   if(pairedSavePending()||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||s!==nativeSettingsWitness||p!== (lastProfileWriteRaw??initialProfileRaw)||r!==(lastRunWriteRaw??initialRunRaw)||p===null)return {eligible:false};
   confirmedPowerPreferences();
   return {...nativeCIWitness(p,r,s),eligible:!E.isLabMarked(run)};
  }
@@ -415,7 +417,7 @@ function goldTableOpen(){return page==='game'&&goldPhases.includes(run?.phase)&&
 function goldScope(){
  if(!slotChosen||!storageOK||saveReadBlocked||cloudRestoring||!writerGuard?.canWrite())return null;
  const bank=localStorage,meta=bank.getItem(SS.META_KEY),reset=bank.getItem(SU.RESET_KEY);
- if(meta===null||reset!==economyResetSignature||bank.getItem(SS.JOURNAL_KEY)!==null||bank.getItem(CS.JOURNAL_KEY)!==null||bank.getItem(NFT.JOURNAL_KEY)!==null||bank.getItem(SAVE)!==goldSavedRaw()||bank.getItem(PROFILE)!==(lastProfileWriteRaw??initialProfileRaw))return null;
+ if(meta===null||reset!==economyResetSignature||bank.getItem(SS.JOURNAL_KEY)!==null||bank.getItem(CS.JOURNAL_KEY)!==null||pairedSavePending(bank)||bank.getItem(SAVE)!==goldSavedRaw()||bank.getItem(PROFILE)!==(lastProfileWriteRaw??initialProfileRaw))return null;
  // A display/observation fence is not a storage validator or a save permit.
  // Existing slot, RUN and paired-bank checks still run on every write. Keep
  // the metadata as raw bytes; its inactive slot archives can be large.
@@ -560,7 +562,7 @@ function readEconomicProfile(readonly=false){const raw=localStorage.getItem(PROF
 function assertEconomyCurrent(){return nativeOwnedCIHistory!==null?assertEconomyCurrentVerified():withCurrentPair(assertEconomyCurrentVerified);}
  function assertEconomyCurrentVerified(){
  if(storyEndingActive()&&!nativeStoryFeatureAllowed)throw Error('The fictional ending is a read-only projection. Pause, Show tips or cancel it before ordinary play.');
- if(NFT&&!nativeFeaturePermit&&localStorage.getItem(NFT.JOURNAL_KEY)!==null)throw Error('A paired native save is pending recovery. Reload safely; do not retry actions.');
+  if(!nativeFeaturePermit&&pairedSavePending())throw Error('A paired native save is pending recovery. Reload safely; do not retry actions.');
  if(nativeSettingsWitness!==undefined&&localStorage.getItem(SETTINGS)!==nativeSettingsWitness)throw Error('Another writer changed the whole Settings bank. Reload before saving.');
  if(!conductAllowed())throw new Error('Playing is paused by the local conduct rule. Your progress is kept.');
  if(!slotChosen)throw new Error('Choose a local save slot before playing.');slotStore?.assertCurrent();
@@ -571,7 +573,7 @@ function assertEconomyCurrent(){return nativeOwnedCIHistory!==null?assertEconomy
  if((Object.prototype.hasOwnProperty.call(latest,'immutableInterestSignature')?latest.immutableInterestSignature:interestSignature(latest.value))!==interestCanonicalSignature)throw new Error('Another tab changed Exp Interest and player XP. Reload before saving or earning.');const currentInterest=interestSignature(profile,false,nativeOwnedCIHistory);if(currentInterest!==interestCanonicalSignature&&currentInterest!==recoveredInterestSignature)throw new Error('The Exp Interest ledger changed outside a saved transaction. Reload before saving or earning.');
  if(EI){const raw=localStorage.getItem(EI.LEASE_KEY);if(raw!==null){const lease=JSON.parse(raw);if(!lease||typeof lease.owner!=='string'||!Number.isSafeInteger(lease.until))throw new Error('Exp Interest save guard needs attention.');if(lease.until>Date.now()&&lease.owner!==interest?.ownsLease())throw new Error('Another tab is saving Exp Interest. Retry after it finishes.')}}return true;
 }
-function assertNativeJournalClear(){if(localStorage.getItem('danis-table.tutorial-journal.v1')!==null)throw new Error('A native save needs complete recovery. Reload before saving or playing.');}
+ function assertNativeJournalClear(){if(pairedSavePending())throw new Error('A native save needs complete recovery. Reload before saving or playing.');}
 function assertEconomyWriteAccess(){if(nativeInstantPreview!==null)throw Error('Wait for the current move to confirm.');if(saveReadBlocked)throw new Error('Save reading is paused. Use Retry reading save before playing.');if(cloudRestoring)throw new Error('Save replacement is in progress. Reload before playing.');assertNativeJournalClear();writerGuard?.assert()}
  function assertEconomyWritable(){assertEconomyWriteAccess();return assertEconomyCurrent()}
 let attentiveOldPolicyContext=null;
@@ -729,7 +731,7 @@ function validateFeatureBank(key,raw){if(CS?.validateBank)CS.validateBank(key,ra
 // schema call. Standalone feature validation still takes the full path.
 function validateNativeHostBank(key,raw,schema,history){if(typeof schema!=='function'||schema!==CS?.validateBank||(raw!==null&&typeof raw!=='string'))return validateFeatureBank(key,raw);return validateFeatureBankDetails(key,raw,history);}
 function validateFeatureBankDetails(key,raw,history){if(raw===null)return true;const value=history&&nativeCompoundProof.readOwnedBank(raw,key,history)||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Paired native bank needs attention.');if(key===PROFILE){validateCompanionProfile(value,history);const p=value.progression;if(!p||!Number.isInteger(p.level)||p.level<1||p.level>100||!Number.isFinite(p.totalXp)||p.totalXp<0||!Number.isFinite(value.runs)||value.runs<0)throw Error('Native progression bank needs attention.');}else if(key===SAVE&&!validRun(value,history,history?raw:undefined))throw Error('Paired native RUN needs attention.');return true;}
-function nativeRecoveryExport(){try{const keys=[...(NFT?.KEYS||[PROFILE,SAVE,SETTINGS]),...(NFT?.AUX_KEYS||['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']),...(NFT?.BUILD_KEYS||[]),SS.META_KEY,SS.JOURNAL_KEY,NFT?.JOURNAL_KEY||'danis-table.tutorial-journal.v1'],pack={version:1,kind:'native-paired-save-recovery-evidence',createdAt:Date.now(),keys:Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),diagnostics:{gamesProfileWrite:__boGPDiagD1.snapshot()}},blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balatro-Native-Recovery-Evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){toast('Recovery evidence could not be read: '+error.message);}}
+ function nativeRecoveryExport(){try{const keys=[...(NFT?.KEYS||[PROFILE,SAVE,SETTINGS]),...(NFT?.AUX_KEYS||['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']),...(NFT?.BUILD_KEYS||[]),SS.META_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey],pack={version:1,kind:'native-paired-save-recovery-evidence',createdAt:Date.now(),keys:Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),diagnostics:{gamesProfileWrite:__boGPDiagD1.snapshot()}},blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balatro-Native-Recovery-Evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){toast('Recovery evidence could not be read: '+error.message);}}
 function pauseNativeFeature(error){tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;saveReadBlocked=true;storageOK=false;slotFailure(error);}
 function validateFeatureImage(image){const p=image[PROFILE]===null?null:JSON.parse(image[PROFILE]),r=image[SAVE]===null?null:JSON.parse(image[SAVE]);if(p===null){E.validateBankrollPair(null,r);if(r?._potionProfile?.progression?.xpDiscountSavings&&typeof r._potionProfile.progression.xpDiscountSavings==='object')throw Error('A typed Player mirror requires its whole PROFILE; use supported whole-profile restore.');return true;}return CS.validateMirrors(p,r)}
 function validateNativeHostImage(image,schema,profileRaw,runRaw){
@@ -748,7 +750,7 @@ const bankrollPayment=window.BOBankrollMaterialsStore;
  }
  function recoverBankrollAware(tx){const raw=localStorage.getItem(NFT.JOURNAL_KEY),j=raw===null?null:JSON.parse(raw);return j?.version===3||j?.version===5&&j.kind==='build'?withBuildLock(()=>tx.recover()):tx.recover();}
  function nativeFeatureTransaction(){if(!NFT)throw Error('The paired native save module is unavailable.');return NFT.create({storage:localStorage,assertOwner(){if(!nativeFeaturePermit)throw Error('Native feature permit is missing.');nativeFeaturePermit.assert();},assertContext:assertFeatureContext,validateBank:validateFeatureBank,validateImage:validateFeatureImage,validateAuxTransition:request=>CS.validateAuxTransition(request),validateBuildTransition:bankrollPayment?.validateBuildTransition,assertBuildLock,token:()=>newRunId().replace(/[^a-zA-Z0-9_-]/g,'_'),onPause:pauseNativeFeature});}
-async function recoverNativeFeature(){try{if(localStorage.getItem('danis-table.tutorial-journal.v1')===null)return;if(!NFT)throw Error('The complete native recovery module is unavailable. All pending save images were retained.');await slotLocks(async()=>{nativeFeaturePermit={assert(){writerGuard.assert();slotStore.assertCurrent();if(!conductAllowed())throw Error('Playing is paused.');}};try{await recoverBankrollAware(nativeFeatureTransaction());}finally{nativeFeaturePermit=null;}});}catch(error){pauseNativeFeature(error);throw error;}}
+  async function recoverNativeFeature(){try{if(!pairedSavePending())return;if(NFT?.MARKER_KEY!==pairedMarkerKey)throw Error('The complete native recovery module is unavailable. All pending save images were retained.');await slotLocks(async()=>{nativeFeaturePermit={assert(){writerGuard.assert();slotStore.assertCurrent();if(!conductAllowed())throw Error('Playing is paused.');if(localStorage.getItem(SS.CLOUD_JOURNAL_KEY)!==null||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null)throw Error('Overlapping save recovery evidence was retained.');}};try{await recoverBankrollAware(nativeFeatureTransaction());}finally{nativeFeaturePermit=null;}});}catch(error){pauseNativeFeature(error);throw error;}}
 function rememberFreshTutorialGeneration(){nativeSettingsWitness=localStorage.getItem(SETTINGS);const m=slotStore.read(),s=m.slots[m.active-1];if(s.profileSeen===false&&s.archive===null&&SS.KEYS.filter(k=>k!==SS.RESET_KEY).every(k=>localStorage.getItem(k)===null)&&!NR?.isResetGeneration(localStorage,m.active,s.generation))tutorialFreshProof=Object.freeze({fresh:true,slot:m.active,generation:s.generation});}
 async function commitNativeFeature(make,story=false){
  if(nativeFeatureBusy)throw Error('A native save command is already being confirmed.');nativeFeatureBusy=true;let result;
@@ -871,7 +873,7 @@ function bindInstantActions(){
     assertOwnedBankRaw();validateNativeRewardLiveImage({profile,run},before);
     for(const [k,v]of [...Object.entries(before),...aux])CS.validateBank(k,v);CS.validateMirrors(JSON.parse(before[PROFILE]),JSON.parse(before[SAVE]));
     const after=JSON.stringify({...JSON.parse(prior||'{}'),instantActions:next});CS.validateBank(SETTINGS,after);
-    const journalKeys=[CS.JOURNAL_KEY,SS.JOURNAL_KEY,NFT.JOURNAL_KEY,'danis-table.manual-recovery.journal.v1'];
+     const journalKeys=[CS.JOURNAL_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey,'danis-table.manual-recovery.journal.v1'];
     const fence=raw=>{assertControl();owner.assert();slotStore.assertCurrent();assertFeatureContext(context);assertOwnedBankRaw();if(profile!==p||run!==r||prefs!==settings||localStorage.getItem(SETTINGS)!==raw||aux.some(([k,v])=>localStorage.getItem(k)!==v)||journalKeys.some(k=>localStorage.getItem(k)!==null))throw Error('The saved banks or current Settings changed.');};
     fence(prior);attempted=true;localStorage.setItem(SETTINGS,after);fence(after);
     nativeSettingsWitness=after;prefs={...prefs,instantActions:next};nativeCIRevoke();if(viewSettingsBinding?.body===body)viewSettingsBinding.raw=after;
@@ -1032,7 +1034,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
     // economy write guard on the write path, never in a pending witness.
     readViewFence(()=>writerGuard.assert());
     if(binding.stamp!==readViewFence(nativeRewardEpoch))throw Error('This Settings sheet belongs to an older save. Reopen Settings.');
-    if(readViewFence(()=>localStorage.getItem(PROFILE)!==context.p||localStorage.getItem(SAVE)!==context.r||localStorage.getItem(SETTINGS)!==expected||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||localStorage.getItem(CS.JOURNAL_KEY)!==null||NFT&&localStorage.getItem(NFT.JOURNAL_KEY)!==null)||JSON.stringify(profile)!==liveProfile||JSON.stringify(run)!==liveRun||JSON.stringify(prefs)!==liveSettings)throw Error('The owned save or Settings changed. Reload safely.');
+    if(readViewFence(()=>localStorage.getItem(PROFILE)!==context.p||localStorage.getItem(SAVE)!==context.r||localStorage.getItem(SETTINGS)!==expected||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||localStorage.getItem(CS.JOURNAL_KEY)!==null||pairedSavePending())||JSON.stringify(profile)!==liveProfile||JSON.stringify(run)!==liveRun||JSON.stringify(prefs)!==liveSettings)throw Error('The owned save or Settings changed. Reload safely.');
     if(!after)assertEconomyWritable();else if(storyEndingActive()||!conductAllowed())throw Error('The save became unavailable while confirming Settings.');
    };
    result=VO.commit({expected:binding.raw,assert,read:()=>localStorage.getItem(SETTINGS),write:(_next,raw)=>{localStorage.setItem(SETTINGS,raw);return true;},apply:(next,raw)=>{nativeSettingsWitness=raw;binding.raw=raw;prefs={...prefs,viewOptions:next.viewOptions};nativeCIRevoke();}},key,context.checked);
@@ -1286,8 +1288,10 @@ async function chooseStartupSlot(){
 function validSurveyReturn(id){try{if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,160}$/.test(id))return false;const s=window.BOSurveyRunner?.normalizeSession(JSON.parse(localStorage.getItem('danis-table.survey-session.'+id)),id);if(!s)return false;const url=new URL(s.returnUrl);return url.origin===location.origin&&url.pathname===location.pathname&&url.hash==='#survey-return='+id}catch(_){return false}}
 // A visible restore journal must be recovered before any PROFILE peek, even here.
 let bootJournalVisible,bootCloudRaw,bootSlotJournalVisible,bootSlotMeta;try{bootCloudRaw=localStorage.getItem(CS?.JOURNAL_KEY||'danis-table.cloud-restore-journal.v1');bootJournalVisible=bootCloudRaw!==null;bootSlotJournalVisible=localStorage.getItem(SS.JOURNAL_KEY)!==null;if(!bootSlotJournalVisible)bootSlotMeta=SS.peek(localStorage)}catch(error){/*R3:I:A573_CAUGHT*/;__boR4App("A573_CAUGHT");/*R3:E:A573_CAUGHT*/if(bootJournalVisible!==false)pauseCloudBoot(error);else slotFailure(error);/*R3:I:A573_EXIT*/;__boR4App("A573_EXIT");/*R3:E:A573_EXIT*/return}
-if(bootJournalVisible&&bootSlotJournalVisible){pauseCloudBoot();/*R3:I:A574_EXIT*/;__boR4App("A574_EXIT");/*R3:E:A574_EXIT*/return;}
-if(bootJournalVisible&&(!CS||!navigator.locks?.request)){pauseCloudBoot();/*R3:I:A575_EXIT*/;__boR4App("A575_EXIT");/*R3:E:A575_EXIT*/return}
+ if(bootJournalVisible&&bootSlotJournalVisible){pauseCloudBoot();/*R3:I:A574_EXIT*/;__boR4App("A574_EXIT");/*R3:E:A574_EXIT*/return;}
+ // A paired frame/marker cannot authorize migration or overlap with a bank exchange.
+ try{if(pairedSavePending()&&(!bootSlotMeta||bootJournalVisible||bootSlotJournalVisible||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null))throw Error('Selected-slot context is missing or another recovery overlaps the paired save. All original evidence was retained.');}catch(error){slotFailure(error);return;}
+ if(bootJournalVisible&&(!CS||!navigator.locks?.request)){pauseCloudBoot();/*R3:I:A575_EXIT*/;__boR4App("A575_EXIT");/*R3:E:A575_EXIT*/return}
 /*R3:I:A576_ENTER*/;__boR4App("A576_ENTER");/*R3:E:A576_ENTER*/if(!bootSlotJournalVisible&&!bootJournalVisible){if(bootSlotMeta)bindSlotReadWitness(bootSlotMeta);else if(hasSlotMetadataWitness()){/*R3:I:A576_WITNESS_EXIT*/;__boR4App("A576_WITNESS_EXIT");/*R3:E:A576_WITNESS_EXIT*/blockSaveRead();return}/*R3:I:A576_WAIT*/;__boR4App("A576_WAIT");/*R3:E:A576_WAIT*/if(!(await readGuardedBootProfile()).ok)/*R3:I:OPEN_A576_EXIT*/{;__boR4App("A576_EXIT");/*R3:E:OPEN_A576_EXIT*/return;/*R3:I:CLOSE_A576_EXIT*/};__boR4App("A576_DONE");/*R3:E:CLOSE_A576_EXIT*/}
 tableBoot('access');
 /*R3:I:A577_ENTER*/;__boR4App("A577_ENTER");/*R3:E:A577_ENTER*/if(EI){writerGuard=EI.createWriterGuard({validReturn:id=>!cloudRestoring&&validSurveyReturn(id),beforeYield:()=>{if(window.BOApp){persist(true);interest?.stop()}return {profileRaw:localStorage.getItem(PROFILE),runRaw:localStorage.getItem(SAVE),resetRaw:localStorage.getItem(SU.RESET_KEY)}},matchesWitness:w=>!!w&&Object.keys(w).length===3&&localStorage.getItem(PROFILE)===w.profileRaw&&localStorage.getItem(SAVE)===w.runRaw&&localStorage.getItem(SU.RESET_KEY)===w.resetRaw,changed:()=>{goldClock=goldBoot=null;expansionHost?.cancelAudio();if(window.BOApp){refreshSaveOwnership();refreshProgressPresentation();toast(writerGuard.status().reason)}}});let returnId='';try{if(!bootJournalVisible&&location.hash.startsWith('#survey-return='))returnId=decodeURIComponent(location.hash.slice(15));if(!validSurveyReturn(returnId))returnId=''}catch(_){}try{/*R3:I:A577_WAIT*/;__boR4App("A577_WAIT");/*R3:E:A577_WAIT*/await writerGuard.acquire(returnId)/*R3:I:A577_DONE*/;__boR4App("A577_DONE");/*R3:E:A577_DONE*/}catch(_){/*R3:I:A577_CAUGHT*/;__boR4App("A577_CAUGHT");/*R3:E:A577_CAUGHT*/storageOK=false}}/*R3:I:A577_LEFT*/;__boR4App("A577_LEFT");/*R3:E:A577_LEFT*/
@@ -3615,7 +3619,7 @@ function nativePlayerButton(event,command,owner){return window.BONativePlayerXP.
      function fence(){
       if(writerGuard!==owner||slotStore!==store||profile!==live.profile||run!==live.run||prefs!==settingsValue||!currentControl()||$('#overlay')?.hidden!==true||viewBusy())throw Error('The Settings control or save owner changed.');
       owner.assert();store.assertCurrent();assertFeatureContext(context);
-      if(nativeRewardEpoch()!==epoch||!store.read().slots[meta.active-1].profileSeen||localStorage.getItem(NFT.JOURNAL_KEY)!==null||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null)throw Error('The selected Settings save needs confirmation.');
+      if(nativeRewardEpoch()!==epoch||!store.read().slots[meta.active-1].profileSeen||pairedSavePending()||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null)throw Error('The selected Settings save needs confirmation.');
       cloudIdle();
       if(interest?.status().blocked||passiveMoneyController?.status().uncertain||dailyTasks?.status().blocked||dailyTasks?.status().pendingCount||dailyStreak?.status().blocked)throw Error('Finish pending saves before opening achievement repair.');
      }
@@ -3851,7 +3855,7 @@ const instantGameActions=new Set(['play','discard','cashout','start-blind','open
   const el=intent?.button,scope=nativeRewardLockScope,owner=writerGuard,context=featureContext(),doc=intent?.sourceDocument;
   if(!scope||doc!==document||intent?.event?.isTrusted!==true||!el||el.dataset.action!==action||nativeInstantPreview)throw Error('The one preview requires the original held gameplay control.');
   const control=JSON.stringify(el.dataset),selection=JSON.stringify(selected),liveRun=run,liveProfile=profile,option=prefs;
-  const journalKeys=[CS.JOURNAL_KEY,SS.JOURNAL_KEY,NFT.JOURNAL_KEY,'danis-table.manual-recovery.journal.v1'];
+   const journalKeys=[CS.JOURNAL_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey,'danis-table.manual-recovery.journal.v1'];
   const aux=NFT.AUX_KEYS.map(k=>[k,localStorage.getItem(k)]);let turn=null;
   function assertCurrent(){
    assertNativeRewardIntent(intent);
@@ -3894,7 +3898,7 @@ const nativeCompoundProof=window.BOCompoundProof;
   if(!nativePair||typeof raw!=='string'||raw!==(lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw)||!cleanPairContext()||!navigator.locks?.request||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||localStorage.getItem(SETTINGS)!==nativeSettingsWitness||nativeCIModels()!==true)return false;
   try{writerGuard.assert();return true;}catch(_){return false;}
  }
- function cleanPairContext(){return nativePair&&!document.hidden&&!saveReadBlocked&&!cloudRestoring&&!slotBusy&&writerGuard&&slotChosen&&nativeReplayCodec?.historicalReplayCompatible()&&localStorage.getItem(NFT.JOURNAL_KEY)===null&&localStorage.getItem(CS.JOURNAL_KEY)===null&&localStorage.getItem(SS.JOURNAL_KEY)===null&&localStorage.getItem('danis-table.manual-recovery.journal.v1')===null;}
+ function cleanPairContext(){return nativePair&&!document.hidden&&!saveReadBlocked&&!cloudRestoring&&!slotBusy&&writerGuard&&slotChosen&&nativeReplayCodec?.historicalReplayCompatible()&&!pairedSavePending()&&localStorage.getItem(CS.JOURNAL_KEY)===null&&localStorage.getItem(SS.JOURNAL_KEY)===null&&localStorage.getItem('danis-table.manual-recovery.journal.v1')===null;}
  function readPairStamp(){return {owner:writerGuard,context:featureContext(),settings:localStorage.getItem(SETTINGS)};}
  function samePairStamp(a,b){return !!a&&a.owner===b.owner&&a.context===b.context&&a.settings===b.settings;}
  function openPair(rawP,rawR,execute,locked=false){

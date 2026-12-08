@@ -8,6 +8,8 @@
  */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.BONativeFeatureTransaction=api;})(typeof window!=='undefined'?window:null,function(){'use strict';
  const JOURNAL_KEY='danis-table.tutorial-journal.v1';
+  const MARKER_KEY='danis-table.tutorial-journal.commit-marker.v6',MARKER_MAX_UNITS=16*1024;
+  const TX_ID=/^[a-zA-Z0-9_-]{1,160}$/,HEX256=/^[0-9a-f]{64}$/;
  const KEYS=Object.freeze(['danis-table.profile.v1','danis-table.run.v1','danis-table.settings.v1']);
   // Semantic journal families (legacy wire v1/v2/v3). The v5 encoder changes
   // only representation; it uses the same fixed image keys, evidence and locks.
@@ -99,22 +101,68 @@
    const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']}});
    function compactShape(kind){check(typeof kind==='string'&&Object.hasOwn(compactKinds,kind),'unsupported compact recovery kind.');return compactKinds[kind];}
    function compactBanks(image,keys){const out=fields(image,keys);let units=0;for(const k of keys){check(out[k]===null||typeof out[k]==='string','raw compact banks must be strings or null.');units+=out[k]?.length??0;}check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');return out;}
-   function decodeCompact(raw,parsed){
-    check(raw.length<=V4_MAX_UNITS,'compact recovery frame exceeds its size limit.');
-    const {version,keys,evidence}=compactShape(parsed.kind),j=fields(parsed,['version','kind','id','state','context','before','afterDelta',...evidence]);
-    const before=compactBanks(j.before,keys),afterDelta=fields(j.afterDelta,keys);
-    check(j.version===5&&JSON.stringify({...j,before,afterDelta})===raw,'noncanonical compact recovery frame.');
+    function decodeCompact(raw,parsed,state){
+     check(raw.length<=V4_MAX_UNITS,'compact recovery frame exceeds its size limit.');
+     const v6=parsed.version===6,{version,keys,evidence}=compactShape(parsed.kind),j=fields(parsed,['version','kind','id',...v6?[]:['state'],'context','before','afterDelta',...evidence]);
+     const before=compactBanks(j.before,keys),afterDelta=fields(j.afterDelta,keys);
+     check((j.version===5||v6&&version!==3)&&JSON.stringify({...j,before,afterDelta})===raw,'noncanonical compact recovery frame.');
     const after={};let units=0;
     for(const k of keys){after[k]=decodeBankDelta(before[k],afterDelta[k],true);units+=after[k]?.length??0;check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');}
-    return {version,id:j.id,state:j.state,context:j.context,before,after,...Object.fromEntries(evidence.map(k=>[k,j[k]]))};
-   }
-   function compactWires(kind,id,context,before,after,evidence={}){
-    const shape=compactShape(kind),keys=shape.keys;
-    compactBanks(before,keys);compactBanks(after,keys);
-    const journal={version:5,kind,id,state:'prepared',context,before,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence};
-    const prepared=JSON.stringify(journal),committed=JSON.stringify({...journal,state:'committed'}),decoded=decodeCompact(prepared,JSON.parse(prepared));
-    check(committed.length<=V4_MAX_UNITS&&keys.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k])&&shape.evidence.every(k=>JSON.stringify(decoded[k])===JSON.stringify(evidence[k])),'invalid or oversized compact recovery frame.');
-    return {prepared,committed};
+     return {version,id:j.id,state:v6?state:j.state,context:j.context,before,after,...Object.fromEntries(evidence.map(k=>[k,j[k]]))};
+    }
+    // SHA-256, RFC 6234. Canonical JSON is well-formed Unicode; refuse any
+    // lone surrogate before UTF-8 so distinct input bytes cannot collapse.
+    // The writer is deliberately synchronous: no new model/lease yield point.
+    const UTF8=typeof TextEncoder==='function'?new TextEncoder():null;
+    const K=Object.freeze([
+     0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,
+     0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,
+     0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+     0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,
+     0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,
+     0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+     0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,
+     0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2
+    ]);
+    function rotate(x,n){return (x>>>n)|(x<<(32-n));}
+    function digest(text){
+     check(UTF8&&!/[\uD800-\uDFFF]/u.test(text),'cannot prove exact compact marker bytes.');
+     const input=UTF8.encode(text),length=input.length;check(length<=32*1024*1024,'marker digest input exceeds its size limit.');
+     const bytes=new Uint8Array((length+72)&~63),w=new Int32Array(64);
+     bytes.set(input);bytes[length]=128;
+     const view=new DataView(bytes.buffer);view.setUint32(bytes.length-4,length*8); // bounded well below 2^32 bits
+     const h=new Int32Array([0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19]);
+     for(let pos=0;pos<bytes.length;pos+=64){
+      for(let i=0;i<16;i++)w[i]=view.getInt32(pos+4*i);
+      for(let i=16;i<64;i++){const a=w[i-15],b=w[i-2];w[i]=w[i-16]+(rotate(a,7)^rotate(a,18)^(a>>>3))+w[i-7]+(rotate(b,17)^rotate(b,19)^(b>>>10));}
+      let a=h[0],b=h[1],c=h[2],d=h[3],e=h[4],f=h[5],g=h[6],z=h[7];
+      for(let i=0;i<64;i++){
+       const s=z+(rotate(e,6)^rotate(e,11)^rotate(e,25))+((e&f)^(~e&g))+K[i]+w[i],t=(rotate(a,2)^rotate(a,13)^rotate(a,22))+((a&b)^(a&c)^(b&c));
+       z=g;g=f;f=e;e=(d+s)|0;d=c;c=b;b=a;a=(s+t)|0;
+      }
+      h[0]+=a;h[1]+=b;h[2]+=c;h[3]+=d;h[4]+=e;h[5]+=f;h[6]+=g;h[7]+=z;
+     }
+     return Array.from(h,x=>(x>>>0).toString(16).padStart(8,'0')).join('');
+    }
+    function afterDigest(kind,id,context,frame,after){return digest(JSON.stringify([6,kind,id,context,frame,...compactShape(kind).keys.map(k=>after[k])]));}
+    function parseMarker(raw){
+     check(raw.length<=MARKER_MAX_UNITS,'commit marker exceeds its size limit.');
+     const m=fields(JSON.parse(raw),['version','kind','id','context','frame','after']);
+     check(m.version===6&&(m.kind==='pair'||m.kind==='source')&&typeof m.id==='string'&&TX_ID.test(m.id)&&typeof m.context==='string'&&m.context.length>0&&typeof m.frame==='string'&&HEX256.test(m.frame)&&typeof m.after==='string'&&HEX256.test(m.after)&&JSON.stringify(m)===raw,'invalid or noncanonical commit marker.');
+     return m;
+    }
+    function compactWires(kind,id,context,before,after,evidence={}){
+     const shape=compactShape(kind),keys=shape.keys;
+     compactBanks(before,keys);compactBanks(after,keys);
+     // Keep paid-build v5 and the existing valid bloat-context fallback. No
+     // v5 'prepared' frame is ever paired with an external commit decision.
+     const v6=kind!=='build'&&UTF8&&JSON.stringify(context).length<MARKER_MAX_UNITS-512;
+     const journal={version:v6?6:5,kind,id,...v6?{}:{state:'prepared'},context,before,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence};
+     const prepared=JSON.stringify(journal),committed=v6?null:JSON.stringify({...journal,state:'committed'}),decoded=decodeCompact(prepared,JSON.parse(prepared),'prepared');
+     check((committed?.length??0)<=V4_MAX_UNITS&&keys.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k])&&shape.evidence.every(k=>JSON.stringify(decoded[k])===JSON.stringify(evidence[k])),'invalid or oversized compact recovery frame.');
+     const frame=v6?digest(prepared):null,marker=v6?JSON.stringify({version:6,kind,id,context,frame,after:afterDigest(kind,id,context,frame,after)}):null;
+     if(v6)parseMarker(marker);
+     return {prepared,committed,marker};
    }
   function sourceKeys(value){const keys=list(value,2,1);check(keys.every((key,i)=>AUX_KEYS.includes(key)&&(i===0||AUX_KEYS.indexOf(keys[i-1])<AUX_KEYS.indexOf(key))),'unknown, duplicate or unordered native source banks.');return keys;}
  function stamp(value){check(Number.isSafeInteger(value)&&value>=0&&value<=8640000000000000,'invalid original native source time.');return value;}
@@ -137,15 +185,25 @@
   let paused=false,reason='';
   function guard(context){check(!paused,'saving is paused; reload to inspect recovery before retrying.');assertOwner();assertContext(context);}
   function readable(key){const value=storage.getItem(key);check(value===null||typeof value==='string','Storage returned an unreadable raw bank.');return value;}
-  function journalMatches(raw){check(readable(JOURNAL_KEY)===raw,'journal changed outside this operation. Keep browser data and recovery evidence.');}
-  function exact(image,raw,context){
-   for(let pass=0;pass<2;pass++){guard(context);journalMatches(raw);for(const key of KEYS)check(readable(key)===image[key],'whole bank readback did not match.');guard(context);journalMatches(raw);}
-  }
-  function known(before,after,raw,context){
-   guard(context);journalMatches(raw);
-   for(const key of KEYS){const value=readable(key);check(value===before[key]||value===after[key],'a foreign whole bank was found. It has not been overwritten.');}
-   guard(context);journalMatches(raw);
-  }
+   function journalMatches(raw,marker=null){check(readable(JOURNAL_KEY)===raw&&readable(MARKER_KEY)===marker,'journal or commit marker changed outside this operation. Keep browser data and recovery evidence.');}
+   function exact(image,raw,context,marker=null){
+    for(let pass=0;pass<2;pass++){guard(context);journalMatches(raw,marker);for(const key of KEYS)check(readable(key)===image[key],'whole bank readback did not match.');guard(context);journalMatches(raw,marker);}
+   }
+   function known(before,after,raw,context,marker=null){
+    guard(context);journalMatches(raw,marker);
+    for(const key of KEYS){const value=readable(key);check(value===before[key]||value===after[key],'a foreign whole bank was found. It has not been overwritten.');}
+    guard(context);journalMatches(raw,marker);
+   }
+   function clearCommitted(fence,marker){
+    storage.removeItem(JOURNAL_KEY);fence(null,marker);
+    // The frame must be absent and all banks confirmed BEFORE deleting its
+    // marker. The opposite order would make a durable success roll back.
+    if(marker!==null){storage.removeItem(MARKER_KEY);fence(null,null);}
+   }
+   function publishCommit(fence,{prepared,committed,marker}){
+    if(marker!==null){storage.setItem(MARKER_KEY,marker);fence(prepared,marker);clearCommitted(fence,marker);}
+    else{storage.setItem(JOURNAL_KEY,committed);fence(committed,null);clearCommitted(fence,null);}
+   }
   function validate(image){for(const key of KEYS)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);}
   function failure(error,attempted,uncertain=false){
    const message=error instanceof Error?error.message:'native storage or ownership failure';
@@ -161,7 +219,7 @@
     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');
     validate(before);validate(after);exact(before,null,context);
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-     const {prepared,committed}=compactWires('pair',id,context,before,after);
+      const wires=compactWires('pair',id,context,before,after),{prepared}=wires;
     exact(before,null,context);
     attempted=true;storage.setItem(JOURNAL_KEY,prepared);exact(before,prepared,context);
     for(const key of KEYS){
@@ -169,8 +227,7 @@
      if(after[key]!==before[key]){after[key]===null?storage.removeItem(key):storage.setItem(key,after[key]);known(before,after,prepared,context);}
     }
     exact(after,prepared,context);
-    storage.setItem(JOURNAL_KEY,committed);exact(after,committed,context);
-    storage.removeItem(JOURNAL_KEY);exact(after,null,context);
+     publishCommit((raw,marker)=>exact(after,raw,context,marker),wires);
     return Object.freeze({committed:true,id});
     }catch(error){return failure(error,attempted);}
    }
@@ -185,11 +242,11 @@
    options.validateAuxTransition({context,sourceKeys:a.sourceKeys,sources:a.sources,before:a.before,after:a.after});
   }
   function auxGuard(context,a,current,mode){const frame=Object.freeze({version:a.version??2,mode,sourceKeys:Object.freeze([...a.sourceKeys]),expected:Object.freeze({...current})});check(!paused,'saving is paused; a new session is required.');if(a.version===3)options.assertBuildLock();assertOwner(frame);assertContext(context,frame);}
-  function auxExact(a,current,raw,context,mode){for(let pass=0;pass<2;pass++){auxGuard(context,a,current,mode);journalMatches(raw);for(const key of a.keys)check(readable(key)===current[key],'phase-known whole native source readback did not match.');auxGuard(context,a,current,mode);journalMatches(raw);}}
-  function auxKnown(a,raw,context){
-   check(!paused,'saving is paused; a new session is required.');assertOwner();assertContext(context);journalMatches(raw);
+   function auxExact(a,current,raw,context,mode,marker=null){for(let pass=0;pass<2;pass++){auxGuard(context,a,current,mode);journalMatches(raw,marker);for(const key of a.keys)check(readable(key)===current[key],'phase-known whole native source readback did not match.');auxGuard(context,a,current,mode);journalMatches(raw,marker);}}
+   function auxKnown(a,raw,context,marker=null){
+    check(!paused,'saving is paused; a new session is required.');assertOwner();assertContext(context);journalMatches(raw,marker);
    const current={};for(const key of a.keys){const value=readable(key);check(value===a.before[key]||value===a.after[key],'a foreign whole native source bank was found. It has not been overwritten.');current[key]=value;}
-   auxExact(a,current,raw,context,'recover');return current;
+    auxExact(a,current,raw,context,'recover',marker);return current;
   }
   function commitAux(request){
    let attempted=false;
@@ -197,19 +254,19 @@
     const input=fields(request,['context','before','after','sourceKeys','sources']),a=auxiliary(input),context=input.context;
     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');auxValidate(a,context);const current={...a.before};auxExact(a,current,null,context,'commit');
     const id=token();check(typeof id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(id),'invalid transaction identity.');
-     const {prepared,committed}=compactWires('source',id,context,a.before,a.after,{sourceKeys:a.sourceKeys,sources:a.sources});
+      const wires=compactWires('source',id,context,a.before,a.after,{sourceKeys:a.sourceKeys,sources:a.sources}),{prepared}=wires;
     auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
     for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
-    auxExact(a,a.after,prepared,context,'commit');storage.setItem(JOURNAL_KEY,committed);auxExact(a,a.after,committed,context,'commit');storage.removeItem(JOURNAL_KEY);auxExact(a,a.after,null,context,'commit');
+     auxExact(a,a.after,prepared,context,'commit');publishCommit((raw,marker)=>auxExact(a,a.after,raw,context,'commit',marker),wires);
     return Object.freeze({committed:true,id});
    }catch(error){return failure(error,attempted);}
   }
-  function recoverAux(raw,parsed,markAttempt){
+   function recoverAux(raw,parsed,markAttempt,marker=null){
    const j=fields(parsed,['version','id','state','context','before','after','sourceKeys','sources']);
    check(j.version===2&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported source recovery journal.');check(typeof j.context==='string'&&j.context.length>0,'missing source recovery slot binding.');
-   const a=auxiliary(j);auxValidate(a,j.context);const current=auxKnown(a,raw,j.context),target=j.state==='committed'?a.after:a.before;auxExact(a,current,raw,j.context,'recover');
-   for(const key of a.keys){auxExact(a,current,raw,j.context,'recover');if(current[key]!==target[key]){markAttempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover');}}
-   auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
+    const a=auxiliary(j);auxValidate(a,j.context);const current=auxKnown(a,raw,j.context,marker),target=j.state==='committed'?a.after:a.before;auxExact(a,current,raw,j.context,'recover',marker);
+    for(const key of a.keys){auxExact(a,current,raw,j.context,'recover',marker);if(current[key]!==target[key]){markAttempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover',marker);}}
+    auxExact(a,target,raw,j.context,'recover',marker);markAttempt();clearCommitted((next,m)=>auxExact(a,target,next,j.context,'recover',m),marker);return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
   }
   function builds(input){
     const keys=BUILD_IMAGE_KEYS,before=fields(input.before,keys),after=fields(input.after,keys),at=stamp(input.at);
@@ -242,30 +299,43 @@
    auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');
    return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
   }
-  function recover(){
+   function recoverOrphan(marker,attempt){
+    const m=parseMarker(marker),keys=compactShape(m.kind).keys;
+    guard(m.context);journalMatches(null,marker);
+    const image=compactBanks(Object.fromEntries(keys.map(k=>[k,readable(k)])),keys);
+    check(afterDigest(m.kind,m.id,m.context,m.frame,image)===m.after,'orphan marker does not bind the exact current banks; no banks were changed.');
+    for(const key of keys)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);
+    function fence(value){for(let pass=0;pass<2;pass++){guard(m.context);journalMatches(null,value);for(const key of keys)check(readable(key)===image[key],'orphan marker banks changed.');guard(m.context);journalMatches(null,value);}}
+    fence(marker);attempt();storage.removeItem(MARKER_KEY);fence(null);
+    return Object.freeze({recovered:true,direction:'marker-only',id:m.id});
+   }
+   function recover(){
    let attempted=false;
    try{
     check(!paused,'saving is paused; a new session is required for recovery.');
-    const raw=readable(JOURNAL_KEY);if(raw===null)return Object.freeze({recovered:false});
-     const wire=JSON.parse(raw),parsed=wire?.version===5?decodeCompact(raw,wire):wire;
-     if(parsed?.version===2)return recoverAux(raw,parsed,()=>{attempted=true;});
+     const raw=readable(JOURNAL_KEY),marker=readable(MARKER_KEY);if(raw===null)return marker===null?Object.freeze({recovered:false}):recoverOrphan(marker,()=>{attempted=true;});
+      const wire=JSON.parse(raw),v6=wire?.version===6;
+      check(marker===null||v6,'a commit marker cannot belong to this version of recovery frame.');
+      const parsed=wire?.version===5||v6?decodeCompact(raw,wire,marker===null?'prepared':'committed'):wire;
+      if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&m.context===wire.context&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,m.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
+      if(parsed?.version===2)return recoverAux(raw,parsed,()=>{attempted=true;},marker);
     if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
      const j=parsed?.version===4?decodeSettings(raw,parsed):fields(parsed,['version','id','state','context','before','after']);
      check((j.version===1||j.version===4)&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported recovery journal.');
     check(typeof j.context==='string'&&j.context.length>0,'missing recovery slot binding.');
      const before=banks(j.before),after=banks(j.after);validate(before);validate(after);
-    known(before,after,raw,j.context);known(before,after,raw,j.context);
+     known(before,after,raw,j.context,marker);known(before,after,raw,j.context,marker);
     const target=j.state==='committed'?after:before;
     for(const key of KEYS){
-     known(before,after,raw,j.context);
-     if(readable(key)!==target[key]){attempted=true;target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);known(before,after,raw,j.context);}
+      known(before,after,raw,j.context,marker);
+      if(readable(key)!==target[key]){attempted=true;target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);known(before,after,raw,j.context,marker);}
     }
-    exact(target,raw,j.context);attempted=true;
-    storage.removeItem(JOURNAL_KEY);exact(target,null,j.context);
+     exact(target,raw,j.context,marker);attempted=true;
+     clearCommitted((next,m)=>exact(target,next,j.context,m),marker);
     return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
    }catch(error){return failure(error,attempted,true);}
   }
    return Object.freeze({commit,commitCompact,commitAux,commitBuild,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
  }
- return Object.freeze({JOURNAL_KEY,KEYS,AUX_KEYS,BUILD_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
+  return Object.freeze({JOURNAL_KEY,MARKER_KEY,KEYS,AUX_KEYS,BUILD_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
 });

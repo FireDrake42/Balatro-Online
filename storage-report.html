@@ -30,7 +30,7 @@
  }
  const base='danis-table.', mainBanks=['profile','run','settings','daily-streak','daily-tasks'].map(k=>base+k+'.v1');
  const cloudJournal=base+'cloud-restore-journal.v1', cloudBackup=base+'cloud-local-backup.v1', survey=/^danis-table\.survey-session\.[a-zA-Z0-9_-]{1,128}$/;
- const otherJournals=[base+'save-slots.journal.v1',base+'tutorial-journal.v1',base+'manual-recovery.journal.v1'];
+ const otherJournals=[base+'save-slots.journal.v1',base+'tutorial-journal.v1',base+'tutorial-journal.commit-marker.v6',base+'manual-recovery.journal.v1'];
  const object=x=>x!==null&&typeof x==='object'&&!Array.isArray(x), owns=(o,k)=>Object.prototype.hasOwnProperty.call(o,k);
  const fields=(o,keys)=>object(o)&&Object.keys(o).length===keys.length&&keys.every(k=>owns(o,k));
  const requireOK=v=>{if(!v)throw Error('Invalid diagnostic image');};

@@ -114,7 +114,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
    if(!queue.length)return {ok:true,code:'idle',state:copy(committed),newlyCompleted:[],awardedHalf:0};
    const batch=queue.slice();let fresh,next,awardedHalf=0,newlyCompleted=[],expired=0;
    try{
-    api.assertWritable?.();if(root.localStorage.getItem('danis-table.tutorial-journal.v1')!==null)throw tagged('source-recovery','A complete native save needs recovery. Reload before claiming.');fresh=readCanonical();next=fresh;
+     api.assertWritable?.();if(root.localStorage.getItem('danis-table.tutorial-journal.v1')!==null||root.localStorage.getItem('danis-table.tutorial-journal.commit-marker.v6')!==null)throw tagged('source-recovery','A complete native save needs recovery. Reload before claiming.');fresh=readCanonical();next=fresh;
     for(const observation of batch){const result=model.observe(next,observation,clock());if(!result.ok&&result.code==='stale-observation'){expired++;continue}if(!result.ok)throw tagged(result.code||'invalid-observation','Pending Daily Tasks progress could not be saved ('+(result.code||'invalid observation')+'). No Medals were awarded. Pending actions are retained.');next=result.state;awardedHalf+=result.awardedHalf;newlyCompleted.push(...result.newlyCompleted)}
    }catch(error){return fail(error)}
    // One fresh canonical read, pure reductions, one durable write. Neither the

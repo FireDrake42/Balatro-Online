@@ -97,7 +97,8 @@
     const parse=(raw,key)=>raw===null?null:(activeHistory&&options.readOwnedCI?.(raw,key,activeHistory))||JSON.parse(raw);const p=parse(profileRaw,PROFILE),r=parse(runRaw,RUN);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r,activeHistory);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);
     return true;
    }
-  const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,token:options.token,onPause:pause});
+   const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,token:options.token,onPause:pause});
+    function journalClear(){return storage.getItem(M.NFT.JOURNAL_KEY)===null&&storage.getItem('danis-table.tutorial-journal.commit-marker.v6')===null;}
   function selected(c,intent){const slot=M.N.binding(c.slot);M.AX.assertHost(c.profile,slot);if(intent)check(slot.id===intent.slot?.id&&slot.generation===intent.slot?.generation,'original selected slot/generation changed');return slot;}
    const compoundProofs=new WeakMap();
    async function transact(make,intent,auxiliary=false,sourceFence,preflight,historicalRunReplay=false,ownedCI=false,turn=null){
@@ -109,7 +110,7 @@
     const before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw},preview=turn?.capture(before),keys=auxiliary?[...KEYS,...M.NFT.AUX_KEYS]:KEYS;if(auxiliary)for(const key of M.NFT.AUX_KEYS)before[key]=storage.getItem(key);
     for(const key of keys)check(before[key]===null||typeof before[key]==='string','unreadable whole bank witness');check(before[PROFILE]!==null,'whole confirmed PROFILE required');if(options.validateLiveImage)check(options.validateLiveImage(c,before)===true,'whole live native image changed');else{check(same(JSON.parse(before[PROFILE]),c.profile),'whole live PROFILE changed outside its confirmed raw image');check(before[RUN]===null?c.run===null:same(JSON.parse(before[RUN]),c.run),'whole live RUN changed outside its confirmed raw image');}
     const runOwned=history=>validateWith(history,()=>{
-    for(const key of keys)bank(key,before[key]);image(before);check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'paired native journal requires explicit recovery');
+    for(const key of keys)bank(key,before[key]);image(before);check(journalClear(),'paired native journal requires explicit recovery');
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run,p:JSON.stringify(c.profile),r:JSON.stringify(c.run)},at=options.now();check(Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000,'invalid actual native acceptance time');let phase=null;
     function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     function confirm(prepared,history,stage){
@@ -199,7 +200,7 @@
     check(same(slot,queuedSlot)&&queuedContext===context,'queued Bankroll slot or context changed');options.assertContext(context);
     const before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw};
     check(typeof before[PROFILE]==='string'&&!M.BO.isLabMarked(c.run),'Bankroll requires the whole native PROFILE');
-    check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'paired native journal requires explicit recovery');
+    check(journalClear(),'paired native journal requires explicit recovery');
     for(const key of KEYS){check(storage.getItem(key)===before[key],'whole Bankroll raw witness changed');bank(key,before[key]);}image(before);
     check(options.validateLiveImage(c,before)===true,'whole live Bankroll owner image changed');
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run},runJSON=JSON.stringify(c.run);
@@ -227,7 +228,7 @@
       const liveRaw={[PROFILE]:live.profileRaw,[RUN]:live.runRaw,[SETTINGS]:live.settingsRaw};
       for(const key of KEYS)check(storage.getItem(key)===after[key]&&liveRaw[key]===after[key],'Bankroll field ACK raw readback changed');
       for(const key of M.NFT.BUILD_KEYS)check(storage.getItem(key)===plan.after[key],'Bankroll payment ACK raw readback changed');
-      check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'Bankroll journal changed after field ACK');
+      check(journalClear(),'Bankroll journal changed after field ACK');
      }catch(error){const failure=Object.assign(Error('Confirmed Bankroll ACK uncertain: '+error.message),{attempted:true,reloadRequired:true});pause(failure);throw failure;}
      bankrollClock=next.state.active?{id:identity(next.state.active,next.state.revision),sample:{at:wall,monotonicAt:mono}}:null;
      return Object.freeze({...next,committed:true});
@@ -239,8 +240,8 @@
   function authorityDependency(){check(authorityRegistrationForHost,'matching authority schema/host bootstrap required');return authorityRegistrationForHost;}
   function authorityRecord(profile,run){return authorityDependency().read(profile,run);}
   function authorityDeferred(){const error=Object.assign(Error('Native publication/foreground is not ready for metadata.'),{code:'AUTHORITY_DEFERRED',attempted:false});throw error;}
-  function authorityBefore(){const c=options.get(),before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw};check(before[PROFILE]!==null,'confirmed whole PROFILE required');for(const key of KEYS){check(storage.getItem(key)===before[key],'whole authority raw witness changed');bank(key,before[key]);}image(before);check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'original journal recovery required');check(options.validateLiveImage?.(c,before)===true,'original live native image required');return {c,before};}
-  function authorityInspect(){const c=options.get();check(storage.getItem(M.NFT.JOURNAL_KEY)===null,'journal is unclassified');const p=JSON.parse(storage.getItem(PROFILE)),r=storage.getItem(RUN)===null?null:JSON.parse(storage.getItem(RUN));const record=authorityRecord(p,r);check(same(c.profile?.[authorityKey],p[authorityKey])&&(r===null?c.run===null:same(c.run?.[authorityKey],r[authorityKey])),'live authority readback changed');return {record,localActive:!!record&&record.phase!=='closed'&&permitByNonce.has(record.nonce)};}
+  function authorityBefore(){const c=options.get(),before={[PROFILE]:c.profileRaw,[RUN]:c.runRaw,[SETTINGS]:c.settingsRaw};check(before[PROFILE]!==null,'confirmed whole PROFILE required');for(const key of KEYS){check(storage.getItem(key)===before[key],'whole authority raw witness changed');bank(key,before[key]);}image(before);check(journalClear(),'original journal recovery required');check(options.validateLiveImage?.(c,before)===true,'original live native image required');return {c,before};}
+  function authorityInspect(){const c=options.get();check(journalClear(),'journal is unclassified');const p=JSON.parse(storage.getItem(PROFILE)),r=storage.getItem(RUN)===null?null:JSON.parse(storage.getItem(RUN));const record=authorityRecord(p,r);check(same(c.profile?.[authorityKey],p[authorityKey])&&(r===null?c.run===null:same(c.run?.[authorityKey],r[authorityKey])),'live authority readback changed');return {record,localActive:!!record&&record.phase!=='closed'&&permitByNonce.has(record.nonce)};}
   function permitData(permit,intent,cleanup=false){const p=permits.get(permit);check(p,'original host permit identity required');check(p.owner===intent.owner&&same(p.slot,intent.slot)&&(cleanup||p.epoch===intent.epoch),'original permit owner/slot/epoch changed');return p;}
   function stripAuthority(v){if(v===null)return null;const next=copy(v);delete next[authorityKey];return next;}
   function authorityOnly(command,intent){
