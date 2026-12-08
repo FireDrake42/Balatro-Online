@@ -820,7 +820,19 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 :is(#dialog-body,#rank-hud) > [data-rank-tier="the-very-best"]{--rank-color:#b8f05a}
 :is(#dialog-body,#rank-hud) > [data-rank-tier="the-ultimate"]{--rank-color:#63f0a8}
 :is(#dialog-body,#rank-hud) > [data-rank-tier="the-creator"]{--rank-color:#ff5fd2}
-.level-rank-label{font-size:.78rem;font-weight:750}
+.level-rank-label{position:relative;font-size:.78rem;font-weight:750}
+.level-rank-label:has(> .rank-help-trigger:not([hidden])){padding-inline-end:44px}
+.rank-help-trigger{
+  position:absolute;z-index:2;inset-block-start:-5px;inset-inline-end:0;inline-size:44px;block-size:44px;
+  display:grid;place-items:start center;padding:3px 0 0;border:0;background:transparent;color:#e3f2e9;
+  font:800 1rem/1.1 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;border-radius:8px;
+}
+.rank-help-trigger[hidden]{display:none}
+.rank-help-trigger:focus-visible{outline:2px solid #d3e8db;outline-offset:-3px}
+.level-rank-badge{
+  display:inline-block;inline-size:1.15em;text-align:center;border-radius:50%;line-height:1;
+  color:#2b1a00;background:#ffdc76;box-shadow:0 0 0 1px #fff0ab;
+}
 .level-rank-value{min-inline-size:0;font-size:.9rem;font-weight:850;text-align:end;line-height:1.17}
 .level-rank-meter{grid-column:1/-1;display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;gap:6px;font-size:.72rem;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .level-rank-meter[hidden]{display:none}
@@ -863,6 +875,33 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
   max-inline-size:100%;padding:2px 6px;border:1px solid #4d6157;border-radius:6px;
   color:#e3f2e9;background:#1a2924;font-size:max(12px,.8rem);font-weight:650;line-height:1.25;overflow-wrap:anywhere;
 }
+
+/* A native top-layer dialog, not a row in either rank surface. */
+#rank-help{
+  position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:0;
+  inline-size:min(37rem,calc(100% - 24px));max-inline-size:100%;
+  max-block-size:calc(100% - 24px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));
+  overflow:auto;overscroll-behavior:contain;border:1px solid #818eb1;border-radius:14px;
+  color:#f1f8ff;background:linear-gradient(145deg,#172e3d,#172630 55%,#29243f);
+  box-shadow:0 12px 48px #0009;font:400 1rem/1.48 system-ui,sans-serif;
+}
+#rank-help::backdrop{background:#0009}
+#rank-help > header{
+  position:sticky;inset-block-start:0;z-index:1;display:flex;align-items:center;justify-content:space-between;
+  gap:.75rem;padding:.55rem 1rem;border-block-end:1px solid #818eb1;background:linear-gradient(110deg,#1d4a54,#392e60 86%);
+}
+#rank-help h2{margin:0;color:inherit;font:800 1.15rem/1.2 system-ui,sans-serif}
+#rank-help h3{margin:.85rem 0 .25rem;color:#cce8ff;font:800 1rem/1.3 system-ui,sans-serif}
+#rank-help header button{min-block-size:44px;min-inline-size:44px;touch-action:manipulation}
+.rank-help-content{padding:.75rem 1rem 1rem}
+.rank-help-content p{margin:0 0 .45rem}
+.rank-help-content .rank-help-now,.rank-help-content .rank-help-next,.rank-help-content .rank-help-deck{padding:.45rem .65rem;border-radius:6px;border-inline-start:3px solid #89e8da;background:#214046}
+.rank-help-content .rank-help-next{border-color:#a6c8ff;background:#26375a}
+.rank-help-content .rank-help-deck{border-color:#d8b8ff;background:#40345a}
+.rank-help-tips{margin:.15rem 0 .65rem;padding-inline-start:1.4em}
+.rank-help-tips > li{padding-block:.12em}
+.rank-help-tips > li::marker{color:#a7e4f2}
+.rank-help-content > .level-rank-rewards{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0;margin:0}
 
 /* A reserved rack below the original score, with the same geometry at any
    charge. Inline containment keeps mobile sidebar widths independent of its text. */

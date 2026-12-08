@@ -730,17 +730,14 @@
     if (!identifier(runId)) throw new TypeError('A unique non-empty run ID is required.');
     if (!Array.isArray(events)) throw new TypeError('Progression events must be an array.');
     var ordered = events.map(validateEvent).sort(function (a, b) { return a.seq - b.seq; });
-    var clock = now === undefined ? null : faucetDay(now);
     var table = playerCosts(config), fromLevel = savedLevel(p), originalCostContext = table.costContext;
     var draft = normalizeWithCosts(p, table, !!originalCostContext);
-    var active = clock ? dailyClock(draft.faucet, clock) : null;
-    if (active) draft.faucet.daily = active.daily;
+    var active = openRunFaucetDay(draft.faucet, now);
     var cursor = own(draft.cursors, runId) ? draft.cursors[runId] : 0;
     var earned = 0, baseXp = 0, processed = 0, duplicates = 0, qualifiedRunsAdded = 0, capClearsAdded = 0;
     ordered.forEach(function (event) {
       if (event.seq <= cursor) {
-        // Remember consumed legacy Boss-3 receipts, but NEVER backfill a day.
-        if (passedTaskPoint(event)) rememberQualification(draft.faucet, runId, event.seq, null);
+        observeRunFaucet(draft.faucet, runId, event, active, true);
         duplicates++; return;
       }
       if (event.seq !== cursor + 1) throw new RangeError('Missing progression event sequence ' + (cursor + 1) + '; no events applied.');
@@ -768,14 +765,7 @@
       var gain = award(draft,event.baseXp,stake===undefined?factors.reduce(function(a,b){return a*b;},1):factors,table,stake);
       earned = stake===undefined ? earned + gain : XP.stakeBalance(earned,gain); baseXp += event.baseXp;
       if (!Number.isFinite(earned) || !Number.isFinite(baseXp)) throw new RangeError('Batch XP overflow.');
-      if (qualifyingRunEvent(event)) {
-        // An untimed or clock-rollback receipt is consumed without daily credit;
-        // it cannot become a new qualifying run on a later sync/day.
-        var qualifiedDay = active && !active.clockRollback ? active.daily.dayKey : null;
-        if (rememberQualification(draft.faucet, runId, event.seq, qualifiedDay) && qualifiedDay !== null) qualifiedRunsAdded++;
-      } else if (passedTaskPoint(event)) {
-        rememberQualification(draft.faucet, runId, event.seq, null);
-      }
+      qualifiedRunsAdded += observeRunFaucet(draft.faucet, runId, event, active, false);
       cursor = event.seq; processed++;
       // Still only a local draft: the next actual event must see this accepted
       // native cursor, including a just-admitted ALL3 activation, before replay.
@@ -911,6 +901,29 @@
     if (own(f.runQualifications, runId)) return false;
     put(f.runQualifications, runId, {seq: seq, dayKey: dayKey});
     return true;
+  }
+  function openRunFaucetDay(f, now) {
+    var active = now === undefined ? null : dailyClock(f, faucetDay(now));
+    if (active) f.daily = active.daily;
+    return active;
+  }
+  function observeRunFaucet(f, runId, event, active, duplicate) {
+    // Replayed, untimed, rollback or later-ante receipts are consumed without
+    // earning a qualifying day. This is eligibility, not a Faucet claim.
+    if (!passedTaskPoint(event)) return 0;
+    var day = !duplicate && qualifyingRunEvent(event) && active && !active.clockRollback ? active.daily.dayKey : null;
+    return rememberQualification(f, runId, event.seq, day) && day !== null ? 1 : 0;
+  }
+  function faucetFromRunEvents(f, runId, cursor, events, now) {
+    if (!record(f) || !identifier(runId) || !integer(cursor, 0, MAX_SAFE) || !Array.isArray(events)) throw new TypeError('Invalid native RUN Faucet witness.');
+    var draft = XP.clone(f);
+    if (!events.length) return draft;
+    var active = openRunFaucetDay(draft, now);
+    for (var event of events.map(validateEvent).sort(function(a,b){return a.seq-b.seq;})) {
+      if (event.seq > cursor + 1) throw new RangeError('Missing native RUN Faucet event.');
+      observeRunFaucet(draft, runId, event, active, event.seq <= cursor);cursor = Math.max(cursor,event.seq);
+    }
+    return draft;
   }
   function qualifiedRuns(f, dayKey) {
     var ids = f.runQualifications ? Object.keys(f.runQualifications) : [], runs = 0;
@@ -1200,5 +1213,5 @@
     create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
     applyEvents: applyEvents, setGateMode: setGateMode, progress: progress, format: format, applyCooldownPotion: applyCooldownPotion,
     readLevelInterest: readLevelInterest, selectLevelInterest: selectLevelInterest, isInterestChoiceLevel: isInterestChoiceLevel, reverseShaveUnits: reverseShaveUnits, reverseRateUnits: reverseRateUnits,
-    faucetCosts: faucetCosts, faucetDay: faucetDay, faucetInfo: faucetInfo, claimFaucet: claimFaucet, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker};
+     faucetCosts: faucetCosts, faucetDay: faucetDay, faucetFromRunEvents:faucetFromRunEvents, faucetInfo: faucetInfo, claimFaucet: claimFaucet, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker};
 }));

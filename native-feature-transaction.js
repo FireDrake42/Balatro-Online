@@ -13,8 +13,9 @@
  const KEYS=Object.freeze(['danis-table.profile.v1','danis-table.run.v1','danis-table.settings.v1']);
   // Semantic journal families (legacy wire v1/v2/v3). The v5 encoder changes
   // only representation; it uses the same fixed image keys, evidence and locks.
-  const AUX_KEYS=Object.freeze(['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']);
-  const BUILD_KEYS=Object.freeze(['danis-table.bankroll-materials.v1','danis-table.bankroll-materials.backup.v1','danis-table.bankroll-paid.v1']);
+   const AUX_KEYS=Object.freeze(['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']);
+   const BUILD_KEYS=Object.freeze(['danis-table.bankroll-materials.v1','danis-table.bankroll-materials.backup.v1','danis-table.bankroll-paid.v1']);
+   const RANK_KEY='danis-table.rank-coin-grants.v1',RANK_IMAGE_KEYS=Object.freeze([...KEYS,RANK_KEY]);
   const AUX_IMAGE_KEYS=Object.freeze([...KEYS,...AUX_KEYS]),BUILD_IMAGE_KEYS=Object.freeze([...KEYS,BUILD_KEYS[1],BUILD_KEYS[0],BUILD_KEYS[2]]);
  const TASK_COUNTERS=Object.freeze(['handsPlayed','cardsPlayed','moneyEarned','blindsWon','tarotsUsed']);
  function check(ok,message){if(!ok)throw new Error('Tutorial save: '+message);}
@@ -98,14 +99,14 @@
    const after=boundedBanks(Object.fromEntries(KEYS.map(key=>[key,decodeBankDelta(before[key],delta[key])])));
    return {...j,before,after};
   }
-   const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']}});
+    const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']},rank:{version:7,keys:RANK_IMAGE_KEYS,evidence:['rankGrant']}});
    function compactShape(kind){check(typeof kind==='string'&&Object.hasOwn(compactKinds,kind),'unsupported compact recovery kind.');return compactKinds[kind];}
    function compactBanks(image,keys){const out=fields(image,keys);let units=0;for(const k of keys){check(out[k]===null||typeof out[k]==='string','raw compact banks must be strings or null.');units+=out[k]?.length??0;}check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');return out;}
     function decodeCompact(raw,parsed,state){
      check(raw.length<=V4_MAX_UNITS,'compact recovery frame exceeds its size limit.');
      const v6=parsed.version===6,{version,keys,evidence}=compactShape(parsed.kind),j=fields(parsed,['version','kind','id',...v6?[]:['state'],'context','before','afterDelta',...evidence]);
      const before=compactBanks(j.before,keys),afterDelta=fields(j.afterDelta,keys);
-     check((j.version===5||v6&&version!==3)&&JSON.stringify({...j,before,afterDelta})===raw,'noncanonical compact recovery frame.');
+     check((j.version===5&&version!==7||v6&&version!==3)&&JSON.stringify({...j,before,afterDelta})===raw,'noncanonical compact recovery frame.');
     const after={};let units=0;
     for(const k of keys){after[k]=decodeBankDelta(before[k],afterDelta[k],true);units+=after[k]?.length??0;check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');}
      return {version,id:j.id,state:v6?state:j.state,context:j.context,before,after,...Object.fromEntries(evidence.map(k=>[k,j[k]]))};
@@ -145,10 +146,13 @@
      return Array.from(h,x=>(x>>>0).toString(16).padStart(8,'0')).join('');
     }
     function afterDigest(kind,id,context,frame,after){return digest(JSON.stringify([6,kind,id,context,frame,...compactShape(kind).keys.map(k=>after[k])]));}
+    // A selected-slot context can contain a large inactive-slot archive. Rank
+    // keeps the exact context in J, and its digest in small K even in that case.
+    function markerContext(kind,context){return kind==='rank'?digest(context):context;}
     function parseMarker(raw){
      check(raw.length<=MARKER_MAX_UNITS,'commit marker exceeds its size limit.');
      const m=fields(JSON.parse(raw),['version','kind','id','context','frame','after']);
-     check(m.version===6&&(m.kind==='pair'||m.kind==='source')&&typeof m.id==='string'&&TX_ID.test(m.id)&&typeof m.context==='string'&&m.context.length>0&&typeof m.frame==='string'&&HEX256.test(m.frame)&&typeof m.after==='string'&&HEX256.test(m.after)&&JSON.stringify(m)===raw,'invalid or noncanonical commit marker.');
+     check(m.version===6&&['pair','source','rank'].includes(m.kind)&&typeof m.id==='string'&&TX_ID.test(m.id)&&typeof m.context==='string'&&m.context.length>0&&(m.kind!=='rank'||HEX256.test(m.context))&&typeof m.frame==='string'&&HEX256.test(m.frame)&&typeof m.after==='string'&&HEX256.test(m.after)&&JSON.stringify(m)===raw,'invalid or noncanonical commit marker.');
      return m;
     }
     function compactWires(kind,id,context,before,after,evidence={}){
@@ -156,11 +160,12 @@
      compactBanks(before,keys);compactBanks(after,keys);
      // Keep paid-build v5 and the existing valid bloat-context fallback. No
      // v5 'prepared' frame is ever paired with an external commit decision.
-     const v6=kind!=='build'&&UTF8&&JSON.stringify(context).length<MARKER_MAX_UNITS-512;
+     const v6=kind!=='build'&&UTF8&&(kind==='rank'||JSON.stringify(context).length<MARKER_MAX_UNITS-512);
+     check(kind!=='rank'||v6,'Rank Unlock Coins require the bounded exact v6 boundary.');
      const journal={version:v6?6:5,kind,id,...v6?{}:{state:'prepared'},context,before,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence};
      const prepared=JSON.stringify(journal),committed=v6?null:JSON.stringify({...journal,state:'committed'}),decoded=decodeCompact(prepared,JSON.parse(prepared),'prepared');
      check((committed?.length??0)<=V4_MAX_UNITS&&keys.every(k=>decoded.before[k]===before[k]&&decoded.after[k]===after[k])&&shape.evidence.every(k=>JSON.stringify(decoded[k])===JSON.stringify(evidence[k])),'invalid or oversized compact recovery frame.');
-     const frame=v6?digest(prepared):null,marker=v6?JSON.stringify({version:6,kind,id,context,frame,after:afterDigest(kind,id,context,frame,after)}):null;
+     const frame=v6?digest(prepared):null,marker=v6?JSON.stringify({version:6,kind,id,context:markerContext(kind,context),frame,after:afterDigest(kind,id,context,frame,after)}):null;
      if(v6)parseMarker(marker);
      return {prepared,committed,marker};
    }
@@ -266,8 +271,33 @@
    check(j.version===2&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported source recovery journal.');check(typeof j.context==='string'&&j.context.length>0,'missing source recovery slot binding.');
     const a=auxiliary(j);auxValidate(a,j.context);const current=auxKnown(a,raw,j.context,marker),target=j.state==='committed'?a.after:a.before;auxExact(a,current,raw,j.context,'recover',marker);
     for(const key of a.keys){auxExact(a,current,raw,j.context,'recover',marker);if(current[key]!==target[key]){markAttempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover',marker);}}
-    auxExact(a,target,raw,j.context,'recover',marker);markAttempt();clearCommitted((next,m)=>auxExact(a,target,next,j.context,'recover',m),marker);return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
-  }
+     auxExact(a,target,raw,j.context,'recover',marker);markAttempt();clearCommitted((next,m)=>auxExact(a,target,next,j.context,'recover',m),marker);return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
+   }
+   function rankImages(input){
+    const {context,rankGrant}=input,keys=RANK_IMAGE_KEYS,before=compactBanks(input.before,keys),after=compactBanks(input.after,keys);
+    check(typeof context==='string'&&context.length>0&&typeof options.validateRankTransition==='function'&&typeof options.validateRankBank==='function','this reader cannot validate a Rank Unlock Coin journal; keep it for the matching main game.');
+    validate(before);validate(after);options.validateRankTransition({context,before,after,rankGrant});
+    return {version:7,sourceKeys:[RANK_KEY],keys,before,after};
+   }
+   function commitRank(request){
+    let attempted=false;
+    try{
+     const input=fields(request,['context','before','after','rankGrant']),a=rankImages(input),{context,rankGrant}=input,current={...a.before};
+     auxExact(a,current,null,context,'commit');const id=token();check(typeof id==='string'&&TX_ID.test(id),'invalid transaction identity.');
+     const wires=compactWires('rank',id,context,a.before,a.after,{rankGrant}),{prepared}=wires;
+     auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
+     for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
+     publishCommit((raw,marker)=>auxExact(a,a.after,raw,context,'commit',marker),wires);
+     return Object.freeze({committed:true,id});
+    }catch(error){return failure(error,attempted);}
+   }
+   function recoverRank(raw,j,attempt,marker){
+    check(typeof j.id==='string'&&TX_ID.test(j.id)&&['prepared','committed'].includes(j.state),'invalid Rank Unlock Coin recovery identity.');
+    const a=rankImages(j),current=auxKnown(a,raw,j.context,marker),target=j.state==='committed'?a.after:a.before;
+    for(const key of a.keys){auxExact(a,current,raw,j.context,'recover',marker);if(current[key]!==target[key]){attempt();target[key]===null?storage.removeItem(key):storage.setItem(key,target[key]);current[key]=target[key];auxExact(a,current,raw,j.context,'recover',marker);}}
+    auxExact(a,target,raw,j.context,'recover',marker);attempt();clearCommitted((next,m)=>auxExact(a,target,next,j.context,'recover',m),marker);
+    return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
+   }
   function builds(input){
     const keys=BUILD_IMAGE_KEYS,before=fields(input.before,keys),after=fields(input.after,keys),at=stamp(input.at);
    for(const image of [before,after])for(const key of keys)check(image[key]===null||typeof image[key]==='string','raw paid-build banks must be strings or null.');
@@ -299,13 +329,15 @@
    auxExact(a,target,raw,j.context,'recover');markAttempt();storage.removeItem(JOURNAL_KEY);auxExact(a,target,null,j.context,'recover');
    return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
   }
-   function recoverOrphan(marker,attempt){
-    const m=parseMarker(marker),keys=compactShape(m.kind).keys;
-    guard(m.context);journalMatches(null,marker);
-    const image=compactBanks(Object.fromEntries(keys.map(k=>[k,readable(k)])),keys);
-    check(afterDigest(m.kind,m.id,m.context,m.frame,image)===m.after,'orphan marker does not bind the exact current banks; no banks were changed.');
-    for(const key of keys)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);
-    function fence(value){for(let pass=0;pass<2;pass++){guard(m.context);journalMatches(null,value);for(const key of keys)check(readable(key)===image[key],'orphan marker banks changed.');guard(m.context);journalMatches(null,value);}}
+    function recoverOrphan(marker,attempt){
+     const m=parseMarker(marker),keys=compactShape(m.kind).keys;
+     const context=m.kind==='rank'?options.readRankContext?.():m.context;
+     guard(context);journalMatches(null,marker);
+     check(markerContext(m.kind,context)===m.context,'orphan marker does not bind this exact selected-slot context.');
+     const image=compactBanks(Object.fromEntries(keys.map(k=>[k,readable(k)])),keys);
+     check(afterDigest(m.kind,m.id,context,m.frame,image)===m.after,'orphan marker does not bind the exact current banks; no banks were changed.');
+     for(const key of keys){if(key===RANK_KEY){check(typeof options.validateRankBank==='function','a matching Rank Unlock Coin reader is required.');options.validateRankBank(image[key]);}else validateBank(key,image[key]);}if(typeof options.validateImage==='function')options.validateImage(image);
+     function fence(value){for(let pass=0;pass<2;pass++){guard(context);journalMatches(null,value);for(const key of keys)check(readable(key)===image[key],'orphan marker banks changed.');guard(context);journalMatches(null,value);}}
     fence(marker);attempt();storage.removeItem(MARKER_KEY);fence(null);
     return Object.freeze({recovered:true,direction:'marker-only',id:m.id});
    }
@@ -317,7 +349,8 @@
       const wire=JSON.parse(raw),v6=wire?.version===6;
       check(marker===null||v6,'a commit marker cannot belong to this version of recovery frame.');
       const parsed=wire?.version===5||v6?decodeCompact(raw,wire,marker===null?'prepared':'committed'):wire;
-      if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&m.context===wire.context&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,m.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
+       if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&m.context===markerContext(m.kind,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
+       if(parsed?.version===7){check(v6&&wire.kind==='rank','Rank Unlock Coin recovery requires its compact v6 frame.');return recoverRank(raw,parsed,()=>{attempted=true;},marker);}
       if(parsed?.version===2)return recoverAux(raw,parsed,()=>{attempted=true;},marker);
     if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
      const j=parsed?.version===4?decodeSettings(raw,parsed):fields(parsed,['version','id','state','context','before','after']);
@@ -335,7 +368,7 @@
     return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
    }catch(error){return failure(error,attempted,true);}
   }
-   return Object.freeze({commit,commitCompact,commitAux,commitBuild,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
+    return Object.freeze({commit,commitCompact,commitAux,commitBuild,commitRank,recover,status:()=>Object.freeze({writable:!paused,paused,reason})});
  }
-  return Object.freeze({JOURNAL_KEY,MARKER_KEY,KEYS,AUX_KEYS,BUILD_KEYS,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
+   return Object.freeze({JOURNAL_KEY,MARKER_KEY,KEYS,AUX_KEYS,BUILD_KEYS,RANK_KEY,digest,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
 });

@@ -50,7 +50,7 @@
  function create(options){const authorityModule=globalThis.BOFaucetChatAuthority;if(authorityModule&&!authorityRegistration)authorityRegistration=authorityModule.claimHost();const authorityRegistrationForHost=authorityModule?authorityRegistration:null;const yanmaNativeHost=yanmaHostRegistration.create(options,()=>({profileRaw:options.storage.getItem(PROFILE),runRaw:options.storage.getItem(RUN)}));
   check(M.NFT&&M.N&&M.AX&&M.CS&&M.BO&&KEYS.length===3,'complete native model dependencies required');check(options&&['withLocks','context','assertOwner','assertContext','get','assertWritable','validateBank','validateImage','token','now','xpConfig','apply'].every(k=>typeof options[k]==='function'),'existing native whole-owner callbacks required');
    const interestProofs=new WeakMap(),sourcePublications=new WeakMap(),postPreviewCore=new WeakMap(),storage=options.storage;check(storage&&['getItem','setItem','removeItem'].every(k=>typeof storage[k]==='function'),'native Storage required');let paused=false,reason='',activeGuard=null,activeHistory=null,recovering=false,tail=Promise.resolve(),pending=0,pendingRecovery=0;
-    const rankPostimages=new WeakMap(),rankWitnessPostimages=new WeakMap(),rankModel=M.CS.playerRank;
+     const rankPostimages=new WeakMap(),rankWitnessPostimages=new WeakMap(),rankCoinPostimages=new WeakMap(),rankModel=M.CS.playerRank,rankCoins=M.CS.rankCoins;
    const rankBytes=profile=>own(profile,'playerRank')?JSON.stringify(profile.playerRank):undefined;
    function setTail(job){pending++;tail=job.catch(()=>{});void tail.then(()=>{pending--;});}
    let activeOwnedPlay=null,ownedPlayBinding=null,fixedOwnedPlay=null,fixedInterestCore=null;
@@ -97,7 +97,7 @@
     const parse=(raw,key)=>raw===null?null:(activeHistory&&options.readOwnedCI?.(raw,key,activeHistory))||JSON.parse(raw);const p=parse(profileRaw,PROFILE),r=parse(runRaw,RUN);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r,activeHistory);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);
     return true;
    }
-   const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,token:options.token,onPause:pause});
+    const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,validateRankTransition:rankCoins.validateTransition,validateRankBank:rankCoins.registry,readRankContext:options.context,token:options.token,onPause:pause});
     function journalClear(){return storage.getItem(M.NFT.JOURNAL_KEY)===null&&storage.getItem('danis-table.tutorial-journal.commit-marker.v6')===null;}
   function selected(c,intent){const slot=M.N.binding(c.slot);M.AX.assertHost(c.profile,slot);if(intent)check(slot.id===intent.slot?.id&&slot.generation===intent.slot?.generation,'original selected slot/generation changed');return slot;}
    const compoundProofs=new WeakMap();
@@ -115,15 +115,18 @@
     function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     function confirm(prepared,history,stage){
        if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared),rankProof=rankWitnessPostimages.get(prepared);interestProofs.delete(prepared);rankWitnessPostimages.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);assertRankWitness(c.run,proposedRun,rankProof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
-      const nextRun=prepared.run===undefined?mirror(nextProfile,c.run,at):mirror(nextProfile,prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
+       const grant=rankCoinPostimages.get(prepared);rankCoinPostimages.delete(prepared);
+       const nextRun=grant?.plan.evidence.mode==='backfill'?prepared.run:mirror(nextProfile,prepared.run===undefined?c.run:prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
       const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
-      check(rankBytes(c.profile)===oldRank&&rankBytes(nextProfile)===newRank&&rankBytes(rawAfterProfile)===newRank,'only confirmed physical PLAY may advance Player Rank');
+       check(rankBytes(c.profile)===oldRank&&rankBytes(nextProfile)===newRank&&rankBytes(rawAfterProfile)===newRank,'only confirmed physical PLAY may advance Player Rank');
+       const grantKey=rankCoins.key;
+       check(same(c.profile[grantKey],rawBeforeProfile[grantKey])&&same(nextProfile[grantKey],grant?grant.plan.receipt:rawBeforeProfile[grantKey]),'only the original Rank Unlock Coin source may change its receipt');
         const compound=compoundProofs.get(prepared);compoundProofs.delete(prepared);
         if(compound)check(same(rawAfterProfile.compoundInterest,compound.state)&&same(rawBeforeProfile.expInterest,rawAfterProfile.expInterest)&&same(c.profile.expInterest,rawAfterProfile.expInterest),'original Compound Interest result or archived receipt changed');else keepCompound(rawBeforeProfile,rawAfterProfile);
         assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
-     if(keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
+      if(!grant&&keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
-          compound?.beforeWrite();if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});try{compound?.durable();guard();options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});compound?.confirmed(after);const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+           compound?.beforeWrite();if(grant){check(!auxiliary&&!compound,'Rank Unlock Coins cannot combine journal source families');tx.commitRank({context,before:{...before,[rankCoins.bank]:grant.before},after:{...after,[rankCoins.bank]:grant.plan.indexRaw},rankGrant:grant.plan.evidence});}else if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});try{compound?.durable();guard();options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});compound?.confirmed(after);const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
      }
@@ -158,7 +161,7 @@
      return turn&&result?.deferred===true?result.resume():result;
    };
    const selectedMake=make,nativePermit=currentNativePermit;if(nativePermit)make=(snapshot,c)=>prepareFaucet(nativePermit,selectedMake,snapshot,c,intent);
-   const job=tail.then(()=>options.withLocks(()=>{
+    const job=tail.then(()=>options.withLocks(()=>{
     if(!preflight)return enter();
     // Only the trusted Survey revision-fence query may await here. The host's
     // four-lock scope must await this entire promise before releasing authority.
@@ -166,6 +169,25 @@
     return Promise.resolve().then(preflight).then(()=>{writable();options.assertContext(context);options.assertIntent?.(intent);sourceFence?.();return enter();});
     }));setTail(job);return job;
    }
+
+   function planRankCoins(c,tier,mode,scored=0,postimage=null){
+    const before=storage.getItem(rankCoins.bank),plan=rankCoins.plan({profileRaw:c.before[PROFILE],indexRaw:before,slot:c.slot,tier,mode,id:options.token(),scored,at:mode==='promotion'?c.at:0,postimage});
+    return {before,plan};
+   }
+   function applyRankCoins(profile,prepared,grant){
+    if(!grant.plan.changed)return;
+    profile[rankCoins.key]=grant.plan.receipt;profile.progression.coinsHalf+=grant.plan.half;
+    rankCoinPostimages.set(prepared,grant);
+   }
+   // Only the main owner registers this post-load lifecycle action. There is
+   // no payable generic reward command, UI gesture, timer or import callback.
+   if(typeof options.registerRankBackfill==='function')options.registerRankBackfill(intent=>transact((snap,c)=>{
+    const profile=JSON.parse(c.before[PROFILE]),run=JSON.parse(c.before[RUN]),grant=planRankCoins(c,rankModel.read(profile).tier,'backfill');
+    if(!grant.plan.changed)return {accepted:false};
+    const prepared={profile,run};applyRankCoins(profile,prepared,grant);
+    if(run&&grant.plan.half){if(run._potionProfile)run._potionProfile.progression.coinsHalf=profile.progression.coinsHalf;else run._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};}
+    return prepared;
+   },intent,false,undefined,undefined,false,true));
 
    // Main-table installation only. No public host command or secondary-page
    // path can create a rate epoch, change cadence or spend observation work.
@@ -326,7 +348,7 @@
        const nextWitness=rankWitness(candidate.run),rankChanged=nextWitness!==rankWitness(beforeRun);
       check(!rankChanged||owned||fixed&&rankWitnessActions.has(action),'unproved native rank shop or bill transition');
      if(yanmaFrame)yanmaNativeHost.reduce(yanmaFrame,candidate);
-      let advancedRank,promotedTier;
+       let advancedRank,promotedTier,rank9Scored=0;
       if(owned){
         // reduce authenticated the native frame's whole RUN/PROFILE before and
         // after the exact one-use physical action. Do not look at stored results.
@@ -335,7 +357,8 @@
         if(yanmaFrame.triggers.length&&prior.tier<rankModel.tiers.length){
          const physicalCards=new Set();for(const t of yanmaFrame.triggers)physicalCards.add(t.cardId);
          const next=rankModel.advance(candidate.profile,physicalCards.size);
-          candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
+           candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
+           if(prior.tier===rankCoins.tier-1&&next.tier===rankCoins.tier)rank9Scored=physicalCards.size;
           if(prior.tier<10&&next.tier>=10&&candidate.profile.nativeTutorial?.runId!==candidate.run._uiId)ownedPlayBinding.rankHandOnPromotion(yanmaFrame);
         }
       }
@@ -361,7 +384,8 @@
         }
        }
        if(yanmaFrame)yanmaNativeHost.authorizeModel(yanmaFrame,candidate);
-       const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
+        const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
+        if(rank9Scored)applyRankCoins(prepared.profile,prepared,planRankCoins(c,rankCoins.tier,'promotion',rank9Scored,prepared.profile));
        if(advancedRank!==undefined)rankPostimages.set(prepared,advancedRank);
         if(rankChanged)rankWitnessPostimages.set(prepared,nextWitness);
        check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...(roundSummary?[roundSummary]:[]),...prepared.summaries];

@@ -41,7 +41,109 @@
   }
   return Object.freeze({tiers,read,advance});
   })();
-  function rankRoundTier(profile,run){
+  // The portable receipt lives in PROFILE; the origin-local registry does not
+  // travel with slot archives or replaceable snapshots. It is an exact bank in
+  // the same native transaction as the wallet credit, never a post-save flag.
+  const rankCoins=(()=>{
+   const bank='danis-table.rank-coin-grants.v1',key='rankCoinGrant',half=150,tier=9,limit=128*1024;
+   const idOK=s=>typeof s==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(s),hashOK=s=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s);
+    const sources=['native-promotion','eligible-backfill','unidentified-restore'];
+    const equal=(a,b)=>JSON.stringify(a)===JSON.stringify(b);
+    const ordered=v=>Array.isArray(v)?v.map(ordered):record(v)?Object.fromEntries(Object.keys(v).sort().map(k=>[k,ordered(v[k])])):v;
+   function exact(value,names,label){fields(value,names,label);check(Object.keys(value).length===names.length,'Incomplete '+label+'.');}
+   function marker(p){
+    if(!own(p,key))return null;
+    const r=p[key],pending=record(r)&&!own(r,'id');exact(r,pending?['version','legacy']:['version','id','source','legacy'],'Rank Unlock Coin receipt');
+    check(r.version===1&&hashOK(r.legacy)&&(pending||idOK(r.id)&&sources.includes(r.source)),'Invalid Rank Unlock Coin receipt.');return r;
+   }
+   const receipt=p=>{const r=marker(p);return r&&own(r,'id')?r:null;};
+   function registry(raw){
+    if(raw===null)return {version:1,grants:[]};
+    check(typeof raw==='string'&&raw.length<=limit,'Rank Unlock Coin registry exceeds its size limit.');
+    const index=json(raw,'Rank Unlock Coin registry');exact(index,['version','grants'],'Rank Unlock Coin registry');
+    check(index.version===1&&Array.isArray(index.grants)&&index.grants.length>0&&JSON.stringify(index)===raw,'Invalid Rank Unlock Coin registry.');
+     const ids=new Set(),used=new Set();for(const row of index.grants){
+      exact(row,['receipt','anchors'],'Rank Unlock Coin registry row');const r=receipt({[key]:row.receipt}),a=row.anchors;
+      check(r&&!ids.has(r.id)&&Array.isArray(a)&&a.every((s,i)=>typeof s==='string'&&/^(?:slot:[1-3]:[A-Za-z0-9_-]{1,160}|xp:[1-3]:[A-Za-z0-9_-]{1,160}|wallet:[A-Za-z0-9_-]{1,160}|image:[0-9a-f]{64})$/.test(s)&&(!i||a[i-1]<s)&&!used.has(s)),'Invalid Rank Unlock Coin registry lineage.');ids.add(r.id);for(const anchor of a)used.add(anchor);
+     }
+     check(index.grants.every(row=>used.has('image:'+row.receipt.legacy)),'Rank Unlock Coin receipt has no recorded legacy lineage.');
+    return index;
+   }
+   function legacyImage(p){
+    // Hash the actual historical image, ignoring optional receipt/admin host
+    // data and the live visible clock. Never identify by nickname or balance.
+    const data={...p};delete data[key];
+    if(data.achievementXp){data.achievementXp={...data.achievementXp};delete data.achievementXp.host;}
+    if(data.advancedStats){data.advancedStats={...data.advancedStats};delete data.advancedStats.visibleSeconds;}
+    return requireModel('NFT','digest').digest(JSON.stringify(data));
+   }
+    function strongAnchors(p){
+     const a=[],o=p.achievementXp?.origin,g=p.economy?.generation;
+     if(o&&[1,2,3].includes(o.slot)&&idOK(o.generation))a.push('xp:'+o.slot+':'+o.generation);
+     if(idOK(g))a.push('wallet:'+g);
+     return a;
+    }
+    function slotAnchor(slot){check([1,2,3].includes(slot?.id)&&idOK(slot.generation),'Rank Unlock Coins need the exact selected generation.');return 'slot:'+slot.id+':'+slot.generation;}
+   function known(index,keys){for(const k of keys){const row=index.grants.find(r=>r.anchors.includes(k));if(row)return row.receipt;}return null;}
+   function capacity(n){check(count(n)&&n<=Number.MAX_SAFE_INTEGER-half,'Rank Unlock Coin balance is at its safe limit.');}
+    function plan({profileRaw,indexRaw,slot,tier:nextTier,mode,id,scored=0,at=0,postimage=null}){
+    check(mode==='backfill'||mode==='promotion','Unsupported Rank Unlock Coin source.');
+    const p=json(profileRaw,'Rank Unlock Coin PROFILE'),rank=playerRank.read(p),m=marker(p),index=registry(indexRaw),eligible=rank.tier>=tier;
+     check(idOK(id)&&slot&&count(nextTier)&&count(at)&&(mode==='backfill'?at===0&&scored===0&&rank.tier===nextTier:at>0&&rank.tier===tier-1&&nextTier===tier&&playerRank.advance(p,scored).tier===tier),'Rank Unlock Coins need the original eligible source.');
+     const selected=slotAnchor(slot),proven=[...strongAnchors(p),...mode==='promotion'&&postimage?strongAnchors(postimage):[]],payable=eligible||mode==='promotion';
+     const legacy=m?.legacy??(payable?legacyImage(p):null),images=legacy?['image:'+legacy]:[];
+     let earned=receipt(p)||known(index,[...images,...proven,selected]),delta=0;
+     if(!earned&&payable){capacity(p.progression.coinsHalf);delta=half;earned={version:1,id,source:mode==='promotion'?'native-promotion':m?'unidentified-restore':'eligible-backfill',legacy};}
+    if(!earned)return {changed:false,half:0,receipt:null,indexRaw};
+    const row=index.grants.find(r=>r.receipt.id===earned.id);
+    check(!row||equal(row.receipt,earned),'Rank Unlock Coin receipt identity conflicts with the local registry.');
+    check(!delta||!row,'Rank Unlock Coin receipt identity was already used.');
+     // Portable imports never overwrite another receipt's original slot or
+     // stronger aliases. If two disconnected origins already paid for the
+     // same legacy image, retain both immutable receipts without any recredit.
+     const used=new Set(index.grants.filter(g=>g!==row).flatMap(g=>g.anchors));
+     const all=[...new Set([...(row?.anchors||[]),...proven,selected,'image:'+earned.legacy,...images])].filter(anchor=>!used.has(anchor)).sort();
+    if(!row)index.grants.push({receipt:earned,anchors:all});else row.anchors=all;
+    const next=JSON.stringify(index);check(next.length<=limit,'Rank Unlock Coin registry is full; its existing receipts were kept.');
+     return {changed:delta>0||!equal(m,earned)||indexRaw!==next,half:delta,receipt:earned,indexRaw:next,evidence:{mode,id,scored,at}};
+   }
+   function restored(raw,previous,indexRaw,slot){
+    const p=json(raw,'restored Rank PROFILE'),m=marker(p),eligible=playerRank.read(p).tier>=tier,index=registry(indexRaw);
+    if(receipt(p))return raw;
+     const legacy=m?.legacy??legacyImage(p),linked=known(index,['image:'+legacy,...strongAnchors(p)]);
+     const earned=linked||(previous===null?null:receipt(json(previous,'current Rank PROFILE')))||(slot?known(index,[slotAnchor(slot)]):null);
+     if(!earned&&!eligible&&!m)return raw;
+    const next=earned??{version:1,legacy};if(equal(next,m))return raw;
+    // Only the optional receipt changes. The banked coins are the incoming
+    // image's value, not the current wallet or a recomputed rank payout.
+    p[key]=next;return JSON.stringify(p);
+   }
+   function validateTransition({context,before,after,rankGrant}){
+     exact(rankGrant,['mode','id','scored','at'],'Rank Unlock Coin source');
+    const a=json(before[PROFILE],'Rank Unlock Coin before PROFILE'),b=json(after[PROFILE],'Rank Unlock Coin after PROFILE'),slot=nativeAuxSlot(context);
+     const expected=plan({profileRaw:before[PROFILE],indexRaw:before[bank],slot,tier:playerRank.read(b).tier,postimage:b,...rankGrant});
+    check(expected.changed&&equal(receipt(b),expected.receipt)&&after[bank]===expected.indexRaw,'Rank Unlock Coin receipt or registry does not match the confirmed source.');
+    check(b.progression.coinsHalf===a.progression.coinsHalf+expected.half,'Incorrect Rank Unlock Coin delta.');
+    check(after[SETTINGS]===before[SETTINGS]&&(before[RUN]===null)===(after[RUN]===null),'Rank Unlock Coins cannot replace RUN or settings.');
+    const r0=before[RUN]===null?null:json(before[RUN],'Rank Unlock Coin before RUN'),r1=after[RUN]===null?null:json(after[RUN],'Rank Unlock Coin after RUN');
+    if(expected.half&&r1)check(r1._potionProfile?.progression?.coinsHalf===b.progression.coinsHalf,'The Rank Unlock Coin native RUN mirror is incomplete.');
+    if(rankGrant.mode==='backfill'){
+     a[key]=expected.receipt;a.progression.coinsHalf=b.progression.coinsHalf;
+     check(equal(a,b),'Rank Unlock Coin backfill changed unrelated PROFILE data.');
+     if(r0&&expected.half){if(r0._potionProfile)r0._potionProfile.progression.coinsHalf=b.progression.coinsHalf;else r0._potionProfile={revision:a.potions.revision,progression:a.progression};}
+     check(equal(r0,r1),'Rank Unlock Coin backfill changed unrelated RUN data.');
+     }else{
+      check(equal(b.playerRank,playerRank.advance(a,rankGrant.scored))&&r0?.phase==='play'&&r1&&r1._uiId&&(!r0._uiId||r0._uiId===r1._uiId)&&r0.round===r1.round&&r1.stats.handsPlayed===r0.stats.handsPlayed+1,'Rank Unlock Coins need one original physical scoring promotion.');
+      // PLAY can legitimately roll the Faucet day and qualify an Ante 3 run,
+      // but never pays a Faucet claim. Reuse that exact native event model.
+      const PG=requireModel('PG','faucetFromRunEvents'),cursor=a.progression.cursors?.[r1._uiId]||0;
+      const faucet=PG.faucetFromRunEvents(a.progression.faucet,r1._uiId,cursor,r1.progressEvents,rankGrant.at);
+      check(equal(ordered(faucet),ordered(b.progression.faucet)),'The Rank Unlock Coin grant must not change Faucet carry or accounting beyond the original PLAY.');
+     }
+   }
+   return Object.freeze({bank,key,tier,marker,receipt,registry,restored,plan,validateTransition});
+  })();
+   function rankRoundTier(profile,run){
    const guideId=profile.nativeTutorial?.runId,tier=guideId&&guideId===run._uiId?0:playerRank.read(profile).tier;
    check(!own(run,'rankRoundBudget')||tier>=10,'Rank round allotment requires its whole PROFILE.');
    return tier;
@@ -113,7 +215,7 @@
  function validateProfile(p,history){
   validateGameSpeed(p);
    if(own(p,'bankroll')){const model=typeof module==='object'&&module.exports?require('./bankroll'):root.BOBankroll;check(typeof model?.read==='function','Matching Bankroll save model is missing.');model.read(p);}
-    const counters=['runs','wins','losses','hands','discards','cardsPlayed','cardsDiscarded','blinds','money','best','ante'];fields(p,counters.concat(['playerRank','faucetChatAuthority','yanmaAnorith','handCounts','deckWins','deckStakeWins','originalDeckStakeWins','jokerStakeWins','challengeWins','achievements','achievementXp','progression','advancedStats','passiveXp','stockMarket','potions','expInterest','compoundInterest','economy','dailyStreak','dailyTasks','discovery','emerald','frenzy','emeraldFriendship','emeraldBlackjack','emeraldBaccarat','emeraldHighLow','emeraldPoker','emeraldPokerEvents','pokerLevelRewards','expansionCurrency','emeraldStrictPoker','emeraldSlots','emeraldDarts','gameOffers','gameOfferRewards','gameOfferAccess','battery','nativeTutorial','nativeQuietStory','nativeSpeech','manualRestoration','faucetSkill','gameSpeed','bankroll']),'profile');playerRank.read(p);if(own(p,'yanmaAnorith'))globalThis.BOYanmaAnorith.read(p);if(own(p,'faucetChatAuthority'))originalAuthoritySchema().validate(p.faucetChatAuthority);
+     const counters=['runs','wins','losses','hands','discards','cardsPlayed','cardsDiscarded','blinds','money','best','ante'];fields(p,counters.concat(['playerRank',rankCoins.key,'faucetChatAuthority','yanmaAnorith','handCounts','deckWins','deckStakeWins','originalDeckStakeWins','jokerStakeWins','challengeWins','achievements','achievementXp','progression','advancedStats','passiveXp','stockMarket','potions','expInterest','compoundInterest','economy','dailyStreak','dailyTasks','discovery','emerald','frenzy','emeraldFriendship','emeraldBlackjack','emeraldBaccarat','emeraldHighLow','emeraldPoker','emeraldPokerEvents','pokerLevelRewards','expansionCurrency','emeraldStrictPoker','emeraldSlots','emeraldDarts','gameOffers','gameOfferRewards','gameOfferAccess','battery','nativeTutorial','nativeQuietStory','nativeSpeech','manualRestoration','faucetSkill','gameSpeed','bankroll']),'profile');playerRank.read(p);rankCoins.marker(p);if(own(p,'yanmaAnorith'))globalThis.BOYanmaAnorith.read(p);if(own(p,'faucetChatAuthority'))originalAuthoritySchema().validate(p.faucetChatAuthority);
   for(const key of counters)check(amount(p[key]),'Invalid profile counter: '+key+'.');check(Array.isArray(p.achievements)&&p.achievements.every(x=>typeof x==='string'),'Invalid achievements.');for(const k of ['handCounts','deckWins','deckStakeWins','jokerStakeWins','challengeWins'])check(record(p[k]),'Invalid profile history.');for(const k of ['handCounts','deckWins'])check(Object.values(p[k]).every(count),'Invalid saved win or hand count.');for(const k of ['deckStakeWins','jokerStakeWins'])check(Object.values(p[k]).every(n=>Number.isInteger(n)&&n>=0&&n<=9),'Invalid saved Stake history.');check(Object.values(p.challengeWins).every(v=>v===true),'Invalid challenge win history.');
   if(own(p,'nativeTutorial'))check(requireModel('TN','validate').validate(p.nativeTutorial),'Invalid native Tutorial record.');if(own(p,'nativeQuietStory'))check(requireModel('NS','validate').validate(p.nativeQuietStory),'Invalid optional Quiet-story record.');
   if(own(p,'faucetSkill')){check(p.faucetSkill!==undefined,'Incomplete optional Faucet Skill receipt.');requireModel('PG','validateFaucetSkill').validateFaucetSkill(p.faucetSkill,p.progression?.faucet?.totalClaims);}
@@ -136,7 +238,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  function validateMarket(s){version(s,[1],'Stock Market');check(count(s.revision)&&Array.isArray(s.history)&&record(s.receipts),'Invalid Stock Market ledger.');check(!requireModel('SM').normalize(s).blockedReason,'Stock Market save needs attention.');}
   function validateRun(r,history){
     check(!own(r,'compoundInterest'),'Compound Interest belongs to PROFILE and its paired potion mirror.');
-    check(!['playerRank','rankStartHand','colourfulHue','colourfulPairs'].some(k=>own(r,k))&&(!record(r._potionProfile)||!['playerRank','rankRoundBudget','rankShop','metaCashoutInterest','colourfulDeck','colourfulHue','colourfulPairs','rankStartHand'].some(k=>own(r._potionProfile,k))),'Player Rank belongs only to PROFILE; native allotments, colours and bills only to their RUN records.');
+     check(!['playerRank',rankCoins.key,'rankStartHand','colourfulHue','colourfulPairs'].some(k=>own(r,k))&&(!record(r._potionProfile)||!['playerRank',rankCoins.key,'rankRoundBudget','rankShop','metaCashoutInterest','colourfulDeck','colourfulHue','colourfulPairs','rankStartHand'].some(k=>own(r._potionProfile,k))),'Player Rank belongs only to PROFILE; native allotments, colours and bills only to their RUN records.');
    if(own(r,'faucetChatAuthority'))originalAuthoritySchema().validate(r.faucetChatAuthority);
   const engine=requireModel('BO','validateRunVersion');check(engine.validateRunVersion(r),'Unsupported or malformed run version/mode.');check(!engine.isLabMarked(r),'Practice reports cannot be imported as a real run.');check(engine.validateRunEvolution(r),'Invalid Joker evolution.');
   check(requireModel('BO','validateDeckProfile').validateDeckProfile(r),'Invalid saved deck starting profile.');
@@ -284,8 +386,12 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  function restore(storage,snapshot,options={}){
   const owner=options.assertOwner,SS=requireModel('SS','peek');check(typeof owner==='function','Safe Cloud restore requires the current writer.');owner();
   check(storage.getItem(JOURNAL_KEY)===null&&!otherRestorePending(storage,SS),'A previous save transaction needs recovery. Keep the existing saves and reload safely.');
-  let after=validateSnapshot(snapshot);if(options.bindSelectedAchievement===true)after=bindRestoredAchievement(after,selectedAchievementSlot(storage,false));
-  const live=liveImage(storage),meta=storage.getItem(SS.META_KEY),oldBackup=storage.getItem(BACKUP_KEY),oldReset=storage.getItem(RESET_KEY),nextReset=token();
+  let after=validateSnapshot(snapshot);
+  const live=liveImage(storage),meta=storage.getItem(SS.META_KEY),rankIndex=storage.getItem(rankCoins.bank),oldBackup=storage.getItem(BACKUP_KEY),oldReset=storage.getItem(RESET_KEY),nextReset=token();
+  const slot=meta===null?null:selectedAchievementSlot(storage,false);
+  const rankRaw=rankCoins.restored(after.keys[PROFILE],live[PROFILE],rankIndex,slot);
+  if(rankRaw!==after.keys[PROFILE])after={...after,keys:{...after.keys,[PROFILE]:rankRaw}};
+  if(options.bindSelectedAchievement===true)after=bindRestoredAchievement(after,slot??selectedAchievementSlot(storage,false));
   const target=restoreImage(storage,after,options.currentUrl);
   // New journals carry the exact pre/post bytes. Version 2 is local-only and
   // needed when terminal survey URLs differ from the portable export image.
@@ -302,7 +408,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const shadow={...live};
   let journal=null,keptBackup=oldBackup,reset=oldReset,attempted=false,writeBanks=false;
   function fence(){
-   owner();check(storage.getItem(SS.META_KEY)===meta&&!otherRestorePending(storage,SS)&&storage.getItem(BACKUP_KEY)===keptBackup&&storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(RESET_KEY)===reset&&completeImage(storage,shadow),'The Cloud restore owner or before/after image changed.');
+   owner();check(storage.getItem(SS.META_KEY)===meta&&storage.getItem(rankCoins.bank)===rankIndex&&!otherRestorePending(storage,SS)&&storage.getItem(BACKUP_KEY)===keptBackup&&storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(RESET_KEY)===reset&&completeImage(storage,shadow),'The Cloud restore owner or before/after image changed.');
   }
   restoreFits(storage,[target,{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},{[JOURNAL_KEY]:committed}]);fence();
   options.onReady?.();fence();
@@ -465,7 +571,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
- const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,bindRankRewards,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
+  const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,rankCoins,bindRankRewards,capture,validateBank,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });

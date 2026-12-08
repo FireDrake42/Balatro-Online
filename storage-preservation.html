@@ -5,12 +5,12 @@
 </style></head><body><main>
 <h1>Keep a copy of your saves</h1>
 <p>This page reads your local saves without opening the game. It won’t change, reset, repair or upload anything.</p>
-<p>The file keeps all three slots and their archives, the local Cloud backup, pending journals, materials, and known survey and arcade saves. It does not include your Cloud sign-in and is not a Settings Import file. Keep it private.</p>
+ <p>The file keeps all three slots and their archives, the local Cloud backup, pending journals, rank reward receipts, materials, and known survey and arcade saves. It does not include your Cloud sign-in and is not a Settings Import file. Keep it private.</p>
 <button type="button" id="preserve" disabled>Download private save copy</button>
 <p role="status" id="status">Checking read-only access…</p>
 </main><script>
 (()=>{'use strict';
- const core=Object.freeze(['profile.v1','run.v1','settings.v1','daily-streak.v1','daily-tasks.v1','survey-reset.v1','cloud-local-backup.v1','save-slots.v1','save-slots.legacy.v1','save-slots.journal.v1','cloud-restore-journal.v1','tutorial-journal.v1','tutorial-journal.commit-marker.v6','manual-recovery.journal.v1','bankroll-materials.v1','bankroll-materials.backup.v1','bankroll-materials.journal.v1','bankroll-paid.v1'].map(k=>'danis-table.'+k).sort());
+  const core=Object.freeze(['profile.v1','run.v1','settings.v1','daily-streak.v1','daily-tasks.v1','survey-reset.v1','cloud-local-backup.v1','save-slots.v1','save-slots.legacy.v1','save-slots.journal.v1','cloud-restore-journal.v1','tutorial-journal.v1','tutorial-journal.commit-marker.v6','rank-coin-grants.v1','manual-recovery.journal.v1','bankroll-materials.v1','bankroll-materials.backup.v1','bankroll-materials.journal.v1','bankroll-paid.v1'].map(k=>'danis-table.'+k).sort());
  const prefixes=Object.freeze(['danis-table.survey-session.','danis-table.emerald-ending-backup.v1.','danis-table.manual-recovery.backup.v1.','danis-table.manual-recovery.used.v1.','danis-table.originalgames.v1.']);
  const MAX=24*1024*1024,button=document.getElementById('preserve'),status=document.getElementById('status');
  function read(){
