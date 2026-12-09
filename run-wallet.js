@@ -21,7 +21,7 @@
  function create(){return {version:1,balance:MAX_BALANCE,revision:0}}
  function closed(){return {version:1,balance:0,revision:0}}
  // Lazy lookup avoids the engine -> Wallet import cycle. Classic v1 stays native.
- function modeGate(run){check(run&&typeof run==='object','Invalid Wallet origin run.');const v=Object.getOwnPropertyDescriptor(run,'version'),p=Object.getOwnPropertyDescriptor(run,'phase');if(v&&own(v,'value')&&v.enumerable&&v.value===1&&!('runMode' in run)&&p&&own(p,'value')&&p.enumerable&&p.value!=='boss-rush-won')return;const engine=typeof module==='object'&&module.exports?require('./engine'):globalThis.BO;check(engine&&typeof engine.validateRunVersion==='function'&&engine.validateRunVersion(run),'Wallet run version/mode needs attention. No balance was changed.')}
+  function modeGate(run){check(run&&typeof run==='object','Invalid Wallet origin run.');const v=Object.getOwnPropertyDescriptor(run,'version'),p=Object.getOwnPropertyDescriptor(run,'phase');if(v&&own(v,'value')&&v.enumerable&&v.value===1&&!('runMode' in run)&&!('kart' in run)&&!['jokers','jokerReserve'].some(k=>Array.isArray(run[k])&&run[k].some(j=>j?.id==='mario_kart_world'))&&p&&own(p,'value')&&p.enumerable&&p.value!=='boss-rush-won')return;const engine=typeof module==='object'&&module.exports?require('./engine'):globalThis.BO;check(engine&&typeof engine.validateRunVersion==='function'&&engine.validateRunVersion(run),'Wallet run version/mode needs attention. No balance was changed.')}
  function validRun(run){modeGate(run);check([...ACTIVE,...ENDED].includes(run.phase),'Invalid Wallet origin run.');if(own(run,'wallet'))copy(run.wallet);return run}
  function initialize(run,actualLevel){
   validRun(run);check(level(actualLevel),'Invalid actual player level.');
@@ -32,8 +32,9 @@
  // Seal a pre-Wallet win BEFORE continuing it into endless; otherwise it could
  // appear to be an active ungranted legacy run on the next reconciliation.
  function sealEnded(run){validRun(run);check(ENDED.includes(run.phase),'Only an ended run can be sealed.');return own(run,'wallet')?copy(run.wallet):closed()}
- function pay(run,amount,payment,creditLimit){
-  validRun(run);check(ACTIVE.includes(run.phase),'This run has ended.');
+  function pay(run,amount,payment,creditLimit){
+   validRun(run);check(ACTIVE.includes(run.phase),'This run has ended.');
+   check(run.runMode?.id!=='mario-kart-world','The Bank and Wallet are frozen during this race.');
   check(half(amount)&&amount>=0,'Invalid purchase price.');check(half(run.money),'Invalid Bank balance.');
   check(fields(payment,['source','actualLevel'])&&['bank','card'].includes(payment.source)&&level(payment.actualLevel),'Choose Bank or Card with the current actual player level.');
   const result={money:run.money};if(own(run,'wallet'))result.wallet=copy(run.wallet);

@@ -1475,6 +1475,9 @@
 
   let prefs = { ...DEFAULTS }, context = null, graph = null, unlocked = false;
   let scene = 'table', activeComposition = null, activeTrackId = DEFAULTS.track, transportGeneration = 0;
+  // Runtime only, received from the same exact GO/purse witness as the economy.
+  let kartTempo = null, musicKartSpeed = 1, nativeMusicBeat = 0;
+  const synthKartTempo = () => !abandonedCasino && !isRecording(prefs.track) ? (kartTempo ?? 1) : 1;
   // At most ONE retained decoded recording. Queued/failed descriptors contain no PCM.
   let assetBuffer = null, assetBufferId = null, assetVoice = null, recordingDemand = null, offlinePreviewActive = false, addedOfflinePreview = false;
   const assetStates = new Map([...RECORDING_BY_ID.keys()].map(id=>[id,{status:'idle',error:null}]));
@@ -1599,7 +1602,17 @@
     if(abandonedCasino || !demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==prefs.track ||
       demand.scene!==scene || !recordingScene(scene) || !isRecording(demand.id) || !musicAllowed())return;
     const id=demand.id,state=assetStates.get(id);
-    if(bufferFor(id)) {pauseMusic();musicPosition=0;startMusic();notifyStatus();return;}
+    if(bufferFor(id)) {
+      if(kartTempo!==null && demand.ready && playingMusic && activeTrackId===effectiveId(id,false)) {
+        // Same selected recording, newly ready. Keep the running fallback's
+        // beat (including the pickup lead), and join it at native PCM rate.
+        const at=Math.max(baseTime,context.currentTime+.035),track=compositionFor(id,scene,true,prefs.bossDrama);
+        recordingDemand=null;musicGameSpeed=gameSpeed();musicKartSpeed=1;nativeMusicBeat=track.beat/musicGameSpeed;
+        reanchorMusic(at,{...track,beat:nativeMusicBeat});activeTrackId=id;
+        assetVoice=recordingVoice(graph,bufferFor(id),at,baseBeat,scene,nativeMusicBeat,at+86400);
+      } else {pauseMusic();musicPosition=0;startMusic();}
+      notifyStatus();return;
+    }
     const added = ADDED_IDS.has(id);
     if(activeDecode || (offlinePreviewActive && (added || addedOfflinePreview))) {
       if(['idle','queued'].includes(state.status)){state.status='queued';state.error=null;}
@@ -1616,6 +1629,7 @@
       success(buffer){
         if(prefs.track===id && context===demand.current && (!added || valid())) {
           evictRecording();assetBuffer=buffer;assetBufferId=id;state.status='ready';state.error=null;
+          if(valid())demand.ready=true;
         } else {state.status='idle';state.error=null;}
       },
       failure(error){
@@ -1632,8 +1646,14 @@
     if (!musicAllowed()) { pauseMusic(); notifyStatus(); return; }
     // Re-anchor only this music transport, preserving its musical position.
     if(gameSpeed()!==musicGameSpeed){pauseMusic();startMusic();return;}
-    const now = context.currentTime, horizon = now + LOOKAHEAD, track = activeComposition;
+    const now = context.currentTime, horizon = now + LOOKAHEAD;
     try {
+      const speed=synthKartTempo();
+      if(speed!==musicKartSpeed){
+        reanchorMusic(Math.max(baseTime,now),{...activeComposition,beat:nativeMusicBeat/speed});
+        musicKartSpeed=speed;
+      }
+      const track=activeComposition;
       if (track.score.length) {
         let count = 0;
         while (count++ < 96) {
@@ -1656,12 +1676,19 @@
       if (assetVoice) notifyStatus(); // Deduped; records when its scheduled downbeat really starts.
     } catch (_) { pauseMusic(); notifyStatus(); }
   }
-  function locate(position) {
+  function locate(position, slop = .000001) {
     const track = activeComposition;
     cycle = Math.floor(position / track.loopBeats);
     const localBeat = position - cycle * track.loopBeats;
-    scoreIndex = track.score.findIndex(event => event.beat >= localBeat - 0.000001);
+    scoreIndex = track.score.findIndex(event => event.beat >= localBeat - slop);
     if (scoreIndex < 0) { scoreIndex = 0; cycle++; }
+  }
+  function reanchorMusic(at,track) {
+    baseBeat+=(at-baseTime)/activeComposition.beat;baseTime=at;
+    // Replan unplayed look-ahead only. Sounding notes retain their tails;
+    // SFX, buses, context, the one scheduler and the song cursor stay put.
+    for (const v of [...graph.music]) if(v.at>=at)v.cancel(true);
+    activeComposition=track;locate(baseBeat,0);
   }
   function startMusic() {
     if (playingMusic || !musicAllowed()) return;
@@ -1671,7 +1698,7 @@
       const v=abandonedCasinoVoice(graph,abandonedBuffer,context.currentTime+.035,abandonedPosition);
       if(!graph.music.has(v))return;
       abandonedVoice=v;activeComposition=null;activeTrackId=ABANDONED_CASINO.id;
-      musicGameSpeed=1;playingMusic=true;return;
+      musicGameSpeed=1;musicKartSpeed=1;playingMusic=true;return;
     }
     // A decode completed while hidden/muted may replace an unheard fallback.
     // Start that first real recording at its beginning, but preserve subsequent
@@ -1679,8 +1706,10 @@
     const recording=scene==='blackjack'||chillTableScene(scene)?null:bufferFor(prefs.track);
     if (isRecording(prefs.track) && recording && activeTrackId !== prefs.track) musicPosition = 0;
     activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:effectiveId(prefs.track,!!recording);
-    musicGameSpeed=gameSpeed();const originalComposition=compositionFor(prefs.track,scene,!!recording,prefs.bossDrama);
-    activeComposition={...originalComposition,beat:originalComposition.beat/musicGameSpeed};
+    musicGameSpeed=gameSpeed();musicKartSpeed=synthKartTempo();
+    const originalComposition=compositionFor(prefs.track,scene,!!recording,prefs.bossDrama);
+    nativeMusicBeat=originalComposition.beat/musicGameSpeed;
+    activeComposition={...originalComposition,beat:nativeMusicBeat/musicKartSpeed};
     baseBeat = musicPosition; baseTime = Math.max(context.currentTime + .035,musicNotBefore);
     locate(baseBeat); playingMusic = true;
     if (recordingScene(scene) && isRecording(prefs.track) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400);
@@ -1727,6 +1756,13 @@
   }
   function configure(next) {
     if (!next || typeof next !== 'object') return status();
+    if (Object.prototype.hasOwnProperty.call(next,'kartTempo')) {
+      try {kartTempo=next.kartTempo==null?null:root.BOMarioKart?.speed(next.kartTempo)??null;}
+      catch (_) {kartTempo=null;}
+      // A purse-only update needs the existing synth tick, not native sync:
+      // don't touch SFX, buses, permissions or recording demand.
+      if (Object.keys(next).length===1) return status();
+    }
     const level = Object.prototype.hasOwnProperty.call(next,'playerLevel') ? actualPlayerLevel(next.playerLevel) : prefs.playerLevel;
     const musicJoker = typeof next.musicJoker==='boolean'?next.musicJoker:prefs.musicJoker===true;
     const selected = trackId(next.track === undefined ? prefs.track : next.track,level,musicJoker);
@@ -1935,7 +1971,7 @@
     const recordingPlaying = !!(!abandonedCasino && recordingScene(scene) && playingMusic && isRecording(prefs.track) && assetVoice && graph &&
       graph.music.has(assetVoice) && context && context.currentTime >= assetVoice.at);
     return { available: typeof audioConstructor() === 'function', unlocked,
-      contextState: context ? context.state : lastContextState, playingMusic, presentationSpeed:playingMusic?musicGameSpeed:gameSpeed(),
+      contextState: context ? context.state : lastContextState, playingMusic, presentationSpeed:playingMusic?musicGameSpeed*musicKartSpeed:gameSpeed()*synthKartTempo(),
       fxEnabled: fxEnabled(), musicEnabled: musicEnabled(), muted: prefs.muted,
       externalMusicActive, abandonedCasino, abandonedPlaying: !!abandonedVoice, musicVolume: prefs.musicVolume, sfxVolume: prefs.sfxVolume,
       scheduledVoices: graph ? graph.fx.size + graph.music.size : 0,

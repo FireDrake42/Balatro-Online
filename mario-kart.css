@@ -1,0 +1,34 @@
+/* Race-local visuals only. Ordinal tiers and purse saturation are independent. */
+#kart-place-meter[hidden],#passive-money-button[hidden]{display:none!important}
+#kart-place-meter{
+  display:grid;place-items:center;box-sizing:border-box;min-height:44px;
+  background:#10171d;border:2px solid currentColor;padding:.35rem .65rem;
+  font:800 clamp(1.05rem,2.4vw,1.35rem)/1.15 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:.025em;white-space:nowrap;
+}
+#kart-place-meter[data-place-tier="gold"]{color:#ffdf63}
+#kart-place-meter[data-place-tier="silver"]{color:#d7e5ef}
+#kart-place-meter[data-place-tier="bronze"]{color:#d99a77}
+#kart-place-meter[data-place-tier="orange"]{color:#ffad52}
+#app [data-kart-track],#app .kart-grid{
+  --kart-checker:conic-gradient(#101d25 25%,#182932 0 50%,#101d25 0 75%,#182932 0);
+  background:var(--kart-checker) 0 0/24px 24px #101d25;
+  padding:clamp(.5rem,1.5vw,1rem);border:2px solid #506976;
+}
+#app [data-kart-track] :is(.panel,.resource,.shop-item,.blind-choice,.table-subnav),#app :is(.kart-grid,.kart-finish){border-radius:0}
+#app [data-kart-track] .bo-casino-sheen{display:none}
+#app .kart-grid,#app .kart-finish{text-align:center}
+#kart-countdown,#app .kart-go{font:900 clamp(2.5rem,10vw,5rem)/1.15 ui-monospace,monospace;color:#fff4b1;text-align:center}
+#app .kart-go{background:#10241c;padding:.3em;border:2px solid currentColor}
+#app .kart-purse{background:#10171d}
+#app .kart-purse [data-kart-coins]{color:#fff;font-variant-numeric:tabular-nums;text-shadow:none}
+#app .kart-purse [data-kart-coins][data-purse-full="true"]{color:#ffd166}
+.kart-race-tools{
+  display:flex;flex-wrap:wrap;align-items:center;gap:.45rem;background:#10171d;color:#eef6fa;
+  border:1px solid #506976;padding:.4rem;
+}
+.kart-race-tools .btn{min-height:44px;border-radius:0}
+.kart-stopwatch{margin-inline-end:auto;padding-inline:.35rem;font-variant-numeric:tabular-nums;white-space:nowrap}
+.kart-stopwatch b{display:inline-block;min-width:8ch;text-align:end}
+#app .kart-finish{background:#182932;color:#fff;border:2px solid #ffd675}
+@media(forced-colors:active){#kart-place-meter{background:Canvas;color:CanvasText;border-color:CanvasText}}

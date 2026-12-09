@@ -56,7 +56,7 @@
     check(M && typeof M.poll === 'function', 'missing-model', 'The pure Passive Money model is required.');
     for (const key of ['get','eligible','assertWritable','stamp','now','monotonic','read','ownRaw','write','pause','applyRun'])
       check(host && typeof host[key] === 'function', 'invalid-host', 'Missing synchronous Passive Money host.' + key);
-    for (const key of ['getFeatureEnabled','getPaused','gameSpeedSource'])
+    for (const key of ['getFeatureEnabled','getPaused','gameSpeedSource','kartSink','assertKartBoundary'])
       check(host[key] === undefined || typeof host[key] === 'function', 'invalid-host', 'Invalid synchronous Passive Money host.' + key);
     check(host.clockMode === undefined || ['elapsed','observed'].includes(host.clockMode), 'invalid-host', 'Invalid Passive Money clockMode.');
     check(host.nativeSource === undefined || typeof host.nativeSource === 'boolean', 'invalid-host', 'Invalid native Passive Money source option.');
@@ -73,8 +73,14 @@
     // A native stage executes the ORIGINAL synchronous command and all its
     // prewrite fences, but stops at its first write. No fake write/readback,
     // public success, durable cursor or private observation is published here.
-    let staging = null;
+    let staging = null, kartPowerCut = null, kartReplacement = null;
     const nativeStages = new WeakMap();
+    function modelSource(c) {
+      // An alternate payout sink may consume the native work/cent cursor, not
+      // the native dollar result. Never validate a scratch image as the owner.
+      return staging && host.nativeSource === true && host.kartSink?.(c.source) === true
+        ? {...c.source,money:0,stats:{...c.source.stats,moneyEarned:0}} : c.source;
+    }
     // Optional NATIVE capability only. No public/injected elapsed clock can mint
     // bonus. BASE keeps its original other-tab/closed-time cursor semantics.
     const completeBoostModel=M.BOOST_VERSION===3&&['advanceBoosted','pollElapsed','startElapsed','setPausedElapsed','normalize','validate','status'].every(key=>typeof M[key]==='function');
@@ -108,7 +114,9 @@
         [r.startedAt,r.activeUntil,r.cooldownUntil].every(n=>Number.isSafeInteger(n)&&n>=0&&n<=M.MAX_TIME)&&
         r.activeUntil-r.startedAt===60000&&r.cooldownUntil-r.activeUntil===600000?r:null;
     }
-    function sampleGameSpeed(c,t){
+    function gameSpeedKey(c,s,authority,receipt){return JSON.stringify([epoch,c.stamp,c.source._uiId,s.sequence,c.level,c.page,c.powerKey,authority.epoch,receipt]);}
+    function sampleGameSpeed(c,t,pinned){
+      if(pinned!==undefined&&gameSpeedObservation!==pinned)return false;
       if(!nativeGameSpeed||destroyed||uncertain){discardGameSpeed();return false;}
       const authority=host.gameSpeedSource(),s=M.normalize(c.source.passiveMoney),receipt=gameSpeedReceipt(c);
       if(!authority?.owner||authority.visible!==true||authority.epoch===undefined||c.level<50||c.powerPaused||!s||!receipt||
@@ -116,9 +124,9 @@
         (s.version===M.PAUSE_VERSION||s.version===M.BOOST_VERSION)&&s.pausedAt!==null){discardGameSpeed();return false;}
       if(t.now>=receipt.activeUntil&&(!gameSpeedObservation||gameSpeedObservation.bracket.now>=receipt.activeUntil)&&!gameSpeedObservation?.slices.length){discardGameSpeed();return false;}
       if(!nativeBudgetClock(t)){discardGameSpeed();return false;}
-      const key=JSON.stringify([epoch,c.stamp,c.source._uiId,s.sequence,c.level,c.page,c.powerKey,authority.epoch,receipt]);
+      const key=gameSpeedKey(c,s,authority,receipt);
       let o=gameSpeedObservation;
-      const anchor=()=>gameSpeedObservation={key,owner:authority.owner,authorityEpoch:authority.epoch,run:c.run,profile:c.profile,last:t,bracket:t,slices:[],receipt};
+      const anchor=()=>{if(pinned===undefined)gameSpeedObservation={key,owner:authority.owner,authorityEpoch:authority.epoch,run:c.run,profile:c.profile,last:t,bracket:t,slices:[],receipt};};
       if(!o||o.key!==key||o.owner!==authority.owner||o.run!==c.run||o.profile!==c.profile){anchor();return false;}
       if(t.mono-o.last.mono>2500||o.slices.length&&t.mono-o.slices[0].fromMono>2500){anchor();return false;}
       o.last=t;
@@ -137,6 +145,9 @@
     function observeGameSpeed(){
       check(arguments.length===0,'invalid-observation','Native observations take no public timestamp or budget.');
       if(!nativeGameSpeed||destroyed||uncertain){discardGameSpeed();return false;}
+      // The actual hold has closed this observation. Do not extend or discard
+      // its one private tail merely because the owner locks have not arrived.
+      if(kartPowerCut||kartReplacement)return false;
       try{
         const v=host.get();requireCompatibleSavedClock(v?.run);
         const receipt=v?.profile?.gameSpeed,at=nativeWall();
@@ -169,18 +180,27 @@
       }
       return null;
     }
-    function takeGameSpeed(c,t){
-      if(!nativeGameSpeed||!staging)return undefined;
-      sampleGameSpeed(c,t);const o=gameSpeedObservation;if(!o?.slices.length)return undefined;
+    function bindGameSpeed(c,t,pinned){
+      if(!nativeGameSpeed)return undefined;
+      const sampled=sampleGameSpeed(c,t,pinned),o=gameSpeedObservation;
+      if(pinned!==undefined)check(sampled&&o===pinned,'native-budget-stale','The old native Game Speed observation is stale. No new run was saved.');
+      if(!o?.slices.length)return undefined;
       const pieces=o.slices.slice(),token={observation:o,epoch,owner:o.owner,authorityEpoch:o.authorityEpoch,key:o.key,ids:pieces.map(p=>p.id),fromMono:pieces[0].fromMono,consumed:false,receipt:stable(o.receipt)};
-      nativeBudgets.add(token);staging.boostToken=token;
-      return {receipt:M.copyData(o.receipt),slices:pieces.map(p=>({fromAt:p.fromAt,toAt:p.toAt,realMs:p.realMs}))};
+      nativeBudgets.add(token);
+      return {token,proof:{receipt:M.copyData(o.receipt),slices:pieces.map(p=>({fromAt:p.fromAt,toAt:p.toAt,realMs:p.realMs}))}};
+    }
+    function takeGameSpeed(c,t){
+      if(!staging||kartPowerCut)return undefined;
+      const bound=bindGameSpeed(c,t);if(!bound)return undefined;
+      staging.boostToken=bound.token;return bound.proof;
     }
     function assertGameSpeed(token){
       if(!token)return true;
       check(nativeBudgets.has(token)&&!token.consumed&&token.epoch===epoch&&token.observation===gameSpeedObservation,
         'native-budget-consumed','The private native observation was cancelled or already consumed.');
-      const t=clocks(),authority=host.gameSpeedSource({nativeTransaction:true}),v=host.get();
+      const t=clocks(),flags={nativeTransaction:true};
+      if(kartPowerCut?.bound?.token===token)flags.kartPowerCut=true;
+      const authority=host.gameSpeedSource(flags),v=host.get();
       check(nativeBudgetClock(t)&&t.mono-token.fromMono>=0&&t.mono-token.fromMono<=2500&&authority?.owner===token.owner&&authority.epoch===token.authorityEpoch&&authority.visible===true&&
         stable(Object.getOwnPropertyDescriptor(v.profile,'gameSpeed')?.value)===token.receipt,
         'native-budget-stale','The private observed owner/clock/receipt changed before native acceptance.');
@@ -194,7 +214,21 @@
       else if(token.observation===gameSpeedObservation)discardGameSpeed();
       token.consumed=true;
     }
-    function resetObservation() {
+    function sameKartFreshObservation(){
+      const o=gameSpeedObservation;
+      if(!o||busy||staging||kartPowerCut||kartReplacement)return false;
+      try{
+        retentionGuard();const c={...liveContext(),stamp:host.stamp()},s=M.normalize(c.source.passiveMoney),receipt=gameSpeedReceipt(c);
+        if(o.run!==c.run||o.profile!==c.profile||host.kartSink?.(c.run)!==true||c.level<50||c.powerPaused||!receipt||!s||s.pausedAt!=null)return false;
+        const authority=host.gameSpeedSource();
+        return authority?.owner===o.owner&&authority.visible===true&&o.key===gameSpeedKey(c,s,authority,receipt)&&gameSpeedObservation===o;
+      }catch(_){return false;}
+    }
+    function resetObservation(reason) {
+      // Mounting the same open race's fresh confirmation is presentation, not
+      // a foreground cut. Preserve the existing bracket in place. Do not earn,
+      // re-anchor or renew it here; the actual confirmation still pins it.
+      if(reason==='kart-fresh-sheet'&&sameKartFreshObservation()){observation=null;carry=null;return;}
       discardGameSpeed();epoch++;
       // A reset inside a transaction is cancellation, never an earning pause.
       if (elapsedClock || busy || retaining || destroyed || uncertain) { observation = null; carry = null; return; }
@@ -242,7 +276,12 @@
       return live;
     }
     function sameContext(c) { guard(); return verifyLive(c); }
+    function kartBoundaryFence(c, options) {
+      check(host.assertKartBoundary(c.kartBoundary,options)===true,'native-kart-boundary','The original Kart boundary changed.');
+      check(!power().powerPaused,'power-paused','The original source power policy changed.');
+    }
     function confirmedFence(c, runRaw = c.runRaw) {
+      if (c.kartBoundary) { kartBoundaryFence(c);retentionFence(c,runRaw);return verifyLive(c); }
       if (c.powerTransition) { retentionFence(c, runRaw); return verifyLive(c); }
       // The guard itself may discover ownership/slot changes. Re-read raws
       // AFTER it; then seal whole live data again in case a storage read hook
@@ -366,7 +405,8 @@
         check(serialized(proposal.run) === intended, 'proposal-changed', 'The intended complete RUN changed before writing.');
         if (staging) {
           check(!staging.commit, 'multiple-source-writes', 'Only one native Passive Money source is allowed per original command.');
-          staging.commit = {c,proposal:M.copyData(proposal),now,mono,fraction};
+          staging.commit = {c,proposal:M.copyData(proposal),prior:M.priorSession?.(proposal),now,mono,fraction,
+            kart:host.nativeSource===true&&host.kartSink?.(c.source)===true};
           return M.copyData(proposal.result);
         }
         check(host.nativeSource !== true, 'native-boundary-required', 'Passive Money requires its complete native source transaction. No RUN-only fallback was saved.');
@@ -412,9 +452,9 @@
     }
     function start() {
       return perform(() => {
-        let clock = clocks();const c = capture();let source=c.source,folded=null;
+        let clock = clocks();const c = capture();let source=modelSource(c),folded=null;
         if(nativeGameSpeed&&staging){clock=clocks();const proof=takeGameSpeed(c,clock);
-          if(proof){folded=M.advanceBoosted(c.source,c.level,clock.now,proof,c.modelContext);if(!folded.result.ok)return folded.result;source=folded.run;}}
+          if(proof){folded=M.advanceBoosted(source,c.level,clock.now,proof,c.modelContext);if(!folded.result.ok)return folded.result;source=folded.run;}}
         const proposal = (elapsedClock ? M.startElapsed : M.start)(source, c.level, clock.now, pauseClock ? {pauseClock:true} : undefined, c.modelContext);
         if (!proposal.result.ok) return proposal.result;
         if(folded)proposal.result={...proposal.result,awardedCents:proposal.result.awardedCents+folded.result.awardedCents,
@@ -432,7 +472,7 @@
         // BEFORE the original settled return: full native cooldown also has a
         // boost clock. Combined chronological BASE+bonus, never BASE-first.
         if(elapsedClock&&(nativeGameSpeed||s.version===M.BOOST_VERSION)){
-          const late=clocks(),proof=takeGameSpeed(c,late),proposal=proof?M.advanceBoosted(c.source,c.level,late.now,proof,c.modelContext):M.pollElapsed(c.source,c.level,late.now,c.modelContext);
+          const late=clocks(),proof=takeGameSpeed(c,late),source=modelSource(c),proposal=proof?M.advanceBoosted(source,c.level,late.now,proof,c.modelContext):M.pollElapsed(source,c.level,late.now,c.modelContext);
           if(!proposal.result.ok)return proposal.result;
           const after=M.status(proposal.run,c.level,late.now,c.modelContext),before=M.status(c.source,c.level,Math.min(late.now,s.lastAt),c.modelContext);
           if(proposal.result.changed&&(proposal.result.awardedCents>0||proposal.result.bonusMs>0||after.settled&&!before.settled))
@@ -442,7 +482,7 @@
         }
         if (s.settled) { observation = null; carry = null; return {ok:true,changed:false,awardedCents:0,earnedMs:0,code:'settled',status:M.status(c.source,c.level,clock.now,c.modelContext)}; }
         if (elapsedClock) {
-          const proposal = M.pollElapsed(c.source, c.level, clock.now, c.modelContext);
+          const proposal = M.pollElapsed(modelSource(c), c.level, clock.now, c.modelContext);
           if (!proposal.result.ok) return proposal.result;
           if (proposal.result.changed && (proposal.result.awardedCents > 0 || proposal.run.passiveMoney.settled))
             return commit(c, proposal, clock.now, clock.mono, 0);
@@ -502,7 +542,7 @@
         if (wasPaused === c.powerPaused) return unchanged(wasPaused ? 'paused' : 'unchanged');
         if (s.version === M.VERSION && !config.explicit) return unchanged('legacy-power-pending');
         if (elapsedClock) {
-          const proposal = M.setPausedElapsed(c.source, c.level, clock.now, c.powerPaused, c.modelContext);
+          const proposal = M.setPausedElapsed(modelSource(c), c.level, clock.now, c.powerPaused, c.modelContext);
           if (!proposal.result.ok || !proposal.result.changed) return proposal.result;
           // This essential pre-policy checkpoint bypasses ONLY the transient
           // earning-policy/foreground predicate. All owner/slot/raw/live/readback
@@ -586,13 +626,11 @@
           ...(nativeGameSpeed?{gameSpeedBonusPaused:!!gameSpeedClockError,gameSpeedBonusReason:gameSpeedClockError}:{})};
       } catch (error) { return {...fail(error.code || 'invalid-context', error.message),ready:false,uncertain,destroyed}; }
     }
-    function stageCommand(kind, options) {
-      check(elapsedClock, 'native-clock-unsupported', 'Native staging requires the existing elapsed Passive Money controller. Observed standalone commands are unchanged.');
+    function runStage(work) {
       check(!staging && !busy && !retaining && !destroyed && !uncertain, 'native-stage-unavailable', 'This native source is busy, cancelled or uncertain. Reload safely.');
-      check(['start','tick','syncPower'].includes(kind) && (kind === 'syncPower' || options === undefined), 'invalid-native-command', 'Use one original native Passive Money command.');
       const before = {epoch,observation,carry}, frame = {epoch,commit:null,clock:null,result:null,published:false,finished:false,consumed:false}, token = Object.freeze({});
       staging = frame;
-      try { frame.result = M.copyData(kind === 'syncPower' ? syncPower(options) : kind === 'start' ? start() : tick()); }
+      try { frame.result = M.copyData(work()); }
       finally {
         staging = null;
         // Never undo an external reset, destruction or original refusal. A
@@ -602,13 +640,134 @@
       }
       nativeStages.set(token,frame); return token;
     }
+    function stageCommand(kind, options) {
+      check(elapsedClock, 'native-clock-unsupported', 'Native staging requires the existing elapsed Passive Money controller. Observed standalone commands are unchanged.');
+      check(['start','tick','syncPower'].includes(kind) && (kind === 'syncPower' || options === undefined), 'invalid-native-command', 'Use one original native Passive Money command.');
+      return runStage(()=>kind==='syncPower'?syncPower(options):kind==='start'?start():tick());
+    }
+    function retainKartPowerCut() {
+      check(host.nativeSource===true&&nativeGameSpeed&&!kartPowerCut&&!staging&&!busy&&!retaining,'native-power-cut','The original Kart Power cut is unavailable.');
+      const c=retentionCapture(),s=M.normalize(c.source.passiveMoney);
+      check(host.kartSink?.(c.source)===true&&!c.powerPaused&&s&&s.pausedAt==null,'native-power-cut','No active old Kart policy to hold.');
+      // The sole time sample that may close the old policy. Neither the UI nor
+      // a later transaction can supply a clock, old receipt, or bonus budget.
+      const clock=clocks();check(clock.now>=s.lastAt,'clock-rollback','The device clock moved backwards before Power could pause.');
+      const observed=gameSpeedObservation,clockError=gameSpeedClockError;
+      const bound=bindGameSpeed(c,clock),token=Object.freeze({});
+      // BASE-only is legitimate without an observed REAL bracket (e.g. cold
+      // Settings). A new discontinuity cannot silently erase an existing tail.
+      check(!observed||clockError===gameSpeedClockError,'native-power-clock','The observed Kart Power clock changed before the cut.');
+      kartPowerCut={token,c,clock,bound,claimed:false};return token;
+    }
+    function assertKartPowerClock(cut) {
+      const t=clocks(),utc=t.now-cut.clock.now,real=t.mono-cut.clock.mono;
+      check(cut===kartPowerCut&&utc>=0&&real>=0&&Math.abs(utc-real)<=64,
+        'native-power-clock','The clock changed after the original Kart Power cut.');
+    }
+    function releaseKartPowerCut(token) {
+      if(kartPowerCut?.token!==token)return false;
+      kartPowerCut=null;discardGameSpeed();return true;
+    }
+    function stageKartPowerCut(token) {
+      const cut=kartPowerCut;
+      check(cut?.token===token&&!cut.claimed,'native-power-cut','The original Kart Power cut is absent or already used.');
+      cut.claimed=true;
+      return runStage(()=>{
+        const c=retentionCapture(),old=cut.c,{clock,bound}=cut;
+        check(c.epoch===old.epoch&&c.stamp===old.stamp&&c.profile===old.profile&&c.run===old.run&&c.page===old.page&&c.level===old.level&&
+          c.profileJSON===old.profileJSON&&c.runJSON===old.runJSON&&c.profileRaw===old.profileRaw&&c.runRaw===old.runRaw&&
+          c.powerKey==='[true,true]'&&host.kartSink?.(c.source)===true,'native-power-cut-stale','The old Kart Power cut no longer belongs to this whole save.');
+        assertKartPowerClock(cut);staging.powerCut=cut;
+        assertGameSpeed(bound?.token);
+        const source=modelSource(c),fold=bound&&M.advanceBoosted(source,c.level,clock.now,bound.proof,c.modelContext);
+        if(fold&&!fold.result.ok)return fold.result;
+        const paused=M.setPausedElapsed(fold?.run??source,c.level,clock.now,true,c.modelContext);
+        if(!paused.result.ok)return paused.result;
+        if(fold)paused.result={...paused.result,changed:fold.result.changed||paused.result.changed,
+          awardedCents:fold.result.awardedCents+paused.result.awardedCents,earnedMs:fold.result.earnedMs+paused.result.earnedMs,bonusMs:fold.result.bonusMs};
+        if(!paused.result.changed)return paused.result;
+        c.powerTransition=true;staging.boostToken=bound?.token;
+        return commit(c,paused,clock.now,clock.mono,0);
+      });
+    }
+    function retainKartReplacement() {
+      check(host.nativeSource===true&&elapsedClock&&!kartReplacement&&!kartPowerCut&&!staging&&!busy&&!retaining,
+        'native-kart-replacement','The original Kart replacement boundary is unavailable.');
+      const clock=clocks(),c=retentionCapture(),s=M.normalize(c.source.passiveMoney);
+      check(host.kartSink?.(c.source)===true&&!c.powerPaused&&s&&s.pausedAt==null,
+        'native-kart-replacement','The old Kart clock is no longer available for replacement.');
+      check(clock.now>=s.lastAt,'clock-rollback','The device clock moved backwards before the original fresh confirmation.');
+      const receipt=gameSpeedReceipt(c),active=receipt&&clock.now>=receipt.startedAt&&clock.now<receipt.activeUntil;
+      const observed=gameSpeedObservation,anchor=observed?.bracket.mono;
+      check(!active||nativeGameSpeed&&observed,'native-budget-stale','The old native Game Speed observation is unavailable. No new run was saved.');
+      // Capture the CLOSED proof in the original trusted handler, before its
+      // independent native button XP save can wait. Never re-anchor or sample
+      // that observation again to price the replacement.
+      const bound=observed?bindGameSpeed(c,clock,observed):undefined;
+      const token=Object.freeze({});
+      kartReplacement={token,c,clock,bound,observed,slices:observed?.slices,fromMono:bound?.token.fromMono??anchor,receipt:stable(receipt),claimed:false};return token;
+    }
+    function releaseKartReplacement(token) {
+      if(kartReplacement?.token!==token)return false;
+      kartReplacement=null;return true;
+    }
+    function assertKartReplacementClock(f) {
+      try {
+        const t=clocks(),utc=t.now-f.clock.now,real=t.mono-f.clock.mono;
+        check(f===kartReplacement&&epoch===f.c.epoch&&gameSpeedObservation===f.observed&&
+          (!f.observed||f.observed.last===f.clock&&f.observed.slices===f.slices&&!gameSpeedClockError&&
+            t.mono-f.fromMono>=0&&t.mono-f.fromMono<=2500)&&utc>=0&&real>=0&&Math.abs(utc-real)<=64,
+          'native-budget-stale','The old native Game Speed observation is stale. No new run was saved.');
+        assertGameSpeed(f.bound?.token);
+      } catch(error) {
+        // A refusal from this check is not a write. The original journal
+        // attaches its actual attempted status if a write had already begun.
+        if(error.attempted===undefined&&!error.reloadRequired)error.attempted=false;
+        throw error;
+      }
+    }
+    function bindKartReplacement(token,c) {
+      const f=kartReplacement,old=f?.c;
+      // APP authenticates the unchanged banks or this button's exact native
+      // XP publication. Independently fence every old pricing input here.
+      check(f?.token===token&&!f.claimed&&c.epoch===old.epoch&&c.stamp===old.stamp&&c.run===old.run&&c.profile===old.profile&&
+        c.page===old.page&&c.level===old.level&&c.powerKey===old.powerKey&&c.source.phase===old.source.phase&&
+        kartPostimage(c.source)===kartPostimage(old.source)&&stable(c.modelContext)===stable(old.modelContext)&&stable(gameSpeedReceipt(c))===f.receipt,
+        'native-kart-replacement','The old Kart replacement source changed while waiting for the owner.');
+      assertKartReplacementClock(f);
+      f.claimed=true;staging.replacement=f;staging.replacementOrigin=c;
+      staging.clock=f.clock;staging.boostToken=f.bound?.token;return f;
+    }
+    function stageKartBoundary(gate,replacement) {
+      check(elapsedClock&&host.nativeSource===true&&typeof host.assertKartBoundary==='function'&&gate,'native-kart-boundary','A registered Kart boundary is required.');
+      const work=()=>{
+        const c=retentionCapture();c.kartBoundary=gate;kartBoundaryFence(c);
+        const s=M.normalize(c.source.passiveMoney),source=modelSource(c);
+        if(!s||s.pausedAt!=null){
+          check(!replacement,'native-kart-replacement','The old Kart work no longer matches the original fresh confirmation.');
+          return {ok:true,changed:false,awardedCents:0,earnedMs:0,code:s?'paused':'idle'};
+        }
+        const held=replacement?bindKartReplacement(replacement,c):null,clock=held?.clock??clocks(),
+          proof=held?held.bound?.proof:takeGameSpeed(c,clock),
+          p=proof?M.advanceBoosted(source,c.level,clock.now,proof,c.modelContext):M.pollElapsed(source,c.level,clock.now,c.modelContext);
+        if(!p.result.ok||!p.result.changed)return p.result;
+        // Unlike a cadence hint, a partition boundary MUST preserve zero-cent
+        // work too. The authenticated gameplay/GO pair already needs a save.
+        return commit(c,p,clock.now,clock.mono,0);
+      };
+      // Replacement owns a retained old bracket, not a standalone command.
+      // Report a prewrite refusal without masking it as a reset stage token.
+      return runStage(()=>replacement?work():perform(work));
+    }
     function assertStage(token, options) {
       const f = nativeStages.get(token);
       check(f && !f.consumed && !f.published && f.epoch === epoch && !destroyed && !uncertain, 'native-stage-consumed', 'This native source was cancelled, consumed or already published.');
       check(options === undefined || options && Object.keys(options).length === 1 && options.nativeTransaction === true, 'invalid-native-fence', 'Use only the native whole-transaction source fence.');
-      assertGameSpeed(f.boostToken);
-      if (f.commit) {
-        const c = f.commit.c;
+      if(f.powerCut)assertKartPowerClock(f.powerCut);
+      if(f.replacement)assertKartReplacementClock(f.replacement);
+      else assertGameSpeed(f.boostToken);
+      const c=f.commit?.c??f.replacementOrigin;
+      if (c) {
         // prepareStage ALWAYS confirms original raws. Once inside the paired
         // journal, NFT authenticates its exact phase-known whole bank images;
         // an old standalone raw fence must not reject its OWN partial writes.
@@ -618,7 +777,8 @@
           // this journal/its phase-known PROFILE for an unrelated save writer.
           const allowed = host.assertWritable({nativeTransaction:true});
           check(allowed !== false && !thenable(allowed), 'read-only', 'This native source owner is no longer writable.');
-          if (!c.powerTransition) {
+           if(c.kartBoundary)kartBoundaryFence(c,options);
+           else if (!c.powerTransition) {
             check(host.eligible({nativeTransaction:true}) === true, 'ineligible', 'The original foreground source is no longer eligible.');
             check(!power().powerPaused, 'power-paused', 'The original source power policy changed.');
           }
@@ -630,13 +790,49 @@
     function prepareStage(token) {
       assertStage(token); const f = nativeStages.get(token), p = f.commit;
       return {result:M.copyData(f.result),at:p ? p.now : f.clock?.now,
-        ...(p ? {run:M.copyData(p.proposal.run),beforeProfileJSON:p.c.profileJSON,beforeRunJSON:p.c.runJSON} : {})};
+        ...(p ? {run:M.copyData(p.proposal.run),beforeProfileJSON:p.c.profileJSON,beforeRunJSON:p.c.runJSON,
+          kart:p.kart,prior:p.prior===undefined?undefined:M.copyData(p.prior)} : {})};
     }
-    function publishStage(token) {
+    function kartPostimage(r){return serialized([r._uiId,r.money,r.stats.moneyEarned,r.passiveMoney??null,r.kart??null]);}
+    function sealKartStage(token,run) {
+      assertStage(token,{nativeTransaction:true});const f=nativeStages.get(token),p=f.commit;
+      check(p&&(p.kart||p.c.kartBoundary)&&!f.replacement&&!f.kartAfter&&run?._uiId===p.c.id&&
+        serialized(run.passiveMoney)===serialized(p.proposal.run.passiveMoney),'native-kart-cursor','The final original action did not keep its exact Passive Money cursor.');
+      f.kartAfter=kartPostimage(run);return true;
+    }
+    function sealKartReplacement(token,old,run,profile) {
+      assertStage(token,{nativeTransaction:true});const f=nativeStages.get(token),p=f.commit,c=f.replacementOrigin;
+      check(f.replacement&&c.kartBoundary&&!f.kartAfter&&old?._uiId===c.id&&old.kart?.stage===c.source.kart.stage&&
+        old.kart.controller===c.source.kart.controller&&Object.is(old.money,c.source.money)&&
+        serialized(old.passiveMoney)===serialized(p?.proposal.run.passiveMoney??c.source.passiveMoney),
+        'native-kart-replacement','The old Kart work did not reach its original detached endpoint.');
+      const coins=old.kart.coins-c.source.kart.coins,base=JSON.parse(c.profileJSON).money;
+      check(Number.isSafeInteger(coins)&&coins>=0&&Object.is(profile.money,base+coins/2)&&
+        typeof run?._uiId==='string'&&run._uiId!==c.id&&run.round===0&&run.stats?.moneyEarned===0&&
+        !('kart' in run)&&!('passiveMoney' in run),
+        'native-kart-replacement','Only the old Kart work’s new lifetime income may survive the original fresh start.');
+      f.kartAfter=kartPostimage(run);f.freshLifetime=profile.money;return true;
+    }
+    function publishStage(token, readback) {
       const f = nativeStages.get(token), p = f?.commit;
       try {
-        check(f && p && !f.consumed && !f.published && f.epoch === epoch && !destroyed && !uncertain, 'native-stage-consumed', 'This native source is not an unpublished committed stage.');
-        retentionGuard(); const c = p.c, next = liveContext(), r = next.source;
+        const c=p?.c??f?.replacementOrigin;
+        check(f && c && !f.consumed && !f.published && f.epoch === epoch && !destroyed && !uncertain, 'native-stage-consumed', 'This native source is not an unpublished committed stage.');
+        retentionGuard();
+        if(p?.kart||c.kartBoundary){
+          const next=host.get();
+          // A proved same-RUN endpoint may be a terminal phase. Do NOT admit
+          // work there; only verify the already committed final whole pair.
+          const replaced=f.replacement&&f.replacement===kartReplacement&&next.run!==c.run&&serialized(c.run)===c.runJSON&&Object.is(next.profile.money,f.freshLifetime);
+          check(f.kartAfter&&readback&&(f.replacement?replaced:next.run===c.run)&&next.profile===c.profile&&next.page===c.page&&
+            power().powerKey===c.powerKey&&host.stamp()===c.stamp&&kartPostimage(next.run)===f.kartAfter,
+            'native-kart-postimage','The confirmed Kart boundary differs from the original action.');
+          check(serialized(next.run)===readback.run&&host.read('run')===readback.run&&host.ownRaw('run')===readback.run&&
+            serialized(next.profile)===readback.profile&&host.read('profile')===readback.profile&&host.ownRaw('profile')===readback.profile,
+            'native-kart-readback','The confirmed Kart cursor requires the exact complete RUN and PROFILE readback.');
+        }else{
+        check(readback===undefined,'invalid-native-fence','Readback continuations are only for original Kart sources.');
+        const next=liveContext(),r=next.source;
         // The paired host may legitimately add Player XP/new200 and its strict
         // whole mirrors. Preserve original run identities and exact source money,
         // income and cursor; authenticate the WHOLE current readback, not old XP.
@@ -648,8 +844,12 @@
           r.money === p.proposal.run.money && r.stats.moneyEarned === p.proposal.run.stats.moneyEarned &&
           serialized(M.normalize(r.passiveMoney)) === serialized(M.normalize(p.proposal.run.passiveMoney)),
           'native-committed-mismatch', 'The whole confirmed native readback does not match the original Passive Money source.');
+        }
         // Earliest confirmed point: debit before ANY foreign publication/UI.
+        if(f.powerCut)assertKartPowerClock(f.powerCut);
+        if(f.replacement)assertKartReplacementClock(f.replacement);
         finishGameSpeed(f.boostToken,true);
+        if(f.replacement)discardGameSpeed();
         f.published = true; observation = null; carry = null;
         // Fresh actual readback is an eligible zero-work observation boundary.
         // A new sequence/legitimate level-up anchors HERE, never from old tail.
@@ -668,13 +868,19 @@
       const f = nativeStages.get(token);
       if (!f || f.consumed || f.published) return false;
       f.consumed = true;
+      if(f.replacement&&(!error||error.attempted===false&&!error.reloadRequired)){
+        // No replacement write: relinquish this ticket, not the live race's
+        // private observation. Ordinary/ambiguous native failures stay latched.
+        if(f.boostToken)f.boostToken.consumed=true;
+        return true;
+      }
       if(error&&f.boostToken)pauseNativeBudget(error);
       else if (error && (error.attempted === true || error.reloadRequired === true)) { uncertain = true; epoch++; observation = null; carry = null; discardGameSpeed(); }
       finishGameSpeed(f.boostToken,false);
       return true;
     }
     function destroy() { destroyed = true; resetObservation(); }
-    return Object.freeze({status,checkpointDue,viewBusy:()=>busy||retaining||!!staging||uncertain||destroyed,start,tick,syncPower,observeGameSpeed,resetObservation,destroy,stageCommand,assertStage,prepareStage,publishStage,finishStage,discardStage});
+    return Object.freeze({status,checkpointDue,viewBusy:()=>busy||retaining||!!staging||uncertain||destroyed,start,tick,syncPower,observeGameSpeed,resetObservation,destroy,stageCommand,retainKartPowerCut,releaseKartPowerCut,stageKartPowerCut,retainKartReplacement,releaseKartReplacement,stageKartBoundary,assertStage,prepareStage,sealKartStage,sealKartReplacement,publishStage,finishStage,discardStage});
   }
   return Object.freeze({create});
 }));

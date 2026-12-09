@@ -932,6 +932,9 @@
   }
   function faucetSettings(config, now) {
     pokerXpMultiplier(config,now);if(record(config)&&own(config,'pokerLevel'))optionalData(config,'pokerLevel');
+    var kartSpeed=record(config)&&own(config,'kartSpeed')?optionalData(config,'kartSpeed'):null;
+    var kart=kartSpeed===null?null:typeof module==='object'&&module.exports?require('./mario-kart-policy-v1'):globalThis.BOMarioKart;
+    if(kartSpeed!==null&&kart.speedUnits(kartSpeed)===kart.FACTOR_SCALE)kartSpeed=null;
     var table = requirements(config), rate = config && own(config, 'incompleteDailyRatePercent') ? config.incompleteDailyRatePercent : 50;
     // Confirmed incomplete-task default: 50%. Multiples of ten preserve exact
     // integer hundredths at every half-coin base reward and daily tier.
@@ -948,7 +951,7 @@
     if (!integer(pokerLevel,1,40)) throw new RangeError('Poker faucet level must be an integer from 1 to 40.');
     if(record(config)&&own(config,'pokerEvents')||record(playerConfig)&&own(playerConfig,'pokerEvents')) {var ledger=record(config)&&own(config,'pokerEvents')?optionalData(config,'pokerEvents'):optionalData(playerConfig,'pokerEvents');playerConfig=Object.assign({},playerConfig);playerConfig.pokerEvents=ledger;playerConfig.now=now;}
     if(record(config)&&own(config,'pokerXpMultiplier')){playerConfig=Object.assign({},playerConfig);playerConfig.pokerXpMultiplier=optionalData(config,'pokerXpMultiplier');}
-    return {table: table, incompleteRate: rate, potion: potionContext(playerConfig), poker:pokerEffects(playerConfig,now), pokerLevel:pokerLevel, pokerXp:pokerXpMultiplier(playerConfig,now), extraXp:extraRewardMultiplier(Object.assign({},record(config)&&own(config,'extraRewardMultiplier')?config:playerConfig,{sourceKind:'faucet'})), coinSource:coinSourceMultiplier(record(config)&&own(config,'coinSourceMultiplier')?config:playerConfig), playerConfig:playerConfig, playerTable: playerCosts(playerConfig)};
+    return {table: table, incompleteRate: rate, potion: potionContext(playerConfig), poker:pokerEffects(playerConfig,now), pokerLevel:pokerLevel, pokerXp:pokerXpMultiplier(playerConfig,now), extraXp:extraRewardMultiplier(Object.assign({},record(config)&&own(config,'extraRewardMultiplier')?config:playerConfig,{sourceKind:'faucet'})), coinSource:coinSourceMultiplier(record(config)&&own(config,'coinSourceMultiplier')?config:playerConfig), playerConfig:playerConfig, playerTable: playerCosts(playerConfig), kart:kart, kartSpeed:kartSpeed};
   }
   function claimTier(claims) {
     var limits = [80, 100, 120, 150], rates = [100, 80, 60, 40];
@@ -963,12 +966,16 @@
     // that same original claim anchor, so expiry restores the original wait.
     var committedCooldownMs=Math.max(0,f.nextClaimAt-f.lastClaimAt),effectiveNextClaimAt=f.nextClaimAt;
     if(settings.poker.cooldownMultiplier===0.5)effectiveNextClaimAt=f.nextClaimAt-committedCooldownMs+pokerCooldownDuration(committedCooldownMs,settings.playerConfig,now);
-    var observed = f.gameSpeedCooldown;
+    var observed = f.gameSpeedCooldown, bonusMs=0;
     if (observed) {
       if (now < observed.lastObservedUntil) throw new RangeError('The confirmed Faucet observation clock moved backwards.');
-      effectiveNextClaimAt -= Math.floor(observed.totalObservedMs/2);
+      bonusMs=Math.floor(observed.totalObservedMs/2);
     }
-    var remaining=Math.max(0,effectiveNextClaimAt-now);
+    // Speed changes the required work, NOT real, native/Potion/Royal, or
+    // separately observed cooldown work. Nothing below is a stored deadline.
+    var timing=settings.kartSpeed===null?null:settings.kart.faucetThreshold(now,f.lastClaimAt,effectiveNextClaimAt,bonusMs,settings.kartSpeed);
+    effectiveNextClaimAt=timing?timing.effectiveNextClaimAt:effectiveNextClaimAt-bonusMs;
+    var remaining=timing?timing.remainingMs:Math.max(0,effectiveNextClaimAt-now),ready=timing?timing.ready:remaining===0;
     var maxLevel = f.level === MAX_FAUCET_LEVEL, configurationMissing = !maxLevel && required === null;
     // Legacy saves retain their per-tier counter for raw cloud compatibility.
     // Their truthful lifetime total is the progress numerator; queries never migrate it.
@@ -1005,8 +1012,8 @@
       cooldownPotionApplied: f.cooldownPotionApplied === true,
       awardedXp: awardedXp, awardXp: awardedXp, baseXp: 10, potionXpMultiplier: effects.xpMultiplier,
       nextClaimAt: f.nextClaimAt, lastClaimAt: f.lastClaimAt, remainingMs: remaining,
-      ready: p.level >= 25 && remaining === 0 && !active.clockRollback,
-      claimable: p.level>=25 && remaining===0 && !active.clockRollback && claimHasCapacity(p,now,reward,awardedXp,nativeCooldownMs,daily), configurationMissing: configurationMissing,
+       ready: p.level >= 25 && ready && !active.clockRollback,
+       claimable: p.level>=25 && ready && !active.clockRollback && claimHasCapacity(p,now,reward,awardedXp,nativeCooldownMs,daily), configurationMissing: configurationMissing,
       missingClaimLevels: table.reduce(function (out, requirement, index) { if (requirement === null && index + 1 < MAX_FAUCET_LEVEL) out.push(index + 1); return out; }, []),
       maxLevel: maxLevel, terminal: maxLevel, claimsArePerLevel: false,
       claimsToday: daily.claims, earnedTodayHundredths: daily.earnedHundredths, earnedTodayCoins: daily.earnedHundredths / 100,
@@ -1081,7 +1088,7 @@
       f.level++;
     }
     commit(p, draft, settings.playerTable.liveLevelInterest);
-    var xpSummary = summary(draft, fromLevel, earnedXp, settings.playerTable);
+    var xpSummary = summary(draft, fromLevel, earnedXp, settings.playerTable),nextView=faucetView(draft, now, settings);
     return Object.assign({}, xpSummary, {
       ok: true, awardXp: earnedXp, xpSummary: xpSummary, playerConfigurationMissing: xpSummary.configurationMissing,
       rewardHalf: info.rewardHalf, coinsAwardedHalf: creditedHalf,
@@ -1091,9 +1098,9 @@
       taskRatePercent: info.taskRatePercent, claimTierPercent: info.claimTierPercent, effectiveRatePercent: info.effectiveRatePercent,
       claimedLevel: info.level, level: f.level, claims: f.claims, totalClaims: f.totalClaims,
       cooldownMs: info.cooldownMs, baseCooldownMs: info.baseCooldownMs, cooldownMultiplier: info.cooldownMultiplier,
-      committedCooldownMs: info.nativeCooldownMs, nativeCooldownMs:info.nativeCooldownMs, pokerCooldownMultiplier:info.pokerCooldownMultiplier, effectiveNextClaimAt:now+info.cooldownMs, potionXpMultiplier: info.potionXpMultiplier, nextClaimAt: next, lastClaimAt: now,
-      configurationMissing: f.level < MAX_FAUCET_LEVEL && table[f.level - 1] === null,
-      faucet: faucetView(draft, now, settings)
+       committedCooldownMs: info.nativeCooldownMs, nativeCooldownMs:info.nativeCooldownMs, pokerCooldownMultiplier:info.pokerCooldownMultiplier, effectiveNextClaimAt:settings.kartSpeed===null?now+info.cooldownMs:nextView.effectiveNextClaimAt, potionXpMultiplier: info.potionXpMultiplier, nextClaimAt: next, lastClaimAt: now,
+       configurationMissing: f.level < MAX_FAUCET_LEVEL && table[f.level - 1] === null,
+       faucet: nextView
     });
   }
   function creditPokerClaims(p, receipt, config) {

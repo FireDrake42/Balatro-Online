@@ -27,31 +27,50 @@
  function cursor(q){return {rev:q.rev,seq:q.seq,work:q.work,paid:q.paid,lifetime:q.lifetime,costSource:q.costSource,rng:q.rng,at:q.at,anchor:q.anchor};}
  function validateCursor(v){fields(v,['rev','seq','work','paid','lifetime','costSource','rng','at','anchor']);acheck(v.anchor);check(integer(v.rev,1)&&integer(v.seq)&&integer(v.work)&&amount(v.paid)&&amount(v.lifetime)&&v.lifetime>=v.paid&&(v.seq===0?v.paid===0:v.paid>0)&&seed(v.rng)&&stamp(v.at)&&v.at>=v.anchor.at&&v.seq<v.rev*MAX_BATCH&&Math.ceil(v.work/1e7)<=v.seq&&Math.floor(v.work/1e5)>=v.seq,'invalid earnings/work/RNG cursor');costWitness(v.costSource,v);}
  function slotCheck(s){fields(s,['id','generation']);check([1,2,3].includes(s.id)&&typeof s.generation==='string'&&/^[A-Za-z0-9_-]{1,160}$/.test(s.generation),'original slot generation required');}
- function jokerTerms(s){return !s||s.phase==='lost'?1:Math.min(MAX,Math.pow(1.2,s.exp));}
- function originSource(p,r,s,now){
-  slotCheck(s);const projected=r===null?null:{id:r._uiId||null,phase:r.phase,exp:r.phase==='lost'?0:r.jokers.filter(j=>j.id==='exp_joker'&&!(j.disabled||j.permanentDisabled||j.perishable&&j.perishTally<=0)).length};
-  check(!engine().isLabMarked(r)&&jokerTerms(projected)===engine().xpMultiplier(r),'original physical RUN Joker projection changed');
+  function jokerTerms(s){return !s||s.phase==='lost'?1:Math.min(MAX,Math.pow(1.2,s.exp));}
+  const kart=()=>typeof module==='object'&&module.exports?require('./mario-kart-policy-v1'):globalThis.BOMarioKart;
+  function originSource(p,r,s,now){
+   slotCheck(s);const projected=r===null?null:{id:r._uiId||null,phase:r.phase,exp:r.phase==='lost'?0:r.jokers.filter(j=>j.id==='exp_joker'&&!(j.disabled||j.permanentDisabled||j.perishable&&j.perishTally<=0)).length};
+   check(!engine().isLabMarked(r)&&jokerTerms(projected)===engine().xpMultiplier(r),'original physical RUN Joker projection changed');
+   if(engine().kartLive(r)){
+    check(engine().validateRunVersion(r),'original complete Kart RUN is invalid');
+    projected.kart={version:1,controller:r.kart.controller,goAt:r.kart.goAt,speed:engine().kartSpeedSource(r)};
+   }
   return {slot:clone(s),at:now,run:projected,rank:own(p,'playerRank')?clone(p.playerRank):null,potions:own(p,'potions')?clone(p.potions):null,pokerEvents:own(p,'emeraldPokerEvents')?clone(p.emeraldPokerEvents):null,slots:own(p,'emeraldSlots')?clone(p.emeraldSlots):null,gameSpeed:own(p,'gameSpeed')?clone(p.gameSpeed):null};
  }
  function readRank(s){check(typeof rank()?.read==='function','matching committed rank model required');return rank().read(s===null?{}:{playerRank:s});}
  function sourceConfig(s){
   fields(s,['slot','at','run','rank','potions','pokerEvents','slots','gameSpeed']);slotCheck(s.slot);check(stamp(s.at),'original integer wall acceptance time required');
-  if(s.run!==null){fields(s.run,['id','phase','exp']);check((s.run.id===null||typeof s.run.id==='string'&&s.run.id.length<=1024)&&['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(s.run.phase)&&integer(s.run.exp,0,20000)&&(s.run.phase!=='lost'||s.run.exp===0),'invalid original RUN XP terms');}
+   if(s.run!==null){fields(s.run,own(s.run,'kart')?['id','phase','exp','kart']:['id','phase','exp']);check((s.run.id===null||typeof s.run.id==='string'&&s.run.id.length<=1024)&&['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(s.run.phase)&&integer(s.run.exp,0,20000)&&(s.run.phase!=='lost'||s.run.exp===0),'invalid original RUN XP terms');}
+   const k=s.run?.kart;
+   if(own(s.run,'kart')){fields(k,['version','controller','goAt','speed']);check(k.version===1&&typeof k.controller==='string'&&/^[a-zA-Z0-9_-]{1,128}$/.test(k.controller)&&stamp(k.goAt)&&k.goAt<=s.at&&s.run.id&&['select','play','cashout','shop','pack'].includes(s.run.phase),'invalid original racing speed source');kart().speedUnits(k.speed);}
   if(s.gameSpeed!==null)check(speed()?.validate(s.gameSpeed),'invalid historical Game Speed window');
   const config={...rules(),now:s.at,levelInterestPolicy:2,sourceKind:'compound-interest',xpSource:'interest',jokerXpMultiplier:jokerTerms(s.run),extraRewardMultiplier:slots().effectsAt(s.slots===null?undefined:s.slots,s.at,'interest').xpMultiplier,...(s.potions===null?{}:{potionState:s.potions}),...(s.pokerEvents===null?{}:{pokerEvents:s.pokerEvents})};
-  check(config.costOverrides,'native Player cost policy unavailable');return {config,goodPro:readRank(s.rank).tier>=7};
+   check(config.costOverrides,'native Player cost policy unavailable');return {config,goodPro:readRank(s.rank).tier>=7,kartSpeed:k?.speed};
  }
  // Capture only the bounded cost-provenance input, not a nested old receipt or
  // an unrelated whole profile. PG validates the snapshot again in live/replay.
- function snapshot(p,progression,config,source,n){
+  function snapshot(p,progression,config,source,n){
   // An existing typed policy cannot open a new source snapshot. It was
   // already checked on the actual whole source bank (not this projection).
   if(progression.xpDiscountSavings&&typeof progression.xpDiscountSavings==='object')return null;
   const beforeProfile={progression};for(const key of ['emeraldPoker','pokerLevelRewards','emeraldSlots'])if(own(p,key))beforeProfile[key]=p[key];
-  return player().captureCostContext(progression,{...config,costContext:{beforeProfile,slot:source.slot,at:source.at,id:'compound-interest:'+n}}).snapshot;
- }
- function settle(before,prior,source,limit,readSnapshot){
-  const {config,goodPro}=sourceConfig(source),clock=P.project(prior.anchor,source.at),p=clone(before),rows=[];
+   return player().captureCostContext(progression,{...config,costContext:{beforeProfile,slot:source.slot,at:source.at,id:'compound-interest:'+n}}).snapshot;
+  }
+   function scaledPayment(p,cfg,paid,awarded,native,w){
+    if(!w)return null;
+    const a=kart().scaleAmount(native,w),bank=p.xp+a,total=p.totalXp+a;
+    // Keep the original growth and receipt bounds. Do not cap the intermediate
+    // bank: native level settlement can spend it before saved-bank coverage.
+    if(!(a>native&&amount(a)&&bank>p.xp&&total>p.totalXp&&amount(paid+a)&&paid+a>paid&&amount(awarded+a)))return null;
+   const draft=clone(p),config={...cfg,extraRewardMultiplier:1};
+   try{
+    const baseline=player().normalize(draft,config).totalXp,s=player().addAwardedXp(draft,a,undefined,config);
+    return s.awardedXp===a&&coverage(draft).totalXp>baseline?{draft,summary:s}:null;
+   }catch(_){return null;}
+  }
+  function settle(before,prior,source,limit,readSnapshot){
+   const {config,goodPro,kartSpeed}=sourceConfig(source),clock=P.project(prior.anchor,source.at),rows=[];let p=clone(before);
   check(clock.valid&&prior.anchor.ms>=P.interval(coverage(before).level)&&before.totalXp>=prior.lifetime&&same(witnessCost(before.xpDiscountSavings?.activation),prior.costSource),'impossible real/cadence/earnings preimage');
   let rng=prior.rng,work=prior.work,paid=prior.paid,lifetime=prior.lifetime,costSource=prior.costSource,awardedXp=0,baseAwardedXp=0,criticalAwardedXp=0,criticalPayments=0,superCriticalPayments=0;
   for(let i=0;i<limit&&p.xp>0;i++){
@@ -61,8 +80,12 @@
    const critical=c.chance>0&&rng/4294967296<c.chance,superCritical=critical&&goodPro&&P.superCrit(rng),pay=base*(critical?c.factor:1)*(superCritical?10:1);
    const seq=prior.seq+i+1,costSnapshot=readSnapshot(i,p,config),cfg={...config,costContext:{slot:source.slot,at:source.at,id:'compound-interest:'+seq,snapshot:costSnapshot}},bank=p.xp,total=p.totalXp;
    check(amount(pay)&&bank+pay*config.extraRewardMultiplier>bank&&total+pay*config.extraRewardMultiplier>total,'native Player balances cannot represent this payment');
-   const baseline=player().normalize(p,cfg).totalXp,s=player().addAwardedXp(p,pay,undefined,cfg);
-   check(s.awardedXp===pay*config.extraRewardMultiplier&&coverage(p).totalXp>baseline,'native lifetime growth is not representable');
+    const scaled=scaledPayment(p,cfg,paid,awardedXp,pay*config.extraRewardMultiplier,kartSpeed);let s;
+    if(scaled){p=scaled.draft;s=scaled.summary;}
+    else{
+     const baseline=player().normalize(p,cfg).totalXp;s=player().addAwardedXp(p,pay,undefined,cfg);
+     check(s.awardedXp===pay*config.extraRewardMultiplier&&coverage(p).totalXp>baseline,'native lifetime growth is not representable');
+    }
    rows.push({snapshot:costSnapshot,award:s.awardedXp,critical,superCritical});
    work+=P.target(prior.anchor.ms);const nextPaid=paid+s.awardedXp;check(nextPaid>paid,'cumulative interest growth cannot be represented');paid=nextPaid;lifetime=p.totalXp;costSource=witnessCost(p.xpDiscountSavings?.activation);
    awardedXp+=s.awardedXp;baseAwardedXp+=base;if(critical){criticalPayments++;criticalAwardedXp+=s.awardedXp;}if(superCritical)superCriticalPayments++;
@@ -90,7 +113,7 @@
   validateCursor(last.prior);check(last.source.at>last.prior.at,'acceptance must advance real clock');
   for(const row of last.rows)fields(row,['snapshot','award','critical','superCritical']);
   fields(last.after,['level','xp','totalXp']);data(last);
-  const environment=[player(),cost(),slots(),rank(),rules(),speed()];if(!environment.every((model,i)=>model===replayEnvironment[i])){cache.clear();replayEnvironment=environment;}
+   const environment=[player(),cost(),slots(),rank(),rules(),speed(),kart()];if(environment.length!==replayEnvironment.length||!environment.every((model,i)=>model===replayEnvironment[i])){cache.clear();replayEnvironment=environment;}
   const key=raw(last);let r=cache.get(key);
   if(!r){const played=settle(last.before,last.prior,last.source,last.rows.length,i=>last.rows[i].snapshot);check(same(played.after,last.after)&&same(played.rows,last.rows),'paid Player evidence disagrees with native replay');r={anchor:played.anchor,rng:played.rng,work:played.work,paid:played.paid,lifetime:played.lifetime,costSource:played.costSource};if(cache.size>=3)cache.delete(cache.keys().next().value);cache.set(key,r);}
   return r;

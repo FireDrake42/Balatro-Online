@@ -266,12 +266,15 @@
   // A denied restart discards the ENTIRE proposal, including any hypothetical
   // settlement. A successful restart journals the old award and new session in
   // one RUN write; it cannot erase an unclaimed expired session on reload.
+  const priorSessions = new WeakMap();
+  function priorSession(proposal) { const state=priorSessions.get(proposal);return state===undefined?undefined:copyData(state); }
   function startElapsed(run, actualLevel, now, options, context) {
     const folded = pollElapsed(run, actualLevel, now, context);
     if (!folded.result.ok) return folded;
     const next = start(folded.run, actualLevel, now, options, context);
     if (!next.result.ok) return {run,result:next.result};
     next.result = {...next.result,awardedCents:folded.result.awardedCents,earnedMs:folded.result.earnedMs};
+    if (folded.run.passiveMoney) priorSessions.set(next,folded.run.passiveMoney);
     return next;
   }
   // Essential pre-policy checkpoint: fold through the exact boundary BEFORE
@@ -303,7 +306,7 @@
     const U=Math.min(D,Math.max(0,b.lastAt-b.startedAt-P));
     const S=b.endsAt+s.sessionPausedMs-s.sessionBonusMs, K=S+C+s.cooldownPausedMs-s.cooldownBonusMs;
     const Q=boostLeft(s,s.lastAt).session<=0?D-U:Math.min(D-U,Math.max(0,s.lastAt-b.lastAt-s.sessionPausedMs)+s.sessionBonusMs);
-    return {D,C,U,S,K,W:b.visibleMs+Q};
+    return {D,C,U,S,K,Q,W:b.visibleMs+Q};
   }
   function normalizeBoosted(existing) {
     const keys=dataKeys(existing);
@@ -338,6 +341,14 @@
   }
   function normalizeAny(s) { return isBoosted(s)?normalizeBoosted(s):normalize(s); }
   function validateAny(s) { try { normalizeAny(s);return true; } catch(_) {return false;} }
+  // Read-only derived work for alternate payout sinks. Keep W as two terms
+  // until the alternate kernel performs exact arithmetic; don't round at cents
+  // or lose the low end of Q to the binary addition with base.visibleMs.
+  function work(s) {
+    const n=normalizeAny(s);if(!n)return null;
+    if(n.version!==BOOST_VERSION)return {sequence:n.sequence,base:n.visibleMs,added:0};
+    return {sequence:n.sequence,base:n.base.visibleMs,added:boostNumbers(n).Q};
+  }
   function inspectedAny(run) {
     const r=copyData(run);dataKeys(r);
     check(typeof r._uiId==='string'&&r._uiId.trim().length>0&&typeof r.phase==='string','invalid-run','An identified origin run is required.');
@@ -467,8 +478,9 @@
       if(options&&options.pauseClock)Object.assign(r.passiveMoney,{version:PAUSE_VERSION,pausedAt:null,pausedMs:0});
       return {ok:true,changed:true,awardedCents:folded.result.awardedCents,earnedMs:folded.result.earnedMs,code:'started',sequence:s.sequence+1};
     });
-    return out.result.ok?out:{run,result:out.result};
+    if(!out.result.ok)return {run,result:out.result};
+    priorSessions.set(out,folded.run.passiveMoney);return out;
   }
   return Object.freeze({VERSION,PAUSE_VERSION,BOOST_VERSION,BOOST_FIELDS,UNLOCK_LEVEL,TICK_MS,MAX_TIME,PHASES,STATE_FIELDS,PAUSE_STATE_FIELDS,create:start,start,poll,setPaused,
-    pollElapsed:pollElapsedAny,startElapsed:startElapsedAny,setPausedElapsed:setPausedElapsedAny,status:statusAny,normalize:normalizeAny,validate:validateAny,advanceBoosted,tierForLevel,copyData});
+      pollElapsed:pollElapsedAny,startElapsed:startElapsedAny,setPausedElapsed:setPausedElapsedAny,status:statusAny,normalize:normalizeAny,validate:validateAny,advanceBoosted,work,priorSession,tierForLevel,copyData});
 }));

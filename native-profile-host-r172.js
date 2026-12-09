@@ -33,9 +33,21 @@
   // Freeze the exact B4 facts from the original trusted native projector, not
   // from a generic reward source or a mirror. A null postimage can retire one.
   const rankWitness=M.BO.rankRewardWitness,rankWitnessActions=new Set(['discard','use-consumable','cashout','endless','new-run','confirm-new','confirm-boss-rush','leave-shop','confirm-abandon-run','reroll','open-pack','gold-open-pack','buy-voucher','gold-buy-voucher']);
-  function assertRankWitness(from,to,postimage){
-   check(rankWitness(to)===(postimage===undefined?rankWitness(from):postimage),'only the original native action may transition a rank shop or pending rank Interest source');
-  }
+   function assertRankWitness(from,to,postimage){
+    check(rankWitness(to)===(postimage===undefined?rankWitness(from):postimage),'only the original native action may transition a rank shop or pending rank Interest source');
+   }
+   // Same whole-image/phase fences as native Interest. A generic PROFILE/core
+   // projector cannot create, advance, replace or erase the race ledger.
+   const originalKartGo=Object.getOwnPropertyDescriptor(M.BO||{},'kartGo')?.value,originalKartTime=Object.getOwnPropertyDescriptor(M.BO||{},'kartTime')?.value;
+    const kartRecord=r=>M.BO.hasKartMarker?.(r)?JSON.stringify([r.version,r.runMode??null,r.kart??null,r.kartFinish??null]):null;
+    function assertKartTransition(from,to,postimage){
+     check(kartRecord(to)===(postimage===undefined?kartRecord(from):postimage),'only the original native action may transition the Kart RUN');
+    }
+    const kartCursor=r=>JSON.stringify([r?._uiId,r?.money,r?.stats?.moneyEarned,r?.passiveMoney]);
+    function assertKartCursor(from,to,postimage){
+     if(postimage!==undefined)check(kartCursor(to)===postimage,'original Kart boundary cursor or Bank changed in the paired postimage');
+     else if(M.BO.kartOpen?.(from)||M.BO.kartOpen?.(to))check(same(from?.passiveMoney,to?.passiveMoney),'only the original Kart money boundary may advance its native cursor');
+    }
   const rankStartWitness=Object.getOwnPropertyDescriptor(M.BO||{},'rankStartWitness')?.value;
   const constructRankStart=M.BO.claimNativeRankStart();
   function assertRankStart(candidate,source,action){
@@ -50,15 +62,25 @@
  function create(options){const authorityModule=globalThis.BOFaucetChatAuthority;if(authorityModule&&!authorityRegistration)authorityRegistration=authorityModule.claimHost();const authorityRegistrationForHost=authorityModule?authorityRegistration:null;const yanmaNativeHost=yanmaHostRegistration.create(options,()=>({profileRaw:options.storage.getItem(PROFILE),runRaw:options.storage.getItem(RUN)}));
   check(M.NFT&&M.N&&M.AX&&M.CS&&M.BO&&KEYS.length===3,'complete native model dependencies required');check(options&&['withLocks','context','assertOwner','assertContext','get','assertWritable','validateBank','validateImage','token','now','xpConfig','apply'].every(k=>typeof options[k]==='function'),'existing native whole-owner callbacks required');
    const interestProofs=new WeakMap(),sourcePublications=new WeakMap(),postPreviewCore=new WeakMap(),storage=options.storage;check(storage&&['getItem','setItem','removeItem'].every(k=>typeof storage[k]==='function'),'native Storage required');let paused=false,reason='',activeGuard=null,activeHistory=null,recovering=false,tail=Promise.resolve(),pending=0,pendingRecovery=0;
-     const rankPostimages=new WeakMap(),rankWitnessPostimages=new WeakMap(),rankCoinPostimages=new WeakMap(),rankModel=M.CS.playerRank,rankCoins=M.CS.rankCoins;
+      const rankPostimages=new WeakMap(),rankWitnessPostimages=new WeakMap(),rankCoinPostimages=new WeakMap(),kartPostimages=new WeakMap(),kartCursorPostimages=new WeakMap(),rankModel=M.CS.playerRank,rankCoins=M.CS.rankCoins;
    const rankBytes=profile=>own(profile,'playerRank')?JSON.stringify(profile.playerRank):undefined;
    function setTail(job){pending++;tail=job.catch(()=>{});void tail.then(()=>{pending--;});}
-   let activeOwnedPlay=null,ownedPlayBinding=null,fixedOwnedPlay=null,fixedInterestCore=null;
+     let activeOwnedPlay=null,ownedPlayBinding=null,fixedOwnedPlay=null,fixedInterestCore=null,fixedKartCountdown=null,fixedMoneyCore=null;
+    const kd=Object.getOwnPropertyDescriptor(options,'kartCountdown');
+    if(kd){
+     check(kd.value&&typeof kd.value==='object'&&typeof originalKartGo==='function'&&typeof originalKartTime==='function','fixed original Kart model and clock required');
+      const original={};for(const key of ['claim','assertCurrent','gridBoundary','sealGrid','goCommitted','claimClock','assertClock','clockSample','clockCommitted']){const d=Object.getOwnPropertyDescriptor(kd.value,key);check(typeof d?.value==='function','fixed Kart callbacks must be data functions');original[key]=d.value;}fixedKartCountdown=Object.freeze(original);
+    }
     const cd=Object.getOwnPropertyDescriptor(options,'interestCore');
     if(cd){
      check(cd.value&&typeof cd.value==='object','fixed original Interest core registration required');
-     const original={};for(const key of ['project','assertCurrent','onCommitted']){const d=Object.getOwnPropertyDescriptor(cd.value,key);check(typeof d?.value==='function','fixed original Interest callbacks must be data functions');original[key]=d.value;}fixedInterestCore=Object.freeze(original);
-    }
+      const original={};for(const key of ['project','assertCurrent','onCommitted']){const d=Object.getOwnPropertyDescriptor(cd.value,key);check(typeof d?.value==='function','fixed original Interest callbacks must be data functions');original[key]=d.value;}fixedInterestCore=Object.freeze(original);
+     }
+     const md=Object.getOwnPropertyDescriptor(options,'moneyCore');
+     if(md){
+      check(md.value&&typeof md.value==='object','fixed original Passive Money registration required');
+      const original={};for(const key of ['project','assertCurrent','onCommitted']){const d=Object.getOwnPropertyDescriptor(md.value,key);check(typeof d?.value==='function','fixed money callbacks must be data functions');original[key]=d.value;}fixedMoneyCore=Object.freeze(original);
+     }
 
    const ownedDescriptor=Object.getOwnPropertyDescriptor(options,'ownedPlay');
    if(ownedDescriptor){
@@ -114,7 +136,7 @@
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run,p:JSON.stringify(c.profile),r:JSON.stringify(c.run)},at=options.now();check(Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000,'invalid actual native acceptance time');let phase=null;
     function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     function confirm(prepared,history,stage){
-       if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared),rankProof=rankWitnessPostimages.get(prepared);interestProofs.delete(prepared);rankWitnessPostimages.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);assertRankWitness(c.run,proposedRun,rankProof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
+         if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared),rankProof=rankWitnessPostimages.get(prepared),kartProof=kartPostimages.get(prepared),kartClockProof=kartCursorPostimages.get(prepared);interestProofs.delete(prepared);rankWitnessPostimages.delete(prepared);kartPostimages.delete(prepared);kartCursorPostimages.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);assertRankWitness(c.run,proposedRun,rankProof);assertKartTransition(c.run,proposedRun,kartProof);assertKartCursor(c.run,proposedRun,kartClockProof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
        const grant=rankCoinPostimages.get(prepared);rankCoinPostimages.delete(prepared);
        const nextRun=grant?.plan.evidence.mode==='backfill'?prepared.run:mirror(nextProfile,prepared.run===undefined?c.run:prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
       const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
@@ -123,10 +145,10 @@
        check(same(c.profile[grantKey],rawBeforeProfile[grantKey])&&same(nextProfile[grantKey],grant?grant.plan.receipt:rawBeforeProfile[grantKey]),'only the original Rank Unlock Coin source may change its receipt');
         const compound=compoundProofs.get(prepared);compoundProofs.delete(prepared);
         if(compound)check(same(rawAfterProfile.compoundInterest,compound.state)&&same(rawBeforeProfile.expInterest,rawAfterProfile.expInterest)&&same(c.profile.expInterest,rawAfterProfile.expInterest),'original Compound Interest result or archived receipt changed');else keepCompound(rawBeforeProfile,rawAfterProfile);
-        assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
+          assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);assertKartTransition(rawBeforeRun,rawAfterRun,kartProof);assertKartCursor(rawBeforeRun,rawAfterRun,kartClockProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
       if(!grant&&keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
-           compound?.beforeWrite();if(grant){check(!auxiliary&&!compound,'Rank Unlock Coins cannot combine journal source families');tx.commitRank({context,before:{...before,[rankCoins.bank]:grant.before},after:{...after,[rankCoins.bank]:grant.plan.indexRaw},rankGrant:grant.plan.evidence});}else if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});try{compound?.durable();guard();options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});compound?.confirmed(after);const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.();}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
+            compound?.beforeWrite();if(grant){check(!auxiliary&&!compound,'Rank Unlock Coins cannot combine journal source families');tx.commitRank({context,before:{...before,[rankCoins.bank]:grant.before},after:{...after,[rankCoins.bank]:grant.plan.indexRaw},rankGrant:grant.plan.evidence});}else if(auxiliary)tx.commitAux({context,before,after,sourceKeys:prepared.sourceKeys,sources:prepared.sources});else tx.commit({context,before,after});try{compound?.durable();guard();options.apply({profile:nextProfile,run:nextRun,raw:after,freshReplacement:proof?.replacement===true,sourceId:prepared.id||null,summary:prepared.summary||null,summaries:prepared.summaries||[]});compound?.confirmed(after);const onCommitted=sourcePublications.get(prepared);sourcePublications.delete(prepared);onCommitted?.(Object.freeze({run:after[RUN],profile:after[PROFILE]}));}catch(error){const failure=Object.assign(new Error('Confirmed native banks could not be published. Reload before retrying: '+error.message),{reloadRequired:true,attempted:true});pause(failure);throw failure;}
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
      }
@@ -301,19 +323,47 @@
   async function changePreferences(ticket,intent){const attempt=yanmaNativeHost.startPreferences(ticket,intent);return transact((snapshot,c)=>{const prepared=yanmaNativeHost.projectPreferences(attempt,snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]});if(prepared.accepted)yanmaNativeHost.authorizeModel(attempt,prepared);return prepared;},intent).then(result=>yanmaNativeHost.acceptPreferences(attempt,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)})).catch(error=>{if(yanmaNativeHost.reject(attempt,error)){try{pause(error)}catch(ignored){}}throw error;});}
   async function createFormIntent(target,intent){const issued=await transact((snapshot,c)=>({accepted:false,ticket:yanmaNativeHost.issueForm(snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]},intent,target)}),intent);return issued.ticket;}
   async function changeForm(ticket,intent){const attempt=yanmaNativeHost.startForm(ticket,intent);return transact((snapshot,c)=>{const prepared=yanmaNativeHost.projectForm(attempt,snapshot,{...c,sourceProfileRaw:c.before[PROFILE],sourceRunRaw:c.before[RUN]},yanmaNativeProgression.spendCoinsHalf);if(prepared.accepted)yanmaNativeHost.authorizeModel(attempt,prepared);return prepared;},intent).then(result=>yanmaNativeHost.acceptForm(attempt,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)})).catch(error=>{if(yanmaNativeHost.reject(attempt,error)){try{pause(error)}catch(ignored){}}throw error;});}
-  function core(request,intent){
+   function goKart(){
+    check(fixedKartCountdown,'the original table Kart countdown is not registered');const gate=fixedKartCountdown.claim();
+    check(gate&&typeof gate.runRaw==='string'&&gate.intent,'the original committed countdown grid is required');
+    const fence=()=>fixedKartCountdown.assertCurrent(gate);
+    return transact((snapshot,c)=>{
+     fence();check(c.before[RUN]===gate.runRaw&&M.BO.kartGrid(snapshot.run),'the original committed countdown grid changed');
+      const at=fixedKartCountdown.gridBoundary(gate,snapshot,c);check(Number.isSafeInteger(at)&&at>=c.at,'original grid cutoff clock changed');
+      originalKartGo(snapshot.run,at);fixedKartCountdown.sealGrid(gate,snapshot.run);
+      const prepared={profile:snapshot.profile,run:snapshot.run};kartPostimages.set(prepared,kartRecord(snapshot.run));kartCursorPostimages.set(prepared,kartCursor(snapshot.run));sourcePublications.set(prepared,readback=>fixedKartCountdown.goCommitted(gate,readback));return prepared;
+    },gate.intent,false,fence,undefined,false,true);
+   }
+   function checkpointKart(){
+    check(fixedKartCountdown,'the original Kart stopwatch is not registered');const gate=fixedKartCountdown.claimClock();
+    // A view exit can publish the already measured foreground segment while
+    // hidden. It cannot supply an intent, model, date or elapsed value.
+    const fence=()=>fixedKartCountdown.assertClock(gate);
+    return transact(snapshot=>{
+     fence();const ms=fixedKartCountdown.clockSample(gate,snapshot.run);if(ms===0)return {accepted:false};
+     originalKartTime(snapshot.run,ms);
+     const prepared={profile:snapshot.profile,run:snapshot.run};kartPostimages.set(prepared,kartRecord(snapshot.run));sourcePublications.set(prepared,()=>fixedKartCountdown.clockCommitted(gate));return prepared;
+    },undefined,false,fence,undefined,false,true);
+   }
+   function core(request,intent){
    const pd=request&&(typeof request==='object'||typeof request==='function')?Object.getOwnPropertyDescriptor(request,'project'):null;
    check(typeof M.CS.prepareNativeCore==='function'&&pd&&Object.prototype.hasOwnProperty.call(pd,'value')&&typeof pd.value==='function','complete original data core source projector required');check(intent&&typeof intent==='object','original core source owner intent required');
    const owned=!!(fixedOwnedPlay&&pd.value===fixedOwnedPlay.project),kd=owned?Object.getOwnPropertyDescriptor(request,'kind'):null,fd=owned?Object.getOwnPropertyDescriptor(request,'preflight'):null;
    if(owned)check((!kd||Object.prototype.hasOwnProperty.call(kd,'value')&&(kd.value===undefined||kd.value==='balatro'))&&(!fd||Object.prototype.hasOwnProperty.call(fd,'value')&&fd.value===undefined),'owned source selectors must be fixed original data');
-   const fixed=!!(fixedInterestCore&&pd.value===fixedInterestCore.project);
+    const fixed=!!(fixedInterestCore&&pd.value===fixedInterestCore.project);
+    const money=!!(fixedMoneyCore&&pd.value===fixedMoneyCore.project);
     const kind=owned?'balatro':request.kind===undefined?'balatro':request.kind;let yanmaFrame=null,ownedState=null;check(['balatro','survey','emerald-poker','emerald-strict-poker'].includes(kind),'unsupported original profile source');if(!owned)check(request.preflight===undefined||kind==='survey'&&typeof request.preflight==='function','only the trusted Survey fence may use preflight');
    let selection=null;const idDescriptor=owned?Object.getOwnPropertyDescriptor(request,'id'):null;if(owned)check(idDescriptor&&Object.prototype.hasOwnProperty.call(idDescriptor,'value')&&typeof idDescriptor.value==='string'&&idDescriptor.value.length>0,'fixed original action id data required');const sourceId=owned?idDescriptor.value:request.id;
    if(owned){check(kind==='balatro','owned PLAY requires the original Balatro source');for(const key of ['project','assertCurrent','onCommitted']){const d=Object.getOwnPropertyDescriptor(request,key);check(d&&Object.prototype.hasOwnProperty.call(d,'value')&&d.value===fixedOwnedPlay[key],'caller may not replace the owned source continuation');}const d=Object.getOwnPropertyDescriptor(request,'selection');check(d&&Object.prototype.hasOwnProperty.call(d,'value')&&Array.isArray(d.value),'original selection data required');selection=[];for(let i=0;i<d.value.length;i++){const entry=Object.getOwnPropertyDescriptor(d.value,String(i));check(entry&&Object.prototype.hasOwnProperty.call(entry,'value')&&typeof entry.value==='string','original selected card data required');selection.push(entry.value);}Object.freeze(selection);}
-   let action=null,replace=false,fixedFence=null;
+    let action=null,replace=false,fixedFence=null;
+    if(money){
+     check(kind==='balatro'&&request.preflight===undefined&&Object.getOwnPropertyDescriptor(request,'id')?.value===sourceId&&typeof sourceId==='string'&&sourceId.length>0,'original fixed money action data required');
+     for(const key of ['assertCurrent','onCommitted'])check(Object.getOwnPropertyDescriptor(request,key)?.value===fixedMoneyCore[key],'caller may not replace a fixed money continuation');
+     fixedFence=()=>fixedMoneyCore.assertCurrent(sourceId,intent);
+    }
     if(fixed){
      const ad=Object.getOwnPropertyDescriptor(request,'action'),id=Object.getOwnPropertyDescriptor(request,'id');action=ad?.value;
-     check(kind==='balatro'&&request.preflight===undefined&&typeof id?.value==='string'&&id.value===sourceId&&sourceId.length>0&&['start-blind','discard','cashout','leave-shop','confirm-skip','buy','buy-use','reroll','buy-voucher','open-pack','reroll-boss','open-tag-pack','choose-pack','skip-pack','use-consumable','sell-consumable','confirm-sell-joker','endless','new-run','confirm-new','confirm-boss-rush','confirm-abandon-run','confirm-drink','confirm-sell','gold-buy','gold-buy-use','gold-buy-voucher','gold-open-pack','gold-reroll'].includes(action),'original fixed action data required');
+       check(kind==='balatro'&&request.preflight===undefined&&typeof id?.value==='string'&&id.value===sourceId&&sourceId.length>0&&['start-blind','discard','cashout','leave-shop','confirm-skip','buy','buy-use','reroll','buy-voucher','open-pack','reroll-boss','open-tag-pack','choose-pack','skip-pack','use-consumable','sell-consumable','mothim-attack','confirm-sell-joker','confirm-retire-kart','endless','new-run','confirm-new','confirm-boss-rush','confirm-abandon-run','confirm-drink','confirm-sell','gold-buy','gold-buy-use','gold-buy-voucher','gold-open-pack','gold-reroll','food-buy'].includes(action),'original fixed action data required');
      for(const key of ['assertCurrent','onCommitted'])check(Object.getOwnPropertyDescriptor(request,key)?.value===fixedInterestCore[key],'caller may not replace a fixed core continuation');
      replace=['new-run','confirm-new','confirm-boss-rush'].includes(action);fixedFence=()=>fixedInterestCore.assertCurrent(sourceId,action,intent);
     }
@@ -323,8 +373,8 @@
       capture:before=>options.captureInstantAction(before,intent,previewAction),detach:releaseOwned
      }:null;
      return transact((snapshot,c,preview)=>{
-      if(owned||fixed)M.CS.bindRankRewards(snapshot.profile,snapshot.run);
-      if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixed)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
+       if(owned||fixed||money)M.CS.bindRankRewards(snapshot.profile,snapshot.run);
+       if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixedFence)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
       // Live time/level presentation may already have applied a no-authority
       // refresh. Replay only the original action from the verified raw bill.
        snapshot.run=M.CS.bindRankRewards(snapshot.profile,JSON.parse(c.before[RUN]));
@@ -336,13 +386,16 @@
       try{return fixedInterestCore.project(snapshot,{...c,interestActionId:sourceId,interestAction:action,interestIntent:intent,start});}finally{open=false;}
      };
      const original=fixed&&!replace&&snapshot.run?ownedPlayBinding.ordinary(yanmaFrame,action,project):null;
-     const candidate=owned?fixedOwnedPlay.project(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection}):original?original.candidate:fixed?project():request.project(snapshot,c);
+      const candidate=owned?fixedOwnedPlay.project(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection}):original?original.candidate:fixed?project():money?fixedMoneyCore.project(snapshot,{...c,moneyId:sourceId,moneyIntent:intent}):request.project(snapshot,c);
     check(candidate&&typeof candidate==='object'&&typeof candidate.then!=='function','core projector must be a synchronous detached candidate');if(candidate.accepted===false)return candidate;
     if(owned)check(ownedState.postludeStarted,'original PLAY postlude must run before projection returns');
      const fresh=replace&&candidate.run&&candidate.run!==snapshot.run;
       const proof=owned?ownedPlayBinding.proof(yanmaFrame):original?.proof||(fresh?{replacement:true}:null);
        const beforeRun=JSON.parse(c.before[RUN]);
-       assertInterestTransition(beforeRun,candidate.run,proof);
+        assertInterestTransition(beforeRun,candidate.run,proof);
+        const nextKart=kartRecord(candidate.run),kartChanged=nextKart!==kartRecord(beforeRun);
+         check(!kartChanged||owned||fixed||money,'unproved Kart RUN transition');
+         const kartSource=(owned||fixed||money)&&(M.BO.kartOpen(beforeRun)||M.BO.kartOpen(candidate.run)),nextKartCursor=kartSource?kartCursor(candidate.run):undefined;
        if(fresh)assertRankStart(candidate,JSON.parse(c.before[PROFILE]),action);
        else check(!rankStartWitness?.(candidate.run),'rank starting rewards are not a continuation');
        const nextWitness=rankWitness(candidate.run),rankChanged=nextWitness!==rankWitness(beforeRun);
@@ -387,16 +440,25 @@
         const prepared=M.CS.prepareNativeCore({context:c.context,before,candidate:{profile:candidate.profile,run:candidate.run},source:{kind,id:sourceId,at:c.at},configuration},candidate.finalizeRewards,activeHistory);
         if(rank9Scored)applyRankCoins(prepared.profile,prepared,planRankCoins(c,rankCoins.tier,'promotion',rank9Scored,prepared.profile));
        if(advancedRank!==undefined)rankPostimages.set(prepared,advancedRank);
-        if(rankChanged)rankWitnessPostimages.set(prepared,nextWitness);
+         if(rankChanged)rankWitnessPostimages.set(prepared,nextWitness);
+         if(kartChanged)kartPostimages.set(prepared,nextKart);
+         if(kartSource)kartCursorPostimages.set(prepared,nextKartCursor);
        check(candidate.summaries===undefined||Array.isArray(candidate.summaries),'invalid original core source summaries');prepared.summaries=[...(candidate.summaries||[]),...(roundSummary?[roundSummary]:[]),...prepared.summaries];
-       if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,promotedTier===undefined?fixedOwnedPlay.onCommitted:()=>fixedOwnedPlay.onCommitted(promotedTier));else if(fixed)sourcePublications.set(prepared,()=>fixedInterestCore.onCommitted(sourceId));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
+        if(proof)interestProofs.set(prepared,proof);if(owned)sourcePublications.set(prepared,readback=>fixedOwnedPlay.onCommitted(promotedTier,readback));else if(fixed)sourcePublications.set(prepared,readback=>fixedInterestCore.onCommitted(sourceId,readback));else if(money)sourcePublications.set(prepared,readback=>fixedMoneyCore.onCommitted(sourceId,readback));else if(typeof request.onCommitted==='function')sourcePublications.set(prepared,()=>request.onCommitted());return prepared;
      }
      if(!preview)return finish();
      check(owned||fixed,'detached instant preview requires an original model');postPreviewCore.set(candidate,finish);return candidate;
-    },intent,false,owned?fixedOwnedPlay.assertCurrent:fixed?fixedFence:request.assertCurrent,owned||fixed?undefined:request.preflight,fixed&&(action==='buy'||action==='start-blind'||action==='discard'),kind==='balatro',turn).then(result=>{const receipt=yanmaNativeHost.accept(yanmaFrame,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)});if(receipt)result.yanmaAnorithReceipt=receipt;return result;}).catch(error=>{if(yanmaNativeHost.reject(yanmaFrame,error)){try{pause(error)}catch(ignored){}}throw error;}).finally(releaseOwned);
+     },intent,false,owned?fixedOwnedPlay.assertCurrent:fixedFence??request.assertCurrent,owned||fixed?undefined:request.preflight,fixed&&(action==='buy'||action==='start-blind'||action==='discard'),kind==='balatro',turn).then(result=>{const receipt=yanmaNativeHost.accept(yanmaFrame,result,{profileRaw:storage.getItem(PROFILE),runRaw:storage.getItem(RUN)});if(receipt)result.yanmaAnorithReceipt=receipt;return result;}).catch(error=>{if(yanmaNativeHost.reject(yanmaFrame,error)){try{pause(error)}catch(ignored){}}throw error;}).finally(releaseOwned);
   }
   function nativeReward(make,intent){let witnesses=null;return transact(({profile,run},c)=>{const prepared=make(profile,c);if(prepared.summary&&!prepared.summary.duplicate&&!own(profile,'achievementXp')){witnesses=Object.fromEntries(M.NFT.AUX_KEYS.map(key=>[key,storage.getItem(key)]));for(const key of M.NFT.AUX_KEYS)bank(key,witnesses[key]);const streak=witnesses[M.NFT.AUX_KEYS[0]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[0]]),tasks=witnesses[M.NFT.AUX_KEYS[1]]===null?null:JSON.parse(witnesses[M.NFT.AUX_KEYS[1]]);prepared.profile=M.AX.prepareBaseline(profile,prepared.profile,{...c,beforeRun:run,beforeSources:{streakHalf:streak?.medalsHalf||0,tasksHalf:tasks?.earnedMedalsHalf||0}}).profile;}return prepared;},intent,false,()=>{if(witnesses)for(const key of M.NFT.AUX_KEYS)check(storage.getItem(key)===witnesses[key],'canonical daily eligibility changed before native baseline confirmation');},undefined,false,true);}
-  function button(intent){return nativeReward((profile,c)=>M.N.prepareButton(profile,c,options.xpConfig(profile,c.at,'native-button')),intent);}
+   function button(intent){return nativeReward((profile,c)=>{
+    const prepared=M.N.prepareButton(profile,c,options.xpConfig(profile,c.at,'native-button'));
+    // A fixed APP confirmation may follow its own original XP pair, never
+    // any intervening writer. This is a readback witness, not an XP source.
+    const witness=options.captureKartReplacementButton?.(intent,c.before);
+    if(witness)sourcePublications.set(prepared,witness);
+    return prepared;
+   },intent);}
   function dart(request,intent){return nativeReward((profile,c)=>M.N.prepareDart(profile,request,c,options.xpConfig(profile,c.at,'physical-dart')),intent);}
   // A display-only witness, including native lock wait and async release. The
   // original lock route/writable guard and its internal recovering scope stay put.
@@ -405,7 +467,7 @@
    try{return await options.withLocks(()=>{recovering=true;try{writable();return tx.recover()}finally{recovering=false}});}
    finally{pendingRecovery--;}
   }
-  const api=Object.freeze({authorityVersion:2,createPreferencesIntent,changePreferences,createFormIntent:createFormIntent,changeForm:changeForm,button,dart,core,source,bankrollCommand,transact:(make,intent)=>transact(make,intent),recover,viewBusy:()=>paused||pending>0||pendingRecovery>0||publicationBarriers.size>0||tx.status().paused===true,status:()=>({paused:paused||tx.status().paused,reason:reason||tx.status().reason})});if(authorityRegistrationForHost)authorityRegistrationForHost.register(api,Object.freeze({metadata:authorityOnly,permit:makePermit,assertPermit,inspect:authorityInspect,legacy:legacyFaucet,native:nativeFaucet,recover:recoverAuthority,completePublication:publishDone,publicationFailed:error=>pause(Object.assign(error,{attempted:true,reloadRequired:true})),locksAvailable:()=>typeof globalThis.navigator?.locks?.request==='function'&&typeof options.applyAuthority==='function'&&typeof options.authorityReady==='function'}));return api;
+   const api=Object.freeze({authorityVersion:2,createPreferencesIntent,changePreferences,createFormIntent:createFormIntent,changeForm:changeForm,button,dart,core,source,bankrollCommand,goKart,checkpointKart,transact:(make,intent)=>transact(make,intent),recover,viewBusy:()=>paused||pending>0||pendingRecovery>0||publicationBarriers.size>0||tx.status().paused===true,status:()=>({paused:paused||tx.status().paused,reason:reason||tx.status().reason})});if(authorityRegistrationForHost)authorityRegistrationForHost.register(api,Object.freeze({metadata:authorityOnly,permit:makePermit,assertPermit,inspect:authorityInspect,legacy:legacyFaucet,native:nativeFaucet,recover:recoverAuthority,completePublication:publishDone,publicationFailed:error=>pause(Object.assign(error,{attempted:true,reloadRequired:true})),locksAvailable:()=>typeof globalThis.navigator?.locks?.request==='function'&&typeof options.applyAuthority==='function'&&typeof options.authorityReady==='function'}));return api;
  }
  return Object.freeze({create,mirror,PLAYER_XP_CONFIG});
 });
