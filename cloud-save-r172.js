@@ -338,17 +338,35 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   }
   return desired;
  }
- // UTF-16 keys+values and a conservative margin are an admission estimate,
- // not a portable Web Storage quota probe. Never allocate a dummy key.
- const RESTORE_ESTIMATE_LIMIT=5*1024*1024-64*1024;
- function restoreFits(storage,variants){
-  let total=0;const sizes=new Map();const count=(k,v)=>v===null?0:2*(k.length+v.length);
+  // UTF-16 keys+values and a conservative margin are an admission estimate,
+  // not a portable Web Storage quota probe. Never allocate a dummy key.
+  const RESTORE_ESTIMATE_LIMIT=5*1024*1024-64*1024;
+ const cloudUnits=(k,v)=>v===null?0:2*(k.length+v.length);
+ function restoreFits(storage,variants,ordered=false){
+  let total=0;const sizes=new Map();
   for(let i=0;i<storage.length;i++){
-   const k=storage.key(i);check(typeof k==='string'&&!sizes.has(k),'Browser storage changed during restore sizing.');const v=storage.getItem(k);check(v!==null,'Browser storage changed during restore sizing.');sizes.set(k,count(k,v));
+   const k=storage.key(i);check(typeof k==='string'&&!sizes.has(k),'Browser storage changed during restore sizing.');const v=storage.getItem(k);check(v!==null,'Browser storage changed during restore sizing.');sizes.set(k,cloudUnits(k,v));
   }
-  for(const image of variants)for(const [k,v]of Object.entries(image))sizes.set(k,Math.max(sizes.get(k)??0,count(k,v)));
-  for(const size of sizes.values())total+=size;
+  if(ordered){
+   for(const size of sizes.values())total+=size;let peak=total;
+   for(const step of variants){for(const [k,v]of Object.entries(step)){const n=cloudUnits(k,v);total+=n-(sizes.get(k)??0);sizes.set(k,n);}peak=Math.max(peak,total);}
+   total=peak;
+  }else{
+   for(const image of variants)for(const [k,v]of Object.entries(image))sizes.set(k,Math.max(sizes.get(k)??0,cloudUnits(k,v)));
+   for(const size of sizes.values())total+=size;
+  }
   if(total>RESTORE_ESTIMATE_LIMIT)throw Object.assign(Error('Not enough estimated browser storage to safely keep the backup and both restore images. Restore did not start. Keep your browser data and export a copy.'),{code:'restore-space-estimate'});
+ }
+ // Compact restore uses the existing local backup as its one durable full
+ // preimage. Never discard rollback bytes as banks are replaced. Shrinks first
+ // in BOTH directions bound intermediate occupancy by the two endpoint sizes.
+ const CLOUD_COMPACT_LIMIT=64*1024,cloudHash=raw=>raw===null?null:requireModel('NFT','digest').digest(JSON.stringify(raw));
+ const cloudRawHash=raw=>raw===null||typeof raw==='string'&&/^[a-f0-9]{64}$/.test(raw);
+ function cloudWriteOrder(before,after){const delta=([k,v])=>cloudUnits(k,v)-cloudUnits(k,before[k]);return Object.entries(after).filter(([k,v])=>before[k]!==v).sort((a,b)=>delta(a)-delta(b));}
+ function cloudOrigin(href){const url=new URL(href);check(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password,'Compact restore needs its original website.');return url.origin;}
+ function assertCompactSlot(storage,SS,before,after){
+  const m=SS.peek(storage),s=m?.slots[m.active-1];check(s&&s.profileSeen===(before.keys[PROFILE]!==null),'Compact restore needs the original slot and its complete backup.');
+  for(const image of [before,after])if(image){const p=JSON.parse(image.keys[PROFILE]);if(p?.achievementXp?.host)requireModel('AX','assertHost').assertHost(p,{id:s.id,generation:s.generation});}
  }
  function otherRestorePending(storage,SS){return [SS.JOURNAL_KEY,'danis-table.tutorial-journal.v1','danis-table.tutorial-journal.commit-marker.v6','danis-table.manual-recovery.journal.v1'].some(k=>storage.getItem(k)!==null);}
  function token(){return root?.crypto?.randomUUID?.()||'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
@@ -402,7 +420,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const terminal=Object.fromEntries(Object.entries(target).filter(([k,v])=>!sessionKey(k)||v!==null));
   after=validateSnapshotImage({...after,version,keys:terminal},loc);
   const backup=JSON.stringify(before),pair={version,before,after,...(version===2?{slot:{id:sp.id,generation:sp.generation,profileSeen:sp.profileSeen}}:{})};
-  const prepared=JSON.stringify({...pair,phase:'prepared'}),committed=JSON.stringify({...pair,phase:'committed'});
+  let prepared=JSON.stringify({...pair,phase:'prepared'}),committed=JSON.stringify({...pair,phase:'committed'}),compact=false;
   for(const k of Object.keys(target))if(!own(live,k))live[k]=null;
 
   const shadow={...live};
@@ -410,13 +428,27 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   function fence(){
    owner();check(storage.getItem(SS.META_KEY)===meta&&storage.getItem(rankCoins.bank)===rankIndex&&!otherRestorePending(storage,SS)&&storage.getItem(BACKUP_KEY)===keptBackup&&storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(RESET_KEY)===reset&&completeImage(storage,shadow),'The Cloud restore owner or before/after image changed.');
   }
-  restoreFits(storage,[target,{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},{[JOURNAL_KEY]:committed}]);fence();
+  let writes=Object.entries(target);
+  try{restoreFits(storage,[target,{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},{[JOURNAL_KEY]:committed}]);}
+  catch(error){
+   if(error.code!=='restore-space-estimate'||!root?.TextEncoder||!options.currentUrl||meta===null||oldReset===nextReset)throw error;
+   assertCompactSlot(storage,SS,before,after);
+   const frame={version:3,imageVersion:version,origin:cloudOrigin(options.currentUrl),meta:cloudHash(meta),registry:cloudHash(rankIndex),backup:cloudHash(backup),resetBefore:oldReset,resetAfter:nextReset,after:Object.fromEntries(writes.map(([k,v])=>[k,cloudHash(v)]))};
+   prepared=JSON.stringify({...frame,phase:'prepared'});committed=JSON.stringify({...frame,phase:'committed'});
+   if(committed.length>CLOUD_COMPACT_LIMIT)throw error;
+   // Reserve the larger reset and the larger journal across both routes. A
+   // bulk target step is safe precisely because actual writes shrink first.
+   const largerReset=(oldReset?.length??0)>nextReset.length?oldReset:nextReset;
+   restoreFits(storage,[{[BACKUP_KEY]:backup,[JOURNAL_KEY]:committed,[RESET_KEY]:largerReset},target],true);
+   writes=cloudWriteOrder(live,target);compact=true;
+  }
+  fence();
   options.onReady?.();fence();
   try{
    attempted=true;put(storage,BACKUP_KEY,backup);keptBackup=backup;fence();
    put(storage,JOURNAL_KEY,prepared);journal=prepared;fence();
    put(storage,RESET_KEY,nextReset);reset=nextReset;fence();writeBanks=true;
-   for(const [key,raw]of Object.entries(target))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
+   for(const [key,raw]of writes)if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
    fence();put(storage,JOURNAL_KEY,committed);journal=committed;fence();
    put(storage,JOURNAL_KEY,null);journal=null;fence();return {ok:true};
   }catch(error){
@@ -425,7 +457,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
    try{
     fence();
     if(journal===prepared){
-     for(const [key,raw]of Object.entries(live))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
+     for(const [key,raw]of compact?cloudWriteOrder(shadow,live):Object.entries(live))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
      if(reset!==oldReset){fence();put(storage,RESET_KEY,oldReset);reset=oldReset;fence();}
      fence();put(storage,JOURNAL_KEY,null);journal=null;fence();
     }
@@ -434,6 +466,30 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
    }catch(state){if(state.safePrewrite||state.safeRollback)throw state;}
    throw Object.assign(Error('Restore could not be confirmed. Keep browser data and the local backup. Reload safely to check the retained journal.'),{reloadRequired:attempted});
   }
+ }
+ function recoverCompactCloud(storage,options,SS,j,raw,metaRaw,resetRaw,backupRaw){
+  fields(j,['version','imageVersion','origin','meta','registry','backup','resetBefore','resetAfter','after','phase'],'compact Cloud journal');
+  const registry=storage.getItem(rankCoins.bank);
+  check(raw.length<=CLOUD_COMPACT_LIMIT&&JSON.stringify(j)===raw&&[1,2].includes(j.imageVersion)&&['prepared','committed'].includes(j.phase)&&options.currentUrl&&cloudOrigin(options.currentUrl)===j.origin&&metaRaw!==null&&j.meta===cloudHash(metaRaw)&&j.registry===cloudHash(registry)&&backupRaw!==null&&j.backup===cloudHash(backupRaw),'Compact Cloud recovery no longer matches its owner, registry or exact backup.');
+  check((j.resetBefore===null||typeof j.resetBefore==='string')&&typeof j.resetAfter==='string'&&j.resetAfter.length>0&&j.resetBefore!==j.resetAfter&&(resetRaw===j.resetAfter||j.phase==='prepared'&&resetRaw===j.resetBefore),'Compact Cloud reset witness changed.');
+  check(record(j.after)&&KEYS.every(k=>own(j.after,k))&&Object.entries(j.after).every(([k,v])=>(KEYS.includes(k)||sessionKey(k))&&cloudRawHash(v))&&j.after[PROFILE]!==null,'Invalid compact Cloud bank witnesses.');
+  const url=j.imageVersion===2?options.currentUrl:null,before=validateSnapshotImage(JSON.parse(backupRaw),url,j.imageVersion===2);
+  check(Object.keys(before.keys).every(k=>own(j.after,k))&&sessionKeys(storage).every(k=>own(j.after,k)),'A foreign Cloud bank was found. All saves were kept.');
+  const shadow=Object.fromEntries(Object.keys(j.after).map(k=>[k,storage.getItem(k)])),initialBefore=Object.fromEntries(Object.keys(j.after).map(k=>[k,before.keys[k]??null]));
+  const isCommitted=j.phase==='committed';let reset=resetRaw;
+  for(const [k,v]of Object.entries(shadow))check((!isCommitted&&v===initialBefore[k])||cloudHash(v)===j.after[k],'A compact Cloud bank did not match its saved witness. All saves were kept.');
+  const after=isCommitted?validateSnapshotImage({version:j.imageVersion,capturedAt:before.capturedAt,keys:Object.fromEntries(Object.entries(shadow).filter(([k,v])=>!sessionKey(k)||v!==null))},url):null;
+  assertCompactSlot(storage,SS,before,after);
+  function fence(journal){
+   options.assertOwner();check(storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(BACKUP_KEY)===backupRaw&&storage.getItem(SS.META_KEY)===metaRaw&&storage.getItem(rankCoins.bank)===registry&&storage.getItem(RESET_KEY)===reset&&!otherRestorePending(storage,SS)&&completeImage(storage,shadow),'Compact Cloud recovery witnesses changed. All recovery evidence was kept.');
+  }
+  fence(raw);let rewritten=false;
+  if(!isCommitted){
+   for(const [k,v]of cloudWriteOrder(shadow,initialBefore)){fence(raw);put(storage,k,v);shadow[k]=v;rewritten=true;}
+   if(reset!==j.resetBefore){fence(raw);put(storage,RESET_KEY,j.resetBefore);reset=j.resetBefore;rewritten=true;}
+  }
+  fence(raw);put(storage,JOURNAL_KEY,null);fence(null);
+  return {recovered:true,phase:j.phase,retiredWithoutRewrite:!rewritten};
  }
  // Retire an already applied image without allocating a new reset marker
  // or rewriting banks. An incomplete image needs separate recovery, never a
@@ -450,6 +506,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   }
   fence(raw);let j;
   try{j=JSON.parse(raw);}catch(_){throw Error('Cloud recovery journal is unreadable.');}
+  if(j?.version===3)return recoverCompactCloud(storage,options,SS,j,raw,metaRaw,resetRaw,backupRaw);
   fields(j,j?.version===2?['version','phase','before','after','slot']:['version','phase','before','after'],'restore journal');check([1,2].includes(j.version)&&['prepared','committed'].includes(j.phase),'Unsupported Cloud recovery journal.');
   const localUrl=j.version===2?options.currentUrl??null:null;
   check(j.version===1||localUrl!==null,'The local Cloud journal needs its original origin.');
