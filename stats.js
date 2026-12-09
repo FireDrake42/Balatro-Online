@@ -228,13 +228,14 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   }
   function validEvent(e) {
     if (!object(e) || !count(e.seq) || e.seq === 0 || !nonnegative(e.baseXp)) throw new TypeError('Invalid statistics event receipt.');
+    if(own(e,'dolphin')&&(e.kind!=='hand-play'||own(e,'sagaSix'))||own(e,'sagaSix')&&(e.kind!=='hand-play'||e.cards!==6||Object.getOwnPropertyDescriptor(e,'sagaSix')?.value!==true))throw new TypeError('Invalid Saga statistics receipt.');
     var expected;
     if (e.kind === 'shop-spend' && nonnegative(e.dollars)) expected = e.dollars;
     else if (e.kind === 'hand-level' && identifier(e.hand) && count(e.levels)) expected = 3 * e.levels;
     else if (e.kind === 'blind-win' && count(e.ante) && count(e.blindIndex) && e.blindIndex <= 2) expected = [3,5,10][e.blindIndex] * e.ante;
     else if (e.kind === 'tarot-use' && identifier(e.tarotId)) expected = 3;
     else if (e.kind === 'blind-skip' && count(e.ante) && count(e.blindIndex) && e.blindIndex <= 1) expected = 5;
-    else if (e.kind === 'hand-play' && count(e.cards) && e.cards >= 1 && e.cards <= 6) expected = e.cards;
+    else if (e.kind === 'hand-play' && (own(e,'dolphin') ? Object.getOwnPropertyDescriptor(e,'dolphin')?.value===true&&e.cards===7 : count(e.cards)&&e.cards>=1&&e.cards<=6)) expected = e.cards;
     else if (e.kind === 'joker-buy' && identifier(e.jokerId)) expected = 3;
     if (!nonnegative(expected) || expected !== e.baseXp) throw new TypeError('Statistics require an actual, source-matched progression receipt.');
     return e;

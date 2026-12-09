@@ -2,7 +2,7 @@
    has its full storage budget for saves. Restores offline support when the
    device has room again. */
 'use strict';
-const VERSION = 'bankroll-kart-test-2d7e27f7c1f6-online-only';
+const VERSION = 'bankroll-saga-test-3375144a8c45-online-only';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('activate', (event) => {
   event.waitUntil((async () => {

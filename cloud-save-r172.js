@@ -33,7 +33,9 @@
   }
   function advance(profile,scored){
    const before=read(profile);
-   check(count(scored)&&scored<=6,'Player Rank requires the unique scoring-card count of one physical hand.');
+   // The native host still derives this count from its authenticated trigger
+   // witness; Dolphin can make a seventh distinct physical scorer possible.
+   check(count(scored)&&scored<=7,'Player Rank requires the unique scoring-card count of one physical hand.');
    if(!scored||before.tier===tiers.length)return before;
    let tier=before.tier,cards=before.cards+scored;
    while(tier<tiers.length&&cards>=tiers[tier-1].required){cards-=tiers[tier-1].required;tier++;}

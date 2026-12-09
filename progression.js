@@ -694,6 +694,7 @@
     if(own(event,'stakeXp10'))XP.stakeXp10(optionalData(event,'stakeXp10'));
     if(own(event,'pokerXpMultiplier')) pokerXpMultiplier({pokerXpMultiplier:optionalData(event,'pokerXpMultiplier')});
     if(own(event,'jokerXpMultiplier'))jokerXpMultiplier(event);
+    if(own(event,'dolphin')&&(event.kind!=='hand-play'||own(event,'sagaSix'))||own(event,'sagaSix')&&(event.kind!=='hand-play'||event.cards!==6||optionalData(event,'sagaSix')!==true))throw new TypeError('Invalid Saga selection receipt.');
     if (own(event, 'potionXpMultiplier') && event.potionXpMultiplier !== 1 && event.potionXpMultiplier !== 2) {
       throw new TypeError('Progression potion XP multiplier snapshot must be 1 or 2.');
     }
@@ -714,9 +715,10 @@
       if (!integer(event.ante, 0, MAX_SAFE) || !integer(event.blindIndex, 0, 1)) throw new TypeError('Skip XP requires an actual Small or Big Blind and its Ante.');
       expected = 5;
     } else if (event.kind === 'hand-play') {
-      // The engine gates fresh six-card selections at actual Player Level35.
-      // Receipts remain valid on later profile sync/reload, not just that level.
-      if (!integer(event.cards, 1, 6)) throw new TypeError('Played-hand XP requires the actual selected card count from 1 to 6.');
+      // Only a freshly admitted physical seventh (Dolphin) emits this marker;
+      // its historical receipt also remains valid after Dolphin is sold.
+      var seventh=own(event,'dolphin')&&optionalData(event,'dolphin')===true;
+      if (own(event,'dolphin') ? !seventh||event.cards!==7 : !integer(event.cards, 1, 6)) throw new TypeError('Played-hand XP requires the actual selected card count (1–6, or 7 with Dolphin).');
       expected = event.cards;
     } else if (event.kind === 'joker-buy') {
       if (!identifier(event.jokerId)) throw new TypeError('Joker-purchase XP requires the acquired shop Joker ID.');

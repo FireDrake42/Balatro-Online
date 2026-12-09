@@ -137,7 +137,7 @@
  }
  // Pure proposal only. The native private selection reducer authorizes its EXACT result.
  function creditPlayedRank6(state,physicalRank6Count,actionId,lineage){
-  check(count(physicalRank6Count)&&physicalRank6Count<=6&&gbId(actionId),'Invalid physical rank6 proposal.');
+   check(count(physicalRank6Count)&&physicalRank6Count<=7&&gbId(actionId),'Invalid physical rank6 proposal.');
   const n=startGB(state,lineage),g=n.gb;check(g.lastAction!==actionId,'Duplicate Emerald physical action.');
   check(g.revision<Number.MAX_SAFE_INTEGER&&g.earned<=Number.MAX_SAFE_INTEGER-physicalRank6Count,'Emerald GB counter exhausted.');
   g.revision++;g.earned+=physicalRank6Count;g.lastAction=actionId;return n;
