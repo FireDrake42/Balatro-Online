@@ -265,10 +265,40 @@
   add('frenzy_joker','Gold lightning across a saturated amp dial','scarlet-voltage','#d8a67c');
   add('music_joker','Lilac cartridge with a square-wave label','chip-cartridge','#9fadd6');
   add('ad_watcher','Miniature teal CRT with a blinking pixel eye','broadcast-crt','#77b6b0');
+
+  // Mario Jokers: original hand-authored subjects for the Mario Kart World and
+  // Mario Saga sets. Added after the delivered boundary so their previews only
+  // pay for the palette entries they use.
+  add('mario_kart_world','Gold coin rolling on a kart wheel with speed lines','mkw-coin-kart','#e9b75d');
+  add('goomba','Brown chestnut cap with angry eyes and two small feet','goomba','#c69a72');
+  add('wiggler','Green segmented caterpillar with a red nose and flower antennae','wiggler','#9dc37f');
+  add('dry_bones','Pale skull-turtle with a cracked shell','dry-bones','#cfd3cb');
+  add('penguin','Round black-and-white bird with an orange beak','penguin','#9fb6c9');
+  add('nabbit','Purple rabbit with a bandana and a full sack','nabbit','#b79ac9');
+  add('piranha_plant','Red spotted head on a green stem with leaves','piranha-plant','#c98a86');
+  add('sidestepper','Red crab with two raised claws','sidestepper','#c98978');
+  add('cheep_cheep','Round red fish with a white belly and fins','cheep-cheep','#d18d84');
+  add('stingby','Striped bee with broad wings and a stinger','stingby','#d8b878');
+  add('pokey','Three stacked green cactus segments with spines','pokey','#9bb996');
+  add('snowman','White snow figure with a scarf and twig arms','snowman','#b8c6cd');
+  add('coin_coffer','Fat coin purse with eyes and coins spilling out','coin-coffer','#c9a978');
+  add('fish_bone','Fish skeleton with a full spine and tail','fish-bone','#c3c8c2');
+  add('dolphin','Grey-blue dolphin leaping over a wave','dolphin','#8fb0c4');
+  add('cataquack','Duck-like creature with a sprouting plant tail','cataquack','#d3b07f');
+  add('swoop','Purple bat with wide scalloped wings','swoop','#b49ac6');
   Object.freeze(catalog);
   var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   var fallback=Object.freeze({subject:'Neutral engraved card back',motif:'fallback',accent:'#aab2ae',variant:''});
 
+  // Mario pixel sprites: 16x16 hand-authored grids, rendered as merged
+  // horizontal runs so a card costs only a few dozen rects.
+  var PIXPAL={"K":"#17222d","W":"#f7ecd5","B":"#b07a4a","L":"#e2c39c","R":"#cf5f5f","D":"#8f3f3f","G":"#7fae6f","E":"#4f7a45","Y":"#e9b75d","O":"#e9a24c","P":"#9a7ab5","S":"#9aa9b4","N":"#2f4a5c","C":"#8fb0c4","F":"#f2c28c"};
+  var PIX=Object.freeze({"mkw-coin-kart":["................","................","...KKKK.........","..KYYYYK...KKKKK",".KYYYYYYK..KWWWK",".KYYKKYYK..KKKKK","KYYYKKYYYK.KKKKK","KYYYYYYYYK.KRRRK","KYYYYYYYYK.KKKKK",".KYYYYYYK..KKKKK",".KYYYYYYK..KWWWK","..KYYYYK...KKKKK","...KKKK.........","................","................","................"],"goomba":["................","....KKKKKKKK....","..KKBBBBBBBBKK..",".KBBBBBBBBBBBBK.","KBBBBBBBBBBBBBBK","KBBKKKBBBBKKKBBK","KBBKWWKBBKWWKBBK","KBBKWKKBBKKWKBBK","KBBKKKBBBBKKKBBK","KBBBBBBBBBBBBBBK",".KBBBBBBBBBBBBK.","..KKBBBBBBBBKK..","...KKLLLLLLKK...","..KKLLKKKKLLKK..",".KKLLK....KLLKK.",".KKKK......KKKK."],"wiggler":["................","...........YY...","..........YYYY..","...........GG...","........GGGG....",".....KKGGGGGKK..","...KKGGGGGGGGGKK","..KGGGGGGGGGGGGK",".KGGGGGGGGGGGGRR",".KGGKWWKGGKWWKRR",".KGGKWWKGGKWWKRR","..KGGGGGGGGGGGGK","...KKGGGGGGGGKK.",".....KKGGGGKK...",".......KKKK.....","................"],"dry-bones":["................","....KKKKKKKK....","..KKWWWWWWWWKK..",".KWWWWWWWWWWWWK.",".KWWKKWWWWKKWWK.",".KWKKKKWWKKKKWK.",".KWWWWWWWWWWWWK.",".KWWWKKKKKKWWWK.","..KWWWWWWWWWWK..","...KKWWWWWWKK...","..KKSSKKKKSSKK..",".KSSSSKWWKSSSSK.",".KSSSSSSSSSSSSK.","..KKSSSSSSSSKK..","...KKKKKKKKKK...","................"],"penguin":["................",".....KKKKKK.....","....KNNNNNNK....","...KNNNNNNNNK...","...KNKWWKKWNK...","...KNKWWKKWNK...","...KNNNOOONNK...","....KNNNNNNK....","...KNNWWWWNNK...","..KNNWWWWWWNNK..","..KNNWWWWWWNNK..","..KNNWWWWWWNNK..","...KNNWWWWNNK...","....KKKKKKKK....","...KOOK..KOOK...","...KKKK..KKKK..."],"nabbit":["................","..KKK......KKK..",".KPPPK....KPPPK.",".KPPPK....KPPPK.",".KPPPK....KPPPK.","..KKKKKKKKKKKK..",".KPPPPPPPPPPPPK.",".KPPKKPPPPKKPPK.",".KPPKWKPPKWKPPK.",".KPPPPPPPPPPPPK.",".KPPKKKKKKKKPPK.","..KPPPPPPPPPPK..","...KKRRRRRRKK...","..KKRKKKKKKRKK..",".KRRRK....KRRRK.",".KKKKK....KKKKK."],"piranha-plant":["................",".....KKKKKK.....","...KKRRRRRRKK...","..KRRWWRRRRRRK..",".KRRRWWRRRRRRRK.",".KRRRRRRRWWRRRK.",".KRRRRRRRWWRRRK.",".KRRRRRRRRRRRRK.",".KWWRRRRRRRRRRK.","..KKWWWWWWWWKK..","...KKGGGGGGKK...","....KGGGGGGK....","....KGGGGGGK....","..KKKGGGGGGKKK..",".KGGGKGGGGKGGGK.",".KKKKKKKKKKKKKK."],"sidestepper":["................","..KK........KK..",".KRRK......KRRK.",".KRRRK....KRRRK.","..KRRRKKKKRRRK..","...KKRRRRRRKK...",".KKRRRRRRRRRRKK.","KRRRRRRRRRRRRRRK","KRRKWWKRRKWWKRRK","KRRKWWKRRKWWKRRK","KRRRRRRRRRRRRRRK",".KKRRRRRRRRRRKK.","..KKRKKRRKKRKK..",".KKKKKK..KKKKKK.",".KRRRRK..KRRRRK.","..KKKK....KKKK.."],"cheep-cheep":["................","................",".....KKKKKK.....","...KKRRRRRRKK...","..KRRRRRRRRRRK..",".KRRRRRRRRRRRRK.",".KRRRWWWWWRRRRK.","KRRRRWWKWWKRRRRK","KRRRRWWKWWKRRRRK","KRRRRRWWWWWRRRRK",".KRRRRRRRRRRRRK.","..KKRRRRRRRRKK..","...KKRRRRRRKK...",".....KKKKKK.....","................","................"],"stingby":["................","................","..KKK......KKK..",".KWWWK....KWWWK.","KWWWWWK..KWWWWWK","KWWWWWKKKKWWWWWK",".KKKYYKYYKYYKKK.","...KYYKYYKYYK...","...KYYKYYKYYK...","...KKKKKKKKKK...","....KYYKYYKYK...","....KYYKYYKYK...",".....KKKKKKK....",".......KYYK.....","........KK......","................"],"pokey":["................","......KKKK......",".....KGGGGK.....",".....KGKKGK.....",".....KGKKGK.....",".....KGGGGK.....","....KKGGGGKK....","....KGGGGGGK....","...KKGGGGGGKK...","...KGGGGGGGGK...","..KKGGGGGGGGKK..","..KGGGGGGGGGGK..","..KGGKGGGGKGGK..","..KGGKGGGGKGGK..","..KKKKKKKKKKKK..","................"],"snowman":["................",".....KKKKKK.....","....KWWWWWWK....","....KWKWWKWK....","....KWKWWKWK....","....KWWOOOWK....","....KWWWWWWK....","...KKRRRRRRKK...","..KRRKRRRRKRRK..","..KKKKKKKKKKKK..","...KWWWWWWWWK...","..KWWWWWWWWWWK..","..KWWKWWWWKWWK..","..KWWKWWWWKWWK..","...KKWWWWWWKK...","....KKKKKKKK...."],"coin-coffer":["................","....KK....KK....","...KYYK..KYYK...","..KKYYKKKKYYKK..",".KBBBBBBBBBBBBK.",".KBBKBBBBBBKBBK.","KBBBBBBBBBBBBBBK","KBBKWWKBBKWWKBBK","KBBKWKKBBKKWKBBK","KBBBBBBBBBBBBBBK","KBBBBKKKKKKBBBBK",".KBBBBBBBBBBBBK.","..KKBBBBBBBBKK..","...KKBBBBBBKK...",".....KKKKKK.....","................"],"fish-bone":["................","................","....KKKKKK......","..KKWWWWWWKK....",".KWWKWWWWKWWK...",".KWWWWWWWWWWKKK.","..KKWWKKWWKWWWWK","....KKKKKKKWWWWK","..KKWWKKWWKWWWWK",".KWWWWWWWWWWKKK.",".KWWKWWWWKWWK...","..KKWWWWWWKK....","....KKKKKK......","................","................","................"],"dolphin":["................","..........KK....",".........KCCK...","........KCCCCK..",".......KCCCCCCK.","..KK..KCCCKCCK..",".KCCKKCCCCCCK...","KCCCCCCCCCCK....","KCCCCCCCCCK.....",".KCCCCCCCK......","..KKCCCCK.......","....KKKK........","................","................","................","................"],"cataquack":["................","..........YY....",".........YYYY...","..........GG....",".......KKGG.....","....KKKYYKK.....","..KKYYYYYYYK....",".KYYYYYYYYYYK...",".KYYKWWKKWWK....",".KYYKWWKKWWK....",".KYYYYOOOYYK....",".KYYYYYYYYYK....","..KKYYYYYKK.....","...KKKKKK.......","..KKK..KKK......","..KK....KK......"],"swoop":["................","................","..KK........KK..",".KPPK......KPPK.","KPPPPK....KPPPPK","KPPPPPKKKKPPPPPK","KPPPPPPPPPPPPPPK",".KPPPPPPPPPPPPK.","..KPPKPPPPKPPK..","...KPKWWKKWPK...","...KPKWWKKWPK...","....KPPKKPPK....","....KPPKKPPK....",".....KKKKKK.....","................","................"]});
+  function pix(id){var rows=PIX[id];if(!rows)return '';var out='<g transform="scale(8)">',y,x,c,run;
+   for(y=0;y<rows.length;y++){var row=rows[y];x=0;
+    while(x<row.length){c=row.charAt(x);if(c==='.'){x++;continue;}run=1;while(x+run<row.length&&row.charAt(x+run)===c)run++;
+     out+='<rect x="'+x+'" y="'+y+'" width="'+run+'" height="1" fill="'+PIXPAL[c]+'"/>';x+=run;}}
+   return out+'</g>';}
   function draw(d){var m=d.motif,a=d.accent,v=d.variant,s='',i;
     if(m.indexOf('ace-')===0){return card(64,64,53,74,-8,v,false)+path('M32 36L42 27M86 94l9-12','none','url(#gold)',3)+ribbon(44,100,39,a)+studs([[45,26,2],[88,31,2],[36,89,2],[91,96,2]],gold)+shine(96,40);}
     if(m.indexOf('red-')===0&&m!=='red-card')return faceFan(m.slice(4),Number(v),false);
@@ -538,6 +568,23 @@
       case 'scarlet-voltage':return path('M26 84a40 40 0 1 1 76 0v15H26Z','url(#steel)',ink,2.7)+path('M33 81a33 33 0 1 1 62 0l-4 11H37Z','url(#black)',ink,1.7)+path('M37 69l7-1m1-18 5 5m15-14v8m18 1-6 6m14 13-7-1','none','#f4e3ba',2.2)+path('M70 45 50 71h14l-7 20 24-29H68Z','url(#gold)','#d06954',2.3)+path('M40 95h48','none','#ec937a',2.8)+star(23,39,7,'#f1bc8f')+star(107,49,6,'#efab96');
       case 'chip-cartridge':return group(path('M29 34h17v-6h36v6h16v59l-7 9H35l-6-8Z','url(#violet)',ink,2.6)+rect(35,42,57,38,4,'#263448',ink,1.6)+path('M40 67h9V54h11v13h10V54h10v13h7','none','#b9f1d2',2.5)+path('M41 88h45m-36 6h28','none','#e2c6af',2.3)+path('M29 79h6m58 0h5','none','#ffdddd',2),'rotate(-9 64 64)')+path('M103 32v-13l9-2v12','none','#ffdda4',2.5)+ellipse(99,34,4,3,'url(#gold)')+ellipse(108,31,4,3,'url(#gold)')+shine(26,35);
       case 'broadcast-crt':return path('M48 38l13-14 14 14m-14-14-4-9','none','url(#gold)',2.8)+circle(57,15,2.4,gold)+rect(24,38,82,60,10,'url(#green)',ink,2.8)+rect(31,45,57,45,10,'#142d37',ink,2)+path('M36 72l7-9h8v-5h16v5h8l6 9-8 7H45Z','#b0e5c4')+rect(55,63,12,16,2,'#357e91')+rect(61,65,4,4,1,pale)+path('M34 51h44m-44 4h46m-45 27h47','none','#98d2cb55',1.4)+circle(97,55,4,'url(#gold)',ink,1.15)+circle(97,68,4,'url(#blue)',ink,1.15)+path('M94 79h6m-6 5h6m-64 15-4 6m63-6 4 6','none',ink,2.5)+star(101,28,5,'#ffb9ad');
+      case 'mkw-coin-kart':return pix('mkw-coin-kart');
+      case 'goomba':return pix('goomba');
+      case 'wiggler':return pix('wiggler');
+      case 'dry-bones':return pix('dry-bones');
+      case 'penguin':return pix('penguin');
+      case 'nabbit':return pix('nabbit');
+      case 'piranha-plant':return pix('piranha-plant');
+      case 'sidestepper':return pix('sidestepper');
+      case 'cheep-cheep':return pix('cheep-cheep');
+      case 'stingby':return pix('stingby');
+      case 'pokey':return pix('pokey');
+      case 'snowman':return pix('snowman');
+      case 'coin-coffer':return pix('coin-coffer');
+      case 'fish-bone':return pix('fish-bone');
+      case 'dolphin':return pix('dolphin');
+      case 'cataquack':return pix('cataquack');
+      case 'swoop':return pix('swoop');
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }

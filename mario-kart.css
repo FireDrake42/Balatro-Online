@@ -10,10 +10,41 @@
 #kart-place-meter[data-place-tier="silver"]{color:#d7e5ef}
 #kart-place-meter[data-place-tier="bronze"]{color:#d99a77}
 #kart-place-meter[data-place-tier="orange"]{color:#ffad52}
+/* The race view is a small planet: dark space with faint stars, a curved
+   Earth horizon with ocean, continents and cloud bands, then the road and the
+   checkered finish strip. Panels stay opaque so contrast and hit testing are
+   unchanged. */
 #app [data-kart-track],#app .kart-grid{
-  --kart-checker:conic-gradient(#101d25 25%,#182932 0 50%,#101d25 0 75%,#182932 0);
-  background:var(--kart-checker) 0 0/24px 24px #101d25;
-  padding:clamp(.5rem,1.5vw,1rem);border:2px solid #506976;
+  --kart-stars:
+    radial-gradient(circle at 12% 18%,#ffffff 0 1px,#ffffff00 1.6px) 0 0/96px 74px,
+    radial-gradient(circle at 68% 32%,#ffffffcc 0 1px,#ffffff00 1.6px) 0 0/142px 118px,
+    radial-gradient(circle at 38% 62%,#ffffff99 0 1px,#ffffff00 1.6px) 0 0/186px 156px;
+  --kart-space:linear-gradient(#04070f 0%,#071229 55%,#0a1c3a 100%);
+  --kart-atmo:radial-gradient(circle at 50% 124%,#7fc4ff66 0 41%,#7fc4ff00 46%);
+  --kart-ocean:radial-gradient(circle at 50% 124%,#2f86d8 0 40%,#2268b4 46%,#174d8c 52%,#0d2f5a 58%,#071a33 62%,#071a3300 63%);
+  --kart-land:
+    radial-gradient(closest-side,#49a35c 96%,#49a35c00) 34% 78%/30% 20% no-repeat,
+    radial-gradient(closest-side,#57b168 96%,#57b16800) 58% 88%/38% 26% no-repeat,
+    radial-gradient(closest-side,#3f9350 96%,#3f935000) 76% 72%/22% 16% no-repeat,
+    radial-gradient(closest-side,#5cbb6e 96%,#5cbb6e00) 16% 92%/26% 18% no-repeat;
+  --kart-clouds:
+    radial-gradient(closest-side,#ffffff8c 96%,#ffffff00) 30% 74%/42% 9% no-repeat,
+    radial-gradient(closest-side,#ffffff73 96%,#ffffff00) 66% 84%/50% 11% no-repeat,
+    radial-gradient(closest-side,#ffffff5c 96%,#ffffff00) 48% 66%/36% 7% no-repeat;
+  --kart-road:
+    repeating-linear-gradient(90deg,#ffd675 0 26px,#ffd67500 26px 56px) 0 93%/100% 4px no-repeat,
+    linear-gradient(#2b3037,#1b2026) 0 97%/100% 5% no-repeat;
+  --kart-finish:repeating-conic-gradient(#f4f7f8 0 25%,#141c26 0 50%) 0 100%/22px 22px no-repeat;
+  background:
+    var(--kart-finish),
+    var(--kart-road),
+    var(--kart-clouds),
+    var(--kart-land),
+    var(--kart-ocean),
+    var(--kart-atmo),
+    var(--kart-stars),
+    var(--kart-space);
+  padding:clamp(.5rem,1.5vw,1rem);border:2px solid #2f6ea8;
 }
 #app [data-kart-track] :is(.panel,.resource,.shop-item,.blind-choice,.table-subnav),#app :is(.kart-grid,.kart-finish){border-radius:0}
 #app [data-kart-track] .bo-casino-sheen{display:none}
