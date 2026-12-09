@@ -18,8 +18,8 @@
     ['excellent','Excellent',2415],['outstanding','Outstanding',3405],
     ['incredible','Incredible',4865],['phenomenal','Phenomenal',7055],
     ['magnificent','Magnificent',10380],['legendary','Legendary',15450],
-    ['the-best','THE BEST',23330],['the-greatest','The Greatest',35700],
-    ['the-very-best','THE VERY BEST',55335],['the-ultimate','The Ultimate',86870],
+    ['the-greatest','The Greatest',19000],['the-best','THE BEST',23330],
+    ['the-very-best','THE VERY BEST',55335],['the-balatrolord','THE BALATROLORD',69300],['the-ultimate','The Ultimate',86870],
     ['the-creator','THE CREATOR OF THE GAME',null]
    ].map(([id,name,required])=>Object.freeze({id,name,required,key:'uiC.ranks.'+id})));
   const start=Object.freeze({version:1,tier:1,cards:0});

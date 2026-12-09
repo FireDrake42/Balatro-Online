@@ -195,10 +195,10 @@
     check(!rankStartClaimed,'The native rank start constructor is already bound.');rankStartClaimed=true;
     return (deck,seed,options,source)=>newRun(deck,seed,options,source,rankStartAuthority);
   }
-  const RANK_VETERAN=6,RANK_COLOURFUL=9,RANK_START_HAND=11;
+  const RANK_VETERAN=6,RANK_COLOURFUL=9,RANK_START_HAND=11,RANK_MAX_TIER=20;
   const RANK_EXPERT=8,RANK_PHENOMENAL=12,RANK_GREATEST=16,RANK_INTEREST_BONUS=5,RANK_BOOSTER_SLOT=2;
   function setRankRewardSource(s,tier,refreshLimits) {
-    check(Number.isInteger(tier)&&tier>=0&&tier<=19,'Invalid Player Rank reward source.');
+    check(Number.isInteger(tier)&&tier>=0&&tier<=RANK_MAX_TIER,'Invalid Player Rank reward source.');
     check(!(s&&Object.prototype.hasOwnProperty.call(s,'rankRoundBudget')&&tier<10),'Rank round allotment requires its whole PROFILE.');
     if(s)validateRankRewardCoverage(s,tier);
     if(s&&!isLabMarked(s)){
@@ -2110,6 +2110,7 @@
     var s={version:1,seed:seed,rng:hash(seed),nextId:1,deckId:deckId,stake:stakeId,stakeIndex:stakeById[stakeId].index,phase:'select',ante:1,blindIndex:0,round:0,money:deckId==='yellow'?14:4,hands:0,discards:0,handSize:8,jokerSlots:5,consumableSlots:2,target:0,score:0,hand:[],drawPile:[],discardPile:[],cards:[],jokers:[],consumables:[],levels:levels,vouchers:{},tags:[],doubleTags:0,skips:0,unusedDiscards:0,handSizeBonus:0,handsBonus:0,discardsBonus:0,tarotsUsed:0,planetTypes:{},ectoplasms:0,antePlayed:[],roundHandBonus:0,endless:false,shop:{items:[],rerollCost:5,voucher:null,packs:[]},pack:null,payout:{lines:[],total:0},lastResult:{name:'',chips:0,mult:0,total:0,glassBroken:0,lines:[]},log:[],stats:{handsPlayed:0,discardsUsed:0,cardsPlayed:0,cardsDiscarded:0,blindsWon:0,moneyEarned:0,bestHand:0,highestAnte:1,handCounts:{}}};
     if(rush){check(Frenzy,'Load the native Frenzy model before Boss Rush.');s.version=2;s.runMode={version:1,id:'boss-rush',cleared:0,history:[]};s.blindIndex=2;s.frenzy=Frenzy.create();}
     if(meta&&options.playerLevel>=6)s.money+=1;
+    if(meta&&rank>=RANK_COLOURFUL)s.money+=2;
     if(meta&&options.playerLevel>=59)s.money=10; // normal start; special45+ deck overrides below remain authoritative.
     if(enhanced){s.deckProfile={version:1,startingLevel:options.playerLevel,deckId:deckId};if(deckId==='yellow')s.money=25;if(deckId==='erratic'){var statsDice={rng:hash(seed+'|deck45:erratic')},stats={};ERRATIC_KEYS.forEach(function(k){stats[k]=int(statsDice,10)+1;});s.deckProfile.stats=stats;s.money=stats.money;}}
     if(colourful)s.colourfulDeck={version:1};
