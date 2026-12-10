@@ -1,0 +1,26 @@
+/* Planet backdrop for the whole app. Paint-only: it never changes layout,
+   geometry, hit testing or any surface that already paints its own background. */
+body.bo-planet{
+  background-color:#050a16;
+  background-image:
+    radial-gradient(circle at 12% 16%,#ffffff 0 1px,#ffffff00 1.6px),
+    radial-gradient(circle at 66% 26%,#ffffffcc 0 1px,#ffffff00 1.6px),
+    radial-gradient(circle at 34% 46%,#ffffff99 0 1px,#ffffff00 1.6px),
+    radial-gradient(circle at 88% 12%,#ffffff88 0 1px,#ffffff00 1.6px),
+    radial-gradient(circle at 50% 132%,#7fc4ff2e 0 40%,#7fc4ff00 46%),
+    radial-gradient(circle at 50% 132%,#2f86d8 0 38%,#2268b4 46%,#174d8c 54%,#0d2f5a 62%,#071a33 68%,#071a3300 70%),
+    radial-gradient(closest-side,#49a35c66 96%,#49a35c00) 30% 96%/34% 22% no-repeat,
+    radial-gradient(closest-side,#57b16855 96%,#57b16800) 62% 104%/40% 26% no-repeat,
+    radial-gradient(closest-side,#3f935044 96%,#3f935000) 80% 92%/22% 16% no-repeat,
+    radial-gradient(closest-side,#ffffff3d 96%,#ffffff00) 34% 92%/44% 8% no-repeat,
+    radial-gradient(closest-side,#ffffff2e 96%,#ffffff00) 68% 100%/52% 10% no-repeat,
+    linear-gradient(#04070f 0%,#061024 45%,#08182f 100%);
+  background-repeat:no-repeat;
+  background-size:96px 74px,142px 118px,186px 156px,220px 180px,cover,cover,34% 22%,40% 26%,22% 16%,44% 8%,52% 10%,cover;
+  background-attachment:fixed;
+}
+/* Keep the dark reading surfaces above the planet so contrast never regresses. */
+body.bo-planet #app > .hero,
+body.bo-planet #app > .game-grid,
+body.bo-planet .panel,
+body.bo-planet .bo-casino-surface{position:relative;z-index:1}

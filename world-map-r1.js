@@ -184,6 +184,9 @@
     badge.parentNode.insertBefore(chip, badge);
     return true;
   }
+  // Paint the planet behind the whole app once the document is ready.
+  function planet(){ try { document.body.classList.add('bo-planet'); } catch (_) {} }
+  if (document.body) planet(); else document.addEventListener('DOMContentLoaded', planet);
   const timer = setInterval(() => { if (mount()) clearInterval(timer); }, 500);
 
   const style = document.createElement('style');

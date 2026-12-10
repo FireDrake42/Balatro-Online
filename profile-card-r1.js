@@ -188,6 +188,9 @@
     overlay = el('div', 'pc-overlay');
     overlay.addEventListener('click', (e) => { if (e.target === overlay) closeProfile(); });
     const panel = el('div', 'pc-panel');
+    // Excellent rank and above frame the whole card in gold. Display only:
+    // it reads the committed PROFILE, claims nothing and stores nothing.
+    if (rank && rank.tier >= 9) panel.dataset.rankFrame = 'gold';
     panel.setAttribute('role', 'dialog');
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-label', t('title'));
@@ -301,7 +304,10 @@
     '.pc-btn{background:#232334;color:#f2efe6;border:2px solid #4a4a68;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer}',
     '.pc-btn:hover{border-color:#ffd166}',
     '.pc-primary{border-color:#ffd166;color:#ffd166}',
-    '.pc-note{min-height:1em;margin:8px 0 0;font-size:12px;color:#ff9d9d}'
+    '.pc-note{min-height:1em;margin:8px 0 0;font-size:12px;color:#ff9d9d}',
+    '.pc-panel[data-rank-frame="gold"]{border-color:#d8b83c;box-shadow:0 0 0 2px rgba(216,184,60,.32),0 12px 40px rgba(0,0,0,.6)}',
+    '.pc-panel[data-rank-frame="gold"] .pc-avatar{border-color:#d8b83c;box-shadow:0 0 0 2px rgba(216,184,60,.28)}',
+    '.pc-panel[data-rank-frame="gold"] .pc-head{border-bottom:1px solid rgba(216,184,60,.35);padding-bottom:10px}'
   ].join('\n');
   document.head.appendChild(style);
 

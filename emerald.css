@@ -1,4 +1,5 @@
 /* Reserved in-flow habitat: Emerald never covers cards, buttons or the HUD. */
+:root{--bo-emerald-gold:#e8a93c;--bo-emerald-green:#35d97d}
 .emerald-stage{position:relative;box-sizing:border-box;min-height:266px;margin:16px 0 4px;padding:10px 18px;display:flex;justify-content:flex-end;overflow:hidden;isolation:isolate}
 .emerald-group{width:min(340px,100%);display:flex;flex-direction:column;align-items:flex-end;justify-content:flex-end;gap:7px;animation:emerald-bob 4s ease-in-out infinite}
 .emerald-bubble{box-sizing:border-box;position:relative;align-self:stretch;margin:0;padding:12px 14px;border:2px solid #83e879;border-radius:18px 18px 5px 18px;color:#f5fff1!important;background:#112b1c;font-size:14px;line-height:1.45;max-height:168px;overflow:auto;box-shadow:0 3px 18px #0005}
@@ -114,7 +115,69 @@ body.frenzy-active .emerald-photo-link{border-color:#d8ffeb}
 
 
 /* R45 static separation and level-only aura; never brighten the supplied image. */
-.emerald-framed-portrait{background:#03120d;border-radius:10px;outline:var(--emerald-outline,1px) solid #bcf6b5;outline-offset:2px;box-shadow:0 4px 9px #000b}
+.emerald-framed-portrait{background:#03120d;border-radius:10px;outline:var(--emerald-outline,1px) solid var(--bo-emerald-green,#35d97d);outline-offset:2px;box-shadow:0 4px 9px #000b}
+/* B1.8r Emerald skins. The shipped look is Green and keeps no paint layer at all;
+   each other skin adds a two-layer chain on the supplied card:
+     ::before  lightness layer (screen for gold/frost, multiply for shadow), clipped
+               above the label band so the white label keeps its plate contrast;
+     ::after   chroma layer (hue / saturation / color blend) that recolours while the
+               pixels keep their own lightness, so the beetle shading survives.
+   Both are paint layers, not filters, so the surfaces that force filter:none
+   (emerald-blackjack.css, html.fps-boost) still get the skin. The emerald outline and
+   the green glow are painted outside the card box, so every skin keeps the identity. */
+html[data-emerald-skin="bronze"]{--bo-skin-tone:#e8a93c;--bo-skin-tone-blend:hue}
+html[data-emerald-skin="silver"]{--bo-skin-tone:#8a8a8a;--bo-skin-tone-blend:saturation}
+html[data-emerald-skin="gold"]{--bo-skin-tone:#d8b83c;--bo-skin-tone-blend:color;--bo-skin-light:#fff;--bo-skin-light-blend:screen;--bo-skin-light-alpha:.20;--bo-skin-light-clip:14.8%}
+html[data-emerald-skin="frost"]{--bo-skin-tone:#9ec6d2;--bo-skin-tone-blend:color;--bo-skin-light:#e6f4fa;--bo-skin-light-blend:screen;--bo-skin-light-alpha:.16;--bo-skin-light-clip:14.8%}
+html[data-emerald-skin="shadow"]{--bo-skin-tone:#808080;--bo-skin-tone-blend:saturation;--bo-skin-light:#000;--bo-skin-light-blend:multiply;--bo-skin-light-alpha:.34;--bo-skin-light-clip:14.8%}
+html[data-emerald-skin="rose"]{--bo-skin-tone:#c8365e;--bo-skin-tone-blend:color}
+html[data-emerald-skin="holo"]{--bo-skin-tone:#e8a93c;--bo-skin-tone-blend:hue}
+/* Foil is metal: a steel-blue band pattern that repeats twice across the tone image, so
+   sliding the window by one image width loops seamlessly while the bright bands travel.
+   Polychrome is a real rainbow: a full hue ramp that also repeats twice, so several hues
+   are on the card at once (holo, by contrast, is one flat tone whose hue rotates). */
+html[data-emerald-skin="foil"]{--bo-skin-tone:linear-gradient(105deg,#2f4256 0%,#93aabd 12%,#f2f7fb 25%,#93aabd 38%,#2f4256 50%,#93aabd 62%,#f2f7fb 75%,#93aabd 88%,#2f4256 100%);--bo-skin-tone-blend:color;--bo-skin-tone-size:200% 100%;--bo-skin-light:#fff;--bo-skin-light-blend:screen;--bo-skin-light-alpha:.18;--bo-skin-light-clip:14.8%}
+html[data-emerald-skin="polychrome"]{--bo-skin-tone:linear-gradient(100deg,#ff4d6d 0%,#ff9f43 6%,#ffe066 12%,#57d98a 19%,#35c7e8 25%,#5b7bff 31%,#b96bff 38%,#ff5ab0 44%,#ff4d6d 50%,#ff9f43 56%,#ffe066 62%,#57d98a 69%,#35c7e8 75%,#5b7bff 81%,#b96bff 88%,#ff5ab0 94%,#ff4d6d 100%);--bo-skin-tone-blend:color;--bo-skin-tone-size:200% 100%}
+html[data-emerald-skin]:not([data-emerald-skin="green"]) .emerald-framed-portrait::before{content:"";position:absolute;inset:0 0 var(--bo-skin-light-clip,0) 0;border-radius:inherit;background:var(--bo-skin-light,none);mix-blend-mode:var(--bo-skin-light-blend,normal);opacity:var(--bo-skin-light-alpha,0);pointer-events:none}
+html[data-emerald-skin]:not([data-emerald-skin="green"]) .emerald-framed-portrait::after{content:"";position:absolute;inset:0;border-radius:inherit;background:var(--bo-skin-tone,none);background-size:var(--bo-skin-tone-size,auto);background-position:var(--bo-skin-tone-pos,0 0);mix-blend-mode:var(--bo-skin-tone-blend,normal);pointer-events:none}
+/* Holo cycles the tone layer only: a 12 s hue rotation of the paint layer, no filter on
+   the card and no extra compositing of the image. */
+@keyframes bo-emerald-holo{from{filter:hue-rotate(0deg)}to{filter:hue-rotate(360deg)}}
+html[data-emerald-skin="holo"] .emerald-framed-portrait::after{animation:bo-emerald-holo 12s linear infinite}
+@keyframes bo-emerald-foil{from{background-position:0% 50%}to{background-position:100% 50%}}
+@keyframes bo-emerald-poly{from{background-position:0% 50%}to{background-position:100% 50%}}
+/* Both travel exactly one repeated period per cycle, so the loop has no seam. */
+html[data-emerald-skin="foil"] .emerald-framed-portrait::after{animation:bo-emerald-foil 8s linear infinite}
+html[data-emerald-skin="polychrome"] .emerald-framed-portrait::after{animation:bo-emerald-poly 30s linear infinite}
+/* The fps-boost modes reset every pseudo-element blend to normal, which would turn the
+   skin layers into flat rectangles over the portrait; restore both blends for these
+   static layers. Holo drops to one fixed tone and stops animating there. */
+html.fps-boost .emerald-framed-portrait::before,html.fps-boost-max .emerald-framed-portrait::before{mix-blend-mode:var(--bo-skin-light-blend,normal)!important}
+html.fps-boost .emerald-framed-portrait::after,html.fps-boost-max .emerald-framed-portrait::after{mix-blend-mode:var(--bo-skin-tone-blend,normal)!important}
+html.fps-boost[data-emerald-skin="holo"] .emerald-framed-portrait::after,html.fps-boost-max[data-emerald-skin="holo"] .emerald-framed-portrait::after{animation:none!important;filter:hue-rotate(280deg)!important}
+html.fps-boost[data-emerald-skin="foil"] .emerald-framed-portrait::after,html.fps-boost-max[data-emerald-skin="foil"] .emerald-framed-portrait::after,html.fps-boost[data-emerald-skin="polychrome"] .emerald-framed-portrait::after,html.fps-boost-max[data-emerald-skin="polychrome"] .emerald-framed-portrait::after{animation:none!important;background-position:25% 50%!important}
+@media (prefers-reduced-motion:reduce){
+ html[data-emerald-skin="holo"] .emerald-framed-portrait::after{animation:none;filter:hue-rotate(280deg)}
+ html[data-emerald-skin="foil"] .emerald-framed-portrait::after,html[data-emerald-skin="polychrome"] .emerald-framed-portrait::after{animation:none;background-position:25% 50%}
+}
+/* B1.8r skin row in Emerald settings: one row of eight buttons, each with a colour
+   swatch; the pressed one is highlighted like the placement row. No extra element is
+   created per skin and no look is gated. */
+#emerald-skin-settings .emerald-skin-buttons{display:flex;flex-wrap:wrap;gap:8px}
+#emerald-skin-settings [data-action="emerald-skin"]{display:inline-flex;align-items:center;gap:7px;flex:0 1 auto;min-height:44px;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+#emerald-skin-settings [data-action="emerald-skin"][aria-pressed="true"]{border-color:#c6ffb7;background:#285a34;color:#f5fff1;box-shadow:inset 0 0 0 1px #c6ffb7}
+#emerald-skin-settings [data-action="emerald-skin"]:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.emerald-skin-swatch{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid #ffffff59;background:#0b1c20}
+.emerald-skin-swatch[data-skin="green"]{background:#35d97d}
+.emerald-skin-swatch[data-skin="bronze"]{background:#b98a4a}
+.emerald-skin-swatch[data-skin="silver"]{background:#c9d2d6}
+.emerald-skin-swatch[data-skin="gold"]{background:#f0c419}
+.emerald-skin-swatch[data-skin="frost"]{background:#9fd4e8}
+.emerald-skin-swatch[data-skin="shadow"]{background:#2a2f36}
+.emerald-skin-swatch[data-skin="rose"]{background:#d4527a}
+.emerald-skin-swatch[data-skin="holo"]{background:linear-gradient(90deg,#ff5f6d,#ffc371,#5fe1a0,#5fb0ff,#c86bff)}
+.emerald-skin-swatch[data-skin="foil"]{background:linear-gradient(105deg,#2f4256,#93aabd 30%,#f2f7fb 50%,#93aabd 70%,#2f4256)}
+.emerald-skin-swatch[data-skin="polychrome"]{background:linear-gradient(100deg,#ff4d6d,#ff9f43,#ffe066,#57d98a,#35c7e8,#5b7bff,#b96bff)}
 .emerald-aura .emerald-framed-portrait>img{outline:0;box-shadow:none}
 .emerald-roadmap{overflow-wrap:anywhere}.emerald-roadmap-stat{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:12px;border:1px solid #a4ed94;border-radius:12px;background:#0c251b}.emerald-roadmap-stat dt{font-weight:700}.emerald-roadmap-stat dd{margin:0;font-variant-numeric:tabular-nums;font-size:22px}.emerald-roadmap li[aria-current=step]{border-left:4px solid #a1f68f;padding-left:10px}.emerald-roadmap li{margin-bottom:14px}
 

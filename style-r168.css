@@ -789,7 +789,7 @@ html.fps-boost-ultra .bo-browser-fps{
 /* A reserved band independent of the existing Level/XP/wallet and username rows.
    The one persistent node is reused off-table and on-table; Levels shows its own
    copy instead, without moving the band or any existing controls. */
-body:not(.bo-survey-page,.save-slot-pending):has(> #rank-hud:not([hidden])){--rank-band:44px}
+body:not(.bo-survey-page,.save-slot-pending):has(> #rank-hud:not([hidden])){--rank-band:68px}
 html.game-polish61:has(body:not(.bo-survey-page,.save-slot-pending) > #rank-hud:not([hidden])){scroll-padding-top:calc(var(--bo-scroll-clearance,265px) + 44px)}
 #rank-hud{position:fixed;z-index:74;top:calc(var(--bo-hud-space,152px) + 32px);left:max(12px,calc((100vw - 1376px)/2),env(safe-area-inset-left,0px));width:min(24rem,calc(100% - max(12px,env(safe-area-inset-left,0px)) - max(12px,env(safe-area-inset-right,0px))))}
 #rank-hud[hidden],body:is(.bo-survey-page,.save-slot-pending) #rank-hud{display:none}
@@ -834,6 +834,28 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
   color:#2b1a00;background:#ffdc76;box-shadow:0 0 0 1px #fff0ab;
 }
 .level-rank-value{min-inline-size:0;font-size:.9rem;font-weight:850;text-align:end;line-height:1.17}
+/* B1.15 · the chip also shows the distance to the next rank and how many stay
+   locked, with the same texts as the help sheet. Static text only. */
+.level-rank-next{
+  grid-column:1/-1;margin:0;color:#cfe3d8;
+  font:650 .68rem/1.25 system-ui,sans-serif;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;
+}
+/* B1.15 · rank up. Absolute, so showing it never reflows the HUD; removed by a
+   timer, never by an animation. */
+.level-rank-banner{
+  position:absolute;inset-inline:-1px;inset-block-start:calc(100% + 4px);z-index:2;margin:0;padding:5px 9px;
+  border:1px solid #d8b83c;border-radius:8px;background:#0b0903;color:#ffe9a3;
+  font:800 .8rem/1.2 system-ui,sans-serif;box-shadow:0 6px 18px #0009;
+}
+/* B1.14 · permanent level-9 reward: a static gold ring around the RANK NAME, outside
+   it, so it never reads as the Gold Badge spark that sits inside the name. No
+   animation and no new save key; the plate is dark so every tier colour keeps its
+   contrast (measured in the three languages by qa/b14-golden-frame.cjs). */
+:is(#dialog-body,#rank-hud) > .levels-ranks[data-rank-frame="gold"] > .level-rank-value{
+  justify-self:end;max-width:100%;
+  padding:1px 8px;border:2px solid #d8b83c;border-radius:8px;background-color:#0b0903;
+  box-shadow:0 0 0 1px #6b5410,0 0 7px #d8b83c4d;
+}
 .level-rank-meter{grid-column:1/-1;display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;gap:6px;font-size:.72rem;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .level-rank-meter[hidden]{display:none}
 .level-rank-track{position:relative}
@@ -850,28 +872,33 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 /* Home opens the earned list below the existing fixed band. Level details can
    show it inline. No shared HUD clearance or table rules are changed. */
 #rank-hud > .levels-ranks:has(> .level-rank-rewards-toggle){grid-template-columns:auto minmax(0,1fr) auto}
-#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-value{grid-column:2/-1;grid-row:1}
+#rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-value{grid-column:2;grid-row:1}
 #rank-hud .levels-ranks:has(> .level-rank-rewards-toggle) > .level-rank-meter{grid-column:1/3;grid-row:2}
 .level-rank-rewards-toggle{
-  /* The button itself spans both rows; mobile hit testing can skip a pseudo-element halo. */
-  grid-column:3;grid-row:1/3;align-self:stretch;position:relative;z-index:1;
-  display:flex;align-items:flex-end;gap:4px;margin:-5px -9px -5px -4px;padding:0 9px 5px 4px;border:0;
+  /* The button itself spans every row; mobile hit testing can skip a pseudo-element halo.
+     Its box starts at the column edge, not before it: the rank name owns column 2, so the
+     button must never reach into it. The padding keeps the touch target the same size. */
+  grid-column:3;grid-row:1/-1;align-self:stretch;position:relative;z-index:1;
+  display:flex;align-items:flex-end;gap:4px;margin:-5px -9px -5px 0;padding:0 9px 5px 4px;border:0;
   background:none;color:#d3e8db;font:700 .72rem/1.15 system-ui,sans-serif;cursor:pointer;touch-action:manipulation;
 }
 .level-rank-rewards-toggle:focus-visible{outline:2px solid #d3e8db;outline-offset:-2px;border-radius:7px}
 .level-rank-rewards-toggle::after{content:"▾"}
 .level-rank-rewards-toggle[aria-expanded=true]::after{content:"▴"}
 .levels-ranks > .level-rank-rewards{
-  grid-column:1/-1;min-inline-size:0;display:flex;flex-wrap:wrap;gap:4px;
+  grid-column:1/-1;min-inline-size:0;display:flex;flex-direction:column;gap:6px;
   list-style:none;margin:2px 0 0;padding:4px 0 0;border-block-start:1px solid #35443e;
 }
+.rank-reward-group{display:flex;flex-direction:column;gap:3px;max-inline-size:100%;padding:0;border:0;background:none}
+.rank-reward-group-label{color:#9fc0b1;font:750 .66rem/1.2 system-ui,sans-serif;letter-spacing:.07em;text-transform:uppercase}
+.rank-reward-group-list{display:flex;flex-wrap:wrap;gap:4px;list-style:none;margin:0;padding:0}
 .levels-ranks > .level-rank-rewards[hidden]{display:none}
 #rank-home-rewards{
   position:absolute;inset:calc(100% + 4px) -1px auto;margin:0;padding:7px;
-  max-block-size:max(40px,calc(100svh - var(--bo-hud-space,152px) - 89px - env(safe-area-inset-bottom,0px)));
+  max-block-size:max(40px,calc(100svh - var(--bo-hud-space,152px) - 32px - var(--rank-band,68px) - 16px - env(safe-area-inset-bottom,0px)));
   overflow:auto;overscroll-behavior:contain;border:1px solid var(--rank-color);border-radius:8px;background:#050608;
 }
-.level-rank-rewards > li{
+.rank-reward-group-list > li{
   max-inline-size:100%;padding:2px 6px;border:1px solid #4d6157;border-radius:6px;
   color:#e3f2e9;background:#1a2924;font-size:max(12px,.8rem);font-weight:650;line-height:1.25;overflow-wrap:anywhere;
 }
@@ -892,6 +919,9 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 }
 #rank-help h2{margin:0;color:inherit;font:800 1.15rem/1.2 system-ui,sans-serif}
 #rank-help h3{margin:.85rem 0 .25rem;color:#cce8ff;font:800 1rem/1.3 system-ui,sans-serif}
+#rank-help h3.rank-help-block{margin:1.05rem 0 .3rem;padding-block-end:.22rem;border-block-end:1px solid #3f5568;font-size:1.06rem;letter-spacing:.01em}
+#rank-help h3.rank-help-block:first-child{margin-block-start:.2rem}
+#rank-help h4.rank-help-sub{margin:.7rem 0 .2rem;color:#a7d8ef;font:750 .92rem/1.3 system-ui,sans-serif}
 #rank-help header button{min-block-size:44px;min-inline-size:44px;touch-action:manipulation}
 .rank-help-content{padding:.75rem 1rem 1rem}
 .rank-help-content p{margin:0 0 .45rem}
@@ -901,7 +931,7 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 .rank-help-tips{margin:.15rem 0 .65rem;padding-inline-start:1.4em}
 .rank-help-tips > li{padding-block:.12em}
 .rank-help-tips > li::marker{color:#a7e4f2}
-.rank-help-content > .level-rank-rewards{display:flex;flex-wrap:wrap;gap:4px;list-style:none;padding:0;margin:0}
+.rank-help-content > .level-rank-rewards{display:flex;flex-direction:column;gap:6px;list-style:none;padding:0;margin:0}
 
 /* A reserved rack below the original score, with the same geometry at any
    charge. Inline containment keeps mobile sidebar widths independent of its text. */

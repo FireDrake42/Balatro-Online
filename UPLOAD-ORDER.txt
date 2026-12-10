@@ -1,30 +1,34 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. progression.js
- 2. cloud-save-r172.js
- 3. native-feature-transaction.js
- 4. native-profile-host-r172.js
- 5. levels-ui-r172.js
- 6. style-r168.css
- 7. i18n-en-US.js
- 8. i18n-es.js
- 9. i18n-fr.js
-10. table-app-r172.js
-11. storage-preservation.html
-12. manual-recovery.html
-13. originalgames/circuit-weaver.html
-14. originalgames/dodge-slimes.html
-15. originalgames/dragon-drill.html
-16. originalgames/emerald-clicker.html
-17. originalgames/idle-dice.html
-18. originalgames/lantern-guard.html
-19. originalgames/money-idle-maker.html
-20. originalgames/mossbound-critters.html
-21. originalgames/prism-stack.html
-22. originalgames/rocket-hit.html
-23. originalgames/snake.html
-24. originalgames/star-harbor.html
-25. index.html
-26. sw.js   <-- LAST, ALWAYS
+ 1. i18n-en-US.js
+ 2. i18n-es.js
+ 3. i18n-fr.js
+ 4. style-r168.css
+ 5. emerald.css
+ 6. world-theme-r1.css
+ 7. joker-art.js
+ 8. emerald-progress.js
+ 9. profile-card-r1.js
+10. world-map-r1.js
+11. yanma-anorith-ui-r172.js
+12. levels-ui-r172.js
+13. cloud-save-r172.js
+14. engine.js
+15. table-app-r172.js
+16. combo-lab.html
+17. manual-recovery.html
+18. originalgames/circuit-weaver.html
+19. originalgames/dodge-slimes.html
+20. originalgames/dragon-drill.html
+21. originalgames/emerald-clicker.html
+22. originalgames/idle-dice.html
+23. originalgames/lantern-guard.html
+24. originalgames/money-idle-maker.html
+25. originalgames/mossbound-critters.html
+26. originalgames/prism-stack.html
+27. originalgames/rocket-hit.html
+28. originalgames/snake.html
+29. originalgames/star-harbor.html
+30. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

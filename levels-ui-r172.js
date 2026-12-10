@@ -407,13 +407,41 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   // unreleased reward. Beginner is also the effective rank of an old PROFILE.
   const rankRewards=[
    [1,'discard','+1 discard per round'],[2,'hand-size','+1 hand size'],[3,'round-xp','+10 Player XP per played round'],
-   [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[6,'starting-chips','+2 permanent Chips per starting card in a new run'],[7,'super-crit','Super Crit: 0.1% after a crit, ×10 payout'],
+   [4,'joker-slot','+1 Joker slot'],[5,'joker-collection','20 Jokers revealed in Collection'],[6,'consumable-slot','+1 consumable slot'],[6,'starting-chips','+2 permanent Chips per starting card in a new run'],[7,'super-crit','Super Crit: 0.1% per copy on a card that did not crit, ×6 Mult'],
     [8,'free-reroll','1 free reroll per shop'],[9,'colourful-deck','Unlocks the Colourful Deck'],[9,'unlock-coins','+75 Unlock Coins (one-time)',true],[9,'gold-badge','Gold Badge',true],[9,'start-money','+$2 starting money in every run'],
-    [10,'round-hand','+1 hand per round'],[11,'start-hand','+3 levels to one chosen hand per new run'],[12,'interest-cap','+$5 base Interest cap'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[16,'booster-slot','+1 Booster slot per shop']
+    [9,'super-crit-bonus','Super Crit chance doubled: 0.2% per copy'],[9,'discard-bonus','+1 more discard per round'],
+    [9,'consumable-slot-bonus','+1 more consumable slot'],[9,'boss-reward-bonus','+$3 Boss Blind reward'],
+    [9,'joker-sell-bonus','Jokers sell for 25% more'],[9,'golden-profile-frame','Golden profile frame'],
+    [10,'round-hand','+1 hand per round'],[10,'consumable-slot-bonus-2','Another +1 consumable slot'],[11,'start-hand','+3 levels to one chosen hand per new run'],[11,'hand-size-bonus','+1 more hand size'],[12,'interest-cap','+$5 base Interest cap'],[12,'discard-bonus-2','Another +1 discard per round'],[12,'starting-chips-bonus','+2 more permanent Chips per starting card in a new run'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[13,'free-reroll-bonus','2 more free rerolls per shop'],[14,'boss-skip','Play one Boss Blind per run without its effect'],[16,'booster-slot','+1 Booster slot per shop']
    ];
    function earnedRankRows(view){return view?rankRewards.filter(([tier,,,receipt])=>tier<=view.tier&&(!receipt||view.hasGrant)):[];}
    function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
-   function rankRewardItems(rows){return rows.map(([,id,text])=>'<li data-rank-reward="'+id+'">'+_auxInline('uiC.ranks.reward.'+id,text)+'</li>').join('');}
+   // B1.15 · the earned list groups by what the reward touches, so nineteen flat
+   // chips at level 9 read as four short blocks. Grouping is presentation only:
+   // the row table, the tiers, the texts and the ids are untouched.
+   const rankRewardGroups=Object.freeze([
+    ['hands',['discard','hand-size','discard-bonus','discard-bonus-2','hand-size-bonus','round-hand']],
+    ['slots',['joker-slot','consumable-slot','consumable-slot-bonus','consumable-slot-bonus-2','booster-slot']],
+    ['money',['start-money','interest-cap','boss-reward-bonus','joker-sell-bonus','unlock-coins']],
+    ['special',[]]
+   ]);
+   const rankRewardGroupLabels=Object.freeze({hands:'Hands, discards & hand size',slots:'Slots',money:'Money',special:'Special'});
+   function rankRewardGroupOf(id){
+    for(const [group,ids] of rankRewardGroups)if(ids.includes(id))return group;
+    return 'special';
+   }
+   function rankRewardItems(rows){
+    const groups=new Map();
+    for(const [,id,text] of rows){
+     const group=rankRewardGroupOf(id);
+     if(!groups.has(group))groups.set(group,[]);
+     groups.get(group).push([id,text]);
+    }
+    return rankRewardGroups.filter(([group])=>groups.has(group)).map(([group])=>
+     '<li class="rank-reward-group" data-rank-group="'+group+'"><span class="rank-reward-group-label">'+_auxInline('uiC.ranks.group.'+group,rankRewardGroupLabels[group])+'</span><ul class="rank-reward-group-list" role="list">'+
+     groups.get(group).map(([id,text])=>'<li data-rank-reward="'+id+'">'+_auxInline('uiC.ranks.reward.'+id,text)+'</li>').join('')+'</ul></li>').join('');
+   }
+   const rankRewardSignature=rows=>rows.map(([,id])=>id).join(',');
    function rankRewardsHtml(rows){
     return rows.length?'<ul class="level-rank-rewards" role="list" aria-label="'+_auxEsc(rankRewardsLabel())+'">'+rankRewardItems(rows)+'</ul>':'';
   }
@@ -441,9 +469,10 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(openRankRewards?.list===list)closeRankRewards();
     list?.remove();line.querySelector('.level-rank-rewards-toggle')?.remove();return;
    }
-    if(!list){line.insertAdjacentHTML('beforeend',rankRewardsHtml(rows));list=line.querySelector('.level-rank-rewards');}
-    else if(list.childElementCount!==rows.length||old&&old.locale!==locale){
-     list.setAttribute('aria-label',rankRewardsLabel());list.innerHTML=rankRewardItems(rows);
+    const signature=rankRewardSignature(rows);
+    if(!list){line.insertAdjacentHTML('beforeend',rankRewardsHtml(rows));list=line.querySelector('.level-rank-rewards');list.dataset.rankSignature=signature;}
+    else if(list.dataset.rankSignature!==signature||old&&old.locale!==locale){
+     list.setAttribute('aria-label',rankRewardsLabel());list.innerHTML=rankRewardItems(rows);list.dataset.rankSignature=signature;
    }
    if(mode!=='home')return;
    let toggle=line.querySelector('.level-rank-rewards-toggle');
@@ -477,15 +506,18 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     dialog.querySelector('h2').textContent=rankHelpTitle();dialog.querySelector('button').textContent=_aux('uiC.ranks.help.close','Close');
     const number=(n)=>root.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
     dialog.querySelector('.rank-help-content').innerHTML=
+     '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.yourRank','Your rank')+'</h3>'+
      '<p class="rank-help-now">'+_auxInline('uiC.ranks.help.current','Current rank:')+' <strong>'+_auxInline(rank.key,rank.name)+'</strong></p>'+
-     '<h3>'+_auxInline('uiC.ranks.help.percentage','How the percentage goes up')+'</h3>'+
+     '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.earned','Earned rank rewards')+'</h3>'+rankRewardsHtml(earnedRankRows(view))+
+     '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.title','How ranks work')+'</h3>'+
+     '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.percentage','How the percentage goes up')+'</h4>'+
      '<p>'+_auxInline('uiC.ranks.help.start','Everyone starts at Beginner with 0 scoring cards.')+' '+_auxInline('uiC.ranks.help.score','Each unique physical scoring card in a played hand increases the bar once. Retriggers do not count again. Debuffed, forbidden, held and discarded cards add nothing.')+'</p>'+
-     '<h3>'+_auxInline('uiC.ranks.help.rankUp','How to rank up')+'</h3>'+
+     '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.rankUp','How to rank up')+'</h4>'+
      '<p>'+_auxInline('uiC.ranks.help.carry','Fill the bar to rank up. It resets for the new rank, and any extra scoring cards carry over.')+'</p>'+
      '<p>'+_auxInline('uiC.ranks.help.effort','Early ranks take fewer cards. Later ranks take more, and the climb gets steeper.')+'</p>'+
      '<p class="rank-help-next"><strong>'+(rank.required===null?_auxInline('uiC.ranks.maximum','Maximum rank reached'):_auxInline('uiC.ranks.help.distance','Scoring cards to next rank: {distance}',{distance:number(rank.required-cards)}))+'</strong>'+
      (remaining?'<br>'+_auxInline('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(remaining)}):'')+'</p>'+
-     '<h3>'+_auxInline('uiC.ranks.help.method','Method')+'</h3><ul class="rank-help-tips">'+[
+     '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.method','Method')+'</h4><ul class="rank-help-tips">'+[
       ['tipUnique','Count only the unique physical cards that actually score in the played hand.'],
       ['tipFive','Play five-card hands where all five score: Flush, Full House, Straight or Five of a Kind. That’s five progress in one hand.'],
       ['tipSmall','Avoid relying on High Card and Pair: normally only one or two cards score.'],
@@ -505,8 +537,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
       ['tipBlinds','Watch for The Club, The Goad, The Head, The Window and The Plant. Use cards those Boss Blinds don’t debuff.'],
       ['tipDiscard','Keep cards that can score together. Discarding earns no progress.'],
       ['tipOne','A one-card play adds at most one. Aim for five scoring cards rather than playing one just to be safe.']
-     ].map(([key,text])=>'<li>'+_auxInline('uiC.ranks.help.'+key,text)+'</li>').join('')+'</ul>'+
-     '<h3>'+_auxInline('uiC.ranks.earned','Earned rank rewards')+'</h3>'+rankRewardsHtml(earnedRankRows(view));
+     ].map(([key,text])=>'<li>'+_auxInline('uiC.ranks.help.'+key,text)+'</li>').join('')+'</ul>';
     rankHelp.old={tier,cards,hasGrant,locale};
    }
    function showRankHelp(toggle){
@@ -531,9 +562,19 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     const value=max===null?100:Math.max(0,Math.min(100,Math.floor(cards*100/max))),percent=localized(value+'%',{percent:true});
     return {value,percent,spoken:max===null?_aux('uiC.ranks.maximum','Maximum rank reached'):_aux('uiC.ranks.help.progress','Rank progress')};
   }
+  // B1.15 · the chip repeats the two lines the help sheet already ships, so the
+  // distance and the locked count are readable without opening anything. Both
+  // are remaining counts: no tier threshold is ever printed.
+  function rankNextText(view){
+   const number=n=>root.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
+   if(view.rank.required===null)return _aux('uiC.ranks.maximum','Maximum rank reached');
+   const parts=[_aux('uiC.ranks.help.distance','Scoring cards to next rank: {distance}',{distance:number(view.rank.required-view.cards)})];
+   if(view.remaining)parts.push(_aux('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(view.remaining)}));
+   return parts.join(' · ');
+  }
   function ranksHtml(view=rankView(),earned=true){
     const rank=view?.rank,meter=view?rankMeter(view):{value:0,percent:'',spoken:''};
-   const identity=rank?' data-rank-tier="'+rank.id+'"':'';
+   const identity=rank?' data-rank-tier="'+rank.id+'"'+(view.tier>=9?' data-rank-frame="gold"':''):'';
     return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankIdentity(view)+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><div class="level-rank-track"><progress max="100" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div>'+(earned?rankRewardsHtml(earnedRankRows(view)):'')+'</div>';
   }
   function paintRankLine(line,view,mode){
@@ -543,6 +584,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(!old||old.rank!==rank||old.hasGrant!==hasGrant||old.locale!==locale){
       line.querySelector('.level-rank-value').innerHTML=rankIdentity(view);
      if(rank)line.dataset.rankTier=rank.id;else delete line.dataset.rankTier;
+     if(view&&view.tier>=9)line.dataset.rankFrame='gold';else delete line.dataset.rankFrame;
     }
     let help=line.querySelector('.rank-help-trigger');
     if(view&&!help){help=document.createElement('button');help.type='button';help.className='rank-help-trigger';help.textContent='?';help.setAttribute('aria-haspopup','dialog');help.setAttribute('aria-expanded','false');
@@ -556,10 +598,27 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(bar.getAttribute('aria-valuetext')!==data.percent)bar.setAttribute('aria-valuetext',data.percent);
     if(percent.textContent!==data.percent)percent.textContent=data.percent;
    }
+   const onChip=line.parentElement?.id==='rank-hud';
+   let next=line.querySelector('.level-rank-next');
+   if(view&&onChip){
+    if(!next){next=document.createElement('p');next.className='level-rank-next';line.append(next);}
+    const text=rankNextText(view);
+    if(next.textContent!==text)next.textContent=text;
+   }else if(next)next.remove();
     if((mode||old?.mode)&&(!old||old.rank!==rank||old.hasGrant!==hasGrant||old.locale!==locale||old.mode!==mode)){
      paintRankRewards(line,mode?earnedRankRows(view):[],mode,locale,old);
     }
     rankPainted.set(line,{rank,cards,hasGrant,locale,mode});
+  }
+  // B1.15 · the chip got a third row, and how tall that row is depends on the
+  // language (the Spanish and French distance lines wrap). The reserved band is
+  // therefore measured from the real chip instead of assumed, so content can
+  // never slide under it. Cleared when the chip is hidden.
+  function syncRankBand(){
+   const hud=$('#rank-hud'),line=hud&&!hud.hidden?hud.querySelector(':scope > .levels-ranks'):null,body=document.body;
+   if(!line||!line.querySelector('.level-rank-next')){body.style.removeProperty('--rank-band');return;}
+   const height=Math.ceil(line.getBoundingClientRect().height);
+   body.style.setProperty('--rank-band',Math.max(68,height+4)+'px');
   }
   function paintRanks(){
    const hud=$('#rank-hud');
@@ -578,15 +637,31 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
       }
        if(line)paintRankLine(line,view,'levels');
        paintRankHelp(view,root.BOTranslation?.getLocale?.());
+       syncRankBand();
     }catch(_){closeRankHelp();if(hud)hud.hidden=true;/* Don't disrupt existing Levels refresh. */}
+  }
+  let rankBannerTimer=null;
+  // B1.15 · a clear, static banner on rank up. It names only the rank that was
+  // just earned, never the next one, and it disappears on a timer instead of an
+  // animation, so it costs nothing on the iPad.
+  function showRankBanner(line,tier){
+   const view=rankView();
+   if(!view||view.tier!==tier)return;
+   line.querySelector('.level-rank-banner')?.remove();
+   const banner=document.createElement('p');banner.className='level-rank-banner';banner.setAttribute('role','status');
+   banner.textContent=_aux('uiC.ranks.rankUpBanner','Rank up: {rank}',{rank:_aux(view.rank.key,view.rank.name)});
+   line.append(banner);
+   clearTimeout(rankBannerTimer);rankBannerTimer=setTimeout(()=>banner.remove(),6000);
   }
   function celebrateRank(tier){
    // Only the already-published, owned PLAY continuation calls this. Mounts,
    // masking, locale changes and slot exchanges never schedule a cue.
-   if(rankView()?.tier!==tier||api.motionEnabled?.()===false)return;
+   if(rankView()?.tier!==tier)return;
    paintRanks();
    const line=(!$('#overlay')?.hidden&&$('#dialog-body > .levels-ranks'))||$('#rank-hud:not([hidden]) > .levels-ranks');
    if(!line)return;
+   showRankBanner(line,tier);
+   if(api.motionEnabled?.()===false)return;
    line.querySelector('.level-rank-up')?.remove();const cue=document.createElement('i');cue.className='level-rank-up';cue.setAttribute('aria-hidden','true');
    cue.addEventListener('animationend',()=>cue.remove(),{once:true});line.append(cue);
   }
