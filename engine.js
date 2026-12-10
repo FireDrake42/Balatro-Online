@@ -244,6 +244,8 @@
     s.rankBossSkip={version:1,round:s.round+1,ante:s.ante,bossId:s.bossId,spent:false};
     note(s,'Legendary choice: this Boss will play without its effect.');
   }
+  // A level reward is a pure gate on a real run: it writes no save key of its own.
+  function levelBenefit(s,n) {return !!s&&s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=n&&s.playerLevel<=100;}
   function rankBenefitRun(s){return modeField(s,'progressionEnabled')&&s.progressionEnabled===true&&!isLabMarked(s)&&!practiceRuns.has(s)&&!tutorialContexts.has(s)&&!(typeof s.seed==='string'&&s.seed.startsWith('BO-TUTORIAL-'));}
   function validRankShop(s){
     if(!('rankShop' in s))return true;
@@ -2123,7 +2125,7 @@
     if(disabled&&(boss.id==='wall'||boss.id==='violet_vessel'))factor=2;
     var foodBoss=isBoss&&!disabled&&(upcoming||s.phase==='play'),foodFactor=Foods?Foods.targetFactor(s,foodBoss,upcoming||s.phase==='won',count(s,'hot_dog')):1;
     var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),target=finite(Math.ceil((levelFactor===1?Math.floor(raw):Math.ceil(raw*levelFactor))*foodFactor));
-    return {name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};
+    return {name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};
   }
   function nextBlind(s) {if(s.blindIndex===2){if(s.rankBossSkip&&s.rankBossSkip.spent!==true)delete s.rankBossSkip;s.ante++;s.blindIndex=0;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];s.antePlayed=[];s.bossRerolled=false;}else s.blindIndex++;s.stats.highestAnte=Math.max(s.stats.highestAnte,s.ante);}
   function newRun(deckId,seed,options,sourceProfile,authority) {
@@ -2159,7 +2161,7 @@
     if(enhanced){s.deckProfile={version:1,startingLevel:options.playerLevel,deckId:deckId};if(deckId==='yellow')s.money=25;if(deckId==='erratic'){var statsDice={rng:hash(seed+'|deck45:erratic')},stats={};ERRATIC_KEYS.forEach(function(k){stats[k]=int(statsDice,10)+1;});s.deckProfile.stats=stats;s.money=stats.money;}}
     if(colourful)s.colourfulDeck={version:1};
     if(colourful||chosen)rankStartWitnesses.set(s,Object.freeze({rank:rank,level:options.playerLevel,deck:deckId,stake:stakeId,seed:seed,mode:mode,hand:chosen?options.rankStartHand:null}));
-    if(meta)enableProgression(s,options.playerLevel);if(options.rankRewardTier!==undefined)setRankRewardSource(s,options.rankRewardTier);if(Foods)Foods.ensure(s);
+    if(meta)enableProgression(s,options.playerLevel);if(levelBenefit(s,48))s.money+=3;if(options.rankRewardTier!==undefined)setRankRewardSource(s,options.rankRewardTier);if(Foods)Foods.ensure(s);
     setHandSort(s,Object.prototype.hasOwnProperty.call(options,'handSortMode')?options.handSortMode:'rank');
     setLevel10Deal(s,Object.prototype.hasOwnProperty.call(options,'level10Deal')?options.level10Deal:false);s.handDrawOrder=[];
     if(coinUnlocks!==null)s.coinUnlocks=coinUnlocks;
@@ -3108,7 +3110,7 @@
   // Wheel/Aura guaranteed-edition weights, not the natural shop distribution.
   function effectEdition(s) {var r=random(s);return r<0.5?'foil':r<0.85?'holo':'poly';}
   function packItem(s) {var total=PACKS.reduce(function(n,p){return n+p.weight;},0),roll=random(s)*total;for(var i=0;i<PACKS.length;i++){roll-=PACKS[i].weight;if(roll<0)return PACKS[i];}return PACKS[PACKS.length-1];}
-  function shopDollarPrice(s,base) {return base===0?0:Math.max(0,base-(s.progressionEnabled===true&&s.playerLevel>=24?1:0));}
+  function shopDollarPrice(s,base) {if(base===0)return 0;var p=Math.max(0,base-(s.progressionEnabled===true&&s.playerLevel>=24?1:0));return p>0&&levelBenefit(s,46)?Math.max(1,Math.floor(p*0.9)):p;}
   function bossRerollCost(s) {return shopDollarPrice(s,10);}
   function price(s,base) {return Math.max(1,Math.floor(base*(owned(s,'liquidation')?0.5:owned(s,'clearance_sale')?0.75:1)));}
   // Omitted payment is native Bank. Explicit Bank accepts old inert level hints;
@@ -3219,7 +3221,7 @@
   function shelfItem(s) {var weights=shelfWeights(s),roll=random(s)*weights.reduce(function(n,x){return n+x.w;},0),type='joker';for(var i=0;i<weights.length;i++){roll-=weights[i].w;if(roll<0){type=weights[i].type;break;}}
     if(type==='joker')return jokerItem(s,undefined,undefined,undefined,true);if(type==='card')return cardItem(s);var c=clone(randomConsumable(s,type));c.price=price(s,c.price);return c;
   }
-  function nativeRerollCost(s,n) {var base=s.shop&&s.shop.baseRerollCost!==undefined?s.shop.baseRerollCost:5;return Math.max(0,Math.max(0,base-(owned(s,'reroll_surplus')?2:0)-(owned(s,'reroll_glut')?2:0))+(n||0)-(s.progressionEnabled===true&&s.playerLevel>=24?1:0));}
+  function nativeRerollCost(s,n) {var base=s.shop&&s.shop.baseRerollCost!==undefined?s.shop.baseRerollCost:5,cost=Math.max(0,Math.max(0,base-(owned(s,'reroll_surplus')?2:0)-(owned(s,'reroll_glut')?2:0))+(n||0)-(s.progressionEnabled===true&&s.playerLevel>=24?1:0));return levelBenefit(s,46)?(cost>0?Math.max(1,Math.floor(cost*0.9)):cost):cost;}
   function rerollCost(s,n) {var amount=nativeRerollCost(s,n);return Foods?Foods.quote(s,{kind:'reroll',price:amount},count(s,'hot_dog')):amount;}
   function shopKind(i) {return packById[i.id]?'pack':voucherById[i.id]?'voucher':'shelf';}
   function voucherBases(s,n) {
@@ -3345,7 +3347,7 @@
     // is ordinary paid stock, with the same vouchers/Food/offer quote as its peers.
     const extra=tier>=RANK_GREATEST?clone(packItem(s)):null;
     if(extra){extra.price=price(s,extra.price);packs.splice(RANK_BOOSTER_SLOT,0,extra);}
-    s.shop={items:items,packs:packs,voucher:voucher,voucherQueue:voucherQueue,rerolls:0,baseRerollCost:d6?0:5,freeRerolls:count(s,'chaos_the_clown')+(rankBenefitRun(s)&&rankRewardTier(s)>=13?2:0),rerollCost:0};if(encore)s.shop.cinemaVoucher=encore;
+    s.shop={items:items,packs:packs,voucher:voucher,voucherQueue:voucherQueue,rerolls:0,baseRerollCost:d6?0:5,freeRerolls:count(s,'chaos_the_clown')+(rankBenefitRun(s)&&rankRewardTier(s)>=13?2:0)+(levelBenefit(s,47)?1:0),rerollCost:0};if(encore)s.shop.cinemaVoucher=encore;
     if(tier>=RANK_EXPERT)s.rankShop={version:1,visit:s.shopsVisited,round:s.round,tier,free:true,booster:extra?.id??null};else delete s.rankShop;
     if(Foods)Foods.enterShop(s);refreshPrices(s);
     items.concat(packs).forEach(function(i){markNewOffer(s,i);});addCinemaRepeats(s,items,items.slice());

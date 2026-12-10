@@ -17,10 +17,13 @@
     {"rawName":"casino-vip-music-vip-casino-music-7-469284.mp3","bytes":3561984,"sha256":"b0bf0dcce78b58fce9bbc26c68d96e1b21325bb486c7f4546dc6b9aba96e8ddd","sampleHz":48000,"channels":2,"role":"background","id":"uploaded_vip_casino_7","name":"VIP Casino Music 7","src":"audio/r174/vip-casino-7.mp3","duration":111.312,"integrity":"sha256-sL8NzOeLWPzpu8JsaNluGyEyW7SGx/RUbca5q6lujd0=","fallback":"poker_lounge","unlockMusicLevel":2},
     {"rawName":"dealing-one-card-578992.mp3","bytes":12288,"sha256":"61901cddb13ed3cb0833593a0e9f15df8f484081c2856542b4f4e69ec3304fe8","sampleHz":48000,"channels":1,"role":"card-draw","id":"card-draw","name":"Deal a Card","src":"audio/r174/card-draw.mp3","duration":0.384,"integrity":"sha256-YZAc3bE+08sIM1k6Dp8V349IQIHChWVCtPTmnsMwT+g="},
     {"rawName":"poker-chips-bet-578984.mp3","bytes":38400,"sha256":"318a502e57c5daecdcb120efc74310226ebe41c80f2ef5b29271dea45c0dbef8","sampleHz":48000,"channels":1,"role":"chip-bet","id":"chip-bet","name":"Poker Chips Bet","src":"audio/r174/chip-bet.mp3","duration":1.2,"integrity":"sha256-MYpQLlfF2uzcsSDvx0MQIm6+QcgPLvWyknHepFwNvvg="},
-    {"rawName":"casino-chips-stack-578990.mp3","bytes":51456,"sha256":"2d4acb8991d76be87dddc46dcba0e9ad549621eacb637afa71d0e664e6d4b524","sampleHz":48000,"channels":1,"role":"chip-stack","id":"chip-stack","name":"Casino Chips Stack","src":"audio/r174/chip-stack.mp3","duration":1.608,"integrity":"sha256-LUrLiZHXa+h93cRty6DprVSWIerLY3r6cdDmZObUtSQ="}
+    {"rawName":"casino-chips-stack-578990.mp3","bytes":51456,"sha256":"2d4acb8991d76be87dddc46dcba0e9ad549621eacb637afa71d0e664e6d4b524","sampleHz":48000,"channels":1,"role":"chip-stack","id":"chip-stack","name":"Casino Chips Stack","src":"audio/r174/chip-stack.mp3","duration":1.608,"integrity":"sha256-LUrLiZHXa+h93cRty6DprVSWIerLY3r6cdDmZObUtSQ="},
+    {"rawName":"ihatetuesdays-video-game-boss-fight-music-287355.mp3","bytes":1319079,"sha256":"9eccef4d70179036c2bd1b9e85cc573c3aaa266ccbd6e8bfc020d1cd7a5899ae","sampleHz":44100,"channels":1,"role":"boss","id":"boss_fight","name":"Boss Fight","src":"audio/r174/boss-fight.mp3","duration":41.221219,"integrity":"sha256-nszvTXAXkDbCvRuehcxXPDqqJmzL1ui/wCDRzXpYma4=","fallback":"poker_lounge","unlockMusicLevel":50}
   ].map(row=>Object.freeze(row)));
   const backgrounds = Object.freeze(all.filter(row=>row.role==='background'));
-  const effects = Object.freeze(all.filter(row=>row.role!=='background'));
+  // Boss music is a scene override, never a picker entry: its own list, out of effects.
+  const boss = Object.freeze(all.filter(row=>row.role==='boss'));
+  const effects = Object.freeze(all.filter(row=>row.role!=='background'&&row.role!=='boss'));
   // R174 only. Streaming is required: arrayBuffer() on an untrusted length would be unbounded.
   async function readVerifiedMP3(response, url, metadata, signal) {
     const size = metadata.bytes, declared = response.headers.get('content-length');
@@ -63,7 +66,7 @@
       reader.releaseLock();
     }
   }
-  const api = Object.freeze({version:1,backgrounds,effects,readVerifiedMP3});
+  const api = Object.freeze({version:1,backgrounds,effects,boss,readVerifiedMP3});
   if (typeof module==='object' && module.exports) module.exports=api;
   else root.BOAudioAdditions=api;
 })(typeof window !== 'undefined' ? window : globalThis);

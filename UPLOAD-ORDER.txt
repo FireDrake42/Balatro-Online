@@ -3,32 +3,25 @@ BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
  1. i18n-en-US.js
  2. i18n-es.js
  3. i18n-fr.js
- 4. style-r168.css
- 5. emerald.css
- 6. world-theme-r1.css
- 7. joker-art.js
- 8. emerald-progress.js
- 9. profile-card-r1.js
-10. world-map-r1.js
-11. yanma-anorith-ui-r172.js
-12. levels-ui-r172.js
-13. cloud-save-r172.js
-14. engine.js
-15. table-app-r172.js
-16. combo-lab.html
-17. manual-recovery.html
-18. originalgames/circuit-weaver.html
-19. originalgames/dodge-slimes.html
-20. originalgames/dragon-drill.html
-21. originalgames/emerald-clicker.html
-22. originalgames/idle-dice.html
-23. originalgames/lantern-guard.html
-24. originalgames/money-idle-maker.html
-25. originalgames/mossbound-critters.html
-26. originalgames/prism-stack.html
-27. originalgames/rocket-hit.html
-28. originalgames/snake.html
-29. originalgames/star-harbor.html
-30. index.html   <-- LAST, ALWAYS
+ 4. audio-additions-r174.js
+ 5. audio/r174/boss-fight.mp3
+ 6. levels-ui-r172.js
+ 7. table-audio-r156.js
+ 8. engine.js
+ 9. combo-lab.html
+10. manual-recovery.html
+11. originalgames/circuit-weaver.html
+12. originalgames/dodge-slimes.html
+13. originalgames/dragon-drill.html
+14. originalgames/emerald-clicker.html
+15. originalgames/idle-dice.html
+16. originalgames/lantern-guard.html
+17. originalgames/money-idle-maker.html
+18. originalgames/mossbound-critters.html
+19. originalgames/prism-stack.html
+20. originalgames/rocket-hit.html
+21. originalgames/snake.html
+22. originalgames/star-harbor.html
+23. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

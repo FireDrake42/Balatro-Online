@@ -19,7 +19,13 @@
   const MUSIC_DATA = root.BOMusicData && root.BOMusicData.version === 1 ? root.BOMusicData : null;
   const AUDIO_ADDITIONS = root.BOAudioAdditions?.version===1 ? root.BOAudioAdditions : null;
   const ADDED_TRACKS = MUSIC_DATA?.addedSoundtracks || [];
-  const ADDED_IDS = new Set(ADDED_TRACKS.map(track=>track.id));
+  /* Boss music: one verified MP3 that replaces the selected track only while a boss
+     scene plays at player level 50 or above. It is not a picker entry, so the user's
+     own selection is untouched; the level only rises, so this never flips back. */
+  const BOSS_MUSIC = AUDIO_ADDITIONS?.boss?.[0] || null;
+  const BOSS_MUSIC_ID = BOSS_MUSIC ? BOSS_MUSIC.id : null;
+  const BOSS_MUSIC_LEVEL = 50;
+  const ADDED_IDS = new Set([...ADDED_TRACKS, ...(BOSS_MUSIC ? [BOSS_MUSIC] : [])].map(track=>track.id));
   const TRACKS = MUSIC_DATA ? MUSIC_DATA.tracks : LEGACY_TRACKS;
   // Original 8-bar lead phrases, bass roots and pulse grids. These are
   // synthesized into the existing bounded WebAudio transport, not recordings.
@@ -32,9 +38,9 @@
   ];
   const CHIP_TRACKS=Object.freeze(CHIP_SONGS.map(([id,name,bpm])=>Object.freeze({id,name,bpm,bars:8,genre:'Music Joker chiptune'})));
   const CHIP_IDS=new Set(CHIP_TRACKS.map(t=>t.id));
-  const TRACK_METADATA = [...TRACKS,...ADDED_TRACKS,...CHIP_TRACKS];
+  const TRACK_METADATA = [...TRACKS,...ADDED_TRACKS,...CHIP_TRACKS,...(BOSS_MUSIC?[BOSS_MUSIC]:[])];
   const RECORDING_TRACKS = MUSIC_DATA ? [...(MUSIC_DATA.licensedTracks || [MUSIC_DATA.licensed]), MUSIC_DATA.userRecording].filter(track => track && track.verified) : [];
-  const RECORDING_BY_ID = new Map([...RECORDING_TRACKS,...ADDED_TRACKS].map(track => [track.id, track]));
+  const RECORDING_BY_ID = new Map([...RECORDING_TRACKS,...ADDED_TRACKS,...(BOSS_MUSIC?[BOSS_MUSIC]:[])].map(track => [track.id, track]));
   const recordingFor = id => RECORDING_BY_ID.get(id);
   const actualPlayerLevel = value => Number.isInteger(value) && value >= 1 && value <= 100 ? value : 1;
   const tracksForPlayerLevel = actual => MUSIC_DATA && MUSIC_DATA.tracksForPlayerLevel ?
@@ -1154,6 +1160,13 @@
   // This strict, transient option selects an independent score. The original
   // arrangements/DSP above remain exact for false, and for every nonboss scene.
   const bossScene = value => value === 'boss' || value === 'final_boss';
+  // One scene override, decided per call: a boss blind at player level 50+ plays the
+  // verified boss MP3 instead of the user's selection. Every other scene and every
+  // level below 50 keeps the exact previous id, so the swap is a no-op there.
+  function bossMusicFor(value, level) {
+    return !!(BOSS_MUSIC_ID && bossScene(value) && actualPlayerLevel(level) >= BOSS_MUSIC_LEVEL);
+  }
+  function musicTrackId() { return bossMusicFor(scene, prefs.playerLevel) ? BOSS_MUSIC_ID : prefs.track; }
   function dramaStrings(graph, v, at, notes, velocity, length, bright) {
     const ctx=graph.ctx, gain=v.own(ctx.createGain()), filter=v.own(ctx.createBiquadFilter());
     const end=at+length, level=.115*velocity/Math.sqrt(notes.length);
@@ -1384,7 +1397,7 @@
     return url.href;
   }
   async function loadAddedMP3(ctx, metadata, signal, valid, decoding) {
-    const short = metadata.role!=='background', maxDuration = short ? 2 : MAX_DECODE_SECONDS;
+    const short = metadata.role!=='background'&&metadata.role!=='boss', maxDuration = short ? 2 : MAX_DECODE_SECONDS;
     const maxSamples = short ? 384000 : MAX_DECODE_SAMPLES;
     if (!Number.isFinite(ctx.sampleRate) || metadata.duration > maxDuration ||
         (metadata.duration+.05)*ctx.sampleRate*metadata.channels > maxSamples) throw new Error('asset_decode_limit');
@@ -1433,18 +1446,46 @@
     }
     return decodeAddedRecording(ctx,metadata,hooks);
   }
-  function recordingRate(scene) { return (scene==='last_chance'?Math.pow(2,-5/12):scene==='final_boss'?Math.pow(2,-3/12):scene==='boss'?Math.pow(2,-2/12):1)*gameSpeed(); }
-  function recordingVoice(target, buffer, at, position, scene, beat, endAt) {
+  // The boss MP3 already is boss music: no transposition, but the game speed still
+  // applies exactly as it does to every other recording.
+  function recordingRate(scene, id) {
+    if (id === BOSS_MUSIC_ID) return gameSpeed();
+    return (scene==='last_chance'?Math.pow(2,-5/12):scene==='final_boss'?Math.pow(2,-3/12):scene==='boss'?Math.pow(2,-2/12):1)*gameSpeed();
+  }
+  /* The boss MP3 ships without a gapless header, so the decoded buffer carries real
+     silence at the head and padding at the tail. Looping the raw buffer would insert
+     that silence at every wrap, so the loop window is measured once per buffer: the
+     first and last samples above -60 dBFS (41.1407 s of audible music inside a
+     41.2212 s file). The seam then joins two adjacent samples of the recording. */
+  const BOSS_LOOP_FLOOR = 1e-3, bossLoops = new WeakMap();
+  function bossLoopRegion(buffer) {
+    const cached = bossLoops.get(buffer);
+    if (cached) return cached;
+    let region = { start: 0, end: buffer.duration, span: buffer.duration };
+    try {
+      const data = buffer.getChannelData(0), frames = data.length;
+      let first = 0, last = frames - 1;
+      while (first < frames && Math.abs(data[first]) <= BOSS_LOOP_FLOOR) first++;
+      while (last > first && Math.abs(data[last]) <= BOSS_LOOP_FLOOR) last--;
+      const start = first / buffer.sampleRate, end = (last + 1) / buffer.sampleRate;
+      if (end - start >= 1) region = { start, end, span: end - start };
+    } catch (_) {}
+    bossLoops.set(buffer, region);
+    return region;
+  }
+  function recordingVoice(target, buffer, at, position, scene, beat, endAt, id) {
     if(!recordingScene(scene)) return null;
     if(scene==='last_chance') { const v=lastChanceRecording(target,buffer,at,position,beat,endAt);v.recordingPCM=true;return v; }
-    const rate=recordingRate(scene);
+    const rate=recordingRate(scene,id), boss=id===BOSS_MUSIC_ID, region=boss?bossLoopRegion(buffer):null;
     const v=voice(target,'music',at,0,0), source=target.ctx.createBufferSource();
     source.buffer=buffer;source.loop=true;source.playbackRate.setValueAtTime(rate,at);
+    if(region){source.loopStart=region.start;source.loopEnd=region.end;}
     v.recordingPCM=true;
-    const level=scene==='table'?.54:.30;
+    // The boss track is the whole score, not a bed under the dramatic arrangement.
+    const level=boss?.54:scene==='table'?.54:.30;
     v.output.gain.setValueAtTime(0,at);v.output.gain.linearRampToValueAtTime(level,at+.06);
     source.connect(v.output);
-    v.source(source,at,endAt,(Math.max(0,position)*beat*rate)%buffer.duration);
+    v.source(source,at,endAt,region?region.start+(Math.max(0,position)*beat*rate)%region.span:(Math.max(0,position)*beat*rate)%buffer.duration);
     return v;
   }
 
@@ -1477,7 +1518,7 @@
   let scene = 'table', activeComposition = null, activeTrackId = DEFAULTS.track, transportGeneration = 0;
   // Runtime only, received from the same exact GO/purse witness as the economy.
   let kartTempo = null, musicKartSpeed = 1, nativeMusicBeat = 0;
-  const synthKartTempo = () => !abandonedCasino && !isRecording(prefs.track) ? (kartTempo ?? 1) : 1;
+  const synthKartTempo = () => !abandonedCasino && !isRecording(musicTrackId()) ? (kartTempo ?? 1) : 1;
   // At most ONE retained decoded recording. Queued/failed descriptors contain no PCM.
   let assetBuffer = null, assetBufferId = null, assetVoice = null, recordingDemand = null, offlinePreviewActive = false, addedOfflinePreview = false;
   const assetStates = new Map([...RECORDING_BY_ID.keys()].map(id=>[id,{status:'idle',error:null}]));
@@ -1503,7 +1544,7 @@
   const lastCalls = new Map();
   const fxEnabled = () => prefs.sound && !prefs.muted && prefs.sfxVolume > 0;
   const musicEnabled = () => prefs.music && !prefs.muted && prefs.musicVolume > 0;
-  const musicAllowed = () => !!(!externalMusicActive && !(pageAway && (abandonedCasino || ADDED_IDS.has(prefs.track))) &&
+  const musicAllowed = () => !!(!externalMusicActive && !(pageAway && (abandonedCasino || ADDED_IDS.has(musicTrackId()))) &&
     !(abandonedCasino && abandonedPaused) && context && graph && unlocked && musicEnabled() && !hidden() && context.state === 'running');
 
   // Only one short fetch/codec lease and at most three small PCM buffers.
@@ -1560,11 +1601,11 @@
   function onSamplePageHide() {
     pageAway = true; quietPokerSamples();
     if (abandonedCasino || musicNotBefore) {pauseMusic();cutAbandonedVoices();notifyStatus();}
-    else if (ADDED_IDS.has(prefs.track)) { pauseMusic(); notifyStatus(); }
+    else if (ADDED_IDS.has(musicTrackId())) { pauseMusic(); notifyStatus(); }
   }
   function onSamplePageShow() {
     pageAway = false;
-    if (abandonedCasino || ADDED_IDS.has(prefs.track)) sync(); else warmPokerSamples();
+    if (abandonedCasino || ADDED_IDS.has(musicTrackId())) sync(); else warmPokerSamples();
   }
 
   function notifyStatus() {
@@ -1593,13 +1634,13 @@
   }
   function prepareRecording(token, current, selectedScene) {
     if(!recordingScene(selectedScene)) return;
-    recordingDemand={token,current,scene:selectedScene,id:prefs.track};pumpRecording();
+    recordingDemand={token,current,scene:selectedScene,id:musicTrackId()};pumpRecording();
   }
   function pumpRecording() {
     const demand=recordingDemand;
     // Only a current, explicitly authorized transport demand may start/restart.
     // Cache completion by itself never creates a context, resumes or autoplays.
-    if(abandonedCasino || !demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==prefs.track ||
+    if(abandonedCasino || !demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==musicTrackId() ||
       demand.scene!==scene || !recordingScene(scene) || !isRecording(demand.id) || !musicAllowed())return;
     const id=demand.id,state=assetStates.get(id);
     if(bufferFor(id)) {
@@ -1621,13 +1662,13 @@
     if(!['idle','queued'].includes(state.status))return;
     if (added || ADDED_IDS.has(assetBufferId)) cutDecodedVoices();
     const valid = () => recordingDemand===demand && demand.token===transportGeneration &&
-      demand.current===context && demand.id===prefs.track && demand.scene===scene && musicAllowed();
+      demand.current===context && demand.id===musicTrackId() && demand.scene===scene && musicAllowed();
     evictRecording();state.status='loading';state.error=null;notifyStatus();
     decodeChosenRecording(demand.current,recordingFor(id),{
       valid,
       decoding(){state.status='decoding';notifyStatus();},
       success(buffer){
-        if(prefs.track===id && context===demand.current && (!added || valid())) {
+        if(musicTrackId()===id && context===demand.current && (!added || valid())) {
           evictRecording();assetBuffer=buffer;assetBufferId=id;state.status='ready';state.error=null;
           if(valid())demand.ready=true;
         } else {state.status='idle';state.error=null;}
@@ -1668,9 +1709,10 @@
         const nextBeat = cycle * track.loopBeats + track.score[scoreIndex].beat;
         if (baseTime + (nextBeat - baseBeat) * track.beat < now - 0.1) locate(baseBeat + (now - baseTime) / track.beat);
       }
-      if (recordingScene(scene) && isRecording(prefs.track) && activeTrackId === prefs.track && bufferFor(prefs.track) && (!assetVoice || !graph.music.has(assetVoice))) {
-        assetVoice = recordingVoice(graph,bufferFor(prefs.track),now+.035,baseBeat+(now-baseTime)/track.beat,
-          scene,track.beat,now+86400);
+      const soundingId = musicTrackId();
+      if (recordingScene(scene) && isRecording(soundingId) && activeTrackId === soundingId && bufferFor(soundingId) && (!assetVoice || !graph.music.has(assetVoice))) {
+        assetVoice = recordingVoice(graph,bufferFor(soundingId),now+.035,baseBeat+(now-baseTime)/track.beat,
+          scene,track.beat,now+86400,soundingId);
       }
       timer = root.setTimeout(tick, TICK_MS);
       if (assetVoice) notifyStatus(); // Deduped; records when its scheduled downbeat really starts.
@@ -1703,18 +1745,19 @@
     // A decode completed while hidden/muted may replace an unheard fallback.
     // Start that first real recording at its beginning, but preserve subsequent
     // pauses of an already-playing recording exactly like the original tracks.
-    const recording=scene==='blackjack'||chillTableScene(scene)?null:bufferFor(prefs.track);
-    if (isRecording(prefs.track) && recording && activeTrackId !== prefs.track) musicPosition = 0;
-    activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:effectiveId(prefs.track,!!recording);
+    const soundingId = musicTrackId();
+    const recording=scene==='blackjack'||chillTableScene(scene)?null:bufferFor(soundingId);
+    if (isRecording(soundingId) && recording && activeTrackId !== soundingId) musicPosition = 0;
+    activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:effectiveId(soundingId,!!recording);
     musicGameSpeed=gameSpeed();musicKartSpeed=synthKartTempo();
-    const originalComposition=compositionFor(prefs.track,scene,!!recording,prefs.bossDrama);
+    const originalComposition=compositionFor(soundingId,scene,!!recording,prefs.bossDrama);
     nativeMusicBeat=originalComposition.beat/musicGameSpeed;
     activeComposition={...originalComposition,beat:nativeMusicBeat/musicKartSpeed};
     baseBeat = musicPosition; baseTime = Math.max(context.currentTime + .035,musicNotBefore);
     locate(baseBeat); playingMusic = true;
-    if (recordingScene(scene) && isRecording(prefs.track) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400);
+    if (recordingScene(scene) && isRecording(soundingId) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400,soundingId);
     tick();
-    if (recordingScene(scene) && isRecording(prefs.track) && !recording && assetStates.get(prefs.track).status !== 'failed') prepareRecording(transportGeneration,context,scene);
+    if (recordingScene(scene) && isRecording(soundingId) && !recording && assetStates.get(soundingId).status !== 'failed') prepareRecording(transportGeneration,context,scene);
   }
   function sync() {
     if (!context || !graph) return;
@@ -1771,6 +1814,7 @@
     const intro = level===1 && !musicJoker && (typeof next.abandonedCasino==='boolean'?next.abandonedCasino:abandonedCasino);
     if(typeof next.abandonedPaused==='boolean')abandonedPaused=next.abandonedPaused;
     if (intro !== abandonedCasino || (!intro&&(selected !== prefs.track || selectedScene !== scene ||
+        bossMusicFor(selectedScene, level) !== bossMusicFor(scene, prefs.playerLevel) ||
         (selectedDrama !== prefs.bossDrama && bossScene(selectedScene))))) {
       // Stop the one scheduler and fade/stop its old voices before changing tempo.
       // startMusic's 35-ms lead clears the 22-ms voice fade; begin at bar one,
@@ -1964,11 +2008,29 @@
   function pokerSelect(){return sfx('poker_select');}
   function pokerUnselect(){return sfx('poker_unselect');}
   function pokerLevelUp(){return sfx('poker_level_up');}
+  /* Measured loop window of the decoded boss track, for the QA that proves the wrap
+     carries no silence and no jump. Null until that buffer is the one decoded. */
+  function bossLoopInfo() {
+    if (!BOSS_MUSIC_ID) return null;
+    const buffer = assetBufferId === BOSS_MUSIC_ID ? assetBuffer : null;
+    if (!buffer) return { start: null, end: null, span: null };
+    const region = bossLoopRegion(buffer);
+    return { start: region.start, end: region.end, span: region.span, duration: buffer.duration,
+      frames: buffer.length, sampleRate: buffer.sampleRate, channels: buffer.numberOfChannels };
+  }
+  /* Kept out of status(): its exact shape is a contract other suites deep-compare. */
+  function bossMusicStatus() {
+    return { id: BOSS_MUSIC_ID, active: bossMusicFor(scene, prefs.playerLevel),
+      playing: assetBufferId === BOSS_MUSIC_ID && !!assetVoice && !!graph && graph.music.has(assetVoice),
+      rate: BOSS_MUSIC_ID ? recordingRate(scene, BOSS_MUSIC_ID) : 1, gameSpeed: gameSpeed(),
+      layerEvents: activeComposition && activeComposition.score ? activeComposition.score.length : 0,
+      loop: bossLoopInfo() };
+  }
   function status() {
     const tableTrack = chillTableScene(scene) ? CHILL_TABLE_TRACKS[scene] : null;
     const effectiveTrack = abandonedCasino?ABANDONED_CASINO.id:tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='frenzy'&&(ADDED_IDS.has(prefs.track)||CHIP_IDS.has(prefs.track))?'frenzy':playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
-    const assetState = assetStates.get(prefs.track);
-    const recordingPlaying = !!(!abandonedCasino && recordingScene(scene) && playingMusic && isRecording(prefs.track) && assetVoice && graph &&
+    const assetState = assetStates.get(musicTrackId());
+    const recordingPlaying = !!(!abandonedCasino && recordingScene(scene) && playingMusic && isRecording(musicTrackId()) && assetVoice && graph &&
       graph.music.has(assetVoice) && context && context.currentTime >= assetVoice.at);
     return { available: typeof audioConstructor() === 'function', unlocked,
       contextState: context ? context.state : lastContextState, playingMusic, presentationSpeed:playingMusic?musicGameSpeed*musicKartSpeed:gameSpeed()*synthKartTempo(),
@@ -1981,12 +2043,12 @@
       scene, effectiveArrangement:scene, arrangementName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':scene==='last_chance'?'Last Chance':scene==='final_boss'?'Final Boss':scene==='boss'?'Boss Blind':'Table',
       effectiveTrack, effectiveTrackName:abandonedCasino?ABANDONED_CASINO.name:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':TRACK_METADATA.find(track=>track.id===effectiveTrack).name,
       assetStatus:assetState?assetState.status:'idle', assetError:assetState?assetState.error:null,
-      assetTrackId:assetState?prefs.track:null, assetCacheTrackId:assetBufferId,
+      assetTrackId:assetState?musicTrackId():null, assetCacheTrackId:assetBufferId,
       assetCacheBytes:assetBuffer?assetBuffer.length*assetBuffer.numberOfChannels*4:0,
       assetLoadTrackId:activeDecode?activeDecode.id:null,
       assetStates:Object.fromEntries([...assetStates].map(([id,state])=>[id,{...state}])),playerLevel:prefs.playerLevel,
       uploadedSelection: ADDED_IDS.has(prefs.track),
-      licensedPlaying: recordingPlaying && !ADDED_IDS.has(prefs.track) && prefs.track !== MUSIC_DATA?.userRecording?.id,
+      licensedPlaying: recordingPlaying && !ADDED_IDS.has(musicTrackId()) && musicTrackId() !== MUSIC_DATA?.userRecording?.id,
       recordingPlaying, modified:recordingPlaying&&scene!=='table'&&recordingScene(scene) };
   }
   function close() {
@@ -2095,6 +2157,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);
