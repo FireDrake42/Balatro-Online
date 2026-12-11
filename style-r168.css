@@ -954,3 +954,12 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
   .momentum-readout{display:grid;gap:0;justify-content:start}
   .momentum-surge-label,.momentum-details{white-space:normal}
 }
+/* Pixel mode: presentation only. Nothing here reads or writes game state.
+   `--bo-pixelate` is the readable witness that the mode is applied. */
+body.bo-pixelate{--bo-pixelate:1}
+body.bo-pixelate img,body.bo-pixelate canvas,body.bo-pixelate .joker-card,body.bo-pixelate [data-joker]{image-rendering:pixelated;image-rendering:crisp-edges}
+/* Cost rule: pixel mode must never composite the viewport. No filter on
+   <body>, no fixed full-screen layer, no mix-blend-mode. Everything below
+   repaints only the element that carries it. */
+body.bo-pixelate .sheet,body.bo-pixelate .wm-panel,body.bo-pixelate button,body.bo-pixelate input,body.bo-pixelate select{border-radius:0}
+body.bo-pixelate .joker-card,body.bo-pixelate .card,body.bo-pixelate .tray-wrap{box-shadow:none}

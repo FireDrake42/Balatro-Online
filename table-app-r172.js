@@ -208,7 +208,7 @@ async function commandNativeGameSpeed(){
 async function nativeFaucetGameSpeedHeartbeat(){
  if(!nativeGSState||nativeGSFaucetBusy)return;const cap=nativeGSState.faucet;let token,id;nativeGSFaucetBusy=true;
  try{
-  token=cap.lease();if(!token)return;const intent=nativeRewardOrigin(),d=cap.details(token);id='native-gs-faucet:'+crypto.randomUUID();
+  const faucetLevel=playerLevel();if(Number.isFinite(faucetLevel)&&faucetLevel<50)return;token=cap.lease();if(!token)return;const intent=nativeRewardOrigin(),d=cap.details(token);id='native-gs-faucet:'+crypto.randomUUID();
   nativeGSPublications.set(id,()=>cap.consume(token,d.amount));
   await nativeRewardHost.transact((snapshot)=>{
    cap.assert(token);if(powerBoundary)throw Error('Power changed before the native Faucet observation.');
@@ -231,7 +231,7 @@ async function nativeKnowledgeGameSpeedHeartbeat(){
 function observeNativeGameSpeed(){
  if(!nativeGSState)return;
  try{
-  nativeGSState.faucet.observe();passiveMoneyController?.observeGameSpeed?.();
+  const faucetLevel=playerLevel();if(Number.isFinite(faucetLevel)&&faucetLevel<50)nativeGSState.faucet.hold();else nativeGSState.faucet.observe();passiveMoneyController?.observeGameSpeed?.();
   if(!nativeGSState.knowledge&&playerLevel()>=50&&profile.passiveXp?.sequence>0&&PT.effectsAt(profile.potions,Date.now()).knowledgeXpPerSecond===1){
    nativeGSState.knowledge=PX.createGameSpeedController({getProfile:()=>profile,owner:()=>writerGuard,epoch:nativeRewardEpoch,visible:()=>!document.hidden&&document.visibilityState==='visible',enabled:()=>!powerBoundary&&attentiveFeatureEnabled('passiveXp'),writable:flags=>{assertNativeRewardWritable({committing:flags?.nativeTransaction===true||nativeRewardLockScope!==null});return true;},now:Date.now,monotonic:()=>performance.now(),xpConfig:(at,p)=>playerXpConfig(at,p.potions,p,'passive'),confirmed:token=>nativeGSConfirmations.has(token)});
   }
@@ -1008,7 +1008,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
  let settingsDealBinding=null,viewSettingsBinding=null,viewOptionInput,viewOptionState=null,viewRuntimeStamp=null,viewGraphs=null,viewPageAway=false,viewMovingReady=false,viewAudioCapture=false;
  function displayOptions(){const value=prefs.viewOptions;if(!viewOptionState||value!==viewOptionInput){viewOptionState=VO.read(prefs);viewOptionInput=value;}return viewOptionState;}
  function viewAllowed(key){const level=profile?.progression?.level??1;return !VO.unlocked(level)||VO.enabled(displayOptions(),level,key);}
- function viewMode(key){const level=profile?.progression?.level??1;return VO.unlocked(level)&&VO.selected(displayOptions(),level,key);}
+ function viewMode(key){const level=profile?.progression?.level??1;return (VO.FREE.includes(key)||VO.unlocked(level))&&VO.selected(displayOptions(),level,key);}
  function motionPreference(){return prefs.motion!==false&&viewAllowed('effects');}
  function tabView(key){return Object.hasOwn(VIEW_TABS,key)?VIEW_TABS[key]:null;}
  function viewSurface(key){return key?' data-view-part="'+key+'"'+(viewAllowed(key)?'':' hidden'):'';}
@@ -1104,6 +1104,18 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   document.body.classList.toggle('bo-less-text',compact);
   if(changed)for(const details of document.querySelectorAll('details.bo-optional-help'))details.open=!compact;
  }
+ // Pixel mode: a saved display switch, plus the first time a run owns the kart
+ // Joker. Presentation only — no run, profile or storage write happens here.
+ let kartPixelate=false;
+ function pixelateOn(){return viewMode('pixelate')||kartPixelate;}
+ function noteKartPixelate(){
+   if(kartPixelate||!run)return false;
+   let owns=false;try{owns=window.BOMarioKartPolicy.pixelate([...(run.jokers||[]),...(run.jokerReserve||[])]);}catch(_){return false;}
+   if(!owns)return false;
+   kartPixelate=true;
+   try{document.body.classList.add('bo-pixelate');toast('Pixel mode on: the whole table is now pixel art.');}catch(_){}
+   return true;
+ }
  function syncDisplayViews(force=false,key=null){
   const level=playerLevel(),s=displayOptions(),active=viewProtectionActive(),sig=[level,s,active,page,tab];
   const resumed=active&&viewRuntimeStamp?.[2]!==true;
@@ -1113,6 +1125,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   else if(viewGraphs){viewGraphs.destroy();viewGraphs=null;}
   window.__boBrowserFPSCounter?.setCounterEnabled(active&&viewAllowed('fpsCounter'));
   paintCompactView();document.body.classList.toggle('bo-basic-style',viewMode('basicStyle'));
+  document.body.classList.toggle('bo-pixelate',pixelateOn());
   document.body.classList.toggle('reduced-motion',!motionPreference());
   paintViewVisibility();refreshViewHome(key);syncMovingView();market?.viewChanged();syncViewAudioCapture(active&&viewAllowed('sound'));if(resumed&&casinoPreludeHere())window.BOAudio?.configure(effectiveAudioPrefs());viewLocale();dailyStreak?.refreshView();
   if(force&&key==='dailyStreak')for(const slot of document.querySelectorAll('[data-streak-entry]')){slot.innerHTML=(slot.dataset.streakEntry==='home'?dailyStreak?.homeHTML():dailyStreak?.buttonHTML())||'';i18n?.apply(slot);}
@@ -2696,7 +2709,7 @@ function paintRoundScore(){
  function sidebar(){const b=safeBlind(),inShop=['shop','pack'].includes(run.phase),inRound=roundScoreInPlay(),target=(inRound?run.target:b.target)||b.target||0,displayScore=inRound?run.score:0,showScore=viewAllowed('roundScore');
  const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&run.pack?.source==='tag'?'FREE PACK':'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&run.pack?.source==='tag'?'Tag reward · no purchase needed':'Improve your run!!!'}</p>`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
  return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div>${bankrollResource()}<div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${E.isBossRush(run)?rushLabel():E.kartLive(run)?'LAP <b>'+fmt(run.ante)+' / '+fmt(run.kart.winAnte)+'</b>':'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
-function jokerTray(){const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
+function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
 function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
 function tagDefinition(id){return (E.tags||[]).find(tag=>tag.id===id)||{id,name:String(id||'Unknown tag'),description:'Pending reward from this run.'}}
 function pendingTags(){return (Array.isArray(run?.tags)?run.tags:[]).map(tag=>typeof tag==='string'?tag:tag?.id).filter(id=>typeof id==='string'&&id)}

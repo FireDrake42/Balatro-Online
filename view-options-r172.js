@@ -3,27 +3,34 @@
  const LEVEL=20, MEMBER='viewOptions';
  const GROUPS=Object.freeze([
   ['Background and extras',{emeraldPanel:'Emerald panel',yanma:'Yanma / Anorith',automaticTips:'Automatic tips',interestGraphs:'Live Interest Graphs',effects:'Motion effects',pets:'Pet Shop catalogue',faucet:'Faucet',faucetCooldown:'Faucet countdown',arcade:'Arcade offers (Games tab)',fpsCounter:'FPS counter',dailyStreak:'Daily Streak'}],
-  ['Personalization',{languages:'Languages (off = English)',sound:'Sound',movingMode:'Moving Mode',customImages:'Custom Images',textAppearance:'Text Appearance',basicStyle:'Basic style',lessText:'Less Text',playerLevel:'Player Level',xpFraction:'XP Fraction'}],
+  ['Personalization',{languages:'Languages (off = English)',sound:'Sound',movingMode:'Moving Mode',customImages:'Custom Images',textAppearance:'Text Appearance',basicStyle:'Basic style',pixelate:'Pixelate everything',lessText:'Less Text',playerLevel:'Player Level',xpFraction:'XP Fraction'}],
   ['Table and shortcuts',{bank:'Bank',hands:'Hands',discards:'Discards',antes:'Antes',rounds:'Rounds',roundScore:'Round Score',redeemedVouchers:'Redeemed Vouchers',ownedTags:'Owned Tags',run:'Run',tools:'Tools',comboLab:'Combo Lab',howToPlay:'How to Play',bossRush:'Boss Rush',resetProgress:'Reset Progress available'}],
   ['Catalogs',{collection:'Collection',achievements:'Achievements',potions:'Potions',potionApothecary:'Potion Apothecary',stockMarket:'Stock Market'}]
  ].map(([title,rows])=>Object.freeze([title,Object.freeze(rows)])));
- const MODES=Object.freeze(['lessText','basicStyle']);
+ const MODES=Object.freeze(['lessText','basicStyle','pixelate']);
  const KEYS=Object.freeze('emeraldPanel automaticTips interestGraphs effects pets faucet faucetCooldown arcade languages sound movingMode customImages textAppearance resetProgress fpsCounter bank hands discards antes rounds run tools dailyStreak comboLab howToPlay bossRush collection achievements potions redeemedVouchers yanma stockMarket potionApothecary playerLevel ownedTags roundScore xpFraction'.split(' '));
- const EMPTY=Object.freeze({version:1,off:Object.freeze([]),lessText:false,basicStyle:false});
+ const EMPTY=Object.freeze({version:1,off:Object.freeze([]),lessText:false,basicStyle:false,pixelate:false});
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k), record=o=>!!o&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
  function fail(){throw new TypeError('Display settings need attention. No saved choices were replaced.');}
  function field(o,k){const d=Object.getOwnPropertyDescriptor(o,k);if(!d||!d.enumerable||!own(d,'value'))fail();return d.value;}
  function read(prefs){
   if(!record(prefs))fail();if(!own(prefs,MEMBER))return EMPTY;
-  const v=field(prefs,MEMBER);if(!record(v)||Reflect.ownKeys(v).length!==4||field(v,'version')!==1)fail();
-  const off=field(v,'off'),lessText=field(v,'lessText'),basicStyle=field(v,'basicStyle');
+  // A save written before the pixel mode existed has four keys and reads as
+  // off; a save written after it has five. Same record, so an old save is never
+  // migrated, rewritten or refused.
+  const v=field(prefs,MEMBER);const width=Reflect.ownKeys(v).length;if(!record(v)||(width!==4&&width!==5)||field(v,'version')!==1)fail();
+  const off=field(v,'off'),lessText=field(v,'lessText'),basicStyle=field(v,'basicStyle'),pixelate=width===5?field(v,'pixelate'):false;
+  if(typeof pixelate!=='boolean')fail();
   if(typeof lessText!=='boolean'||typeof basicStyle!=='boolean'||!Array.isArray(off)||Object.getPrototypeOf(off)!==Array.prototype||off.length>KEYS.length||Reflect.ownKeys(off).length!==off.length+1)fail();
   const values=[];for(let i=0;i<off.length;i++){const k=field(off,String(i));if(!KEYS.includes(k)||values.includes(k))fail();values.push(k);}
-  return Object.freeze({version:1,off:Object.freeze(values),lessText,basicStyle});
+  return Object.freeze({version:1,off:Object.freeze(values),lessText,basicStyle,pixelate});
  }
  const unlocked=level=>Number.isInteger(level)&&level>=LEVEL&&level<=100;
- function enabled(state,level,key){if(!KEYS.includes(key))throw new TypeError('Unsupported display switch.');return !unlocked(level)||!state.off.includes(key);}
- function selected(state,level,key){return MODES.includes(key)?unlocked(level)&&state[key]:enabled(state,level,key);}
+ // Switches that carry no unlockable content: they are the player's choice from
+ // the first save, so they never wait for the display level.
+ const FREE=Object.freeze(['pixelate']);
+ function enabled(state,level,key){if(!KEYS.includes(key))throw new TypeError('Unsupported display switch.');return FREE.includes(key)||!unlocked(level)||!state.off.includes(key);}
+ function selected(state,level,key){return MODES.includes(key)?(FREE.includes(key)||unlocked(level))&&state[key]:enabled(state,level,key);}
  function change(prefs,key,checked){
   if(typeof checked!=='boolean'||!KEYS.includes(key)&&!MODES.includes(key))fail();
   const v=read(prefs);if(MODES.includes(key)?v[key]===checked:!v.off.includes(key)===checked)return prefs;
@@ -54,5 +61,5 @@
   const groups=GROUPS.map(([title,rows])=>[title,Object.entries(rows).filter(([key])=>available.includes(key))]).filter(([,rows])=>rows.length);
   return '<section id="view-options" class="bo-view-options" aria-labelledby="view-options-title"><h3 id="view-options-title">Display and extras · Level 20</h3><p class="build-note bo-copy-short">Your save and reward clocks stay active.</p><p class="build-note bo-copy-full">These switches don’t change your saved levels, items or reward clocks. Other features still need their own unlocks. Hiding Arcade offers does not stop started games or verified rewards.</p><div class="bo-view-groups">'+groups.map(([title,rows])=>'<fieldset'+(disabled?' disabled':'')+'><legend>'+title+'</legend>'+rows.map(([key,label])=>'<label><input type="checkbox" data-view-option="'+key+'"'+(selected(state,level,key)?' checked':'')+'><span>'+label+'</span></label>').join('')+'</fieldset>').join('')+'</div><p id="view-options-feedback" class="build-note" role="status" aria-live="polite"></p></section>';
  }
- return Object.freeze({LEVEL,MEMBER,KEYS,MODES,read,unlocked,enabled,selected,change,commit,html});
+ return Object.freeze({LEVEL,MEMBER,KEYS,MODES,FREE,read,unlocked,enabled,selected,change,commit,html});
 });

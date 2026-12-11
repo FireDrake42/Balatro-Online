@@ -158,6 +158,12 @@
     const n=BigInt(luckNumerator(place)),t=8n*n+7n*BigInt(LUCK_DEN);
     return below(draw,3n*n,t)?2:below(draw,8n*n,t)?1:0;
   }
+  /* Presentation-only decision: does this run own the kart Joker? Pure over the
+     joker lists, so no renderer, DOM, storage or clock is consulted. */
+  function pixelate(jokers){
+    check(Array.isArray(jokers),'invalid joker list');
+    return jokers.some((j)=>!!j&&typeof j==='object'&&j.id===JOKER);
+  }
   function lapDraw(seed,controller,round,ordinal){
     check(typeof seed==='string'&&uid(controller)&&nat(round)&&round>0&&nat(ordinal,64),'invalid seeded lap identity');
     const key=JSON.stringify(['mkw-lap-v1',seed,controller,round,ordinal]);
@@ -166,5 +172,5 @@
     h=Math.imul(h^(h>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);
     return ((h^(h>>>16))>>>0)/RNG_DEN;
   }
-  return Object.freeze({RUN_VERSION,VERSION,ID,JOKER,CAP,COUNTDOWN_MS,FACTOR_SCALE,COIN_UNITS,ZERO,LUCK_DEN,KART_SPEED,KART_MULT,KART_LUCK,speedWitness,speedUnits,speed,scaleAmount,faucetThreshold,mult,luck,luckNumerator,decimalRatio,below,favorable,shopCoins,countText,exactWork,assertWorkAdvance,replayPassive,validPassive,passiveAward,validState,grid,go,addTime,flag,finish,retire,isLive,nextPlace,boxes,lapDraw});
+  return Object.freeze({RUN_VERSION,VERSION,ID,JOKER,CAP,COUNTDOWN_MS,FACTOR_SCALE,COIN_UNITS,ZERO,LUCK_DEN,KART_SPEED,KART_MULT,KART_LUCK,speedWitness,speedUnits,speed,scaleAmount,faucetThreshold,mult,luck,luckNumerator,decimalRatio,below,favorable,shopCoins,countText,exactWork,assertWorkAdvance,replayPassive,validPassive,passiveAward,validState,grid,go,addTime,flag,finish,retire,isLive,nextPlace,boxes,lapDraw,pixelate});
 });
