@@ -363,6 +363,43 @@
         r.totalObservedMs > r.lastObservedUntil-r.lastClaimAt) throw new RangeError('Invalid confirmed Faucet observed-WAIT receipt.');
     return r;
   }
+  // Ocean claim law: the accepted claim keeps its original reward basis, then a
+  // 30 % roll may cost one coin and a second 10.33 % roll another one. The
+  // receipt below only records which genuine claim owns the extra real wait, so
+  // the read-time Royal/Potion/observed reductions can never eat that 30 s.
+  var OCEAN_WAIT_MS = 30000, OCEAN_ROLL_RANGE = 4294967296, OCEAN_ROLL_READS = 8;
+  function copyFaucetOceanWait(source, f) {
+    // Fail closed WITHOUT bricking an older or edited save: a receipt that is
+    // not exactly this claim's genuine record is simply dropped, so the save
+    // still loads and no ocean wait is ever granted by forged data.
+    var keys = record(source) && Object.getPrototypeOf(source) === Object.prototype ? Object.keys(source) : null;
+    if (!keys || keys.length !== 3 || !['lastClaimAt','ordinal','version'].every(function (key) { return keys.indexOf(key) >= 0; })) return null;
+    var r = {}; keys.forEach(function (key) { r[key] = Object.getOwnPropertyDescriptor(source, key).value; });
+    if (r.version !== 1 || !integer(r.ordinal, 1, MAX_SAFE) || r.ordinal !== f.totalClaims ||
+        !integer(r.lastClaimAt, 0, MAX_SAFE) || r.lastClaimAt !== f.lastClaimAt) return null;
+    return r;
+  }
+  // Only the validated world record can open the ocean law; anything else is
+  // the neutral world, never a hard rejection of an older save.
+  function oceanArea(options) {
+    if (!record(options) || !own(options, 'world')) return null;
+    var d = Object.getOwnPropertyDescriptor(options, 'world');
+    if (!d || !d.enumerable || !own(d, 'value')) return null;
+    var w = d.value, keys = record(w) && Object.getPrototypeOf(w) === Object.prototype ? Object.keys(w) : null;
+    if (!keys || keys.length !== 3 || !['area','region','version'].every(function (key) { return keys.includes(key); })) return null;
+    var version = optionalData(w, 'version'), area = optionalData(w, 'area'), region = optionalData(w, 'region');
+    return version === 1 && area === 'ocean' && ['shallows','reef','trench'].includes(region) ? 'ocean' : null;
+  }
+  // One uniform 0..9999 draw. Real crypto only, rejection-sampled so the roll is
+  // exact; a bounded failure refuses the claim BEFORE any write instead of
+  // falling back to a biased or predictable source.
+  function oceanDraw() {
+    var source = typeof globalThis !== 'undefined' ? globalThis.crypto : null;
+    if (!source || typeof source.getRandomValues !== 'function') return null;
+    var native = source.getRandomValues.bind(source), word = new Uint32Array(1), limit = OCEAN_ROLL_RANGE - OCEAN_ROLL_RANGE % 10000;
+    for (var i = 0; i < OCEAN_ROLL_READS; i++) { native(word); if (word[0] < limit) return word[0] % 10000; }
+    return null;
+  }
   // Level-scoped optional receipt. Unknown/future data remains untouched and
   // has no effect. Rate units are 0.00001 percentage points (no float decay).
   function isInterestChoiceLevel(level) { return integer(level, 20, 99); }
@@ -466,6 +503,7 @@
       if (nonnegative(f.nextClaimAt) && f.nextClaimAt <= MAX_SAFE) p.faucet.nextClaimAt = f.nextClaimAt;
       if (nonnegative(f.lastClaimAt) && f.lastClaimAt <= MAX_SAFE) p.faucet.lastClaimAt = f.lastClaimAt;
       if (own(f,'gameSpeedCooldown')) p.faucet.gameSpeedCooldown = copyFaucetGameSpeedCooldown(optionalData(f,'gameSpeedCooldown'),p.faucet);
+      if (own(f,'oceanWait')) { var oceanWait=copyFaucetOceanWait(optionalData(f,'oceanWait'),p.faucet); if (oceanWait) p.faucet.oceanWait = oceanWait; }
       if (own(f, 'cooldownPotionReceipts')) p.faucet.cooldownPotionReceipts = copyCooldownReceipts(f.cooldownPotionReceipts);
       if (own(f, 'cooldownPotionApplied')) {
         if (typeof f.cooldownPotionApplied !== 'boolean') throw new RangeError('Invalid saved faucet cooldown potion flag.');
@@ -966,8 +1004,11 @@
     var f = p.faucet, table = settings.table, required = table[f.level - 1], zeroCooldowns=false;
     // Persist only the native/Potion budget. Royal is a read-time reduction from
     // that same original claim anchor, so expiry restores the original wait.
-    var committedCooldownMs=Math.max(0,f.nextClaimAt-f.lastClaimAt),effectiveNextClaimAt=f.nextClaimAt;
-    if(settings.poker.cooldownMultiplier===0.5)effectiveNextClaimAt=f.nextClaimAt-committedCooldownMs+pokerCooldownDuration(committedCooldownMs,settings.playerConfig,now);
+    // The ocean surcharge is real time: it is held outside every reduction below
+    // and added back after them, so Royal/Potion/observed work cannot shrink it.
+    var oceanWaitMs=own(f,'oceanWait')&&f.oceanWait.ordinal===f.totalClaims&&f.oceanWait.lastClaimAt===f.lastClaimAt?OCEAN_WAIT_MS:0;
+    var committedCooldownMs=Math.max(0,f.nextClaimAt-f.lastClaimAt-oceanWaitMs),effectiveNextClaimAt=f.nextClaimAt-oceanWaitMs;
+    if(settings.poker.cooldownMultiplier===0.5)effectiveNextClaimAt=effectiveNextClaimAt-committedCooldownMs+pokerCooldownDuration(committedCooldownMs,settings.playerConfig,now);
     var observed = f.gameSpeedCooldown, bonusMs=0;
     if (observed) {
       if (now < observed.lastObservedUntil) throw new RangeError('The confirmed Faucet observation clock moved backwards.');
@@ -976,8 +1017,9 @@
     // Speed changes the required work, NOT real, native/Potion/Royal, or
     // separately observed cooldown work. Nothing below is a stored deadline.
     var timing=settings.kartSpeed===null?null:settings.kart.faucetThreshold(now,f.lastClaimAt,effectiveNextClaimAt,bonusMs,settings.kartSpeed);
-    effectiveNextClaimAt=timing?timing.effectiveNextClaimAt:effectiveNextClaimAt-bonusMs;
-    var remaining=timing?timing.remainingMs:Math.max(0,effectiveNextClaimAt-now),ready=timing?timing.ready:remaining===0;
+    effectiveNextClaimAt=(timing?timing.effectiveNextClaimAt:effectiveNextClaimAt-bonusMs)+oceanWaitMs;
+    var remaining=oceanWaitMs?Math.max(0,effectiveNextClaimAt-now):timing?timing.remainingMs:Math.max(0,effectiveNextClaimAt-now);
+    var ready=oceanWaitMs?remaining===0:timing?timing.ready:remaining===0;
     var maxLevel = f.level === MAX_FAUCET_LEVEL, configurationMissing = !maxLevel && required === null;
     // Legacy saves retain their per-tier counter for raw cloud compatibility.
     // Their truthful lifetime total is the progress numerator; queries never migrate it.
@@ -1058,8 +1100,24 @@
     if (!record(options) || options.passedCaptcha !== true || draft.level < 56 && options.passedQuiz !== true) return claimFailure('validation-failed', draft.level >= 56 ? 'The local CAPTCHA must be answered correctly.' : 'Both the local challenge and the Balatro question must be answered correctly.');
     if (info.clockRollback) return claimFailure('clock-rollback', 'The daily clock is earlier than the last saved faucet day.');
     if (!info.ready) return Object.assign(claimFailure('cooldown', 'The faucet cooldown has not finished.'), {remainingMs: info.remainingMs, nextClaimAt: info.nextClaimAt});
-    var next = now + info.nativeCooldownMs, f = draft.faucet, table = settings.table;
-    var reward = info.rewardHundredths, carryTotal = coinCarry(f) + reward, creditedHalf = Math.floor(carryTotal / 50);
+    // Ocean claim law. The two rolls are drawn only for a genuine accepted claim
+    // in the ocean and only when the original reward can actually pay a coin;
+    // they are drawn BEFORE the first write, so a refusal changes nothing.
+    var ocean = oceanArea(options) === 'ocean', losses = 0;
+    if (ocean && info.rewardHundredths > 0) {
+      var first = oceanDraw();
+      if (first === null) return claimFailure('entropy', 'Independent ocean entropy is unavailable.');
+      if (first < 3000) {
+        losses = 1;
+        if (info.rewardHundredths - 100 > 0) {
+          var second = oceanDraw();
+          if (second === null) return claimFailure('entropy', 'Independent ocean entropy is unavailable.');
+          if (second < 1033) losses = 2;
+        }
+      }
+    }
+    var next = now + info.nativeCooldownMs + (ocean ? OCEAN_WAIT_MS : 0), f = draft.faucet, table = settings.table;
+    var reward = Math.max(0, info.rewardHundredths - 100 * losses), carryTotal = coinCarry(f) + reward, creditedHalf = Math.floor(carryTotal / 50);
     var earnedLifetime = (f.earnedLifetimeHundredths || 0) + reward;
     // Reserve safe half-coin capacity for pending carry too; never strand
     // fractional income beyond the wallet's safe-integer boundary.
@@ -1080,6 +1138,10 @@
     f.lifetimeEarningsKnown = info.lifetimeEarningsKnown; f.earnedLifetimeHundredths = earnedLifetime;
     delete f.gameSpeedCooldown;
     f.totalClaims++; f.claims = f.totalClaims; f.lastClaimAt = now; f.nextClaimAt = next;
+    // One-use receipt: it belongs to THIS claim only, so the next wait keeps the
+    // extra 30 s while a later claim without the ocean simply drops it.
+    if (ocean) f.oceanWait = {version: 1, ordinal: f.totalClaims, lastClaimAt: now};
+    else delete f.oceanWait;
     // Exactly one reduction per WAIT, not one reduction per replacement bottle.
     if (info.cooldownMultiplier === 0.5) f.cooldownPotionApplied = true;
     else delete f.cooldownPotionApplied;
@@ -1093,14 +1155,15 @@
     var xpSummary = summary(draft, fromLevel, earnedXp, settings.playerTable),nextView=faucetView(draft, now, settings);
     return Object.assign({}, xpSummary, {
       ok: true, awardXp: earnedXp, xpSummary: xpSummary, playerConfigurationMissing: xpSummary.configurationMissing,
-      rewardHalf: info.rewardHalf, coinsAwardedHalf: creditedHalf,
+      rewardHalf: reward / 50, coinsAwardedHalf: creditedHalf,
       baseRewardHalf: info.baseRewardHalf, baseRewardCoins: info.baseRewardCoins,
-      rewardCoins: info.rewardCoins, rewardHundredths: reward, coinsHalf: draft.coinsHalf, coins: coinBalance(draft),
+      rewardCoins: reward / 100, rewardHundredths: reward, coinsHalf: draft.coinsHalf, coins: coinBalance(draft),
       coinRemainderHundredths: f.coinRemainderHundredths, pendingCoinHundredths: f.coinRemainderHundredths,
       taskRatePercent: info.taskRatePercent, claimTierPercent: info.claimTierPercent, effectiveRatePercent: info.effectiveRatePercent,
       claimedLevel: info.level, level: f.level, claims: f.claims, totalClaims: f.totalClaims,
       cooldownMs: info.cooldownMs, baseCooldownMs: info.baseCooldownMs, cooldownMultiplier: info.cooldownMultiplier,
-       committedCooldownMs: info.nativeCooldownMs, nativeCooldownMs:info.nativeCooldownMs, pokerCooldownMultiplier:info.pokerCooldownMultiplier, effectiveNextClaimAt:settings.kartSpeed===null?now+info.cooldownMs:nextView.effectiveNextClaimAt, potionXpMultiplier: info.potionXpMultiplier, nextClaimAt: next, lastClaimAt: now,
+       committedCooldownMs: info.nativeCooldownMs, nativeCooldownMs:info.nativeCooldownMs, pokerCooldownMultiplier:info.pokerCooldownMultiplier, effectiveNextClaimAt:settings.kartSpeed===null&&!ocean?now+info.cooldownMs:nextView.effectiveNextClaimAt, potionXpMultiplier: info.potionXpMultiplier, nextClaimAt: next, lastClaimAt: now,
+       ...(ocean ? {oceanWaitMs: OCEAN_WAIT_MS, oceanLosses: losses} : {}),
        configurationMissing: f.level < MAX_FAUCET_LEVEL && table[f.level - 1] === null,
        faucet: nextView
     });

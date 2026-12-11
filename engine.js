@@ -156,7 +156,7 @@
     }catch(_){return false;}
   }
   function validateRunVersion(s) {
-    try{if(!validateRunMode(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
+    try{if('world' in s&&!worldRecord(s.world))return false;if(!validateRunMode(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
   }
   // Optional classic-RUN data only. An absent field is exactly zero charge;
   // 100 is a trigger, not a stored meter state. No migration or external receipt.
@@ -169,7 +169,18 @@
     const m=s.momentum;
     return dataFields(m,['version','value','nextHand','rerolls'])&&m.version===1&&Number.isInteger(m.value)&&m.value>=0&&m.value<100&&typeof m.nextHand==='boolean'&&Number.isSafeInteger(m.rerolls)&&m.rerolls>=0;
   }
-  function momentumStatus(s) {
+// ---- Ocean world (B6.4) ---------------------------------------------------
+  // The world lives on the VALIDATED PROFILE and is captured into the run at
+  // creation. A rule can therefore never be switched on by a DOM class, a
+  // renderer, a body attribute or a free-standing run flag: without the
+  // profile record the run has no ocean and every ocean rule is a no-op.
+  var WORLD_AREAS=['ocean'],WORLD_REGIONS=['shallows','reef','trench'];
+  function worldRecord(w) {return dataFields(w,['version','area','region'])&&w.version===1&&(w.area===null||WORLD_AREAS.indexOf(w.area)>=0)&&WORLD_REGIONS.indexOf(w.region)>=0;}
+  function worldDefault() {return Object.freeze({version:1,area:null,region:'reef'});}
+  function readWorld(profile) {var w=profile&&profile.world;return worldRecord(w)?Object.freeze({version:1,area:w.area,region:w.region}):worldDefault();}
+  function validateWorld(w) {check(worldRecord(w),'Invalid world record.');return true;}
+  function inOcean(s) {return !!s&&!!s.world&&s.world.area==='ocean';}
+    function momentumStatus(s) {
     if(!momentumRun(s)||s.phase==='lost')return null;
     const m=s.momentum;
     return {value:m?.value??0,nextHand:m?.nextHand===true,rerolls:m?.rerolls??0};
@@ -1757,7 +1768,7 @@
       }
       if(STAGE_A2_NO_ETERNAL.includes(id)&&j.eternal)return false;
       if(id==='boss_disabling_joker'&&(!modeField(j,'counter')||!interestNat(j.counter,5)))return false;
-      if(id==='high_quality_water'&&(!modeField(j,'counter')||!interestNat(j.counter,25)||j.counter===0))return false;
+      if(id==='high_quality_water'&&(!modeField(j,'counter')||!interestNat(j.counter,inOcean(s)?50:25)||j.counter===0))return false;
       if(id==='eternal_campfire'&&(!modeField(j,'counter')||!Number.isFinite(j.counter)||!interestNat(j.counter*8)||j.counter<1))return false;
       if(offset){
         if(!modeField(j,'batSellOffset')||!interestOwn(jokerById,id)||['sellBonus','edition'].some(k=>k in j&&!modeField(j,k))||('sellBonus' in j&&!interestNat(j.sellBonus))||('edition' in j&&![null,'foil','holo','poly','negative'].includes(j.edition)))return false;
@@ -1954,7 +1965,7 @@
   function retargetIdol(s,j) {var candidates=s.cards.filter(function(c){return c.enhancement!=='stone';}),target=candidates.length?pick(s,candidates):{rank:14,suit:'S'};j.targetRank=target.rank;j.targetSuit=target.suit;}
   function jokerInstance(s,id,edition) {check(jokerById[id],'Unknown Joker: '+id);var j={id:id,uid:uid(s,'j'),edition:edition||null,price:jokerById[id].price+jokerEditionCost(edition),sellBonus:0,counter:0};
     if(['constellation','vampire','hologram','lucky_cat','campfire','eternal_campfire','glass_joker','hit_the_road','madness','canio','yorick','obelisk'].indexOf(id)>=0)j.counter=1;
-    if(id==='ice_cream')j.counter=100;if(id==='popcorn')j.counter=20;if(id==='ramen')j.counter=2;if(id==='turtle_bean')j.counter=5;if(id==='seltzer')j.counter=10;if(id==='high_quality_water')j.counter=25;if(id==='rocket')j.counter=1;if(id==='mothim')j.hp=3;if(id==='dialga')j.hp=20;if(id==='ad_watcher')j.adsWatched=0;
+    if(id==='ice_cream')j.counter=100;if(id==='popcorn')j.counter=20;if(id==='ramen')j.counter=2;if(id==='turtle_bean')j.counter=5;if(id==='seltzer')j.counter=inOcean(s)?20:10;if(id==='high_quality_water')j.counter=inOcean(s)?50:25;if(id==='rocket')j.counter=1;if(id==='mothim')j.hp=3;if(id==='dialga')j.hp=20;if(id==='ad_watcher')j.adsWatched=0;
     if(id==='koopa_troopa_joker')j.counter=3;if(id==='cookie_clicker')j.counter=100;if(id==='binary_joker')j.binaryTarget=int(s,16);
     if(id==='mail_in_rebate')j.targetRank=int(s,13)+2;if(id==='castle'||id==='ancient_joker')j.targetSuit=pick(s,SUITS);if(id==='the_idol')retargetIdol(s,j);if(id==='to_do_list')j.targetHand=pick(s,availableHandKeys(s));return j;
   }
@@ -2154,6 +2165,7 @@
     var levels={};Object.keys(HANDS).forEach(function(k){levels[k]=deckId==='scholar'?(enhanced?3:2):1;});
     if(chosen)levels[options.rankStartHand]+=3;
     var s={version:1,seed:seed,rng:hash(seed),nextId:1,deckId:deckId,stake:stakeId,stakeIndex:stakeById[stakeId].index,phase:'select',ante:1,blindIndex:0,round:0,money:deckId==='yellow'?14:4,hands:0,discards:0,handSize:8,jokerSlots:5,consumableSlots:2,target:0,score:0,hand:[],drawPile:[],discardPile:[],cards:[],jokers:[],consumables:[],levels:levels,vouchers:{},tags:[],doubleTags:0,skips:0,unusedDiscards:0,handSizeBonus:0,handsBonus:0,discardsBonus:0,tarotsUsed:0,planetTypes:{},ectoplasms:0,antePlayed:[],roundHandBonus:0,endless:false,shop:{items:[],rerollCost:5,voucher:null,packs:[]},pack:null,payout:{lines:[],total:0},lastResult:{name:'',chips:0,mult:0,total:0,glassBroken:0,lines:[]},log:[],stats:{handsPlayed:0,discardsUsed:0,cardsPlayed:0,cardsDiscarded:0,blindsWon:0,moneyEarned:0,bestHand:0,highestAnte:1,handCounts:{}}};
+    if(sourceProfile&&sourceProfile.world)s.world=readWorld(sourceProfile);
     if(rush){check(Frenzy,'Load the native Frenzy model before Boss Rush.');s.version=2;s.runMode={version:1,id:'boss-rush',cleared:0,history:[]};s.blindIndex=2;s.frenzy=Frenzy.create();}
     if(meta&&options.playerLevel>=6)s.money+=1;
     if(meta&&rank>=RANK_COLOURFUL)s.money+=2;
@@ -2436,7 +2448,7 @@
     var liveAcquisitions=!practiceRuns.has(s)&&!isTutorialRun(s),emerald=liveAcquisitions&&has(s,'emerald_joker'),paper=liveAcquisitions&&has(s,'business_documents');
     var scoringTriggers=0,scoringCards=[],actualLevel=frenzyContext?frenzyContext.actualLevel:undefined,permanent=permanentCrit(s,actualLevel);
     var superChance=superCritBase(s),binary=has(s,'binary_joker')?binaryPattern(cards):null;
-    var eel=has(s,'eelecktrik_joker'),zapChance=eel?(physicalJoker(s,'splash')?.4:.2):0;
+    var eel=has(s,'eelecktrik_joker'),zapChance=eel?(inOcean(s)?.4:physicalJoker(s,'splash')?.4:.2):0;
     var electricActive=!!s.chargeFrenzy&&(!frenzyContext||Frenzy.chargeRemaining(s.chargeFrenzy,frenzyContext.now)>0),charge= s.charge?.milli||0,chargeTrigger=null;
     var bullseyeKing=cards.length===5&&cards.every(function(c,i){return c.rank===(i===2?13:10)&&c.enhancement!=='stone';})?cards[2]:null;
     var lines=[],critEvents=[],critTotals=null,chips,mult,potion=potionEffects(s),scored=r.indices.map(function(i){return cards[i];}),held=s.hand.filter(function(c){return cards.indexOf(c)<0;}),firstFace;
@@ -2652,7 +2664,7 @@
          case 'dialga':var steels=s.cards.filter(function(c){return c.enhancement==='steel';}).length;if(steels)X(1+steels,label);break;
          case 'ad_watcher':if(j.adsWatched)M(3*j.adsWatched,label);break;case 'abstract_joker':M(3*s.jokers.length,label);break;case 'gros_michel':M(15,label);break;
         case 'supernova':M(s.stats.handCounts[r.key]||0,label);break;case 'ride_the_bus':case 'green_joker':case 'double_green_joker':case 'venipede_joker':case 'red_card':case 'flash_card':case 'popcorn':case 'spare_trousers':case 'ceremonial_dagger':M(j.counter,label);break;
-        case 'runner':case 'ice_cream':case 'square_joker':case 'castle':case 'wee_joker':case 'krillistic':case 'mantis':C(j.counter,label);break;
+        case 'runner':case 'ice_cream':case 'square_joker':case 'castle':case 'wee_joker':case 'mantis':C(j.counter,label);break;case 'krillistic':C(j.counter*(inOcean(s)?3:1),label);break;
         case 'royal_joker':if(r.royalFlush)M(30,label);break;
         case 'dragon':if(r.royalFlush)C(400,label);break;
         case 'the_army':if(r.key==='full_house')X(3,label);break;
@@ -2723,6 +2735,7 @@
     if(finalScoreBoost){var baseTotal=total;total=finite(baseTotal+Math.floor(baseTotal/10));lines.push('Level 54 +10% FINAL score: '+baseTotal+' → '+total);}
     var poker=pokerContexts.get(s),pokerScoreBoost=!!poker&&poker.pokerScoreMultiplier===2;
     if(pokerScoreBoost){var beforePoker=total;total=finite(total*2);lines.push('Poker event X2 FINAL score: '+beforePoker+' → '+total);}
+    if(inOcean(s)){var beforeTide=total;total=finite(Math.floor(total*1.5*0.8));lines.push('Ocean tide · final Chips ×1.5, final Mult ×0.8: '+beforeTide+' → '+total);}
     var turnLoss=roundBoss==='turnstile'&&s.roundHands%2===0?Math.floor(total/5):0;
     if(turnLoss){total-=turnLoss;bossScore('final-score-loss','−'+turnLoss+' final score on this even-numbered play');}
     var newLoss=newBoss?levelTwentyFinalLoss(newBoss,s,cards,actualScoring,total,opening):0;
@@ -3603,7 +3616,7 @@
     if(c.sagaThorn)lines.push('Thorny: when scored, destroys the immediate played card on each side after scoring.');return lines.join('\n');
   }
   const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,vouchers:vouchers,bosses:bosses,packs:PACKS,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
-    isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
+    readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
     isLabMarked:isLabMarked,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),

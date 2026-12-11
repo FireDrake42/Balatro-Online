@@ -222,7 +222,7 @@
      const entropy=()=>{const r=new Uint32Array(1);do{globalThis.crypto.getRandomValues(r);}while(!r[0]);return r[0];};
      result={state:C.init(profile,c.at,C.legacySeed(profile)??entropy()),consumedWork:0,switched:true};
     }else if(admission.kind==='shift'){
-     check(state&&ms<state.anchor.ms,'no proven cadence shift');result={state:C.shift(state,c.at,ms),consumedWork:0,switched:true};
+     check(state&&ms<state.anchor.ms,'no proven cadence shift');result={state:C.shift(state,c.at,ms,M.BO.readWorld(profile).area==='ocean'?'ocean':'none'),consumedWork:0,switched:true};
     }else{
      check(admission.kind==='pay'&&state,'invalid original work purpose');result=C.advance(profile,run,c.slot,c.at,admission.amount);if(result.unchanged)return {accepted:false};profile.progression=result.progression;
     }

@@ -10,16 +10,22 @@
  function fields(o,keys){check(o&&[Object.prototype,null].includes(Object.getPrototypeOf(o))&&Reflect.ownKeys(o).length===keys.length,'unexpected record shape');for(const k of keys){const d=Object.getOwnPropertyDescriptor(o,k);check(d?.enumerable&&own(d,'value'),'missing data field '+k);}}
  function data(o){cost().data(o);}
  function list(a,max){check(Array.isArray(a)&&Object.getPrototypeOf(a)===Array.prototype&&a.length<=max&&Reflect.ownKeys(a).length===a.length+1,'invalid bounded receipt list');for(let i=0;i<a.length;i++){const d=Object.getOwnPropertyDescriptor(a,i);check(d?.enumerable&&own(d,'value'),'sparse receipt list');}}
- function acheck(a){fields(a,['at','ms','units']);check(stamp(a.at)&&P.cadence(a.ms)&&P.rate(a.units),'invalid anchor');}
+ function acheck(a){const w=own(a,'world');fields(a,w?['at','ms','units','world']:['at','ms','units']);check(stamp(a.at)&&P.cadence(a.ms)&&P.rate(a.units)&&(!w||a.world==='ocean'),'invalid anchor');}
+ /* The world is read through the validated engine reader, never the raw field:
+  * a corrupt record falls back to the neutral world instead of rejecting a save. */
+ function worldOf(p){const r=engine()?.readWorld?.(p);return r?.area==='ocean'?'ocean':undefined;}
  function coverage(p){check(level(p?.level)&&amount(p.xp)&&amount(p.totalXp),'actual eligible saved Player bank required');return {level:p.level,xp:p.xp,totalXp:p.totalXp};}
  function legacySeed(p){const e=p.expInterest;return (e?.version===4||e?.version===5)&&seed(e.rng)?e.rng:null;}
  function init(p,at,entropy){
-  const b=coverage(p.progression),old=legacySeed(p),rng=old??entropy,anchor=P.anchor(at,P.interval(b.level));check(!own(p,KEY)&&seed(rng),'new epoch needs one original seed');
-  return {version:VERSION,origin:{...b,at,rng,seedFrom:old===null?'native':'legacy'},rev:1,seq:0,work:0,paid:0,lifetime:b.totalXp,costSource:null,rng,at,anchor,shifts:[],last:null};
+  const b=coverage(p.progression),old=legacySeed(p),rng=old??entropy,world=worldOf(p),anchor=P.anchor(at,P.interval(b.level),P.INITIAL,world);check(!own(p,KEY)&&seed(rng),'new epoch needs one original seed');
+  return {version:VERSION,origin:{...b,at,rng,seedFrom:old===null?'native':'legacy',...(world?{world}:{})},rev:1,seq:0,work:0,paid:0,lifetime:b.totalXp,costSource:null,rng,at,anchor,shifts:[],last:null};
  }
- function shift(q,at,ms){
+ function shift(q,at,ms,world){
   check(at>=q.at&&ms<q.anchor.ms&&q.shifts.length<80&&integer(q.rev+1),'interval boundary must follow actual level progress');
-  return {...q,rev:q.rev+1,at,anchor:P.next(q.anchor,at,ms),shifts:[...q.shifts,{at,ms}]};
+  /* A world transition is recorded only when it really changes, so an unchanged
+   * world keeps the shipped shift shape byte for byte. */
+  const w=world==='ocean'?'ocean':'none',change=w!==(q.anchor.world??'none');
+  return {...q,rev:q.rev+1,at,anchor:P.next(q.anchor,at,ms,change?w:undefined),shifts:[...q.shifts,change?{at,ms,world:w}:{at,ms}]};
  }
  const matchCostId=id=>typeof id==='string'&&/^compound-interest:([1-9][0-9]*)$/.exec(id);
  function costWitness(a,v){if(a===null)return;fields(a,['id','at','slot','amount']);const m=matchCostId(a.id),n=m&&Number(m[1]);slotCheck(a.slot);check(integer(n,1,v.seq)&&stamp(a.at)&&a.at<=v.at&&amount(a.amount)&&a.amount>0&&a.amount<=v.paid,'invalid native cost activation witness');}
@@ -121,11 +127,11 @@
  function read(p,whole=true){
    const activation=p?.progression?.xpDiscountSavings?.activation,d=Object.getOwnPropertyDescriptor(p||{},KEY);if(!d){check(activation?.kind!=='compound-interest','native cost activation needs its whole Compound Interest record');return null;}check(d.enumerable&&own(d,'value'),'record must be own native data');const q=d.value;
   fields(q,['version','origin','rev','seq','work','paid','lifetime','costSource','rng','at','anchor','shifts','last']);check(q.version===VERSION,'unsupported version');
-  fields(q.origin,['level','xp','totalXp','at','rng','seedFrom']);const o=q.origin, b=coverage(p.progression);coverage(o);validateCursor(cursor(q));
+  const ow=own(q.origin,'world');fields(q.origin,ow?['level','xp','totalXp','at','rng','seedFrom','world']:['level','xp','totalXp','at','rng','seedFrom']);check(!ow||q.origin.world==='ocean','invalid origin world');const o=q.origin, b=coverage(p.progression);coverage(o);validateCursor(cursor(q));
    check(stamp(o.at)&&seed(o.rng)&&['native','legacy'].includes(o.seedFrom)&&b.level>=o.level&&b.totalXp>=q.lifetime&&q.lifetime>=o.totalXp&&P.interval(b.level)<=q.anchor.ms&&same(witnessCost(activation),q.costSource),'invalid activation/whole Player coverage');
    if(q.costSource)check(p.progression.receipts?.[q.costSource.id]===true&&own(p.progression.receipts,q.costSource.id),'missing accepted activating payment ordinal');
   if(whole)check(o.seedFrom==='legacy'?o.rng===legacySeed(p):legacySeed(p)===null,'original archived RNG disagrees');
-  let a=P.anchor(o.at,P.interval(o.level)),rev=1,seq=0,rng=o.rng,work=0,paid=0,lifetime=o.totalXp,costSource=null,at=o.at;
+  let a=P.anchor(o.at,P.interval(o.level),P.INITIAL,o.world),rev=1,seq=0,rng=o.rng,work=0,paid=0,lifetime=o.totalXp,costSource=null,at=o.at;
   if(q.last!==null){
    const r=replay(q.last),l=q.last;check(l.before.level>=o.level&&l.prior.lifetime>=o.totalXp&&l.prior.anchor.at>=o.at&&l.prior.anchor.ms<=a.ms&&l.prior.anchor.units<=P.project(a,l.prior.anchor.at).units&&(!r.costSource||r.costSource.at>=o.at),'paid prefix is outside its original epoch');
    if(l.prior.seq===0)check(l.prior.rng===o.rng&&l.prior.lifetime===o.totalXp,'first paid prefix is not the original activation');
@@ -134,7 +140,7 @@
    a=r.anchor;rev=l.prior.rev+1;seq=l.prior.seq+l.rows.length;rng=r.rng;work=r.work;paid=r.paid;lifetime=r.lifetime;costSource=r.costSource;at=l.source.at;
    check(b.level>=l.after.level&&b.totalXp>=l.after.totalXp,'later Player XP does not cover paid growth');
   }
-  list(q.shifts,80);for(const s of q.shifts){fields(s,['at','ms']);check(stamp(s.at)&&s.at>=at&&P.cadence(s.ms)&&s.ms<a.ms,'invalid actual interval boundary');a=P.next(a,s.at,s.ms);at=s.at;rev++;}
+  list(q.shifts,80);for(const s of q.shifts){const sw=own(s,'world');fields(s,sw?['at','ms','world']:['at','ms']);check(stamp(s.at)&&s.at>=at&&P.cadence(s.ms)&&s.ms<a.ms&&(!sw||s.world==='ocean'||s.world==='none'),'invalid actual interval boundary');a=P.next(a,s.at,s.ms,sw?s.world:undefined);at=s.at;rev++;}
   check(q.rev===rev&&q.seq===seq&&q.rng===rng&&q.work===work&&q.paid===paid&&q.lifetime===lifetime&&q.at===at&&same(q.anchor,a)&&same(q.costSource,costSource),'saved highwater differs from native proof');return q;
  }
  function mirrors(profile,run){

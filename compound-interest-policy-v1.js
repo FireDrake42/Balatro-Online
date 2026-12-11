@@ -16,13 +16,18 @@
  function interval(level){check(Number.isInteger(level)&&level>=1&&level<=100,'actual Player level required');return level<20?null:MS[level-20];}
  function cadence(ms){return MS.includes(ms);}
  function band(ms){check(Number.isFinite(ms)&&ms>0,'invalid base interval');return bands.find(([low])=>ms>=low)[1];}
- function anchor(at,ms,units=INITIAL){check(time(at)&&Number.isFinite(ms)&&ms>0&&rate(units),'invalid real rate anchor');return {at,ms,units};}
+ function anchor(at,ms,units=INITIAL,world){check(time(at)&&Number.isFinite(ms)&&ms>0&&rate(units)&&(world===undefined||world==='ocean'),'invalid real rate anchor');return world==='ocean'?{at,ms,units,world}:{at,ms,units};}
+ /* The only world that changes a rate is the ocean, and only by the confirmed 9/10.
+  * Floors and the base tier stay the shipped ones: this is a slope, never a floor. */
+ function slopeFor(ms,world){check(world===undefined||world==='ocean','invalid rate world');return world==='ocean'?band(ms).slope*9/10:band(ms).slope;}
  function project(a,at){
-  const {slope,floor}=band(a.ms),distance=Math.max(0,a.units-floor),duration=Math.ceil(distance/slope),valid=time(at)&&at>=a.at;
-  const elapsed=valid?Math.min(duration,at-a.at):0,units=a.units-Math.min(distance,elapsed*slope),floorAt=time(a.at+duration)?a.at+duration:null;
+  /* Exact rational slope: ocean is 9/10, so 750 ms carries 27/2 and stays integral
+   * by flooring decayed units. Legacy worlds keep denominator 1, bit for bit. */
+  const {floor}=band(a.ms),ocean=a.world==='ocean',num=band(a.ms).slope*(ocean?9:1),den=ocean?10:1,distance=Math.max(0,a.units-floor),duration=Math.ceil(distance*den/num),valid=time(at)&&at>=a.at;
+  const elapsed=valid?Math.min(duration,at-a.at):0,units=a.units-Math.min(distance,Math.floor(elapsed*num/den)),floorAt=time(a.at+duration)?a.at+duration:null;
   return {valid,units,floor,remainingMs:duration-elapsed,floorAt,decaying:valid&&elapsed<duration};
  }
- function next(a,at,ms=a.ms){const p=project(a,at);check(p.valid,'clock is before the confirmed rate anchor');return anchor(at,ms,p.units);}
+ function next(a,at,ms=a.ms,world=a.world){const p=project(a,at);check(p.valid,'clock is before the confirmed rate anchor');return anchor(at,ms,p.units,world==='ocean'?'ocean':undefined);}
  function target(ms){check(cadence(ms),'invalid base interval for payout work');return ms*2000;}
  const workFactor=(ms,boosted)=>boosted&&ms>50?3:2;
  const fraction=units=>units/1e14;
@@ -42,5 +47,5 @@
   const d=to-from,left=Math.ceil(us*Math.max(0,window.startedAt-from)/d),right=Math.floor(us*Math.min(d,window.activeUntil-from)/d);
   return right<=left?[[us,2]]:[[left,2],[right-left,3],[us-right,2]].filter(([n])=>n>0);
  }
- return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,time,rate});
+ return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,slopeFor,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,time,rate});
 });
