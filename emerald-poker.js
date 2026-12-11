@@ -49,6 +49,23 @@
   'three-of-a-kind':base(400,4,2,2,0,10),'two-pair':base(200,2,1,1,0,5),
   'one-pair':base(50,0,0,0,0,3),'high-card':base(25,0,0,0,0,1),none:base(0,0,0,0,0,0)
  });
+ /* Poker rewards /10. The table above is the historical one and stays frozen: it
+  * is the only table used to replay, validate and re-derive any hand settled
+  * before the cut, so an existing save keeps every number it already earned.
+  * Hands settled from the cut onward pay PAYOUTS_CURRENT, and the state records
+  * how many of its hands were paid at the current rate (`resultsV2` and
+  * `matchedTargetsV2`), so lifetime totals stay derivable from stored data.
+  * One named divisor per reward kind: narrowing the scope is a one-token change.
+  * The matched-target bonus is version-split by its own divisors too. */
+ const CUT=Object.freeze({xp:10,fp:10,medals:10,coins:10,faucetClaims:10,pxp:10,targetXp:10,targetFp:10});
+ const CURRENT_PAYOUT_VERSION=2;
+ const cutUnit=(value,divisor)=>Math.floor(value/divisor);
+ const cutTable=table=>Object.fromEntries(Object.keys(table).map(id=>{const p=table[id],next={};
+  for(const key of REWARD_FIELDS)next[key]=cutUnit(key==='fp'?p.fp*2:p[key],CUT[key])/(key==='fp'?2:1);
+  return [id,base(next.xp,next.fp,next.medals,next.coins,next.faucetClaims,next.pxp,p.events[0]?.id,p.events[0]?.durationMs)];}));
+ const PAYOUTS_CURRENT=freeze(cutTable(PAYOUTS));
+ const tableFor=version=>version===CURRENT_PAYOUT_VERSION?PAYOUTS_CURRENT:PAYOUTS;
+ const targetBonusFor=version=>version===CURRENT_PAYOUT_VERSION?{xp:cutUnit(100,CUT.targetXp),fpHalf:cutUnit(10,CUT.targetFp)}:{xp:100,fpHalf:10};
  const LEVEL_THRESHOLDS=Object.freeze([0,100,1000,2000,3000,4000,5000,7000,9000,...Array.from({length:25},(_,i)=>11000+2000*i),80000,100000,150000,200000,250000,300000]);
  function available(ownLevel){return Number.isInteger(ownLevel)&&ownLevel>=5&&ownLevel<=10}
  function levelInfo(totalPXP){check(count(totalPXP),'Poker PXP must be a nonnegative safe integer.');let index=0;while(index<39&&totalPXP>=LEVEL_THRESHOLDS[index+1])index++;const max=index===39,floor=LEVEL_THRESHOLDS[index],next=max?null:LEVEL_THRESHOLDS[index+1],required=max?0:next-floor,progress=max?0:totalPXP-floor;return freeze({level:index+1,totalPXP,floor,next,progress,required,remaining:max?0:required-progress,percent:max?100:100*progress/required,multiplier:1+index*.01,max})}
@@ -73,18 +90,31 @@
   const c=CATEGORY_MAP[id];return {category:id,name:c.name,strength:c.strength,highlight,tiebreak};
  }
  function evaluate(cards){check(cardIds(cards,5),'Poker requires exactly five unique plain card IDs.');return freeze(evaluation(cards))}
- function payout(categoryId,targetId){
-  const p=PAYOUTS[categoryId],matchedTarget=categoryId===targetId,baseRewards={},targetBonus={},rewards={};
-  for(const key of REWARD_FIELDS){baseRewards[key]=p[key];targetBonus[key]=matchedTarget?(key==='xp'?100:key==='fp'?5:0):0;rewards[key]=baseRewards[key]+targetBonus[key]}
+ function payout(categoryId,targetId,version=CURRENT_PAYOUT_VERSION){
+  const p=tableFor(version)[categoryId],matchedTarget=categoryId===targetId,baseRewards={},targetBonus={},rewards={};
+  const bonus=targetBonusFor(version),bonusFp=bonus.fpHalf/2;
+  for(const key of REWARD_FIELDS){baseRewards[key]=p[key];targetBonus[key]=matchedTarget?(key==='xp'?bonus.xp:key==='fp'?bonusFp:0):0;rewards[key]=baseRewards[key]+targetBonus[key]}
   return {baseRewards,targetBonus,rewards,events:p.events.map(e=>({...e})),matchedTarget};
  }
  function payoutFor(categoryId,targetId){check(category(categoryId)&&target(targetId),'Choose valid Poker hand and target IDs.');return freeze(payout(categoryId,targetId))}
+ function payoutForVersion(categoryId,targetId,version){check(category(categoryId)&&target(targetId)&&(version===1||version===CURRENT_PAYOUT_VERSION),'Choose valid Poker hand, target and payout version.');return freeze(payout(categoryId,targetId,version))}
  function safeAdd(a,b){const sum=a+b;check(count(sum),'Poker lifetime counters or rewards would overflow.');return sum}
- function ledger(results,matchedTargets){
+ /* v1 counts are the historical table; v2 counts are the current one. A save
+  * with no v2 map is arithmetically identical to the historical ledger. */
+ function ledger(results,matchedTargets,resultsV2=null,matchedTargetsV2=0){
   check(fields(results,RESULT_IDS)&&count(matchedTargets),'Invalid Poker results ledger.');
+  if(resultsV2!==null)check(fields(resultsV2,RESULT_IDS)&&count(matchedTargetsV2),'Invalid current Poker results ledger.');
   const totals={xp:0,fpHalf:0,medals:0,coins:0,faucetClaims:0,pxp:0};let rounds=0;
-  for(const id of RESULT_IDS){const n=results[id];check(count(n),'Invalid Poker result count.');rounds=safeAdd(rounds,n);const p=PAYOUTS[id];for(const key of Object.keys(totals)){const unit=key==='fpHalf'?p.fp*2:p[key],product=n*unit;check(count(product),'Poker lifetime rewards would overflow.');totals[key]=safeAdd(totals[key],product)}}
-  check(matchedTargets<=rounds-results.none,'Poker target count exceeds qualifying completed hands.');totals.xp=safeAdd(totals.xp,matchedTargets*100);totals.fpHalf=safeAdd(totals.fpHalf,matchedTargets*10);return {rounds,totals};
+  for(const id of RESULT_IDS){const n=results[id],since=resultsV2===null?0:resultsV2[id];
+   check(count(n)&&count(since)&&since<=n,'Invalid Poker result count.');rounds=safeAdd(rounds,n);
+   const older=tableFor(1)[id],current=tableFor(CURRENT_PAYOUT_VERSION)[id],before=n-since;
+   for(const key of Object.keys(totals)){
+    const oldUnit=key==='fpHalf'?older.fp*2:older[key],newUnit=key==='fpHalf'?current.fp*2:current[key];
+    const product=safeAdd(before*oldUnit,since*newUnit);check(count(product),'Poker lifetime rewards would overflow.');totals[key]=safeAdd(totals[key],product)}}
+  check(matchedTargets<=rounds-results.none&&matchedTargetsV2<=matchedTargets,'Poker target count exceeds qualifying completed hands.');
+  const olderBonus=targetBonusFor(1),currentBonus=targetBonusFor(CURRENT_PAYOUT_VERSION),olderMatches=matchedTargets-matchedTargetsV2;
+  totals.xp=safeAdd(totals.xp,safeAdd(olderMatches*olderBonus.xp,matchedTargetsV2*currentBonus.xp));
+  totals.fpHalf=safeAdd(totals.fpHalf,safeAdd(olderMatches*olderBonus.fpHalf,matchedTargetsV2*currentBonus.fpHalf));return {rounds,totals};
  }
  function random(n){let x=n>>>0;x^=x<<13;x^=x>>>17;x^=x<<5;return x>>>0}
  function targetSeedFor(n){let x=(n^0x9e3779b9)>>>0;x=Math.imul(x^(x>>>16),0x85ebca6b)>>>0;x=Math.imul(x^(x>>>13),0xc2b2ae35)>>>0;x=(x^(x>>>16))>>>0;return x||0x6d2b79f5}
@@ -95,17 +125,27 @@
  function choose(n,size){const limit=Math.floor((UINT-1)/size)*size;let word;do{n=random(n);word=n}while(word>limit);return {index:(word-1)%size,rng:n}}
  function shuffled(n){const deck=Array.from({length:52},(_,i)=>i);for(let i=51;i>0;i--){const roll=choose(n,i+1);n=roll.rng;[deck[i],deck[roll.index]]=[deck[roll.index],deck[i]]}return {deck,rng:n}}
  function chosen(n){const roll=choose(n,10);return {target:CATEGORIES[roll.index].id,rng:roll.rng}}
- function receiptFor(s,r,result){const p=payout(result.category,r.target);return {version:VERSION,roundId:r.id,serial:s.roundCounter,revision:s.revision,completedRounds:s.completedRounds,hand:r.hand.slice(),category:result.category,target:r.target,matchedTarget:p.matchedTarget,baseRewards:p.baseRewards,targetBonus:p.targetBonus,rewards:p.rewards,events:p.events}}
+ /* Which table a settled round was paid with. A save with no v2 map paid every
+  * round at the historical rate, so this is exactly 1 there. */
+ function currentRounds(s){return own(s,'resultsV2')?Object.values(s.resultsV2).reduce((a,b)=>safeAdd(a,b),0):0}
+ function roundVersion(s,serial){return serial>safeAdd(s.completedRounds,-currentRounds(s))?CURRENT_PAYOUT_VERSION:1}
+ function receiptFor(s,r,result){const p=payout(result.category,r.target,roundVersion(s,s.roundCounter));return {version:VERSION,roundId:r.id,serial:s.roundCounter,revision:s.revision,completedRounds:s.completedRounds,hand:r.hand.slice(),category:result.category,target:r.target,matchedTarget:p.matchedTarget,baseRewards:p.baseRewards,targetBonus:p.targetBonus,rewards:p.rewards,events:p.events}}
  function visibleHeader(s){
   check(s.version===(own(s,'manualRestoration')?2:VERSION)&&count(safeAdd(s.totalPXP,declared(s)))&&[s.revision,s.roundCounter,s.completedRounds,s.totalPXP,s.matchedTargets].every(count)&&['idle','holding','settled'].includes(s.phase),'Invalid Poker table fields.');
-  const l=ledger(s.results,s.matchedTargets);check(l.rounds===s.completedRounds&&l.totals.pxp===s.totalPXP&&s.completedRounds<=Math.floor(s.revision/2),'Poker ledger and round counters disagree.');
+  const l=ledger(s.results,s.matchedTargets,own(s,'resultsV2')?s.resultsV2:null,own(s,'matchedTargetsV2')?s.matchedTargetsV2:0);check(l.rounds===s.completedRounds&&l.totals.pxp===s.totalPXP&&s.completedRounds<=Math.floor(s.revision/2),'Poker ledger and round counters disagree.');
   if(s.phase==='idle')check(s.round===null&&s.revision===0&&s.roundCounter===0&&s.completedRounds===0,'Invalid idle Poker table.');
   else check(s.roundCounter>0&&(s.phase==='holding'?s.completedRounds<MAX&&s.roundCounter===s.completedRounds+1:s.roundCounter===s.completedRounds),'Poker phase and completed rounds disagree.');
   return l;
  }
- function precedingLedger(s,result,matched){const results={...s.results};check(results[result.category]>0&&s.matchedTargets>=Number(matched),'Poker current receipt is missing from its ledger.');results[result.category]--;const l=ledger(results,s.matchedTargets-Number(matched));check(l.rounds===s.completedRounds-1,'Poker preceding ledger disagrees.');return l}
+ function precedingLedger(s,result,matched){const results={...s.results},v2=own(s,'resultsV2')?{...s.resultsV2}:null,current=roundVersion(s,s.roundCounter)===CURRENT_PAYOUT_VERSION;
+  check(results[result.category]>0&&s.matchedTargets>=Number(matched),'Poker current receipt is missing from its ledger.');
+  results[result.category]--;
+  if(v2!==null&&current){check(v2[result.category]>0,'Poker current receipt is missing from its current ledger.');v2[result.category]--;}
+  const matchedV2=safeAdd(own(s,'matchedTargetsV2')?s.matchedTargetsV2:0,current&&Number(matched)?-1:0);
+  const l=ledger(results,safeAdd(s.matchedTargets,-Number(matched)),v2,matchedV2);check(l.rounds===s.completedRounds-1,'Poker preceding ledger disagrees.');return l}
  function validate(s){try{
-  if(!fields(s,STATE_FIELDS.concat(own(s,'manualRestoration')?['manualRestoration']:[]))||!fields(s.rng,['deck','target'])||!seed(s.rng.deck)||!seed(s.rng.target))return false;
+  if(!fields(s,STATE_FIELDS.concat(own(s,'manualRestoration')?['manualRestoration']:[],own(s,'resultsV2')?['resultsV2']:[],own(s,'matchedTargetsV2')?['matchedTargetsV2']:[]))||!fields(s.rng,['deck','target'])||!seed(s.rng.deck)||!seed(s.rng.target))return false;
+  if(own(s,'resultsV2')!==own(s,'matchedTargetsV2'))return false;
   visibleHeader(s);if(s.phase==='idle')return s.rng.target===targetSeedFor(s.rng.deck);
   const r=s.round,settled=s.phase==='settled';
   if(!fields(r,ROUND_FIELDS)||r.id!=='poker:'+s.roundCounter||!seed(r.deckSeed)||!seed(r.targetSeed)||!count(r.startRevision)||r.startRevision<1||r.startRevision>s.revision||!count(r.pxpBefore))return false;
@@ -123,7 +163,7 @@
  function cloneValid(s){check(validate(s),'Poker save needs attention. No hand or reward was changed.');return JSON.parse(JSON.stringify(s))}
  function copy(s){return freeze(cloneValid(s))}
  function create(n){check(seed(n),'Poker needs its own nonzero uint32 seed.');return freeze({version:VERSION,revision:0,roundCounter:0,completedRounds:0,totalPXP:0,results:Object.fromEntries(RESULT_IDS.map(id=>[id,0])),matchedTargets:0,rng:{deck:n,target:targetSeedFor(n)},phase:'idle',round:null})}
- function rewardTotals(s){check(validate(s),'Poker save needs attention. No rewards were derived.');return freeze(ledger(s.results,s.matchedTargets).totals)}
+ function rewardTotals(s){check(validate(s),'Poker save needs attention. No rewards were derived.');return freeze(ledger(s.results,s.matchedTargets,own(s,'resultsV2')?s.resultsV2:null,own(s,'matchedTargetsV2')?s.matchedTargetsV2:0).totals)}
  function move(s,action,expectedRevision){
   const next=cloneValid(s);check(count(expectedRevision)&&expectedRevision===next.revision,'Poker revision changed. Read the current table.');
   check(fields(action,['type'])||fields(action,['type','index']),'Choose a plain current Poker action.');
@@ -139,7 +179,12 @@
    if(action.type==='toggle-hold')r.held[action.index]=!r.held[action.index];
    else{
     for(let i=0;i<5;i++)if(!r.held[i])r.hand[i]=r.deck[r.cursor++];r.result=evaluation(r.hand);const p=payout(r.result.category,r.target);
-    next.completedRounds=safeAdd(next.completedRounds,1);next.results[r.result.category]=safeAdd(next.results[r.result.category],1);if(p.matchedTarget)next.matchedTargets=safeAdd(next.matchedTargets,1);
+    next.completedRounds=safeAdd(next.completedRounds,1);next.results[r.result.category]=safeAdd(next.results[r.result.category],1);
+    /* The first hand settled at the current rate creates the v2 maps; every later
+       hand adds to them, so `results` stays the plain lifetime count. */
+    if(!own(next,'resultsV2')){next.resultsV2=Object.fromEntries(RESULT_IDS.map(id=>[id,0]));next.matchedTargetsV2=0}
+    next.resultsV2[r.result.category]=safeAdd(next.resultsV2[r.result.category],1);
+    if(p.matchedTarget){next.matchedTargets=safeAdd(next.matchedTargets,1);next.matchedTargetsV2=safeAdd(next.matchedTargetsV2,1)}
     next.totalPXP=safeAdd(next.totalPXP,p.rewards.pxp);next.phase='settled';completed=true;
    }
   }
@@ -150,7 +195,7 @@
  // Do not add full validation here; projection cannot inspect hidden future data.
  function projection(value,allKeys,visibleKeys){check(shape(value,allKeys),'Invalid Poker projection shape.');const result={};for(const key of visibleKeys)result[key]=data(value,key);return result}
  function publicState(state){
-  const keys=STATE_FIELDS.concat(own(state,'manualRestoration')?['manualRestoration']:[]),s=projection(state,keys,keys.filter(k=>k!=='rng')),l=visibleHeader(s);let roundId=null,targetInfo=null,hand=[],held=[],remaining=52,result=null,receipt=null;
+  const keys=STATE_FIELDS.concat(own(state,'manualRestoration')?['manualRestoration']:[],own(state,'resultsV2')?['resultsV2']:[],own(state,'matchedTargetsV2')?['matchedTargetsV2']:[]),s=projection(state,keys,keys.filter(k=>k!=='rng')),l=visibleHeader(s);let roundId=null,targetInfo=null,hand=[],held=[],remaining=52,result=null,receipt=null;
   if(s.phase!=='idle'){
    const r=projection(s.round,ROUND_FIELDS,['id','cursor','target','hand','held','result','receipt']);
    check(r.id==='poker:'+s.roundCounter&&target(r.target)&&cardIds(r.hand,5)&&array(r.held,5)&&r.held.length===5&&r.held.every(v=>typeof v==='boolean')&&count(r.cursor),'Invalid visible Poker round.');
@@ -161,5 +206,5 @@
   }
   return freeze({version:VERSION,revision:s.revision,roundCounter:s.roundCounter,completedRounds:s.completedRounds,totalPXP:s.totalPXP,results:{...s.results},matchedTargets:s.matchedTargets,totals:l.totals,level:levelInfo(safeAdd(s.totalPXP,declared(s))),...(own(s,'manualRestoration')?{declaredPXP:declared(s)}:{}),phase:s.phase,roundId,target:targetInfo,hand,held,deckRemaining:remaining,result,receipt,can:{draw:s.phase==='idle'||s.phase==='settled',toggleHold:s.phase==='holding',redraw:s.phase==='holding'}});
  }
- return Object.freeze({VERSION,SUITS,CATEGORIES,PAYOUTS,LEVEL_THRESHOLDS,available,create,validate,copy,move,publicState,card,evaluate,payoutFor,levelInfo,rewardTotals});
+ return Object.freeze({VERSION,SUITS,CATEGORIES,PAYOUTS,PAYOUTS_CURRENT,CUT,CURRENT_PAYOUT_VERSION,LEVEL_THRESHOLDS,available,create,validate,copy,move,publicState,card,evaluate,payoutFor,payoutForVersion,roundVersion,ledger,levelInfo,rewardTotals});
 });

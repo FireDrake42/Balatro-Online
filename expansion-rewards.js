@@ -43,8 +43,9 @@
    else if(state===undefined)next={version:1,base:header(before),receipts:[],bonus:zero(),coinCreditsMilli:0};else next=clone(state);
    check(receiptCount(next)<MAX_RECEIPTS,'level reward receipt storage is full; export your save. No reward was changed.');
    if(!prior?.rate)next.pxpRate={version:1,prefixSerial:before.completedRounds};
-   const paidBefore=XP.pokerPaidMilli(prior?.baseMilli??BigInt(before.totalPXP)*1000n,declared(before),prior?.bonusMilli??0n),level=XP.pokerInfo(paidBefore,policy).level,b=bonusFor(r.category,r.matchedTarget,level);
-   next.receipts.push({serial:r.serial,category:r.category,matchedTarget:r.matchedTarget,level,coinNumerator});
+   const payoutVersion=P.roundVersion(after,after.roundCounter);
+   const paidBefore=XP.pokerPaidMilli(prior?.baseMilli??BigInt(before.totalPXP)*1000n,declared(before),prior?.bonusMilli??0n),level=XP.pokerInfo(paidBefore,policy).level,b=bonusFor(r.category,r.matchedTarget,level,payoutVersion);
+   next.receipts.push({serial:r.serial,category:r.category,matchedTarget:r.matchedTarget,level,coinNumerator,...(payoutVersion===P.CURRENT_PAYOUT_VERSION?{payoutVersion}:{})});
    const baseCoins=r.rewards.coins*1000;next.coinCreditsMilli=add(next.coinCreditsMilli,scaleCoinsMilli(baseCoins+b.coinsMilli,coinNumerator)-baseCoins);for(const k of MONEY)next.bonus[k]=add(next.bonus[k],b[k]);authenticate({emeraldPoker:after,pokerLevelRewards:next},true,policy);return freeze(next)
  }
  function publicPoker(profile){
@@ -53,9 +54,9 @@
    const units=XP.pokerPaidMilli(base,declared(poker),extra),total=Number(units)/1000,result={...view,basePXP:Number(base)/1000,bonusPXP:Number(extra)/1000,totalPXP:total,...(policy||r?.rate?{totalPXPMilli:String(units)}:{}),level:policy?XP.pokerInfo(units,policy):levelInfo(total)};
    if(state!==undefined&&view.phase==='settled'){
     const row=state.receipts.at(-1);
-    if(row?.serial===view.receipt.serial){const b=bonusFor(row.category,row.matchedTarget,row.level),rewards={...view.receipt.rewards},bonusRewards=Object.fromEntries(MONEY.map(k=>[k.slice(0,-5),b[k]/1000]));
+    if(row?.serial===view.receipt.serial){const payoutVersion=row.payoutVersion===P.CURRENT_PAYOUT_VERSION?P.CURRENT_PAYOUT_VERSION:1,b=bonusFor(row.category,row.matchedTarget,row.level,payoutVersion),rewards={...view.receipt.rewards},bonusRewards=Object.fromEntries(MONEY.map(k=>[k.slice(0,-5),b[k]/1000]));
      for(const key of Object.keys(bonusRewards))rewards[key]+=bonusRewards[key];
-     if(r.rate&&row.serial>r.rate.prefixSerial){const [pxp,bonus]=XP.pokerCreditMilli(row.category,b.pxpMilli,true);rewards.pxp=Number(pxp+bonus)/1000;bonusRewards.pxp=Number(bonus)/1000;}
+     if(r.rate&&row.serial>r.rate.prefixSerial){const [pxp,bonus]=XP.pokerCreditMilli(row.category,b.pxpMilli,true,payoutVersion);rewards.pxp=Number(pxp+bonus)/1000;bonusRewards.pxp=Number(bonus)/1000;}
      rewards.coins=scaleCoinsMilli(view.receipt.rewards.coins*1000+b.coinsMilli,row.coinNumerator)/1000;bonusRewards.coins=rewards.coins-view.receipt.rewards.coins;
      result.receipt={...view.receipt,rewards,levelMultiplier:1+(row.level-1)/100,coinMultiplier:row.coinNumerator/10,bonusRewards};}}
    return freeze(result)

@@ -71,7 +71,8 @@
  function rewardsTable(s){
   const actual=s?.phase==='settled'?s.result?.category:null;
   const rows=P.CATEGORIES.map(c=>{
-   const p={...P.PAYOUTS[c.id],pxp:P.PAYOUTS[c.id].pxp/5},fields=['xp','fp','medals','coins','faucetClaims','pxp'];
+   /* The table the player reads is the one new hands are paid with. */
+   const table=P.PAYOUTS_CURRENT||P.PAYOUTS,p={...table[c.id],pxp:table[c.id].pxp/5},fields=['xp','fp','medals','coins','faucetClaims','pxp'];
    return '<tr class="poker-reward-row'+(actual===c.id?' is-actual':'')+'" data-category="'+c.id+'"'+fields.map(k=>' data-reward-'+k+'="'+p[k]+'"').join('')+'><th scope="row">'+t('hand.'+c.id)+'</th>'+fields.map(k=>'<td>+'+number(p[k])+'</td>').join('')+'<td'+(p.events[0]?' data-event="'+p.events[0].id+'"':'')+'>'+esc(p.events.length?eventText(p.events[0].id):label('noEvent'))+'</td></tr>';
   }).join('');
   return '<section class="poker-rewards" aria-labelledby="poker-rewards-title"><h2 id="poker-rewards-title">'+t('rewards')+'</h2><div class="poker-rewards-scroll" role="region" tabindex="0" aria-label="'+t('scroll')+'"><table><thead><tr>'+['hand','xp','fp','medals','coins','claims','pokerXP','event'].map(k=>'<th scope="col">'+t(k)+'</th>').join('')+'</tr></thead><tbody>'+rows+'</tbody></table></div><p class="poker-target-bonus">'+t('exactBonus')+'</p><details class="poker-reward-notes"><summary>'+t('baseRewardPolicy')+'</summary><p>'+t('eventPolicy')+'</p></details></section>';

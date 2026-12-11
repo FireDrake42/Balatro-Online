@@ -32,6 +32,15 @@
  const EFFECT_IDS=freeze({'double-emerald-wins':'slots-double-emerald-wins','six-xp':'slots-six-xp','coins-17':'slots-coins-17'});
  const EFFECT_NAMES=freeze({'double-emerald-wins':'Double Emerald win counter','six-xp':'Six-times XP','coins-17':'All coins ×1.7'});
  const PAYOUTS=XP.SLOT_PAYOUTS;
+ /* The approved ÷10 reward cut. The historical table is untouched; the current
+  * one is floor(v/10) per kind, in tenths, with no minimum of 1. */
+ const CUT=Object.freeze({xp10:10,fp10:10,coins10:10,medals10:10,sxp10:10});
+ const CURRENT_PAYOUT_VERSION=2;
+ const cutTable=(table)=>Object.fromEntries(Object.entries(table).map(([id,p])=>[id,Object.fromEntries(Object.entries(p).map(([k,v])=>[k,typeof v==='number'?Math.floor(v/(CUT[k]||1)):v]))]));
+ const PAYOUTS_CURRENT=freeze(cutTable(PAYOUTS));
+ function tableFor(version){return version===CURRENT_PAYOUT_VERSION?PAYOUTS_CURRENT:PAYOUTS}
+ function currentSettled(s){return own(s,'countsV2')?IDS.reduce((n,k)=>n+BigInt(s.countsV2[k]),0n):0n}
+ function receiptVersion(s){return own(s,'countsV2')&&s.last&&BigInt(s.last.serial)>BigInt(s.spinsSettled)-currentSettled(s)?CURRENT_PAYOUT_VERSION:1}
  const TRIPLES=freeze({seven:'triple-seven',xp:'triple-xp',joker:'triple-joker',coin:'triple-coin',spade:'triple-spade'});
  const LEVEL_THRESHOLDS=freeze([0,100,1000,2000,3000,4000,5000,7000,9000,...Array.from({length:25},(_,i)=>11000+2000*i),80000,100000,150000,200000,250000,300000]);
  const SYMBOL_COUNTS=freeze(REELS.map(r=>Object.fromEntries(SYMBOLS.map(s=>[s,r.filter(x=>x===s).length]))));
@@ -70,10 +79,18 @@
  // This is an odds/count table, not a spin or RNG operation.
  const OUTCOME_COUNTS=(()=>{const out=zeroCounts();for(const a of REELS[0])for(const b of REELS[1])for(const c of REELS[2])out[payoutFor([a,b,c])]++;return freeze(out)})();
  function xpAllowed(source){return !(/^(?:emerald-poker|poker|strict-poker)(?:$|[-:])/.test(source)||source==='slots:triple-emerald'||source==='slots:triple-seven')}
- function credits(id,xpBoosted,coinsBoosted){const p=PAYOUTS[id],x=xpBoosted?6:1;return {xp10:p.xp10*x,fp10:p.fp10,coins100:p.coins10*(coinsBoosted?17:10),medals10:p.medals10,sxp10:p.sxp10*x}}
+ function credits(id,xpBoosted,coinsBoosted,version=CURRENT_PAYOUT_VERSION){const p=tableFor(version)[id],x=xpBoosted?6:1;return {xp10:p.xp10*x,fp10:p.fp10,coins100:p.coins10*(coinsBoosted?17:10),medals10:p.medals10,sxp10:p.sxp10*x}}
+ /* Old counts are the historical table, current counts the cut one. A save with
+  * no v2 map is arithmetically identical to the historical ledger. */
  function computedTotals(s){
-  const out=Object.fromEntries(CREDIT_KEYS.map(k=>[k,0n]));
-  for(const id of IDS){const p=PAYOUTS[id],n=BigInt(s.counts[id]),x=BigInt(s.xpBoosted[id]),c=BigInt(s.coinsBoosted[id]);out.xp10+=BigInt(p.xp10)*(n+5n*x);out.sxp10+=BigInt(p.sxp10)*(n+5n*x);out.fp10+=BigInt(p.fp10)*n;out.medals10+=BigInt(p.medals10)*n;out.coins100+=BigInt(p.coins10)*(10n*n+7n*c)}
+  const out=Object.fromEntries(CREDIT_KEYS.map(k=>[k,0n])),v2=own(s,'countsV2');
+  for(const id of IDS){const old=PAYOUTS[id],now=PAYOUTS_CURRENT[id],n=BigInt(s.counts[id]),x=BigInt(s.xpBoosted[id]),c=BigInt(s.coinsBoosted[id]);
+   const n2=v2?BigInt(s.countsV2[id]):0n,x2=v2?BigInt(s.xpBoostedV2[id]):0n,c2=v2?BigInt(s.coinsBoostedV2[id]):0n,n1=n-n2,x1=x-x2,c1=c-c2;
+   out.xp10+=BigInt(old.xp10)*(n1+5n*x1)+BigInt(now.xp10)*(n2+5n*x2);
+   out.sxp10+=BigInt(old.sxp10)*(n1+5n*x1)+BigInt(now.sxp10)*(n2+5n*x2);
+   out.fp10+=BigInt(old.fp10)*n1+BigInt(now.fp10)*n2;
+   out.medals10+=BigInt(old.medals10)*n1+BigInt(now.medals10)*n2;
+   out.coins100+=BigInt(old.coins10)*(10n*n1+7n*c1)+BigInt(now.coins10)*(10n*n2+7n*c2)}
   return Object.fromEntries(CREDIT_KEYS.map(k=>[k,safe(out[k])]));
  }
  function lockAt(r,i){return r.startedAtMs+Math.ceil(1666*(101-r.level)*i/100)}
@@ -82,10 +99,14 @@
  const STATE_FIELDS=['version','revision','rng','createdAtMs','clockAtMs','creditedDay','freeSpins','tokenMs','spinsStarted','spinsSettled','freeSpent','tokensSpent','counts','xpBoosted','coinsBoosted','emeraldMaxSpins','totals','effects','pending','last'];
  function validSpin(r,keys){return fields(r,keys)&&count(r.serial)&&r.serial>0&&time(r.startedAtMs)&&array(r.stops,3)&&r.stops.every(x=>Number.isInteger(x)&&x>=0&&x<36&&!Object.is(x,-0))&&levelNumber(r.level)&&typeof r.ownEmeraldMax==='boolean'&&time(lockAt(r,3))}
  function validate(s){try{
-  if(!fields(s,STATE_FIELDS.concat(own(s,'manualRestoration')?['manualRestoration']:[],own(s,'costContract')?['costContract']:[],own(s,'sxpRate')?['sxpRate']:[]))||s.version!==(own(s,'costContract')?3:own(s,'manualRestoration')?2:1)||!count(add(s.totals.sxp10,declared(s)))||!seed(s.rng)||!time(s.createdAtMs)||!time(s.clockAtMs)||s.clockAtMs<s.createdAtMs)return false;
+  if(!fields(s,STATE_FIELDS.concat(own(s,'manualRestoration')?['manualRestoration']:[],own(s,'costContract')?['costContract']:[],own(s,'sxpRate')?['sxpRate']:[],own(s,'countsV2')?['countsV2','xpBoostedV2','coinsBoostedV2']:[]))||s.version!==(own(s,'costContract')?3:own(s,'manualRestoration')?2:1)||!count(add(s.totals.sxp10,declared(s)))||!seed(s.rng)||!time(s.createdAtMs)||!time(s.clockAtMs)||s.clockAtMs<s.createdAtMs)return false;
   if(s.version===3){XP.validateContract(s.costContract);const a=s.costContract.anchor,n=a.native;if(s.costContract.prefixSpinSerial>s.spinsStarted||!XP.equal(XP.optionalOf(s,'manualRestoration'),a.declared))return false;if(n&&(s.spinsStarted<n.spinsStarted||s.spinsSettled<n.spinsSettled||IDS.some(k=>s.counts[k]<n.counts[k]||s.xpBoosted[k]<n.xpBoosted[k]||s.coinsBoosted[k]<n.coinsBoosted[k])||CREDIT_KEYS.some(k=>s.totals[k]<n.totals[k])))return false}
   if(!['revision','creditedDay','freeSpins','tokenMs','spinsStarted','spinsSettled','freeSpent','tokensSpent','emeraldMaxSpins'].every(k=>count(s[k]))||s.tokenMs>TOKEN_CAP_MS||s.creditedDay!==Math.floor(s.clockAtMs/DAY_MS))return false;
   if(!validCounts(s.counts)||!validCounts(s.xpBoosted)||!validCounts(s.coinsBoosted)||!validCredits(s.totals))return false;
+  if(own(s,'countsV2')!==own(s,'xpBoostedV2')||own(s,'countsV2')!==own(s,'coinsBoostedV2'))return false;
+  if(own(s,'countsV2')){if(!validCounts(s.countsV2)||!validCounts(s.xpBoostedV2)||!validCounts(s.coinsBoostedV2))return false;
+   if(IDS.some(k=>s.countsV2[k]>s.counts[k]||s.xpBoostedV2[k]>s.xpBoosted[k]||s.coinsBoostedV2[k]>s.coinsBoosted[k]))return false;
+   if(currentSettled(s)>BigInt(s.spinsSettled))return false;}
   if(BigInt(s.freeSpins)!==100n*BigInt(s.creditedDay-Math.floor(s.createdAtMs/DAY_MS)+1)-BigInt(s.freeSpent)||BigInt(s.freeSpent)+BigInt(s.tokensSpent)!==BigInt(s.spinsStarted))return false;
   if(IDS.reduce((n,k)=>n+BigInt(s.counts[k]),0n)!==BigInt(s.spinsSettled)||BigInt(s.revision)<BigInt(s.spinsStarted)+BigInt(s.spinsSettled))return false;
   if(IDS.some(k=>s.xpBoosted[k]>s.counts[k]||s.coinsBoosted[k]>s.counts[k]||(!xpAllowed('slots:'+k)||k==='none')&&s.xpBoosted[k]!==0||k==='none'&&s.coinsBoosted[k]!==0))return false;
@@ -96,7 +117,7 @@
   for(const key of EFFECT_KEYS){const e=s.effects[key];if(!fields(e,['count','expiresAtMs'])||!count(e.count)||e.count!==effectCounts[key]||!time(e.expiresAtMs)||(e.count===0?e.expiresAtMs!==0:e.expiresAtMs<=s.createdAtMs))return false}
   if(s.spinsSettled===0){if(s.last!==null||s.emeraldMaxSpins!==0)return false}else{
    const r=s.last;if(!validSpin(r,RECEIPT_FIELDS)||r.serial!==s.spinsSettled||r.id!=='slots:'+r.serial||r.startedAtMs<s.createdAtMs||r.atMs!==lockAt(r,3)||r.atMs>s.clockAtMs||!own(PAYOUTS,r.payout)||r.payout!==payoutFor(r.stops.map((n,i)=>REELS[i][n]))||r.source!=='slots:'+r.payout||typeof r.xpBoosted!=='boolean'||typeof r.coinsBoosted!=='boolean'||!validCredits(r.credits))return false;
-   if(!CREDIT_KEYS.every(k=>r.credits[k]===credits(r.payout,r.xpBoosted,r.coinsBoosted)[k])||s.counts[r.payout]===0||r.xpBoosted&&s.xpBoosted[r.payout]===0||r.coinsBoosted&&s.coinsBoosted[r.payout]===0||!r.xpBoosted&&s.xpBoosted[r.payout]===s.counts[r.payout]||!r.coinsBoosted&&s.coinsBoosted[r.payout]===s.counts[r.payout])return false;
+   if(!CREDIT_KEYS.every(k=>r.credits[k]===credits(r.payout,r.xpBoosted,r.coinsBoosted,receiptVersion(s))[k])||s.counts[r.payout]===0||r.xpBoosted&&s.xpBoosted[r.payout]===0||r.coinsBoosted&&s.coinsBoosted[r.payout]===0||!r.xpBoosted&&s.xpBoosted[r.payout]===s.counts[r.payout]||!r.coinsBoosted&&s.coinsBoosted[r.payout]===s.counts[r.payout])return false;
    if(prefix!==null){const cut=s.sxpRate,c=s.counts[r.payout]-cut.counts[r.payout],x=s.xpBoosted[r.payout]-cut.xpBoosted[r.payout];
      if(r.xpBoosted?x<1:c-x<1)return false;}
     if(r.level!==costProgress(s,s.totals.sxp10-r.credits.sxp10,r.serial,prefix).level)return false;
@@ -149,12 +170,17 @@
    // Award at the actual third lock, NOT reopening time. Use the OLD event
    // ledger before this action's high-water checkpoint/brand-new effect.
    const effect=effectsUnchecked({...s,clockAtMs:Math.min(s.clockAtMs,at)},at,'slots:'+id),xpBoosted=id!=='none'&&effect.xpMultiplier===6,coinsBoosted=id!=='none'&&effect.coinNumerator===17;
-   receipt={id:'slots:'+p.serial,serial:p.serial,startedAtMs:p.startedAtMs,atMs:at,stops:p.stops.slice(),level:p.level,ownEmeraldMax:p.ownEmeraldMax,payout:id,source:'slots:'+id,xpBoosted,coinsBoosted,credits:credits(id,xpBoosted,coinsBoosted)};
+   receipt={id:'slots:'+p.serial,serial:p.serial,startedAtMs:p.startedAtMs,atMs:at,stops:p.stops.slice(),level:p.level,ownEmeraldMax:p.ownEmeraldMax,payout:id,source:'slots:'+id,xpBoosted,coinsBoosted,credits:null};
    // Install once on the terminal proposal, never on a read, start or checkpoint.
     if(!own(s,'sxpRate'))next.sxpRate={version:1,prefixSerial:s.spinsSettled,counts:{...s.counts},xpBoosted:{...s.xpBoosted}};
+    /* The first spin settled at the current rate creates the v2 maps; every later
+       spin adds to them, so `counts` stays the plain lifetime count. */
+    if(!own(next,'countsV2')){next.countsV2=Object.fromEntries(IDS.map(k=>[k,0]));next.xpBoostedV2=Object.fromEntries(IDS.map(k=>[k,0]));next.coinsBoostedV2=Object.fromEntries(IDS.map(k=>[k,0]))}
+    next.countsV2[id]=add(next.countsV2[id],1);if(xpBoosted)next.xpBoostedV2[id]=add(next.xpBoostedV2[id],1);if(coinsBoosted)next.coinsBoostedV2[id]=add(next.coinsBoostedV2[id],1);
     next.counts[id]=add(next.counts[id],1);if(xpBoosted)next.xpBoosted[id]=add(next.xpBoosted[id],1);if(coinsBoosted)next.coinsBoosted[id]=add(next.coinsBoosted[id],1);
    if(id==='triple-emerald'){if(p.ownEmeraldMax){next.emeraldMaxSpins=add(next.emeraldMaxSpins,1);extend(next,'six-xp',at,36363000)}else extend(next,'double-emerald-wins',at,36363000)}
    if(id==='triple-seven'||id==='double-seven')extend(next,'coins-17',at,id==='triple-seven'?7777000:777700);
+   receipt.credits=credits(id,xpBoosted,coinsBoosted,CURRENT_PAYOUT_VERSION);
    next.spinsSettled=p.serial;next.last=receipt;next.pending=null;next.totals=computedTotals(next);
   }
   if(equal(next,s))return {state:next,changed:false,completed:false,receipt:null};next.revision=add(next.revision,1);check(validate(next),'Invalid Slots transition; no proposal was committed.');return {state:next,changed:true,completed:type==='settle',receipt:receipt?clone(receipt):null};
@@ -177,5 +203,5 @@
   const reels=[0,1,2].map(i=>{const locked=!!r&&(!s.pending||at>=lockAt(r,i+1));return {locked,lockAtMs:s.pending?lockAt(r,i+1):null,symbols:locked?[REELS[i][(r.stops[i]+35)%36],REELS[i][r.stops[i]],REELS[i][(r.stops[i]+1)%36]]:null}});
   return {version:1,revision:s.revision,phase:s.pending?(pendingReady?'ready':'spinning'):s.last?'result':'empty',pendingReady,reels,freeSpins:s.freeSpins,tokens:s.tokenMs/TOKEN_MS,tokenMs:s.tokenMs,tokenCap:1000,canSpin:!s.pending&&(s.freeSpins>0||s.tokenMs>=TOKEN_MS),nextDailyAtMs:(s.creditedDay+1)*DAY_MS,regenerating:s.freeSpins===0,spinsStarted:s.spinsStarted,spinsSettled:s.spinsSettled,progress:skillProgress(s,s.totals.sxp10,displayPolicy),totals:{...s.totals},counts:{...s.counts},effects:effectsUnchecked(s,now,'other'),last:s.last?{id:s.last.id,serial:s.last.serial,atMs:s.last.atMs,payout:s.last.payout,source:s.last.source,xpBoosted:s.last.xpBoosted,coinsBoosted:s.last.coinsBoosted,credits:{...s.last.credits},sxpAward50:s.last.credits.sxp10*(own(s,'sxpRate')?1:5)}:null};
  }
- return Object.freeze({VERSION:1,DAY_MS,TOKEN_MS,TOKEN_CAP_MS,EFFECT_IDS,SYMBOLS,REELS,PAYOUTS,LEVEL_THRESHOLDS,SYMBOL_COUNTS,OUTCOME_COUNTS,create,validate,validateProfile,copy,move,bindCostPolicy,publicState,costThresholds,progress,payoutFor,rewardTotals,effectsAt,scaleCoinsHundredths});
+ return Object.freeze({VERSION:1,DAY_MS,TOKEN_MS,TOKEN_CAP_MS,EFFECT_IDS,SYMBOLS,REELS,PAYOUTS,PAYOUTS_CURRENT,CUT,CURRENT_PAYOUT_VERSION,credits,computedTotals,receiptVersion,currentSettled,LEVEL_THRESHOLDS,SYMBOL_COUNTS,OUTCOME_COUNTS,create,validate,validateProfile,copy,move,bindCostPolicy,publicState,costThresholds,progress,payoutFor,rewardTotals,effectsAt,scaleCoinsHundredths});
 });
