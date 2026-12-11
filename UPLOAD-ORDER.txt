@@ -10,25 +10,29 @@ BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
  8. emerald-text-quirks.js
  9. engine.js
 10. expansion-rewards.js
-11. native-profile-host-r172.js
-12. progression.js
-13. table-app-r172.js
-14. world-map-r1.js
-15. xp-cost-policy.js
-16. combo-lab.html
-17. manual-recovery.html
-18. originalgames/circuit-weaver.html
-19. originalgames/dodge-slimes.html
-20. originalgames/dragon-drill.html
-21. originalgames/emerald-clicker.html
-22. originalgames/idle-dice.html
-23. originalgames/lantern-guard.html
-24. originalgames/money-idle-maker.html
-25. originalgames/mossbound-critters.html
-26. originalgames/prism-stack.html
-27. originalgames/rocket-hit.html
-28. originalgames/snake.html
-29. originalgames/star-harbor.html
-30. index.html   <-- LAST, ALWAYS
+11. i18n-bindings.js
+12. i18n-en-US.js
+13. i18n-es.js
+14. i18n-fr.js
+15. native-profile-host-r172.js
+16. progression.js
+17. table-app-r172.js
+18. world-map-r1.js
+19. xp-cost-policy.js
+20. combo-lab.html
+21. manual-recovery.html
+22. originalgames/circuit-weaver.html
+23. originalgames/dodge-slimes.html
+24. originalgames/dragon-drill.html
+25. originalgames/emerald-clicker.html
+26. originalgames/idle-dice.html
+27. originalgames/lantern-guard.html
+28. originalgames/money-idle-maker.html
+29. originalgames/mossbound-critters.html
+30. originalgames/prism-stack.html
+31. originalgames/rocket-hit.html
+32. originalgames/snake.html
+33. originalgames/star-harbor.html
+34. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

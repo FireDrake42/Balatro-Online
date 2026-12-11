@@ -839,7 +839,7 @@
   J('spare_trousers','Spare Trousers','uncommon',6,'Gain +2 Mult whenever played hand contains Two Pair.');
   J('ramen','Ramen','uncommon',6,'Starts at X2 Mult; loses X0.01 per discarded card. Disappears at X1.');
   J('walkie_talkie','Walkie Talkie','common',4,'Each scoring 10 or 4 gives +10 Chips and +4 Mult.');
-  J('seltzer','Seltzer','uncommon',6,'Retrigger every scoring card once for 10 played hands, then disappears.');
+  J('seltzer','Seltzer','uncommon',6,'Retrigger every scoring card once for 10 played hands, then disappears. In the Ocean: 20 hands.');
   J('castle','Castle','uncommon',6,'Gain +3 Chips per discarded card of its target suit. Suit changes each round. Inspect targetSuit.');
   J('smiley_face','Smiley Face','common',4,'Each scoring face card gives +5 Mult.');
   J('campfire','Campfire','rare',9,'Starts at X1 Mult; gains X0.25 per sold card/Joker/consumable. Resets after defeating a Boss Blind.');
@@ -897,7 +897,7 @@
   // Native150 retain their order and original acquisition pool/distributions.
   [
     ['big_spender','The Big Spender','uncommon',6,500,'Adds +1 Mult per $5 of current debt, rounded down. Checks money live; nonnegative money gives +0.'],
-    ['krillistic','Krillionistic','rare',8,2000,'Starts at +0 Chips. Each scoring rank 10 or rank 3 permanently adds +10 Chips per trigger, including retriggers. Stone and debuffed cards do not count. Copies score the current Chips without extra growth.'],
+    ['krillistic','Krillionistic','rare',8,2000,'Starts at +0 Chips. Each scoring rank 10 or rank 3 permanently adds +10 Chips per trigger, including retriggers. Stone and debuffed cards do not count. Copies score the current Chips without extra growth. In the Ocean: Chips ×3 (growth stays +10).'],
     ['double_green_joker','The Double Green Joker','uncommon',6,1000,'Starts at +0 Mult. Gain +2 per played hand; lose 2 per discard action, minimum 0. Copies score current Mult without extra growth.'],
     ['triplet_rhythm','Triplet Rhythm','uncommon',6,200,'X3 Mult only when exactly 3 cards are played and all are rank 3. Stone cards have no rank. Applies in the independent Joker phase.'],
     ['critical_joker','Critical Joker','rare',8,1000,'Each actual scoring-card trigger has a 1 in 25 chance to CRIT for X2 current Mult. Retriggers and compatible copies roll separately; listed probability modifiers apply.'],
@@ -929,7 +929,7 @@
   stageCoinJoker('bank_interest','Bank=Interest!!!','rare',1500,'Double dollar Interest with at least $100 in your Bank after rentals, before payout. Stacks with To the Moon, not itself.');
   stageCoinJoker('hot_dog','Hot Dog','uncommon',250,'Positive Food effects are 25% stronger per active copy. Negative effects, requirements and durations do not change. Whole units round down.');
   stageCoinJoker('eternal_campfire','Eternal Campfire','legendary',5000,'Starts at ×1 Mult. Gain ×0.125 per Joker, consumable or potion sold while you have a Fairy. Resets on defeat or when you have no Fairies.');
-  stageCoinJoker('high_quality_water','High-Quality Water','rare',3000,'Retrigger each played scoring card once for your next 25 hands. Then self-destructs.');
+  stageCoinJoker('high_quality_water','High-Quality Water','rare',3000,'Retrigger each played scoring card once for your next 25 hands. Then self-destructs. In the Ocean: 50 hands.');
   // 65.4321 cannot be charged in integer half-coins. Charge 65 whole coins.
   stageCoinJoker('rolling_dice','Rolling Dice','common',65,'When you score a hand, roll five dice and set current Mult to their sum at this Joker’s turn. Then self-destructs.',{quote:'65.4321',oldBankBase:66});
   stageCoinJoker('deadly_roulette','Deadly Roulette','legendary',20000,'At Blind start: fixed 1 in 7 run loss (Fairy can rescue you). Otherwise roll separately: 1 in 3 chance for a Rare Joker, 1 in 10 chance for a Legendary Joker, 1 in 25 chance for $100, 1 in 100 chance to self-destruct. Joker rewards need room.');
@@ -953,7 +953,7 @@
   // unlock uses this coin price; every stock/owned copy has its rarity base.
   function stageRarityCoinJoker(id,name,rarity,coins,description){J(id,name,rarity,stageBankBases[rarity],description);var j=jokers[jokers.length-1];j.requiresCoinUnlock=true;j.unlockCoins=coins;}
   stageRarityCoinJoker('pickaxe_joker','Pickaxe Joker','rare',1000,'While physically owned, gain 1.3 Gold per second at the table. Spend 30 Gold instead of $1 in the shop. Sell your last Pickaxe to convert all Gold to dollars, rounded up.');
-  stageRarityCoinJoker('eelecktrik_joker','Eelecktrik Joker','uncommon',1000,'Each unzapped scoring trigger has a fixed 1 in 5 chance to Zap that card (2 in 5 if you own Splash). With this Joker active, Zapped cards divert half their base Chips into Charge. 100 Charge starts a 20-second Frenzy, draining 5 Charge per second.');
+  stageRarityCoinJoker('eelecktrik_joker','Eelecktrik Joker','uncommon',1000,'Each unzapped scoring trigger has a fixed 1 in 5 chance to Zap that card (2 in 5 if you own Splash). In the Ocean it is always 2 in 5. With this Joker active, Zapped cards divert half their base Chips into Charge. 100 Charge starts a 20-second Frenzy, draining 5 Charge per second.');
   stageRarityCoinJoker('business_account','Business Account','uncommon',2000,'At the end of each winning round, earn $1 per 100 Gold in your purse, up to $10 total.');
   stageRarityCoinJoker('the_ocean','The Ocean','rare',2000,'+1000 Chips if you physically own Splash, Krillionistic, Seltzer and Eelecktrik Joker.');
   stageRarityCoinJoker('currency_joker','Currency Joker','rare',2200,'+200 Chips while at least two extra run currencies are enabled, even if their balances are zero.');
@@ -3087,7 +3087,7 @@
     if(emeraldCards.length){var emeraldBroken=emeraldCards.filter(function(c){return s.cards.some(function(x){return x.id===c.id;})&&random(s)<1/10;});s.lastResult.emeraldBroken=emeraldBroken.length;if(emeraldBroken.length)s.lastResult.lines.push(emeraldBroken.length+' Emerald card(s) broke.');emeraldBroken.forEach(function(c){if(broken.indexOf(c)<0)broken.push(c);});}
     if(broken.length)destroyCards(s,broken);
     s.jokers.forEach(function(j){if(!isJokerActive(j))return;if(j.id==='ice_cream')j.counter-=5;if(j.id==='seltzer')j.counter--;});s.jokers=s.jokers.filter(function(j){return j.eternal||!((j.id==='ice_cream'||j.id==='seltzer')&&j.counter<=0);});
-    ownedJokerRows(s).forEach(function(j){if(j.id==='high_quality_water'&&--j.counter===0&&destroyJoker(s,j))note(s,'High-Quality Water ran out after 25 hands.');});
+    ownedJokerRows(s).forEach(function(j){if(j.id==='high_quality_water'&&--j.counter===0&&destroyJoker(s,j))note(s,'High-Quality Water self-destructed.');});
     note(s,r.name+': '+s.lastResult.total+' Chips.');
     // Forbidden hands emit only Matador cash, never independent scoring or editions.
     if(forbidden)eachAbility(s,handBindings,'independent',function(j,b){if(j.id==='matador')payMatador(s,r,b,s.lastResult.lines);});
