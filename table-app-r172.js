@@ -1274,6 +1274,82 @@ function bindSlotReadWitness(meta){paintPlayerIdentity(readIdentityPreferences()
 function slotEntry(){return location.origin+'\n'+location.pathname}
 function rememberSlotResume(manage=false){try{const m=slotStore.read(),raw=JSON.stringify({version:1,entry:slotEntry(),active:m.active,generation:m.slots[m.active-1].generation,revision:m.revision,expires:Date.now()+30000,manage:manage===true});sessionStorage.setItem(SLOT_RESUME_KEY,raw);return sessionStorage.getItem(SLOT_RESUME_KEY)===raw}catch(_){return false}}
 function consumeSlotResume(){let raw;try{raw=sessionStorage.getItem(SLOT_RESUME_KEY);sessionStorage.removeItem(SLOT_RESUME_KEY);if(sessionStorage.getItem(SLOT_RESUME_KEY)!==null)return false}catch(_){return false}if(raw===null)return false;try{const v=JSON.parse(raw),m=slotStore.read();if(v.version!==1||v.entry!==slotEntry()||v.active!==m.active||v.generation!==m.slots[m.active-1].generation||v.revision!==m.revision||!Number.isSafeInteger(v.expires)||v.expires<Date.now()||v.expires>Date.now()+30000)return false;resumeSlotManager=v.manage===true;return true}catch(_){return false}}
+/* Fresh-slot story intro. Presentation only: it paints a full-screen black layer,
+   shows the ten story lines in order, then dissolves to the game very slowly.
+   It never writes a save key. The only storage it touches is one tab-local
+   sessionStorage mark, written just before a slot switch reloads the page and
+   taken back (and removed) on the next boot. */
+const STORY_SLOT_KEY=saveReadBaseMarker+':story-intro';
+const STORY_LINES=[
+"You woke up...",
+"You got up from bed...",
+"Put on all your clothes and you check your bank balance.",
+"It's exactly $4...",
+"And you decide to investigate an abandoned casino that was working before in 1967 instead of working like a normal person.",
+"Road's 10mins to there; you realize that you can't go back.",
+"All of your town fades into the background; then your car broke down.",
+"You decide to find a life and just walk there instead.",
+"Once you've arrived, windows were shattered; an old sign that wasn't broken since 1967 and it's all dusty and grey.",
+"You decide to go in, touch the first table, grab a deck of cards and start gambling and never come back to touch grass..."
+];
+const STORY_LINE_MS=1400,STORY_TEXT_OUT_MS=600,STORY_FADE_MS=7000,STORY_MARK_MS=60000;
+const storyWait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
+const storyFrame=()=>new Promise(resolve=>{if(typeof requestAnimationFrame!=='function')return void setTimeout(resolve,16);requestAnimationFrame(()=>requestAnimationFrame(resolve))});
+function storyReduced(){try{return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches===true}catch(_){return false}}
+function storyLayer(){
+ const layer=document.createElement('div'),text=document.createElement('p'),fade=storyReduced()?'none':'opacity 240ms ease';
+ layer.id='story-intro';layer.setAttribute('role','presentation');layer.style.cssText='position:fixed;top:0;right:0;bottom:0;left:0;z-index:2147483000;background:#000;display:flex;align-items:center;justify-content:center;opacity:1;transition:none;pointer-events:auto;';
+ text.id='story-intro-line';text.setAttribute('role','status');text.setAttribute('aria-live','polite');
+ text.style.cssText='margin:0;padding:0 7vw;max-width:32ch;text-align:center;color:#f6f1e6;font:600 clamp(17px,3.2vw,32px)/1.55 Georgia,"Times New Roman",serif;letter-spacing:.01em;opacity:0;transition:'+fade+';';
+ layer.appendChild(text);document.body.appendChild(layer);
+ return {layer,text};
+}
+async function playStoryIntro(){
+ const {layer,text}=storyLayer(),fade=storyReduced()?0:240;
+ try{
+  for(const line of STORY_LINES){text.style.opacity='0';await storyWait(fade);text.textContent=line;await storyFrame();text.style.opacity='1';await storyWait(STORY_LINE_MS-fade)}
+  text.style.opacity='0';await storyWait(STORY_TEXT_OUT_MS);text.textContent='';
+ }catch(_){/* Presentation only: never block the game. */}
+ return layer;
+}
+async function fadeStoryIntro(layer){
+ try{layer.style.pointerEvents='none';layer.style.transition='opacity '+STORY_FADE_MS+'ms linear';await storyFrame();layer.style.opacity='0';await storyWait(STORY_FADE_MS+120)}catch(_){}
+ if(layer)layer.remove();
+}
+function storyMark(slot){try{sessionStorage.setItem(STORY_SLOT_KEY,JSON.stringify({version:1,slot:slot,expires:Date.now()+STORY_MARK_MS}));return true}catch(_){return false}}
+function storyClearMark(){try{sessionStorage.removeItem(STORY_SLOT_KEY)}catch(_){}}
+function storyTakeMark(){try{const raw=sessionStorage.getItem(STORY_SLOT_KEY);sessionStorage.removeItem(STORY_SLOT_KEY);if(raw===null)return 0;const v=JSON.parse(raw);if(v?.version!==1||!Number.isSafeInteger(v.slot)||v.slot<1)return 0;return Number.isSafeInteger(v.expires)&&v.expires>=Date.now()&&v.expires<=Date.now()+STORY_MARK_MS?v.slot:0}catch(_){return 0}}
+function slotFresh(meta,id){try{return slotSummary(meta,id)==='New · Level 1'}catch(_){return false}}
+async function storyChooseActiveSlot(commit){
+ let layer=null,committed=false;
+ try{layer=await playStoryIntro();commit();committed=true;await storyFrame();await storyWait(250);await fadeStoryIntro(layer)}
+ catch(_){if(!committed)try{commit()}catch(__){}if(layer)layer.remove()}
+}
+async function storySwitchSlot(id){
+ let layer=null;
+ try{layer=await playStoryIntro()}catch(_){void changeSlot(id);return}
+ storyMark(id);
+ try{await changeSlot(id)}catch(_){}
+ let reloading=false;try{reloading=slotStore.read().active===id}catch(_){reloading=false}
+ if(!reloading){storyClearMark();if(layer)layer.remove()}
+}
+function switchSlotFromSettings(id){
+ let fresh=false;try{fresh=slotFresh(slotStore.read(),id)}catch(_){fresh=false}
+ if(fresh)void storySwitchSlot(id);else void changeSlot(id);
+}
+function resumeStoryFade(){
+ const slot=storyTakeMark();
+ if(!slot)return false;
+ try{if(slotStore.read().active!==slot)return false}catch(_){return false}
+ const {layer}=storyLayer();
+ void(async()=>{
+  await storyWait(200);
+  const started=Date.now();
+  while(Date.now()-started<8000&&!(document.querySelector('#app')?.childElementCount>0&&!document.body.classList.contains('save-slot-pending')))await storyWait(80);
+  await storyFrame();await storyWait(300);await fadeStoryIntro(layer);
+ })();
+ return true;
+}
 // Private authority exists ONLY after all four original locks actually grant.
 let nativeRewardLockScope=null;
 const NATIVE_PROFILE_QUEUE_MS=3000; // Existing prewrite AbortController control bound; not an earning timer.
@@ -1336,9 +1412,9 @@ function beginSlotRename(id){try{assertSlotRenameAccess();const m=slotStore.read
 function confirmSlotRename(id){try{assertSlotRenameAccess();const context=slotRenameContext,m=slotStore.read();if(!context||context.id!==id||!$('#slot-rename-input')||$('#overlay').hidden)throw new Error('Open Rename for this slot and confirm again.');if(context.profile!==profile||context.cloudSerial!==cloudSerial||context.active!==m.active||context.revision!==m.revision||m.slots[id-1]?.generation!==context.generation)throw new Error('The selected save changed. Reopen Rename before trying again.');const name=PI.normalizeSlotName($('#slot-rename-input').value);if(name===null)throw new Error('Use 1–24 printable characters, without controls or bidi marks.');slotStore.rename(id,name);slotRenameContext=null;openSaveSlots();toast('Slot '+id+' renamed.')}catch(error){if(error.reloadRequired){closeModal();slotFailure(error)}else slotNotice(error)}}
 function confirmSlotDelete(id){try{const m=slotStore.read();if(![1,2,3].includes(id))return;modal('Delete Slot '+id+'?',`<section class="save-slot-scope"><p>This permanently empties Slot ${id}${id===m.active?' (your active slot)':''}: its run, levels, coins, Medals, receipts, daily progress, potions, settings and local cloud backup. Slots ${m.slots.filter(s=>s.id!==id).map(s=>s.id).join(' and ')} are not changed. This does not delete any cloud account or remote cloud save.</p><p>Export anything you want to keep first.</p><label for="slot-delete-confirm">Type DELETE ${id} exactly to confirm</label><input id="slot-delete-confirm" autocomplete="off" autocapitalize="characters" spellcheck="false" maxlength="8" data-slot="${id}"><div class="sheet-actions">${btn('Delete only Slot '+id,'slot-confirm-delete','danger',true,`data-slot="${id}"`)}${btn('Cancel','save-slots','ghost')}</div><p id="save-slot-message" role="status" aria-live="polite"></p></section>`)}catch(error){slotNotice(error)}}
 async function chooseStartupSlot(){
- const m=slotStore.read();bindSlotReadWitness(m);if(consumeSlotResume()){slotChosen=true;/*R3:I:A588_CHOICE_RESUME*/;__boR4App("A588_CHOICE_RESUME");/*R3:E:A588_CHOICE_RESUME*/return true}
+ const m=slotStore.read();bindSlotReadWitness(m);if(consumeSlotResume()){slotChosen=true;/*R3:I:A588_CHOICE_RESUME*/;__boR4App("A588_CHOICE_RESUME");/*R3:E:A588_CHOICE_RESUME*/resumeStoryFade();return true}
 /*R3:I:A588_CHOICE_PENDING*/;__boR4App("A588_CHOICE_PENDING");/*R3:E:A588_CHOICE_PENDING*/ document.body.classList.add('save-slot-pending');$('#app').innerHTML=`<section id="save-slot-chooser" class="save-slot-scope panel" aria-labelledby="slot-chooser-title" tabindex="-1"><h1 id="slot-chooser-title">Choose your save slot</h1><p>Your original local progress is preserved as Slot 1. Slots 2 and 3 start fresh. Nothing plays or earns rewards until you choose.</p><div class="save-slot-list">${m.slots.map(s=>`<button type="button" class="save-slot-card" data-slot-choose="${s.id}"><strong>${esc(PI?PI.slotLabel(s.id,s.name):'Slot '+s.id)}</strong><span>${esc(slotSummary(m,s.id))}</span><small>${s.id===m.active?'Current local slot':'Independent save'}</small></button>`).join('')}</div><p id="slot-startup-message" role="status" aria-live="polite">Choose a slot to continue. You can switch or delete one later in Settings.</p></section>`;$('#save-slot-chooser').focus({preventScroll:true});tableBoot('choose');
- return new Promise(resolve=>{for(const button of document.querySelectorAll('[data-slot-choose]'))button.onclick=()=>{if(slotBusy)/*R3:I:OPEN_A588_CHOICE_BUSY*/{;__boR4App("A588_CHOICE_BUSY");/*R3:E:OPEN_A588_CHOICE_BUSY*/return;/*R3:I:CLOSE_A588_CHOICE_BUSY*/}/*R3:E:CLOSE_A588_CHOICE_BUSY*/try{const id=Number(button.dataset.slotChoose);if(id===slotStore.read().active){slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)}else /*R3:I:OPEN_CHOICE_SWITCH*/{;__boR4App("A588_CHOICE_SWITCH");/*R3:E:OPEN_CHOICE_SWITCH*/void changeSlot(id)/*R3:I:CLOSE_CHOICE_SWITCH*/;}/*R3:E:CLOSE_CHOICE_SWITCH*/}catch(error){/*R3:I:A588_CHOICE_CAUGHT*/;__boR4App("A588_CHOICE_CAUGHT");/*R3:E:A588_CHOICE_CAUGHT*/slotFailure(error);/*R3:I:A588_CHOICE_SETTLED_FALSE*/;__boR4App("A588_CHOICE_SETTLED_FALSE");/*R3:E:A588_CHOICE_SETTLED_FALSE*/resolve(false)}}});
+ return new Promise(resolve=>{for(const button of document.querySelectorAll('[data-slot-choose]'))button.onclick=()=>{if(slotBusy)/*R3:I:OPEN_A588_CHOICE_BUSY*/{;__boR4App("A588_CHOICE_BUSY");/*R3:E:OPEN_A588_CHOICE_BUSY*/return;/*R3:I:CLOSE_A588_CHOICE_BUSY*/}/*R3:E:CLOSE_A588_CHOICE_BUSY*/try{const id=Number(button.dataset.slotChoose),fresh=slotFresh(slotStore.read(),id);if(id===slotStore.read().active){if(fresh){void storyChooseActiveSlot(()=>{slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)});return}slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)}else /*R3:I:OPEN_CHOICE_SWITCH*/{;__boR4App("A588_CHOICE_SWITCH");/*R3:E:OPEN_CHOICE_SWITCH*/if(fresh)void storySwitchSlot(id);else void changeSlot(id);/*R3:I:CLOSE_CHOICE_SWITCH*/}/*R3:E:CLOSE_CHOICE_SWITCH*/}catch(error){/*R3:I:A588_CHOICE_CAUGHT*/;__boR4App("A588_CHOICE_CAUGHT");/*R3:E:A588_CHOICE_CAUGHT*/slotFailure(error);/*R3:I:A588_CHOICE_SETTLED_FALSE*/;__boR4App("A588_CHOICE_SETTLED_FALSE");/*R3:E:A588_CHOICE_SETTLED_FALSE*/resolve(false)}}});
 }
 function validSurveyReturn(id){try{if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,160}$/.test(id))return false;const s=window.BOSurveyRunner?.normalizeSession(JSON.parse(localStorage.getItem('danis-table.survey-session.'+id)),id);if(!s)return false;const url=new URL(s.returnUrl);return url.origin===location.origin&&url.pathname===location.pathname&&url.hash==='#survey-return='+id}catch(_){return false}}
 // A visible restore journal must be recovered before any PROFILE peek, even here.
@@ -3971,7 +4047,7 @@ const handlers={
 'native-story-settings':openNativeStorySettings,'native-story-enroll':()=>enrollNativeStory(),'native-story-disable':()=>{if(storyEnrolled())return nativeStoryCommand('disable',profile.nativeQuietStory.seq).then(r=>{if(r.ok){closeModal();render()}})},'native-ending-restore-confirm':()=>confirmNativeEndingRestore(),
  'emerald-placement':el=>saveEmeraldPreference('emeraldPlacement',el.dataset.placement),'toggle-emerald-follow':()=>saveEmeraldPreference('emeraldFollowing',prefs.emeraldFollowing!==true||Object.prototype.hasOwnProperty.call(prefs,'emeraldPlacement')),'blackjack-color':el=>saveEmeraldPreference('blackjackColor',el.dataset.color),'emerald-skin':el=>saveEmeraldPreference('emeraldSkin',el.dataset.skin),'close-strict-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'poker-mode':el=>{if(playerLevel()<50)return;page='home';tab=el.dataset.pokerMode==='strict'?'strict-poker':'poker';render();void expansionHost?.enter(tab)},'close-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-chill':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-blackjack':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},
 
-  'level100-continue':continueMaximum,'level100-save-two':beginMaximumSlot2,'level100-consent-two':consentMaximumSlot2,'level100-back':()=>showMaximumLevel(true),'level100-choices':()=>showMaximumLevel(true),'save-slots':openSaveSlots,'slot-rename':el=>beginSlotRename(Number(el.dataset.slot)),'slot-confirm-rename':el=>confirmSlotRename(Number(el.dataset.slot)),'slot-cancel-rename':()=>{slotRenameContext=null;openSaveSlots()},'change-username':beginUsernameChange,'confirm-username':confirmUsername,'cancel-username':()=>{usernameContext=null;settings()},'slot-switch':el=>changeSlot(Number(el.dataset.slot)),'slot-delete':el=>confirmSlotDelete(Number(el.dataset.slot)),'slot-confirm-delete':el=>{const id=Number(el.dataset.slot);if($('#slot-delete-confirm')?.value==='DELETE '+id)return changeSlot(id,true)},
+  'level100-continue':continueMaximum,'level100-save-two':beginMaximumSlot2,'level100-consent-two':consentMaximumSlot2,'level100-back':()=>showMaximumLevel(true),'level100-choices':()=>showMaximumLevel(true),'save-slots':openSaveSlots,'slot-rename':el=>beginSlotRename(Number(el.dataset.slot)),'slot-confirm-rename':el=>confirmSlotRename(Number(el.dataset.slot)),'slot-cancel-rename':()=>{slotRenameContext=null;openSaveSlots()},'change-username':beginUsernameChange,'confirm-username':confirmUsername,'cancel-username':()=>{usernameContext=null;settings()},'slot-switch':el=>switchSlotFromSettings(Number(el.dataset.slot)),'slot-delete':el=>confirmSlotDelete(Number(el.dataset.slot)),'slot-confirm-delete':el=>{const id=Number(el.dataset.slot);if($('#slot-delete-confirm')?.value==='DELETE '+id)return changeSlot(id,true)},
  'kart-place-info':()=>{if(page==='game'&&E.kartLive(run))modal('Place bonuses',kartRaceInfo(run.kart.place));},'kart-passive-info':openKartPassiveMoney,'kart-passive-start':startKartPassiveMoney,
 'cloud-recovery-login':cloudBackToLogin,'cloud-forgot':cloudForgot,'cloud-request-reset':()=>cloudRequestReset(),'cloud-recovery-verify':cloudVerifyRecovery,'cloud-update-password':cloudUpdatePassword,'cloud-recovery-cancel':cloudCancelRecovery,
 'cloud-account':cloudOpen,'cloud-signup':()=>cloudCredentials('signup'),'cloud-login':()=>cloudCredentials('login'),'cloud-logout':cloudLogout,'cloud-upload':()=>cloudUpload(),'cloud-download':cloudDownload,'cloud-backup':cloudBackup,'cloud-confirm':cloudConfirm,'cloud-cancel':()=>{cloudPending=null;$('#cloud-confirm')?.replaceChildren();cloudMessage='Cancelled. No progress was replaced.';paintCloud();},

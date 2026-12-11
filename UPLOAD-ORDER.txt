@@ -1,38 +1,6 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. cloud-save-r172.js
- 2. compound-interest-policy-v1.js
- 3. compound-interest-receipt-v1.js
- 4. emerald-poker-ui.js
- 5. emerald-poker.js
- 6. emerald-slots-ui.js
- 7. emerald-slots.js
- 8. emerald-text-quirks.js
- 9. engine.js
-10. expansion-rewards.js
-11. i18n-bindings.js
-12. i18n-en-US.js
-13. i18n-es.js
-14. i18n-fr.js
-15. native-profile-host-r172.js
-16. progression.js
-17. table-app-r172.js
-18. world-map-r1.js
-19. xp-cost-policy.js
-20. combo-lab.html
-21. manual-recovery.html
-22. originalgames/circuit-weaver.html
-23. originalgames/dodge-slimes.html
-24. originalgames/dragon-drill.html
-25. originalgames/emerald-clicker.html
-26. originalgames/idle-dice.html
-27. originalgames/lantern-guard.html
-28. originalgames/money-idle-maker.html
-29. originalgames/mossbound-critters.html
-30. originalgames/prism-stack.html
-31. originalgames/rocket-hit.html
-32. originalgames/snake.html
-33. originalgames/star-harbor.html
-34. index.html   <-- LAST, ALWAYS
+ 1. table-app-r172.js
+ 2. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.
