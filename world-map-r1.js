@@ -76,17 +76,17 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     'en-US': {
       open: 'World', title: 'World', close: 'Close', prev: 'Previous', next: 'Next',
       done: 'Complete', of: 'of', goals: 'Goal banners', locked: 'Locked', open_: 'Open'
-      , travel: 'Travel', shallows: 'Shallows', reef: 'Reef', trench: 'Trench'
+      , travel: 'Travel', leave: 'Return to land', shallows: 'Shallows', reef: 'Reef', trench: 'Trench'
     },
     es: {
       open: 'Mundo', title: 'Mundo', close: 'Cerrar', prev: 'Anterior', next: 'Siguiente',
       done: 'Completado', of: 'de', goals: 'Banners de objetivos', locked: 'Bloqueado', open_: 'Abierto'
-      , travel: 'Viajar', shallows: 'Bajíos', reef: 'Arrecife', trench: 'Fosa'
+      , travel: 'Viajar', leave: 'Volver a tierra', shallows: 'Bajíos', reef: 'Arrecife', trench: 'Fosa'
     },
     fr: {
       open: 'Monde', title: 'Monde', close: 'Fermer', prev: 'Précédent', next: 'Suivant',
       done: 'Terminé', of: 'sur', goals: 'Bannières d’objectifs', locked: 'Verrouillé', open_: 'Ouvert'
-      , travel: 'Voyager', shallows: 'Hauts-fonds', reef: 'Récif', trench: 'Fosse'
+      , travel: 'Voyager', leave: 'Retour à terre', shallows: 'Hauts-fonds', reef: 'Récif', trench: 'Fosse'
     }
   };
   const loc = () => (window.BOApp && BOApp.language && BOApp.language.current && BOApp.language.current()) || 'en-US';
@@ -150,6 +150,24 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
   ];
 
   const profile = () => { try { return (window.BOApp && BOApp.getProfile && BOApp.getProfile()) || {}; } catch (_) { return {}; } };
+  /* The world the profile really carries. Anything unreadable reads as "not in
+     the ocean", the same neutral reading the engine and the Faucet gate use. */
+  const worldOf = (p) => {
+    try { if (window.BO && typeof window.BO.readWorld === 'function') return window.BO.readWorld(p); } catch (_) {}
+    const w = p && p.world;
+    return w && w.version === 1 && (w.area === null || w.area === 'ocean') && ['shallows', 'reef', 'trench'].includes(w.region)
+      ? { version: 1, area: w.area, region: w.region } : { version: 1, area: null, region: 'reef' };
+  };
+  /* One transition, owned by the app's normal profile write. No money, no run
+     state, no clock: it only records which world the profile is in. */
+  const travel = (area, region) => {
+    try {
+      const app = window.BOApp;
+      if (!app || typeof app.setWorld !== 'function') return false;
+      app.setWorld({ area: area, region: region });
+      return true;
+    } catch (error) { try { console.warn('World travel refused:', error.message); } catch (_) {} return false; }
+  };
   const hands = (p) => Object.values(p.handCounts || {}).reduce((a, b) => a + (Number(b) || 0), 0);
   const decks = (p) => Object.values(p.deckWins || {}).filter((v) => Number(v) > 0).length;
   const lvl = (p) => Number(p.progression && p.progression.level) || 1;
@@ -251,6 +269,8 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     });
     panel.appendChild(strip);
 
+    const world = worldOf(p), here = world.area === 'ocean';
+    if (here) region = world.region;
     const scene = el('div', 'wm-scene');
     scene.style.setProperty('--wm-accent', area.accent);
     scene.dataset.area = area.id;
@@ -295,6 +315,18 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     const cl = el('button', 'wm-btn wm-primary', t('close'));
     cl.type = 'button';
     cl.addEventListener('click', close);
+    const oceanIndex = AREAS.findIndex((a) => a.scene);
+    if (current === oceanIndex && (here || areaDone(area, p))) {
+      /* Travel is only offered where the approved ocean requirements are already
+         met; leaving is always offered, so the player can never be trapped. */
+      const button = el('button', 'wm-btn wm-primary wm-travel', t(here ? 'leave' : 'travel'));
+      button.type = 'button';
+      button.dataset.travel = here ? 'leave' : 'go';
+      button.setAttribute('aria-pressed', String(here));
+      button.setAttribute('aria-label', t(here ? 'leave' : 'travel') + ' · ' + nameOf(area));
+      button.addEventListener('click', () => { if (travel(here ? null : area.id, here ? world.region : region)) paint(); });
+      actions.appendChild(button);
+    }
     actions.appendChild(prev); actions.appendChild(next); actions.appendChild(cl);
     panel.appendChild(actions);
   }
