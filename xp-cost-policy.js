@@ -189,8 +189,9 @@ count(out[k])}return out}
  function scaleCoinsMilli(value,n=10){count(value);
 check([10,17].includes(n),'coin numerator');
 return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
- function replayPokerRows(state,policy,prefix){
- const current=clone(state.base),tracksV2=own(current,'resultsV2'),bonus=prefix?{...prefix.bonus}:Object.fromEntries(MONEY.map(k=>[k,0]));
+ function replayPokerRows(state,policy,prefix,trackV2){
+ const current=clone(state.base),tracksV2=own(current,'resultsV2')||trackV2===true,bonus=prefix?{...prefix.bonus}:Object.fromEntries(MONEY.map(k=>[k,0]));
+ if(trackV2===true&&!own(current,'resultsV2')){current.resultsV2=Object.fromEntries(IDS.map(k=>[k,0]));current.matchedTargetsV2=0}
  const rate=pokerRate(state,prefix?.rate||null),d=own(current,'manualRestoration')?MR.amount(current,'pokerPxp'):0,thresholds=curve(frontierOf(policy,'poker'),1000);
  let coinCreditsMilli=prefix?.coinCreditsMilli||0,baseMilli=prefix?.baseMilli??BigInt(current.totalPXP)*1000n,bonusMilli=prefix?.bonusMilli??0n;
  for(const r of state.receipts){fields(r,['serial','category','matchedTarget','level','coinNumerator'].concat(own(r,'payoutVersion')?['payoutVersion']:[]));
@@ -210,18 +211,18 @@ return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
  if(r.matchedTarget)current.matchedTargets=add(current.matchedTargets,1)}
  check(equal(bonus,state.bonus)&&coinCreditsMilli===state.coinCreditsMilli,'Poker bonus replay aggregate');
  return {current,bonus,coinCreditsMilli,rate,baseMilli,bonusMilli}}
- function replayLegacy(state){data(state);
+ function replayLegacy(state,trackV2){data(state);
  fields(state,['version','base','receipts','bonus','coinCreditsMilli'].concat(own(state,'pxpRate')?['pxpRate']:[]));
  check(state.version===1&&Array.isArray(state.receipts)&&state.receipts.length<=20000,'legacy bonus version/capacity');
  checkHeader(state.base);counterMap(state.bonus,MONEY);count(state.coinCreditsMilli);
- return replayPokerRows(state,null)}
+ return replayPokerRows(state,null,undefined,trackV2)}
  function pokerAnchor(p){const present=own(p,'emeraldPoker');
 if(!present)return {present:false,native:null,declared:{present:false,value:null},legacyBonus:{present:false,value:null},totalMilli:'0',openedLevel:1,firstEligibleOutgoing:2};
 const s=p.emeraldPoker;
 check(P.validate(s),'original native Poker');
 const h=header(s),native={completedRounds:h.completedRounds,totalPXP:h.totalPXP,matchedTargets:h.matchedTargets,results:h.results,...(own(h,'resultsV2')?{resultsV2:h.resultsV2,matchedTargetsV2:h.matchedTargetsV2}:{})},d=optionalOf(s,'manualRestoration'),legacyBonus=optionalOf(p,'pokerLevelRewards');
 let n=pokerUnits(s.totalPXP,declared(d,'pokerPxp'),0);
- if(legacyBonus.present){const r=replayLegacy(legacyBonus.value);
+ if(legacyBonus.present){const r=replayLegacy(legacyBonus.value,own(h,'resultsV2'));
  check(equal(r.current,h),'original bonus source/header');
  n=pokerPaidMilli(r.baseMilli,declared(d,'pokerPxp'),r.bonusMilli)}const openedLevel=pokerInfo(n,null).level;
 return {present:true,native,declared:d,legacyBonus,totalMilli:n.toString(),openedLevel,firstEligibleOutgoing:openedLevel===40?null:openedLevel+1}}
