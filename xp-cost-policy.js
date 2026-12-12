@@ -68,16 +68,55 @@ for(const k of ids)count(v[k])}
 if(!a||!b||typeof a!=='object'||typeof b!=='object'||Array.isArray(a)!==Array.isArray(b))return false;
 const ak=Reflect.ownKeys(a),bk=Reflect.ownKeys(b);
 return ak.length===bk.length&&ak.every(k=>own(b,k)&&equal(a[k],b[k]))}
- function header(p){return {completedRounds:p.completedRounds,totalPXP:p.totalPXP,matchedTargets:p.matchedTargets,results:{...p.results},...(own(p,'manualRestoration')?{manualRestoration:clone(p.manualRestoration)}:{})}}
- function checkHeader(h){fields(h,['completedRounds','totalPXP','matchedTargets','results'].concat(own(h,'manualRestoration')?['manualRestoration']:[]));
+ /* The rate boundary travels with the header. A save settled after the payout
+  * cut stores how many of its rounds paid the current table; without that map a
+  * header can only be checked for consistency with SOME legitimate mix. */
+ function header(p){return {completedRounds:p.completedRounds,totalPXP:p.totalPXP,matchedTargets:p.matchedTargets,results:{...p.results},...(own(p,'resultsV2')?{resultsV2:{...p.resultsV2},matchedTargetsV2:p.matchedTargetsV2}:{}),...(own(p,'manualRestoration')?{manualRestoration:clone(p.manualRestoration)}:{})}}
+ function checkHeader(h,split){
+const hasV2=own(h,'resultsV2');
+fields(h,['completedRounds','totalPXP','matchedTargets','results'].concat(hasV2?['resultsV2','matchedTargetsV2']:[],own(h,'manualRestoration')?['manualRestoration']:[]));
 count(h.completedRounds);
 count(h.totalPXP);
 count(h.matchedTargets);
 counterMap(h.results,IDS);
 if(own(h,'manualRestoration'))check(MR.validateBaseline(h.manualRestoration,'pokerPxp'),'declared Poker header');
-let rounds=0n,pxp=0n;
-for(const k of IDS){rounds+=BigInt(h.results[k]);
-pxp+=BigInt(h.results[k])*BigInt(P.PAYOUTS[k].pxp)}check(rounds===BigInt(h.completedRounds)&&pxp===BigInt(h.totalPXP)&&h.matchedTargets<=h.completedRounds-h.results.none,'Poker header/category source');
+let rounds=0n;
+for(const k of IDS)rounds+=BigInt(h.results[k]);
+check(rounds===BigInt(h.completedRounds)&&h.matchedTargets<=h.completedRounds-h.results.none,'Poker header/category source');
+/* Rounds settled before the payout cut paid the historical table, rounds after
+ * it paid the current one; emerald-poker records the split in resultsV2 and its
+ * own ledger derives the same total this way. Recompute per side of the cut. */
+const since=split||(hasV2?h:null);
+if(since){counterMap(since.resultsV2,IDS);count(since.matchedTargetsV2);
+check(since.matchedTargetsV2<=h.matchedTargets,'Poker current target count');
+let pxp=0n;
+for(const k of IDS){const n=BigInt(h.results[k]),v2=BigInt(since.resultsV2[k]);
+check(v2<=n,'Poker current result count');
+pxp+=(n-v2)*BigInt(P.PAYOUTS[k].pxp)+v2*BigInt(P.PAYOUTS_CURRENT[k].pxp)}
+check(pxp===BigInt(h.totalPXP),'Poker header/category source');return}
+/* A header stored before the split field existed still has to be exactly
+ * reachable: totalPXP = historicalTotal - sum(since[k]*delta[k]) with every
+ * since[k] between 0 and results[k]. Bounded exact reachability, no tolerance. */
+let olderTotal=0n,cut=0n;
+for(const k of IDS){const n=BigInt(h.results[k]);
+olderTotal+=n*BigInt(P.PAYOUTS[k].pxp);
+cut+=n*(BigInt(P.PAYOUTS[k].pxp)-BigInt(P.PAYOUTS_CURRENT[k].pxp))}
+const need=olderTotal-BigInt(h.totalPXP);
+check(need>=0n&&need<=cut,'Poker header/category source');
+const target=Number(need);
+if(target<=2000000){let reach=new Uint8Array(target+1);reach[0]=1;
+for(const k of IDS){const delta=Number(BigInt(P.PAYOUTS[k].pxp)-BigInt(P.PAYOUTS_CURRENT[k].pxp)),n=Number(h.results[k]);
+if(delta<=0||n<=0)continue;
+const next=new Uint8Array(target+1),span=n*delta;
+for(let r=0;r<delta&&r<=target;r++){let last=-1;
+for(let v=r;v<=target;v+=delta){if(reach[v])last=v;
+if(last>=0&&v-last<=span)next[v]=1}}
+reach=next}
+check(reach[target]===1,'Poker header/category source')}
+else{let g=0;
+for(const k of IDS){const d=Number(BigInt(P.PAYOUTS[k].pxp)-BigInt(P.PAYOUTS_CURRENT[k].pxp));
+if(d>0)g=g?g/ (function gcd(a,b){while(b){const t=a%b;a=b;b=t}return a})(g,d):d}
+check(g>0&&target%g===0,'Poker header/category source')}
 return h}
  function pokerUnits(base,declaredPxp,bonus){count(base);
 count(declaredPxp);
@@ -151,7 +190,7 @@ count(out[k])}return out}
 check([10,17].includes(n),'coin numerator');
 return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
  function replayPokerRows(state,policy,prefix){
- const current=clone(state.base),bonus=prefix?{...prefix.bonus}:Object.fromEntries(MONEY.map(k=>[k,0]));
+ const current=clone(state.base),tracksV2=own(current,'resultsV2'),bonus=prefix?{...prefix.bonus}:Object.fromEntries(MONEY.map(k=>[k,0]));
  const rate=pokerRate(state,prefix?.rate||null),d=own(current,'manualRestoration')?MR.amount(current,'pokerPxp'):0,thresholds=curve(frontierOf(policy,'poker'),1000);
  let coinCreditsMilli=prefix?.coinCreditsMilli||0,baseMilli=prefix?.baseMilli??BigInt(current.totalPXP)*1000n,bonusMilli=prefix?.bonusMilli??0n;
  for(const r of state.receipts){fields(r,['serial','category','matchedTarget','level','coinNumerator'].concat(own(r,'payoutVersion')?['payoutVersion']:[]));
@@ -166,6 +205,8 @@ return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
  current.totalPXP=add(current.totalPXP,table[r.category].pxp);
  current.completedRounds=add(current.completedRounds,1);
  current.results[r.category]=add(current.results[r.category],1);
+ if(tracksV2&&version===P.CURRENT_PAYOUT_VERSION){current.resultsV2[r.category]=add(current.resultsV2[r.category],1);
+ if(r.matchedTarget)current.matchedTargetsV2=add(current.matchedTargetsV2,1)}
  if(r.matchedTarget)current.matchedTargets=add(current.matchedTargets,1)}
  check(equal(bonus,state.bonus)&&coinCreditsMilli===state.coinCreditsMilli,'Poker bonus replay aggregate');
  return {current,bonus,coinCreditsMilli,rate,baseMilli,bonusMilli}}
@@ -178,7 +219,7 @@ return safe(((BigInt(value)*BigInt(n)+50n)/100n)*10n)}
 if(!present)return {present:false,native:null,declared:{present:false,value:null},legacyBonus:{present:false,value:null},totalMilli:'0',openedLevel:1,firstEligibleOutgoing:2};
 const s=p.emeraldPoker;
 check(P.validate(s),'original native Poker');
-const h=header(s),native={completedRounds:h.completedRounds,totalPXP:h.totalPXP,matchedTargets:h.matchedTargets,results:h.results},d=optionalOf(s,'manualRestoration'),legacyBonus=optionalOf(p,'pokerLevelRewards');
+const h=header(s),native={completedRounds:h.completedRounds,totalPXP:h.totalPXP,matchedTargets:h.matchedTargets,results:h.results,...(own(h,'resultsV2')?{resultsV2:h.resultsV2,matchedTargetsV2:h.matchedTargetsV2}:{})},d=optionalOf(s,'manualRestoration'),legacyBonus=optionalOf(p,'pokerLevelRewards');
 let n=pokerUnits(s.totalPXP,declared(d,'pokerPxp'),0);
  if(legacyBonus.present){const r=replayLegacy(legacyBonus.value);
  check(equal(r.current,h),'original bonus source/header');
@@ -249,7 +290,7 @@ check(typeof a.present==='boolean','Poker presence');
 const d=declared(a.declared,'pokerPxp');
 optional(a.legacyBonus);
 let n=0n;
-if(!a.present){check(a.native===null&&!a.declared.present&&!a.legacyBonus.present,'missing Poker source remains absent')}else{fields(a.native,['completedRounds','totalPXP','matchedTargets','results']);
+if(!a.present){check(a.native===null&&!a.declared.present&&!a.legacyBonus.present,'missing Poker source remains absent')}else{fields(a.native,['completedRounds','totalPXP','matchedTargets','results'].concat(own(a.native,'resultsV2')?['resultsV2','matchedTargetsV2']:[]));
 checkHeader(a.native);
 n=pokerUnits(a.native.totalPXP,d,0);
  if(a.legacyBonus.present){const old=replayLegacy(a.legacyBonus.value),h={...clone(a.native),...(a.declared.present?{manualRestoration:clone(a.declared.value)}:{})};
