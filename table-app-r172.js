@@ -2571,7 +2571,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
  * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-16\u00b7m \u00b7 a3accd87';
+const BUILD_STAMP='v19-17\u00b7n \u00b7 ca90838a';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that

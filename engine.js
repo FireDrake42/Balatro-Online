@@ -1150,6 +1150,10 @@
     ['speed','Speed Tag','Immediately earn $5 per Blind skipped this run, including this skip.'],['orbital','Orbital Tag','Immediately level up one seeded random poker hand 3 times.'],['economy','Economy Tag','Double positive money, gaining at most $40.']
   ].map(function (t) { return {id:t[0],name:t[1],description:t[2]}; });
   var tagById={}; tags.forEach(function (t) {tagById[t.id]=t;});
+  // One knob for every Boss target: the factor in the table below is the
+  // printed multiplier, and this is the global extra weight applied to it in
+  // blindInfo(). Small and Big Blinds never read it. Tune here, not per row.
+  var BOSS_DIFFICULTY=0.25;
   var bosses = [
     ['hook','The Hook','Discard 2 random held cards after each played hand.',1,2],['ox','The Ox','Playing the most-used hand from Blind start sets money to $0.',6,2],
     ['house','The House','The initial hand is face down.',2,2],['wall','The Wall','An extra-large Blind: four times the Small Blind.',2,4],
@@ -1223,7 +1227,21 @@
     ['mirror_brace','The Mirror Brace','If Chips and Mult are equal after Food effects, lose 10% of that Mult (never takes positive Mult below 1).',3],
     ['lace_turn','The Lace Turn','If two or more non-Stone scoring cards add up to exactly 21 in printed rank, lose 18% of final score (loss rounded down). Ace counts as 14.',2]
   ].map(function(b){return {id:b[0],name:b[1],description:b[2],minAnte:b[3],factor:2,unlockPlayerLevel:20};});
-  bosses=bosses.concat(levelTenBosses,levelTwentyBosses);
+  // Bug Bosses: ordinary rotation only (no finale row), one distinct hook each,
+  // and every hook reuses an existing Boss mechanism rather than a new one.
+  var bugBosses=[
+    ['earwig','The Earwig','Cards ranked 2 to 5 are debuffed.',1,2],
+    ['mite','The Mite','Hand size is 2 smaller during this Blind.',2,2],
+    ['thrips','The Thrips','Red Seals do not retrigger during scoring.',2,2],
+    ['wasp','The Wasp','Your rightmost Joker is disabled during this Blind.',3,2],
+    ['silverfish','The Silverfish','Consumables cannot be used during this Blind.',3,2],
+    ['aphid','The Aphid','Held cards have no effect during this Blind.',4,2],
+    ['hornet','The Hornet','Mult is capped at 100 during this Blind.',5,2],
+    ['weevil','The Weevil','Joker editions give no bonus during this Blind.',6,2],
+    ['planthopper','The Planthopper','The played hand counts 4 levels lower during this Blind, never below level 1.',7,2],
+    ['spittlebug','The Spittlebug','Only the first 2 scoring cards count during this Blind.',7,2]
+  ].map(function (b) {return {id:b[0],name:b[1],description:b[2],minAnte:b[3],factor:b[4]};});
+  bosses=bosses.concat(levelTenBosses,levelTwentyBosses,bugBosses);
   var bossById={}; bosses.forEach(function (b) {bossById[b.id]=b;});
   var PACKS=[
     ['arcana','Arcana Pack','tarot',3,1,4],['jumbo_arcana','Jumbo Arcana Pack','tarot',5,1,6],['mega_arcana','Mega Arcana Pack','tarot',5,2,8],
@@ -1697,6 +1715,7 @@
     if(tier>=2)hand++;
     if(tier>=11)hand++;
     if(!ignoreManacle&&activeBoss(s,'manacle'))hand--;
+    if(!ignoreManacle&&activeBoss(s,'mite'))hand-=2;
     if(s.phase==='play')hand+=s.roundHandBonus||0;
     const surge=s.phase==='play'&&s.momentum?.nextHand===true&&momentumRun(s)?1:0;
     return {handSize:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n,
@@ -2255,13 +2274,14 @@
   function blindInfo(s) {
     var stake=runStake(s),base=s.ante===0?100:stake.anteTargets[Math.min(s.ante,8)-1];
     if(s.ante>8)base=Math.floor(stake.anteTargets[7]*Math.pow(1.6+(s.ante-8)*0.5,s.ante-8));base=finite(base);
-    var boss=bossById[s.bossId]||bosses[0],isBoss=s.blindIndex===2,factor=s.blindIndex===0?1:s.blindIndex===1?1.5:boss.factor;
+    var boss=bossById[s.bossId]||bosses[0],isBoss=s.blindIndex===2,factor=s.blindIndex===0?1:s.blindIndex===1?1.5:boss.factor*(1+BOSS_DIFFICULTY);
     var upcoming=['select','shop','pack'].includes(s.phase);
     // Never use a previous round's disable latch for an upcoming Boss preview.
     var disabled=isBoss&&(has(s,'chicot')||(upcoming?bossDisablerReady(s)||rankBossSkipArmed(s):s.bossDisabled||potionBossSuppressed(s)));
     if(disabled&&(boss.id==='wall'||boss.id==='violet_vessel'))factor=2;
     var foodBoss=isBoss&&!disabled&&(upcoming||s.phase==='play'),foodFactor=Foods?Foods.targetFactor(s,foodBoss,upcoming||s.phase==='won',count(s,'hot_dog')):1;
-    var curseTarget=curseOf(s)?.id==='double_target'?2:1;var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),target=finite(Math.ceil((levelFactor===1?Math.floor(raw):Math.ceil(raw*levelFactor))*foodFactor*curseTarget));
+    // Boss targets round up so the global difficulty never loses a fraction.
+    var curseTarget=curseOf(s)?.id==='double_target'?2:1;var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),rounded=levelFactor===1?(isBoss?Math.ceil(raw):Math.floor(raw)):Math.ceil(raw*levelFactor),target=finite(Math.ceil(rounded*foodFactor*curseTarget));
     if(has(s,'locust'))target=Math.max(1,Math.floor(target*0.8));
     return {name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};
   }
@@ -2319,7 +2339,7 @@
     s.startingDeckSize=s.cards.length;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];refresh(s);
     if(deckId==='magic'){addConsumable(s,'fool');addConsumable(s,'fool');}if(deckId==='ghost'){addConsumable(s,'hex');if(enhanced)addConsumable(s,'ankh');}note(s,'Started '+deck.name+'. Seed: '+seed);if(rush){s.phase='shop';if(sourceProfile===undefined)generateShop(s);else withBankrollSource(s,sourceProfile,function(){generateShop(s);});check(validateRunVersion(s),'Boss Rush constructor needs attention.');note(s,'Boss Rush: opening shop, then five distinct Bosses.');}return s;
   }
-  function applyDebuffs(s,reward) {var newlyDebuffed=false;s.cards.forEach(function(c){var before=!!c.debuffed;c.debuffed=false;if(c.enhancement!=='chitin'&&(activeBoss(s,'club')&&suit(c,'C',s)||activeBoss(s,'goad')&&suit(c,'S',s)||activeBoss(s,'window')&&suit(c,'D',s)||activeBoss(s,'head')&&suit(c,'H',s)||activeBoss(s,'plant')&&face(s,c)||activeBoss(s,'pillar')&&s.antePlayed.indexOf(c.id)>=0||activeBoss(s,'verdant_leaf')))c.debuffed=true;if(c.debuffed&&!before)newlyDebuffed=true;});if(reward&&newlyDebuffed)recordBossEffect(s,s.bossId,'debuff-application');}
+  function applyDebuffs(s,reward) {var newlyDebuffed=false;s.cards.forEach(function(c){var before=!!c.debuffed;c.debuffed=false;if(c.enhancement!=='chitin'&&(activeBoss(s,'club')&&suit(c,'C',s)||activeBoss(s,'goad')&&suit(c,'S',s)||activeBoss(s,'window')&&suit(c,'D',s)||activeBoss(s,'head')&&suit(c,'H',s)||activeBoss(s,'plant')&&face(s,c)||activeBoss(s,'pillar')&&s.antePlayed.indexOf(c.id)>=0||activeBoss(s,'earwig')&&c.rank>=2&&c.rank<=5||activeBoss(s,'verdant_leaf')))c.debuffed=true;if(c.debuffed&&!before)newlyDebuffed=true;});if(reward&&newlyDebuffed)recordBossEffect(s,s.bossId,'debuff-application');}
   function draw(s,n,afterPlay) {var concealed=false;for(var i=0;i<n&&s.drawPile.length;i++){var c=s.drawPile.pop(),before=!!c.faceDown;c.faceDown=!!(activeBoss(s,'house')&&s.roundHands===0&&s.roundDiscards===0||activeBoss(s,'fish')&&afterPlay||activeBoss(s,'wheel')&&chance(s,7)||activeBoss(s,'mark')&&face(s,c));if(c.faceDown&&!before)concealed=true;s.hand.push(c);}if(concealed)recordBossEffect(s,s.bossId,'face-down-draw');applyDebuffs(s,true);if(activeBoss(s,'cerulean_bell')&&s.hand.length){s.forcedCardId=pick(s,handInDrawOrder(s)).id;recordBossEffect(s,'cerulean_bell','forced-selection');}else s.forcedCardId=null;sortHand(s);}
   function refill(s,afterPlay,playedMomentumDelta) {
     refresh(s);
@@ -2350,6 +2370,16 @@
     if(s.bossId==='plant'||s.bossId==='mark')return s.cards.some(function(c){return face(s,c);});
     if(s.bossId==='pillar')return s.cards.some(function(c){return s.antePlayed.indexOf(c.id)>=0;});
     if(s.bossId==='wall'||s.bossId==='violet_vessel')return blindInfo(s).target>blindInfo(Object.assign({},s,{bossDisabled:true})).target;
+    if(s.bossId==='earwig')return s.cards.some(function(c){return c.enhancement!=='chitin'&&c.rank>=2&&c.rank<=5;});
+    if(s.bossId==='mite')return summary(s,true).handSize>2;
+    if(s.bossId==='thrips')return s.cards.some(function(c){return c.seal==='red';});
+    if(s.bossId==='wasp')return s.jokers.length>0;
+    if(s.bossId==='silverfish')return s.consumables.length>0;
+    if(s.bossId==='aphid')return s.hand.length>0;
+    if(s.bossId==='hornet')return true;
+    if(s.bossId==='weevil')return s.jokers.some(function(j){return ['foil','holo','poly'].indexOf(j.edition)>=0;});
+    if(s.bossId==='planthopper')return Object.keys(s.levels).some(function(k){return s.levels[k]>1;});
+    if(s.bossId==='spittlebug')return s.cards.length>2;
     return s.cards.length>0;
   }
   function tryPotionBossDisable(s) {
@@ -2402,6 +2432,7 @@
     s.phase='play';s.round++;delete s.rankRoundBudget;s.roundBlindLevelFactor={round:s.round,ante:s.ante,blindIndex:s.blindIndex,factor:playerBlindFactor(s)};s.score=0;s.bossDisabled=false;s.roundHands=0;s.roundDiscards=0;s.roundTypes={};s.firstRoundHand=null;s.roundHandBonus=0;s.oxHand=topHand(s);s.payout={lines:[],total:0};s.forcedCardId=null;
     if(legendaryBoss){s.rankBossSkip.spent=true;s.bossDisabled=true;note(s,'Legendary rank: this Boss played without its effect.');}
     s.jokers.forEach(function(j){j.disabled=false;if(j.id==='hit_the_road'&&isJokerActive(j))j.counter=1;});
+    if(activeBoss(s,'wasp')&&s.jokers.length){s.jokers[s.jokers.length-1].disabled=true;recordBossEffect(s,'wasp','joker-disabled');note(s,'The Wasp: your rightmost Joker is disabled.');}
     if(kartLive(s))s.kart.splitMs=s.kart.activeMs;
     var startingRows=s.jokers.slice(),rescued=enterStageA2Round(s,startingRows);if(rescued===null)return;
     var foodStart=Foods?Foods.beginBlind(s,count(s,'hot_dog')):{hands:0,discards:0};s.target=blindInfo(s).target;
@@ -2601,6 +2632,10 @@
     function bossScore(event,message){
       recordBossEffect(s,roundBoss,event);lines.push(bossById[roundBoss].name+': '+message);
     }
+    // Bug Bosses use the ordinary activeBoss hook, so they keep their own line.
+    function bugScore(id,event,message){
+      recordBossEffect(s,id,event);lines.push(bossById[id].name+': '+message);
+    }
     // Boss effects precede on-play upgrades. One physical-order pass is crucial:
     // Vampire before DNA removes copied enhancement; DNA before Vampire retains it.
     if(activeBoss(s,'arm')){if(s.levels[r.key]>1){r.bossTriggered=true;recordBossEffect(s,'arm','hand-level-loss');}level(s,r.key,-1);}
@@ -2628,7 +2663,9 @@
     const combo=wigglerCombo(s,cards),extraPass=combo?[]:null,ordinals=combo?[]:null;
     const penguins=count(s,'penguin'),pokeys=count(s,'pokey'),cata=has(s,'cataquack')?[]:null;
     const physical=(pokeys||cata||cards.some(c=>c.sagaThorn))?s.hand.filter(c=>cards.includes(c)):cards;
-    var h=HANDS[r.key],lv=s.levels[r.key]-1;chips=h[1]+lv*h[3];mult=h[2]+lv*h[4];if(activeBoss(s,'flint')){chips=Math.max(1,Math.ceil(chips/2));mult=Math.max(1,Math.ceil(mult/2));r.bossTriggered=true;recordBossEffect(s,'flint','base-score-halved');}lines.unshift(r.name+' level '+s.levels[r.key]+': '+chips+' Chips × '+mult+' Mult');
+    var h=HANDS[r.key],realLv=s.levels[r.key]-1,levelPenalty=activeBoss(s,'planthopper')?4:0,lv=Math.max(0,realLv-levelPenalty);
+    if(levelPenalty&&realLv>0){r.bossTriggered=true;bugScore('planthopper','hand-level-penalty','played hand counts 4 levels lower');}
+    chips=h[1]+lv*h[3];mult=h[2]+lv*h[4];if(activeBoss(s,'flint')){chips=Math.max(1,Math.ceil(chips/2));mult=Math.max(1,Math.ceil(mult/2));r.bossTriggered=true;recordBossEffect(s,'flint','base-score-halved');}lines.unshift(r.name+' level '+s.levels[r.key]+': '+chips+' Chips × '+mult+' Mult');
     var baseChipLoss=0,baseMultLoss=0;
     if(roundBoss==='velvet_rope'&&s.roundHands===1)baseChipLoss=Math.ceil(chips/4);
     if(roundBoss==='dead_meter'&&s.roundDiscards===0)baseMultLoss=2;
@@ -2647,7 +2684,9 @@
     // Use the SAME post-Midas/Vampire effective-suit predicate as +3 Club Mult.
     var firstClub=scored.find(function(c){return !c.debuffed&&suit(c,'C',s);}),firstHeart=scored.find(function(c){return !c.debuffed&&suit(c,'H',s);}),firstDiamond=scored.find(function(c){return !c.debuffed&&suit(c,'D',s);}),firstSpade=scored.find(function(c){return !c.debuffed&&suit(c,'S',s);});
     if(newBoss)actualScoring=scored.filter(function(c){return !c.debuffed;});
-    scored.forEach(function(c,scoredIndex){if(c.debuffed){if(activeBoss(s,s.bossId)&&['club','goad','window','head','plant','pillar','verdant_leaf'].indexOf(s.bossId)>=0)r.bossTriggered=true;lines.push(describeCard(c).split('\n')[0]+': debuffed');return;}
+    var spittleLimit=activeBoss(s,'spittlebug')?2:Infinity;
+    scored.forEach(function(c,scoredIndex){if(c.debuffed){if(activeBoss(s,s.bossId)&&['club','goad','window','head','plant','pillar','earwig','verdant_leaf'].indexOf(s.bossId)>=0)r.bossTriggered=true;lines.push(describeCard(c).split('\n')[0]+': debuffed');return;}
+      if(scoredIndex>=spittleLimit){r.bossTriggered=true;if(scoredIndex===spittleLimit)bugScore('spittlebug','scoring-card-limit','only the first 2 scoring cards count');lines.push(describeCard(c).split('\n')[0]+': not counted');return;}
       if(!practiceRuns.has(s))bindings.order.forEach(function(j){
         var meta=suitEvolution(j);if(!meta||!isJokerActive(j)||s.jokers.indexOf(j)<0||!suit(c,meta.suit,s))return;
         var n=evolutionInfo(j)[meta.key];if(n>=50)return;
@@ -2675,7 +2714,8 @@
       }
       if(paper&&!c.paper&&canAddCardModifier(c,modifierCap)&&random(s)<1/2){c.paper=true;lines.push('Business Documents: gained Paper');}
       if(layers)emeraldCards.push(c);
-      var gears=newBoss==='plume_gears'&&++gearIndex>=3,cardCrit=false,triggers=1+(c.seal==='red'?1:0);
+      var gears=newBoss==='plume_gears'&&++gearIndex>=3,cardCrit=false,redSeal=c.seal==='red'&&!activeBoss(s,'thrips'),triggers=1+(redSeal?1:0);
+      if(c.seal==='red'&&!redSeal){r.bossTriggered=true;bugScore('thrips','red-seal-off','Red Seal does not retrigger');}
       // Queue additive repeats once, never recursively re-run the providers.
       eachAbility(s,bindings,'playedRetrigger',function(j,b){
         if(j.id==='gluttonous_joker'&&c===firstClub&&bindings.evolved.indexOf(b.source.uid)>=0){triggers++;lines.push(abilityLabel(b)+' Evolved: first scoring Club retriggers once');}
@@ -2761,7 +2801,8 @@
        if(cata.every((c,i)=>c.enhancement===['lucky','gold','mult'][i]))for(const j of s.jokers)if(j.id==='cataquack'&&isJokerActive(j)&&j.counter<SAGA_STEP_MAX){j.counter++;lines.push('Cataquack: +5 permanent Mult');}
      }
     var lowestHeld=held.filter(function(c){return c.enhancement!=='stone';}).reduce(function(low,c){return !low||c.rank<=low.rank?c:low;},null);
-    held.forEach(function(c){if(c.debuffed)return;var repeats=(c.seal==='red'?1:0)+abilityCount(s,bindings,'heldRetrigger','mime'),eligible=false;
+    var aphidOff=activeBoss(s,'aphid');if(aphidOff&&held.length){r.bossTriggered=true;bugScore('aphid','held-effects-off','held cards have no effect');}
+    held.forEach(function(c){if(aphidOff||c.debuffed)return;var repeats=(c.seal==='red'&&!activeBoss(s,'thrips')?1:0)+abilityCount(s,bindings,'heldRetrigger','mime'),eligible=false;
       for(var t=0;t===0||eligible&&t<=repeats;t++){
         // A held repeat queue exists only if an initial effect actually fired.
         // Failed Parking rolls alone do not unlock Red Seal / Mime reroll attempts.
@@ -2781,7 +2822,9 @@
     // https://balatrowiki.org/w/Guide:_Activation_Sequence : additive edition,
     // independent ability, Baseball (even on debuffed Uncommons), then Poly.
     bindings.order.forEach(function(source,index){var def=jokerById[source.id],sourceLabel=def.name,active=isJokerActive(source),b=bindings.bindings[index];
-      if(active){if(source.edition==='foil'){if(roundBoss==='tarnish')bossScore('joker-foil-loss','Joker Foil gives +20 Chips');C(roundBoss==='tarnish'?20:50,sourceLabel+' Foil');}if(source.edition==='holo'){if(newBoss==='lacquer_box')bossScore('joker-holo-loss','Joker Holographic gives +6 Mult');M(newBoss==='lacquer_box'?6:10,sourceLabel+' Holographic');}}
+      var weevilOff=active&&activeBoss(s,'weevil')&&['foil','holo','poly'].indexOf(source.edition)>=0;
+      if(weevilOff){r.bossTriggered=true;bugScore('weevil','joker-edition-off',jokerById[source.id].name+' edition gives no bonus');}
+      if(active&&!weevilOff){if(source.edition==='foil'){if(roundBoss==='tarnish')bossScore('joker-foil-loss','Joker Foil gives +20 Chips');C(roundBoss==='tarnish'?20:50,sourceLabel+' Foil');}if(source.edition==='holo'){if(newBoss==='lacquer_box')bossScore('joker-holo-loss','Joker Holographic gives +6 Mult');M(newBoss==='lacquer_box'?6:10,sourceLabel+' Holographic');}}
       if(bindingLive(s,b)&&eventAllowed(b,'independent')){
       var j=b.ability,label=abilityLabel(b);
        if(conds[j.id]&&r.contains[conds[j.id][0]])M(conds[j.id][1],label);if(chipConds[j.id]&&r.contains[chipConds[j.id][0]])C(chipConds[j.id][1],label);if(xConds[j.id]&&r.contains[xConds[j.id][0]])X(xConds[j.id][1],label);
@@ -2851,7 +2894,7 @@
       // Physical subjects retain their rarity, even when debuffed. Each real or
       // copied Baseball is a separate observer, not a new Uncommon subject.
       if(def.rarity==='uncommon')eachAbility(s,bindings,'baseball',function(observer,binding){if(observer.id==='baseball_card')X(1.5,abilityLabel(binding));});
-      if(active&&source.edition==='poly')X(1.5,sourceLabel+' Polychrome');
+      if(active&&source.edition==='poly'&&!weevilOff)X(1.5,sourceLabel+' Polychrome');
       if(active&&source.id==='rolling_dice')destroyJoker(s,source);
     });
     if(owned(s,'observatory'))s.consumables.forEach(function(c){if(c.type==='planet'&&c.hand===r.key)X(1.5,'Observatory');});
@@ -2884,6 +2927,7 @@
     if(batteryChips)C(batteryChips,'Emerald battery '+batteryChips+'%');
   const place=kartModifierPlace(s);
   if(place!==null){const f=Kart.mult(place);mult=finite(mult*f);lines.push((kartLive(s)?'Mario Kart':'Mario Kart finish')+' · Place '+place+' ×'+f.toFixed(2)+' FINAL Mult');}
+    if(activeBoss(s,'hornet')&&mult>100){r.bossTriggered=true;bugScore('hornet','mult-cap','Mult capped at 100 (was '+mult+')');mult=100;}
     // Level 54 applies once to the already-integer final score, not Chips/Mult.
     // Use the same finite ceiling even when the native product has saturated.
     var total=finite(Math.floor(chips*mult)),finalScoreBoost=s.progressionEnabled===true&&actualLevel>=54&&actualLevel<=100;
@@ -2902,7 +2946,7 @@
       var finale=(coatTrim||lateNewTrim?1:0)+(turnLoss||newLoss?1:0)+(frenzyReceipt&&frenzyReceipt.active?1:0)+(batteryChips?1:0)+(finalScoreBoost?1:0)+(pokerScoreBoost?1:0);
       if(finale)resultLines=lines.slice(0,250-finale).concat(lines.slice(-finale));
     }
-    var result={name:r.name,key:r.key,handLevel:lv+1,chips:chips,mult:mult,total:total,lines:resultLines};
+    var result={name:r.name,key:r.key,handLevel:realLv+1,chips:chips,mult:mult,total:total,lines:resultLines};
     if(pairs)result.colourfulPairs=pairs;
     var materials=scoreMaterials(s,scored,r);if(materials)result.materials=materials;
     if(frenzyReceipt||practiceRuns.has(s)){result.scoringTriggers=scoringTriggers;result.scoringCards=scoringCards;if(frenzyReceipt)result.frenzy=frenzyReceipt;}
@@ -3759,7 +3803,7 @@
   function targetCards(s,ids,min,max) {return selected(s,ids,s.phase==='play'?s.hand:s.cards,max,min);}
   function useConsumable(s,index,ids,options) {
     var cap=cardModifierCap(selectionActualLevel(options));
-    phase(s,['select','play','shop']);ids=ids||[];check(Number.isInteger(index)&&s.consumables[index],'Choose an owned consumable.');var c=s.consumables[index],def=consumableById[c.id];check(def,'Unknown consumable.');s.consumables.splice(index,1);refresh(s);var targets,pool=s.phase==='play'?s.hand:s.cards;
+    phase(s,['select','play','shop']);ids=ids||[];check(!activeBoss(s,'silverfish'),'The Silverfish: consumables cannot be used during this Blind.');check(Number.isInteger(index)&&s.consumables[index],'Choose an owned consumable.');var c=s.consumables[index],def=consumableById[c.id];check(def,'Unknown consumable.');s.consumables.splice(index,1);refresh(s);var targets,pool=s.phase==='play'?s.hand:s.cards;
     if(def.type==='planet'){level(s,def.hand,1+potionEffects(s).planetBonusLevels);s.planetTypes[def.id]=true;s.jokers.forEach(function(j){if(j.id==='constellation'&&isJokerActive(j))j.counter+=0.1;});}
     else {
       var enhance={magician:['lucky',2],empress:['mult',2],hierophant:['bonus',2],lovers:['wild',1],chariot:['steel',1],justice:['glass',1],devil:['gold',1],tower:['stone',1]},seals={talisman:'gold',deja_vu:'red',trance:'blue',medium:'purple'},suits={star:'D',moon:'C',sun:'H',world:'S'};
