@@ -964,3 +964,5 @@ body.bo-pixelate img,body.bo-pixelate canvas,body.bo-pixelate .joker-card,body.b
    repaints only the element that carries it. */
 body.bo-pixelate .sheet,body.bo-pixelate .wm-panel,body.bo-pixelate button,body.bo-pixelate input,body.bo-pixelate select{border-radius:0}
 body.bo-pixelate .joker-card,body.bo-pixelate .card,body.bo-pixelate .tray-wrap{box-shadow:none}
+.toast-reason{display:block;margin-top:3px;font-size:11.5px;font-weight:650;line-height:1.35;letter-spacing:.1px;opacity:.8;overflow-wrap:anywhere;text-align:left}
+.build-stamp{margin:14px 0 0;font-size:10px;line-height:1.6;letter-spacing:.4px;color:var(--muted);opacity:.85;text-align:right}
