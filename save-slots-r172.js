@@ -30,6 +30,29 @@
    if(workshop){const model=node?require('./emerald-workshop'):root?.BOEmeraldWorkshop;check(model?.validateRun?.(r),'Invalid saved Workshop card modifiers. Stored bytes were not changed.');}
  }
  function runCodec(){return typeof module==='object'&&module.exports?require('./cloud-save-r172'):root?.BOCloudSave;}
+ let runVerdicts=[];
+ // Byte-witnessed verdict cache for the live assertCurrent path only. preflightRun
+ // is pure over (raw bytes, owned CI history) plus the validator/engine functions
+ // it dispatches to, so the key is those exact function identities. A hit repeats
+ // a verdict instead of the checks. It never retains or returns a parsed
+ // object (preflightRun yields only true/undefined), a throw is never cached, and
+ // the bound is two entries, cleared with the run preflight itself. Archive,
+ // recovery and staged-native validation keep calling preflightRun directly.
+ function runInputs(){
+  const node=typeof module==='object'&&module.exports;
+  const load=(name,global)=>{try{return node?require(name):root?.[global]}catch(_){return null}};
+  const codec=load('./cloud-save-r172','BOCloudSave'),engine=load('./engine','BO'),workshop=load('./emerald-workshop','BOEmeraldWorkshop');
+  return {validateBank:codec?.validateBank,hasStageDData:engine?.hasStageDData,validStageDData:engine?.validStageDData,validRunCardLayers:engine?.validRunCardLayers,validateRun:workshop?.validateRun};
+ }
+ function sameInputs(a,b){for(const k in a)if(a[k]!==b[k])return false;return true;}
+ function preflightVerdict(raw,history){
+  const seen=runInputs();
+  for(let i=0;i<runVerdicts.length;i++){const v=runVerdicts[i];
+   if(v.raw===raw&&v.history===history&&sameInputs(v.seen,seen)){runVerdicts.splice(i,1);runVerdicts.unshift(v);return true;}}
+  const ok=preflightRun(raw,history)===true;
+  if(ok){runVerdicts.unshift({raw,history,seen});if(runVerdicts.length>2)runVerdicts.length=2;}
+  return ok;
+ }
   function preflightRun(raw,history){if(typeof raw!=='string')return;let r;try{r=JSON.parse(raw)}catch(_){return}if(!record(r))return;const kart='kart' in r||['jokers','jokerReserve'].some(k=>Array.isArray(r[k])&&r[k].some(j=>j?.id==='mario_kart_world'));if(!kart&&!('runMode' in r)&&r.phase!=='boss-rush-won'&&(!own(r,'version')||r.version===1)){preflightLegacyModifiers(r);const engine=typeof module==='object'&&module.exports?require('./engine'):root?.BO;if(engine?.hasStageDData?.(r))check(engine.validStageDData(r),'Invalid saved RUN Joker state. Stored bytes were not changed.');return true;}const codec=runCodec();check(codec&&typeof codec.validateBank==='function','run version/mode validator unavailable. Stored bytes were not changed.');codec.validateBank(KEYS[1],raw,history);return true;}
  // Preserve historical opaque Settings bytes. Preflight explicit typed members only.
  function preflightSettings(raw){if(typeof raw!=='string')return;let s;try{s=JSON.parse(raw)}catch(_){return}if(!record(s))return;if(own(s,'instantActions'))check(typeof s.instantActions==='boolean','Invalid Instant actions preference. Stored bytes were not changed.');if(!own(s,'viewOptions'))return;const codec=typeof module==='object'&&module.exports?require('./view-options-r172'):root?.BOViewOptions;check(typeof codec?.read==='function','display settings validator unavailable. Stored bytes were not changed.');codec.read(s);}
@@ -56,14 +79,14 @@
    function put(key,raw){assertOwner();assertNoMarker();if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);check(storage.getItem(key)===raw,'browser storage did not confirm the complete write. Keep this tab and reload to recover.');assertOwner();assertNoMarker();}
   function assertBound(){check(!paused,'profile presence could not be confirmed. Keep this tab and reload before saving again.');check(bound!==null,'choose a local slot before saving.');check(storage.getItem(JOURNAL_KEY)===null,'an interrupted exchange needs recovery. Reload before saving.');check(storage.getItem(META_KEY)===bound,'the selected slot changed in another tab. Close other game tabs and reload before saving.');}
   let nativeRunPreflight=null,knownRun=null;
-  function clearRunPreflight(){knownRun=null;}
+  function clearRunPreflight(){knownRun=null;runVerdicts=[];}
   // Reuse only a positive preflight of the exact selected RUN. Unknown bytes,
   // active recovery and an unavailable owner/model witness still take the
   // original validation path. Archive and recovery validation never use this.
   function preflightCurrent(raw){
    if(knownRun?.meta===bound&&knownRun.raw===raw&&options.reuseRunPreflight?.(raw)===true)return;
    knownRun=null;
-   if(preflightRun(raw)===true&&options.reuseRunPreflight?.(raw)===true)knownRun={meta:bound,raw};
+   if(preflightVerdict(raw)===true&&options.reuseRunPreflight?.(raw)===true)knownRun={meta:bound,raw};
   }
   function assertCurrent(){
    try{assertBound();}catch(error){clearRunPreflight();throw error;}
