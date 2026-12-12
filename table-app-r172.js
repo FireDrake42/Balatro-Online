@@ -2548,7 +2548,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
  * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-07\u00b7d \u00b7 97d5aeac';
+const BUILD_STAMP='v19-08\u00b7e \u00b7 40e30a93';
 let toastReason=null;
 function playerMessage(text){const s=text==null?'':String(text);
 // Two additions for the live blocker: the native XP coordinator's own message and

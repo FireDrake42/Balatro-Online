@@ -294,7 +294,7 @@ let n=0n;
 if(!a.present){check(a.native===null&&!a.declared.present&&!a.legacyBonus.present,'missing Poker source remains absent')}else{fields(a.native,['completedRounds','totalPXP','matchedTargets','results'].concat(own(a.native,'resultsV2')?['resultsV2','matchedTargetsV2']:[]));
 checkHeader(a.native);
 n=pokerUnits(a.native.totalPXP,d,0);
- if(a.legacyBonus.present){const old=replayLegacy(a.legacyBonus.value),h={...clone(a.native),...(a.declared.present?{manualRestoration:clone(a.declared.value)}:{})};
+ if(a.legacyBonus.present){const old=replayLegacy(a.legacyBonus.value,own(a.native,'resultsV2')),h={...clone(a.native),...(a.declared.present?{manualRestoration:clone(a.declared.value)}:{})};
  check(equal(old.current,h),'Poker prefix/header binding');
  n=pokerPaidMilli(old.baseMilli,d,old.bonusMilli)}}const level=pokerInfo(n,null).level;
 check(text(a.totalMilli)===n&&a.openedLevel===level&&a.firstEligibleOutgoing===(level===40?null:level+1),'Poker protected frontier');
