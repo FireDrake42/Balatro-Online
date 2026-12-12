@@ -5067,3 +5067,53 @@ if(tableDidRender){
  ()=>{try{window.__BO_TABLE_BOOT__?.('exit')}catch(_){}},
  error=>{try{window.__BO_TABLE_BOOT__?.('exception')}catch(_){}throw error;}
 );
+
+/* ---- v19 FUN PACK item 7 (same file: the sealed build only allows pin-only HTML changes) ----
+   The level-up burst is presentation only: it reads the one bo:hand-level-up
+   event the engine dispatches when a poker hand really gains a level, writes no
+   storage, blocks no input and disappears after 1.15 s. */
+(function(){
+  'use strict';
+  var CSS = [
+    '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}','.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}','.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}','.poker-hand-level.fp-levelup-flash{animation:fp-badge-flash .9s ease-out}','@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}','@keyframes fp-badge-flash{0%{filter:brightness(1)}22%{filter:brightness(1.9)}100%{filter:brightness(1)}}','@media (prefers-reduced-motion: reduce){.fp-levelup-burst,.poker-hand-level.fp-levelup-flash{animation:none}.fp-levelup-burst{opacity:1}}'
+  ];
+  var injected = false;
+  function style() {
+    if (injected || typeof document === 'undefined') return;
+    injected = true;
+    var node = document.createElement('style');
+    node.id = 'funpack-levelup-style';
+    node.textContent = CSS.join('\n');
+    (document.head || document.documentElement).appendChild(node);
+  }
+  var NAMES = {high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five',six:'Six of a Kind'};
+  function handName(key) { return NAMES[key] || (typeof key === 'string' && key ? key.replace(/_/g, ' ') : 'Poker hand'); }
+  function burst(detail) {
+    try {
+      style();
+      if (document.querySelector('.fp-levelup-burst')) return;
+      var d = detail && typeof detail === 'object' ? detail : {};
+      var n = Number.isInteger(d.levels) && d.levels > 0 ? d.levels : 1;
+      var node = document.createElement('div');
+      node.className = 'fp-levelup-burst';
+      node.setAttribute('aria-hidden', 'true');
+      var plus = document.createElement('span');
+      plus.className = 'fp-levelup-plus';
+      plus.textContent = '+' + n + ' Level';
+      var name = document.createElement('span');
+      name.className = 'fp-levelup-hand';
+      name.textContent = handName(d.hand) + (d.level ? ' \u00b7 Level ' + d.level : '');
+      node.appendChild(plus); node.appendChild(name);
+      (document.body || document.documentElement).appendChild(node);
+      var badges = document.querySelectorAll('.poker-hand-level');
+      for (var i = 0; i < badges.length; i++) badges[i].classList.add('fp-levelup-flash');
+      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1150);
+      setTimeout(function () {
+        var live = document.querySelectorAll('.poker-hand-level.fp-levelup-flash');
+        for (var k = 0; k < live.length; k++) live[k].classList.remove('fp-levelup-flash');
+      }, 950);
+    } catch (_) { /* the burst can never break a hand. */ }
+  }
+  document.addEventListener('bo:hand-level-up', function (event) { burst(event.detail); });
+  window.BOFunpackLevel = Object.freeze({ version: 1, burst: burst, handName: handName });
+})();

@@ -2013,7 +2013,17 @@
   // Old v1 runs have only twelve hand keys. Missing new keys mean Level1;
   // previews never normalize them, and only real uses/plays materialize them.
   function handLevel(s,key) {return s.levels[key]===undefined&&(key==='double_triple'||key==='six')?1:s.levels[key];}
-  function level(s,key,n) {var before=handLevel(s,key);s.levels[key]=Math.max(1,before+n);var gained=s.levels[key]-before;if(gained>0)progressEvent(s,'hand-level',3*gained,{hand:key,levels:gained});}
+  // One cue per real level increase: the sound and the on-screen burst are the
+  // same event, so the UI never re-derives the trigger. A refused or unchanged
+  // level is silent.
+  function levelUpCue(key,now,gained) {
+    var sounded=false;
+    try{var A=typeof window!=='undefined'&&window.BOAudio;if(A){sounded=typeof A.pokerLevelUp==='function'?A.pokerLevelUp()!==false:typeof A.sfx==='function'?A.sfx('poker_level_up')!==false:false;}}catch(_){sounded=false;}
+    // One event for sound and animation: the UI never re-derives the trigger.
+    try{if(typeof document!=='undefined'&&typeof document.dispatchEvent==='function'&&typeof CustomEvent==='function')document.dispatchEvent(new CustomEvent('bo:hand-level-up',{detail:{hand:key,level:now,levels:gained,sounded:sounded}}));}catch(_){}
+    return sounded;
+  }
+  function level(s,key,n) {var before=handLevel(s,key);s.levels[key]=Math.max(1,before+n);var gained=s.levels[key]-before;if(gained>0){progressEvent(s,'hand-level',3*gained,{hand:key,levels:gained});levelUpCue(key,s.levels[key],gained);}}
   function topHand(s) {return Object.keys(HANDS).reduce(function(a,k){return (s.stats.handCounts[k]||0)>(s.stats.handCounts[a]||0)?k:a;},'high');}
   function evaluateSix(cards,opts,ranked,groups) {
     var key=groups[0]&&groups[0].length===6?'six':groups.length===2&&groups[0].length===3&&groups[1].length===3?'double_triple':null;
