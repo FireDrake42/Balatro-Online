@@ -52,6 +52,7 @@
   function skull(crowned){var s=path('M43 71Q32 62 38 44Q42 29 64 28Q87 29 91 47Q96 64 84 72L81 88 47 88Z','url(#paper)',ink,2.4)+ellipse(50,57,9,11,'#293540')+ellipse(77,57,9,11,'#293540')+path('M64 67l-6 10h12Z','#5c5c58')+rect(48,81,32,12,3,'url(#paper)',ink,1.7)+path('M55 82v9m8-9v9m9-9v9','none','#8a7b68',2)+path('M42 40q9-9 17-8','none',pale,3);return crowned?crown(43,15,43)+s:s;}
   function crown(x,y,w){return group(path('M0 7L4 28H'+(w-4)+'L'+w+' 7 '+(w*.74)+' 17 '+(w*.5)+' 0 '+(w*.26)+' 17Z','url(#gold)',ink,2)+rect(4,26,w-8,8,2,'url(#gold)',ink,1.7)+circle(w*.5,20,3,'url(#red)',ink,1)+circle(4,7,2.4,pale)+circle(w-4,7,2.4,pale),'translate('+x+' '+y+')');}
   function boot(x,y,flip){return group(path('M7 0H29L27 29Q25 34 43 38Q49 42 46 49H3V35L9 29Z','url(#leather)',ink,2.2)+path('M10 5h14M10 11h13M9 17h14M8 23h14M4 42h39','none','#d9ac7e',1.5)+rect(3,48,42,5,1,'#293035',ink,1),'translate('+x+' '+y+') '+(flip?'scale(-1 1)':''));}
+  function ant(x,y,z,f){var b=circle(x,y,5*z,f,ink,1.6)+circle(x,y-7*z,3.4*z,f,ink,1.5)+circle(x,y+7*z,4.6*z,f,ink,1.5);var legs=path('M'+(x-5*z)+' '+(y-2*z)+'L'+(x-11*z)+' '+(y-8*z)+'M'+(x+5*z)+' '+(y-2*z)+'L'+(x+11*z)+' '+(y-8*z)+'M'+(x-5*z)+' '+(y+2*z)+'L'+(x-11*z)+' '+(y+8*z)+'M'+(x+5*z)+' '+(y+2*z)+'L'+(x+11*z)+' '+(y+8*z)+'M'+(x-3*z)+' '+(y-10*z)+'L'+(x-7*z)+' '+(y-16*z)+'M'+(x+3*z)+' '+(y-10*z)+'L'+(x+7*z)+' '+(y-16*z),'none',ink,1.4);return legs+b;}
   function eye(x,y,r,accent){return path('M'+(x-r)+' '+y+'Q'+x+' '+(y-r*1.3)+' '+(x+r)+' '+y+'Q'+x+' '+(y+r*1.3)+' '+(x-r)+' '+y+'Z','url(#paper)',ink,1.8)+circle(x,y,r*.54,accent,ink,1.4)+circle(x,y,r*.25,ink)+circle(x-r*.15,y-r*.2,r*.12,pale);}
   function crystal(fill,variant){var d=variant==='arrow'?'M64 20L95 83 70 75 64 105 58 75 33 83Z':variant==='round'?'M42 28L78 23 99 53 87 89 55 105 28 75 27 47Z':'M47 25L81 25 101 48 64 105 27 48Z';return path(d,fill,ink,2.5)+path(variant==='arrow'?'M64 20V105M64 20L58 75M64 20L70 75':'M47 25L43 49 64 105 83 49 81 25M27 48H101M43 49L64 25 83 49','none','#fff1d766',1.8)+path('M47 29L32 47 45 44Z','#ffffff88')+shine(88,33);}
   function bottle(kind){var s=rect(53,21,22,16,3,'url(#steel)',ink,2)+path('M53 34V47Q37 56 39 69L42 102Q64 111 87 102L89 69Q91 56 75 47V34Z',kind==='soda'?'url(#red)':'url(#blue)',ink,2.4)+path('M46 66L49 98M53 43v9','none','#ffffffaa',3)+rect(40,68,48,23,3,'url(#paper)',ink,1.4)+ellipse(64,79,15,8,kind==='soda'?'#b44854':'#5f8f95')+path('M54 79h20','none',pale,2)+path('M56 26h16m-16 6h16','none','#eee7ce',1.5);return s;}
@@ -222,6 +223,57 @@
   add('venipede_joker','Original red segmented centipede with green eyes','venipede','#c69c91');
   add('mantis','Original jade praying mantis with folded serrated forelegs','mantis','#9bb996');
   add('mothim','Original fluffy orange moth with broad patterned cream wings','moth','#d1af85');
+  add('stag_beetle','Original stag beetle with antler mandibles and ribbed elytra','stag-beetle','#8fae87');
+  add('dragonfly','Original dragonfly with four glass wings and banded abdomen','dragonfly','#8fb8c6');
+  add('caterpillar','Original striped caterpillar feeding on a veined leaf','caterpillar','#9cb98c');
+  add('firefly','Original firefly with a glowing lantern and a gold coin','firefly','#d8b573');
+  add('queen_ant','Original crowned queen ant before a fan of playing cards','queen-ant','#c1898b');
+  add('hive_weaver','Original honeycomb hive with a working bee for the bug set','bug-hive','#d6b86a');
+  add('hercules_beetle','Original horned Hercules beetle for the bug set','bug-hercules','#8fae87');
+  add('locust','Original locust over a field for the bug set','bug-locust','#b7a86a');
+  add('chitin_grub','Original Chitin Grub illustration for the bug set','bug-shell','#9cb98c');
+  add('chitin_weevil','Original Chitin Weevil illustration for the bug set','bug-shell','#a8b884');
+  add('chitin_beetle','Original Chitin Beetle illustration for the bug set','bug-shell','#b4b87c');
+  add('chitin_mantis','Original Chitin Mantis illustration for the bug set','bug-shell','#c0b874');
+  add('chitin_colossus','Original Chitin Colossus illustration for the bug set','bug-shell','#d6c07a');
+  add('chitin_aphid','Original Chitin Aphid illustration for the bug set','bug-shell','#c9b08f');
+  add('chitin_stink','Original Chitin Stink Bug illustration for the bug set','bug-shell','#c6a887');
+  add('chitin_hornet','Original Chitin Hornet illustration for the bug set','bug-shell','#c3a07f');
+  add('swarmlord','Original Swarmlord illustration for the bug set','bug-shell','#bf9877');
+  add('swarm_ant','Original Swarm Ant illustration for the bug set','bug-swarm','#c1898b');
+  add('swarm_wasp','Original Swarm Wasp illustration for the bug set','bug-swarm','#c69491');
+  add('swarm_hornet','Original Swarm Hornet illustration for the bug set','bug-swarm','#cb9f97');
+  add('swarm_cicada','Original Swarm Cicada illustration for the bug set','bug-swarm','#d0aa9d');
+  add('locust_king','Original Locust King illustration for the bug set','bug-swarm','#d5b5a3');
+  add('colony_ant','Original Colony Ant illustration for the bug set','bug-swarm','#a9b0c9');
+  add('colony_termite','Original Colony Termite illustration for the bug set','bug-swarm','#b2b6cd');
+  add('colony_moth','Original Colony Moth illustration for the bug set','bug-swarm','#bbbcd1');
+  add('hive_mind','Original Hive Mind illustration for the bug set','bug-swarm','#c4c2d5');
+  add('grub','Original Grub illustration for the bug set','bug-grub','#b7c98f');
+  add('maggot','Original Maggot illustration for the bug set','bug-grub','#bfc98b');
+  add('nymph','Original Nymph illustration for the bug set','bug-grub','#c7c987');
+  add('pupa','Original Pupa illustration for the bug set','bug-grub','#cfc983');
+  add('imago','Original Imago illustration for the bug set','bug-grub','#d7c97f');
+  add('wiggler_angry','Original Wiggler illustration for the bug set','bug-grub','#c9b96f');
+  add('coin_grub','Original Coin Grub illustration for the bug set','bug-coin','#d8b573');
+  add('coin_weevil','Original Coin Weevil illustration for the bug set','bug-coin','#d6b16b');
+  add('coin_scarab','Original Coin Scarab illustration for the bug set','bug-coin','#d4ad63');
+  add('midas_beetle','Original Midas Beetle illustration for the bug set','bug-coin','#d2a95b');
+  add('six_pip','Original Six Pip Beetle illustration for the bug set','bug-pip','#8fb8c6');
+  add('eight_pip','Original Eight Pip Beetle illustration for the bug set','bug-pip','#93b3c8');
+  add('nine_pip','Original Nine Pip Beetle illustration for the bug set','bug-pip','#97aeca');
+  add('ten_pip','Original Ten Pip Beetle illustration for the bug set','bug-pip','#9ba9cc');
+  add('ace_pip','Original Ace Pip Beetle illustration for the bug set','bug-pip','#9fa4ce');
+  add('four_bug','Original Four Bug illustration for the bug set','bug-hand','#c2a4b8');
+  add('straight_flush_bug','Original Straight Flush Bug illustration for the bug set','bug-hand','#c5a2b4');
+  add('five_bug','Original Five Bug illustration for the bug set','bug-hand','#c8a0b0');
+  add('flush_house_bug','Original Flush House Bug illustration for the bug set','bug-hand','#cb9eac');
+  add('six_bug','Original Six Bug illustration for the bug set','bug-hand','#ce9ca8');
+  add('chitin_weaver','Original Chitin Weaver illustration for the bug set','bug-scored','#a4c0a0');
+  add('chitin_moth','Original Chitin Moth illustration for the bug set','bug-scored','#a8c29c');
+  add('chitin_ant','Original Chitin Ant illustration for the bug set','bug-scored','#acc498');
+  add('chitin_wasp','Original Chitin Wasp illustration for the bug set','bug-scored','#b0c694');
+  add('chitin_queen','Original Chitin Queen illustration for the bug set','bug-scored','#b4c890');
   add('big_credit_card','Premium gold bank card with embossed metal chip','gold-credit-card','#ceb17b');
   add('exp_joker','Growing luminous crystal sprout in a brass experience vessel','experience','#a4bda0');
   var beforeDelivered=Object.keys(catalog).length;
@@ -449,6 +501,21 @@
       case 'venipede':return path('M39 43L24 29 30 21M73 35L87 19 94 22','none','#d6ac82',3)+path('M31 57Q26 34 49 29Q72 22 82 42Q107 44 106 67Q111 89 89 98Q72 111 54 99Q36 100 29 81Z','url(#red)',ink,2.5)+ellipse(49,50,24,21,'url(#red)',ink,2)+path('M74 43L75 72 63 94M88 48L90 75 79 99M33 72Q54 59 76 72','none','#874e57',2.2)+path('M31 76l-13 8 12 6m22 6-4 13 12-5m26-3 3 10 8-10m8-26 12 3-9 8','url(#wood)',ink,1.7)+eye(39,50,9,'#d4d79a')+eye(61,46,8,'#d4d79a')+path('M43 65q8 7 16-2','none',ink,1.7)+ellipse(58,82,12,6,'#d8b5a0')+ellipse(91,69,7,12,'#d8b5a0')+path('M35 36q8-7 17-4','none','#f1bbaa',3);
       case 'mantis':return path('M49 48Q27 31 35 15Q52 22 57 43M72 46Q89 23 98 26Q99 43 80 56','url(#green)',ink,1.8)+path('M59 48L55 81 64 108 76 82 69 49Z','url(#green)',ink,2.3)+path('M62 54L65 103M56 78h16m-14 9h11','none','#d1d8a0',1.6)+path('M58 58L35 67 32 92 22 104M73 57L94 70 95 94 105 105M55 78L42 85 43 107M75 79L86 87 84 107','none','#294939',5)+path('M58 58L35 67 32 92 22 104M73 57L94 70 95 94 105 105M55 78L42 85 43 107M75 79L86 87 84 107','none','#92b97e',2.7)+path('M57 43L42 51 37 38 48 28 59 37M70 42L83 52 92 39 80 28 69 36','url(#green)',ink,1.8)+path('M39 40l6 1-3 4m43-5-6 1 3 4','none','#e1dda5',1.2)+path('M53 24L45 11m25 13 8-15','none','#698b5d',1.5)+path('M44 27L63 18 83 27 74 43 54 43Z','url(#green)',ink,2)+eye(50,29,9,'#c6d29a')+eye(77,29,9,'#c6d29a')+path('M58 36l6 4 5-4','none',ink,1.5);
       case 'moth':return path('M57 58Q34 17 17 30Q10 48 27 68Q9 84 27 102Q48 109 59 78M71 58Q94 17 111 30Q118 48 101 68Q119 84 101 102Q80 109 69 78','url(#shell)',ink,2.5)+path('M55 57Q33 27 24 34Q20 48 37 61ZM74 57Q95 27 104 34Q108 48 91 61Z','url(#wood)',ink,1.4)+path('M32 70L45 65 56 74 41 94 26 88ZM96 70L83 65 72 74 87 94 102 88Z','url(#gold)',ink,1.5)+path('M20 41l27 21m-21 3 24 5m-22 26 24-17m57-38-27 21m21 3-24 5m22 26-24-17','none','#f4dfb3',1.5)+ellipse(65,74,9,28,'url(#wood)',ink,2)+path('M59 66h11m-12 9h12m-11 9h10m-9 9h8','none','#d6b384',1.3)+path('M56 50l-8-6 7-2-3-7 8 2 4-7 5 7 8-2-3 7 7 3-9 6Z','url(#egg)',ink,1.5)+circle(64,48,12,'url(#egg)',ink,1.6)+ellipse(58,47,3.5,5,'#4a514a')+ellipse(70,47,3.5,5,'#4a514a')+circle(57,45,1.1,pale)+circle(69,45,1.1,pale)+path('M57 37L47 21l-7 2m30 13 11-16 7 2','none','#a17c54',2.5)+path('M60 56q4 4 8 0','none','#9e7956',1.3)+studs([[28,45,2],[100,45,2],[36,82,3],[92,82,3]],'#785c41');
+      case 'stag-beetle':return path('M48 42Q30 33 25 14Q42 21 52 39M80 42Q98 33 103 14Q86 21 76 39','none','#3f695b',4.2)+path('M48 42Q56 32 64 31Q72 32 80 42Q80 55 64 61Q48 55 48 42Z','url(#green)',ink,2.2)+path('M64 61Q45 68 43 87Q47 106 64 110Q81 106 85 87Q83 68 64 61Z','url(#green)',ink,2.4)+path('M64 62V109','none','#d7dca8',1.9)+path('M55 74Q64 81 73 74M53 87Q64 95 75 87M56 100Q64 105 72 100','none','#3f695b',1.5)+circle(52,44,2.6,ink)+circle(76,44,2.6,ink)+path('M58 33L53 24M70 33L75 24','none',ink,2.2)+studs([[47,84,1.4],[81,84,1.4],[64,102,1.2]],'#e9f0c8')
+      case 'dragonfly':return ellipse(34,47,25,9,'url(#glass)',ink,1.6,'transform="rotate(-16 34 47)"')+ellipse(94,47,25,9,'url(#glass)',ink,1.6,'transform="rotate(16 94 47)"')+ellipse(38,64,22,8,'url(#glass)',ink,1.5,'transform="rotate(12 38 64)"')+ellipse(90,64,22,8,'url(#glass)',ink,1.5,'transform="rotate(-12 90 64)"')+path('M30 47Q44 44 58 50M98 47Q84 44 70 50','none','#cfe8e4',1.3)+circle(64,23,12,'url(#green)',ink,2.2)+circle(58,20,4.6,'url(#blue)',ink,1.4)+circle(70,20,4.6,'url(#blue)',ink,1.4)+path('M64 34Q60 62 64 106','url(#blue)',ink,2.4)+path('M61 52h7m-8 11h8m-8 11h7m-6 11h6','none','#33556f',1.6)+path('M62 34L56 27M66 34L72 27','none',ink,1.8)
+      case 'caterpillar':return path('M22 96Q30 74 54 72Q76 71 86 55Q95 41 108 40','none','#4f7a5e',4.6)+path('M30 74Q46 60 62 62Q80 63 88 50Q96 37 108 34','url(#green)',ink,2.4)+path('M30 74Q46 60 62 62Q80 63 88 50Q96 37 108 34','none','#3f695b',1.2)+circle(107,36,7.5,'url(#green)',ink,2)+circle(105,34,1.8,ink)+path('M110 30L114 24M104 30L100 24','none',ink,1.6)+path('M44 68l3 9m14-16 2 9m14-16 1 8','none','#33556f',1.5)+path('M18 104Q46 90 74 98Q96 105 114 96','url(#green)',ink,2.2)+path('M26 100L60 94M44 105L78 99M62 106L92 99','none','#3f695b',1.2)
+      case 'firefly':return path('M64 30Q48 30 47 47Q46 62 58 68L58 82Q40 90 40 100Q44 112 64 112Q84 112 88 100Q88 90 70 82L70 68Q82 62 81 47Q80 30 64 30Z','url(#black)',ink,2.4)+path('M47 47Q44 34 55 27M81 47Q84 34 73 27','none',ink,2)+circle(56,40,4.6,'url(#gold)',ink,1.4)+circle(72,40,4.6,'url(#gold)',ink,1.4)+ellipse(64,96,20,13,'url(#fire)',ink,2)+path('M64 34V24','none',ink,2)+path('M64 34L57 26M64 34L71 26','none',ink,1.8)+ellipse(34,52,15,8,'url(#glass)',ink,1.4,'transform="rotate(-24 34 52)"')+ellipse(94,52,15,8,'url(#glass)',ink,1.4,'transform="rotate(24 94 52)"')+circle(64,96,4,'#fff3b0')+star(88,26,7,'#fff0a1')+star(40,24,5,'#ffe58f')+coin(101,88,11)
+      case 'queen-ant':return card(30,86,26,36,-14,'heart')+card(98,86,26,36,14,'spade')+card(64,92,28,38,0,'diamond')+path('M52 58Q44 70 38 84M76 58Q84 70 90 84M58 46L48 34M70 46L80 34','none','#5d3a41',4.4)+path('M64 44Q56 44 54 54Q52 63 60 67L60 74Q50 80 50 88Q54 96 64 96Q74 96 78 88Q78 80 68 74L68 67Q76 63 74 54Q72 44 64 44Z','url(#red)',ink,2.2)+circle(58,52,2.4,ink)+circle(70,52,2.4,ink)+path('M60 36L64 28L68 36','none',ink,2)+group(crown(50,14,28),'translate(0 0)')
+      case 'bug-shell':return ellipse(64,74,30,34,'url(#green)',ink,2.4)+path('M64 44V106','none',ink,1.6)+path('M34 62Q64 49 94 62','none',a,2.6)+circle(64,42,11,'url(#green)',ink,2.2)+path('M55 34Q47 21 39 17M73 34Q81 21 89 17','none',ink,2.2)+studs([[52,80,1.7],[76,80,1.7],[64,96,1.7]],pale)
+      case 'bug-swarm':return ant(40,74,1.5,'url(#black)')+ant(88,64,1.15,'url(#black)')+ant(66,100,1,'url(#black)')+path('M20 40Q64 24 108 40','none',a,2)
+      case 'bug-grub':return path('M24 104Q34 84 50 88Q64 92 70 76Q76 58 92 56Q104 55 108 44','none',a,7)+path('M24 104Q34 84 50 88Q64 92 70 76Q76 58 92 56Q104 55 108 44','none',ink,2.6)+circle(106,42,8,'url(#green)',ink,2)+circle(110,39,1.8,ink)+path('M112 34L120 26M104 34L96 28','none',ink,1.6)
+      case 'bug-coin':return ellipse(64,66,26,28,'url(#green)',ink,2.2)+circle(64,40,10,'url(#green)',ink,2)+path('M55 32Q47 20 40 17M73 32Q81 20 88 17','none',ink,2)+coin(64,96,15)+studs([[48,68,1.5],[80,68,1.5]],pale)
+      case 'bug-pip':return card(64,66,46,60,0,'club')+pip('club',64,70,26,a)+circle(96,44,9,'url(#green)',ink,1.8)+path('M91 37Q86 29 82 27M101 37Q106 29 110 27','none',ink,1.6)
+      case 'bug-hand':return faceFan('suit',3,false)+ellipse(64,88,24,20,'url(#green)',ink,2.2)+circle(64,70,9,'url(#green)',ink,2)+path('M57 63Q51 54 45 51M71 63Q77 54 83 51','none',ink,2)+studs([[50,90,1.5],[78,90,1.5]],pale)
+      case 'bug-scored':return path('M64 20L92 46 84 96 64 112 44 96 36 46Z','url(#green)',ink,2.4)+path('M64 34L82 52 76 88 64 100 52 88 46 52Z','none',a,2)+shine(64,62)+circle(64,62,9,'url(#gold)',ink,1.6)
+      case 'bug-hive':return path('M64 20L86 33V59L64 72 42 59V33Z','url(#gold)',ink,2.2)+path('M64 72L86 85V108L64 121 42 108V85Z','url(#gold)',ink,2.2)+path('M22 46L44 33V59L22 72 0 59V33ZM106 46L128 33V59L106 72 84 59V33Z','url(#gold)',ink,2.2)+circle(64,46,7,'url(#black)',ink,1.6)+path('M60 40Q54 34 50 32M68 40Q74 34 78 32','none',ink,1.5)
+      case 'bug-hercules':return ellipse(64,78,28,30,'url(#green)',ink,2.4)+circle(64,44,12,'url(#green)',ink,2.2)+path('M64 32Q62 12 76 4Q70 16 74 30','url(#green)',ink,2.2)+path('M52 32Q44 20 34 16M76 32Q84 20 94 16','none',ink,2.2)+studs([[52,84,1.7],[76,84,1.7]],pale)
+      case 'bug-locust':return path('M30 96Q52 78 78 70Q96 64 106 50','url(#green)',ink,2.4)+path('M46 92Q44 70 60 60Q74 52 84 56','none',ink,2.2)+path('M40 100Q52 104 62 96M56 108Q68 112 78 104','none',a,2.2)+path('M20 116Q64 106 108 116','none',ink,1.6)+circle(104,48,6,'url(#green)',ink,1.8)
       case 'experience':return path('M32 80H97L91 105Q65 115 38 104Z','url(#gold)',ink,2.2)+ellipse(64,80,33,10,'url(#gold)',ink,1.5)+ellipse(64,80,26,6,'url(#black)',ink,1.2)+path('M64 79V46M64 62Q40 67 33 43Q56 37 64 62M65 53Q84 55 94 29Q69 27 65 53','url(#green)',ink,2)+path('M64 79L51 47 63 22 78 47Z','url(#glass)',ink,1.8)+path('M63 22L64 79M51 47H78','none','#e9e9bf',1.6)+star(33,23,6,gold)+star(94,59,5,pale)+studs([[45,91],[56,95],[69,95],[81,91]],'#e8d29d');
       // Delivered A/A2: miniature engraving silhouettes, each drawn for its ID.
       case 'field-helmet':return path('M76 65L93 96 87 105 74 99 57 77','none','#bca678',2.2)+group(rect(71,75,18,26,4,'url(#steel)',ink,2)+circle(77,81,1.8,ink)+path('M76 88h8m-8 5h6','none','#596d70',1.8),'rotate(22 80 88)')+

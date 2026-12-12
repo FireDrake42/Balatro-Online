@@ -6,7 +6,7 @@
  */
 (function(root,factory){'use strict';const node=typeof module==='object'&&module.exports;const api=factory(node?require('./emerald-progress.js'):root.BOEmeraldProgress,node?require('./emerald-poker-events.js'):root.BOEmeraldPokerEvents);if(node)module.exports=api;else root.BOEmeraldWorkshop=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P,E){'use strict';
  const VERSION=1,WORK_MS=120000,COOLDOWN_MS=300000,MAX_TIME=8640000000000000,MAX_CARDS=20000;
- const EDITIONS=Object.freeze(['foil','holo','poly']),ENHANCEMENTS=Object.freeze(['bonus','mult','wild','glass','steel','stone','gold','lucky']),SEALS=Object.freeze(['red','blue','gold','purple']),MODIFIERS=Object.freeze([...EDITIONS,...ENHANCEMENTS]);
+ const EDITIONS=Object.freeze(['foil','holo','poly']),NATIVE_ENHANCEMENTS=Object.freeze(['bonus','mult','wild','glass','steel','stone','gold','lucky']),ENHANCEMENTS=Object.freeze([...NATIVE_ENHANCEMENTS,'chitin']),SEALS=Object.freeze(['red','blue','gold','purple']),MODIFIERS=Object.freeze([...EDITIONS,...NATIVE_ENHANCEMENTS]);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),count=n=>Number.isSafeInteger(n)&&n>=0,timestamp=n=>count(n)&&n<=MAX_TIME;
  function check(ok,message){if(!ok)throw new Error(message)}
  function dataKeys(value){
@@ -56,7 +56,7 @@
    const mod=MODIFIERS[Math.floor(d[1]*MODIFIERS.length)],isEdition=EDITIONS.includes(mod);set(isEdition?'edition':'enhancement',mod);
    // Independent 10% coexist roll, including when the 40% primary roll missed.
    // Workshop fills/replaces only the native scalar slots, never C layers.
-   if(d[2]<.1){const opposite=isEdition?ENHANCEMENTS:EDITIONS;set(isEdition?'enhancement':'edition',opposite[Math.floor(d[3]*opposite.length)])}
+   if(d[2]<.1){const opposite=isEdition?NATIVE_ENHANCEMENTS:EDITIONS;set(isEdition?'enhancement':'edition',opposite[Math.floor(d[3]*opposite.length)])}
   }
   return c;
  }
