@@ -603,7 +603,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(help){help.hidden=!view;if(old?.locale!==locale||!help.hasAttribute('aria-label'))help.setAttribute('aria-label',rankHelpTitle());}
    meter.hidden=!view;
    if(view){
-    const data=rankMeter(view),percent=meter.firstElementChild,bar=percent.nextElementSibling.firstElementChild;
+    const data=rankMeter(view),percent=meter.querySelector('.level-rank-percent'),bar=meter.querySelector('progress');
     if(bar.value!==data.value)bar.value=data.value;
     if(bar.getAttribute('aria-label')!==data.spoken)bar.setAttribute('aria-label',data.spoken);
     if(bar.getAttribute('aria-valuetext')!==data.percent)bar.setAttribute('aria-valuetext',data.percent);
