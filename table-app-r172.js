@@ -1,6 +1,159 @@
 /* Balatro Online — original local-first interface. No third-party runtime. */
 (async function(tableBoot){'use strict';
 tableBoot('local');
+/* ---- Storage safety (v18) ------------------------------------------------
+ * A full disk must never kill the game. Safari never reports its per-origin
+ * ceiling, so BUDGET is a MODEL, not a promise: we stop 12% short of the
+ * 5 MiB WebKit model so an ordinary save does not reach the real wall. If the
+ * model is wrong and the browser still refuses a write, the refusal is proved
+ * harmless by readback (same value, no journal) and stays non-fatal. Only a
+ * refusal we cannot prove harmless keeps the existing pause.
+ * This panel creates no keys: removeItem is the only write it performs.
+ */
+const storageGuard=(function(){
+ const BUDGET=4718592;
+ const BANK=new Set(['danis-table.profile.v1','danis-table.run.v1','danis-table.settings.v1']);
+ const META='danis-table.save-slots.v1',DERIVED='danis-table.survey-session.',NO_SAVE_KEY='danis-table.storage.no-save.v1';
+ const JOURNAL=/journal\./,MARKER=/commit-marker/,BACKUP=/(?:^|\.)backup(?:\.|$)|\.legacy\.|manual-recovery|ending-backup/;
+ let noSave=false,lastFull=null,panel=null,exported=false,armed=false,pendingRemove=null;
+ const hooks={exportEvidence:null,recovery:null};
+ let lastRecovery=null;
+ function record(result){lastRecovery=result||null;try{if(typeof hooks.recovery==='function')hooks.recovery(lastRecovery)}catch(_){/* a diagnostic hook never blocks a boot */}}
+ const units=text=>typeof text==='string'?text.length:0,bytes=text=>units(text)*2;
+ const area=()=>{try{return window.localStorage}catch(_){return null}};
+ function total(){const s=area();if(!s)return 0;let n=0;try{for(let i=0;i<s.length;i++){const k=s.key(i);n+=bytes(k)+bytes(s.getItem(k))}}catch(_){/* an unreadable area counts as zero */}return n}
+ function kind(key){
+  if(BANK.has(key))return 'bank';
+  if(key===META)return 'slots';
+  if(JOURNAL.test(key)||MARKER.test(key))return 'journal';
+  if(BACKUP.test(key))return 'backup';
+  if(key.startsWith(DERIVED))return 'derived';
+  return 'data';
+ }
+ function census(){const s=area(),rows=[];if(!s)return rows;try{for(let i=0;i<s.length;i++){const key=s.key(i),value=s.getItem(key);rows.push({key,bytes:bytes(key)+bytes(value),kind:kind(key)})}}catch(_){return rows}return rows.sort((a,b)=>b.bytes-a.bytes)}
+ function hasJournal(){const s=area();if(!s)return false;try{for(let i=0;i<s.length;i++){const k=s.key(i);if(JOURNAL.test(k)||MARKER.test(k))return true}}catch(_){return false}return false}
+ function isQuota(error){return !!error&&(error.name==='QuotaExceededError'||error.code===22||error.code===1014||/quota|exceeded the quota/i.test(String(error.message||'')))}
+ function full(fields){
+  return Object.assign(new Error('Storage is full: the browser refused to write. Nothing was written and every saved game is unchanged.'),{name:'BOStorageFull',storageFull:true,intact:true,attempted:false,reloadRequired:false},fields);
+ }
+ function install(){
+  const proto=window.Storage&&window.Storage.prototype;if(!proto||proto.setItem.__boStorageGuard)return;
+  const native=proto.setItem;
+  function setItem(key,value){
+   if(this!==window.localStorage)return native.call(this,key,value);
+   const text=String(key),raw=String(value);
+   if(noSave)throw full({reason:'no-save',key:text});
+   const before=this.getItem(text),current=total(),projected=current-bytes(before)+bytes(raw);
+   if(projected>BUDGET)throw full({reason:'preflight',key:text,projected,current});
+   try{native.call(this,text,raw)}
+   catch(error){
+    if(!isQuota(error))throw error;
+    // The proof that a refused write was harmless is that THIS key is
+    // unchanged. A pending journal is not a change: recovery writes happen
+    // with the journal on purpose, and must not turn into a fatal pause.
+    let intact=false,journal=true;try{intact=this.getItem(text)===before;journal=hasJournal()}catch(_){intact=false}
+    throw Object.assign(full({reason:'quota',key:text,projected,current}),{intact,journal,attempted:true,reloadRequired:!intact});
+   }
+  }
+  setItem.__boStorageGuard=true;proto.setItem=setItem;
+ }
+ function note(error){if(error&&error.storageFull)lastFull={reason:error.reason,key:error.key,projected:error.projected,current:error.current,at:Date.now(),intact:error.intact!==false}}
+ function remove(key){
+  const s=area(),row=census().find(item=>item.key===key);
+  if(!s||!row)throw Error('That key is not present any more.');
+  if(row.kind!=='derived'&&row.kind!=='backup')throw Error('That key is not removable: only leftover sessions and old copies may be deleted.');
+  s.removeItem(key);
+  if(s.getItem(key)!==null)throw Error('The browser refused to delete that key.');
+  return row.bytes;
+ }
+ function setNoSave(on,persist=true){noSave=!!on;try{if(noSave&&persist)window.sessionStorage.setItem(NO_SAVE_KEY,'1');else window.sessionStorage.removeItem(NO_SAVE_KEY)}catch(_){/* tab-local only */}}
+ function takeNoSave(){try{const on=window.sessionStorage.getItem(NO_SAVE_KEY)==='1';if(on)window.sessionStorage.removeItem(NO_SAVE_KEY);return on}catch(_){return false}}
+ const ratio=()=>total()/BUDGET;
+ function fmt(n){return n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B'}
+ function esc(text){return String(text).replace(/[&<>"]/g,c=>c==='&'?'&amp;':c==='<'?'&lt;':c==='>'?'&gt;':'&quot;')}
+ function render(){
+  if(!panel)return;
+  const rows=census(),used=total(),head=Math.round(Math.min(1,used/BUDGET)*100),removableRows=rows.filter(row=>row.kind==='derived'||row.kind==='backup'),parts=[];
+  parts.push('<h2 style="margin:0 0 4px;font-size:19px">'+(lastFull?'Storage full':'Storage nearly full')+'</h2>');
+  parts.push('<p style="margin:0 0 10px">The browser refused to save, so <b>nothing was written</b> and your saved games are unchanged. Only saving is stopped: you can still look around, free space or export your evidence.</p>');
+  parts.push('<p style="margin:0 0 10px"><b>'+fmt(used)+'</b> used of a modelled <b>'+fmt(BUDGET)+'</b> ('+head+'%).</p>');
+  if(noSave)parts.push('<p style="margin:0 0 10px;color:#ffb4a2"><b>Not saving:</b> this session lives in memory only and is lost when you close the tab.</p>');
+  else if(hooks.paused&&hooks.paused())parts.push('<p style="margin:0 0 10px;color:#ffd9a2"><b>Saving is paused in this tab.</b> The game keeps running. Free some space, then reload to save again; nothing on disk was erased.</p>');
+  if(lastFull&&lastFull.key)parts.push('<p style="margin:0 0 10px;opacity:.85">Refused while writing <code>'+esc(lastFull.key)+'</code> ('+esc(lastFull.reason||'quota')+').</p>');
+  parts.push('<table style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:left">Key</th><th style="text-align:right">Size</th><th style="text-align:left">Kind</th></tr></thead><tbody>');
+  for(const row of rows)parts.push('<tr><td style="padding:2px 0;word-break:break-all">'+esc(row.key)+'</td><td style="text-align:right;white-space:nowrap">'+fmt(row.bytes)+'</td><td style="white-space:nowrap;opacity:.8">'+row.kind+'</td></tr>');
+  parts.push('</tbody></table>');
+  parts.push('<div style="display:flex;flex-wrap:wrap;gap:8px;margin:12px 0 0">');
+  parts.push('<button class="btn" type="button" data-storage-action="export"'+(exported?' disabled':'')+'>'+(exported?'Export requested again':'Export recovery evidence')+'</button>');
+  parts.push('<button class="btn" type="button" data-storage-action="free">'+(armed?'Hide free space':'Free space')+'</button>');
+  if(lastFull&&lastFull.intact!==false)parts.push('<button class="btn" type="button" data-storage-action="nosave">'+(noSave?'Stop playing without saving':'Play without saving')+'</button>');
+  parts.push('<button class="btn primary" type="button" data-storage-action="reload">Reload safely</button>');
+  parts.push('<button class="btn ghost" type="button" data-storage-action="close">Close</button>');
+  parts.push('</div>');
+  if(armed){
+   parts.push('<h3 style="margin:16px 0 4px;font-size:16px">Free space</h3>');
+   if(!removableRows.length)parts.push('<p style="margin:0">Nothing here is provably disposable. Your three save banks, the slot list and pending journals are never offered.</p>');
+   else{
+    parts.push('<p style="margin:0 0 6px">Only leftover survey sessions and old copies are listed. Each one needs its own tick and deleting is permanent.</p>');
+    for(const row of removableRows)parts.push('<label style="display:block;margin:4px 0"><input type="checkbox" data-storage-key="'+esc(row.key)+'"'+(pendingRemove&&pendingRemove.includes(row.key)?' checked':'')+'> '+esc(row.key)+' · '+fmt(row.bytes)+' · '+row.kind+(row.kind==='backup'?' — <b>this deletes a safety net</b>':' — leftover session')+'</label>');
+    parts.push('<p style="margin:8px 0 0;opacity:.85">'+(exported?'Evidence export requested. Check your downloads.':'Export the evidence first: that button is read-only and never repairs or changes a bank.')+'</p>');
+    parts.push('<div style="display:flex;gap:8px;margin-top:8px"><button class="btn" type="button" data-storage-action="remove"'+(exported?'':' disabled')+'>'+(pendingRemove?'Remove '+pendingRemove.length+' permanently':'Remove selected')+'</button></div>');
+   }
+  }
+  if(lastFull&&lastFull.intact!==false)parts.push('<p style="margin:12px 0 0;opacity:.85">Playing without saving keeps this session in memory only: nothing is written, so everything you do is lost when you close the tab. Use it to keep playing, never to store progress.</p>');
+  if(lastFull&&lastFull.intact===false)parts.push('<p style="margin:12px 0 0;color:#ffb4a2">A write was left uncertain, so saving stays paused until you reload. Do not clear browser data.</p>');
+  panel.innerHTML=parts.join('');
+ }
+ function onPanel(event){
+  const action=event.target.closest('[data-storage-action]')?.dataset.storageAction;
+  if(!action)return;
+  if(action==='close')return close();
+  if(action==='reload')return window.location.reload();
+  if(action==='export'){try{hooks.exportEvidence?.()}catch(_){/* the export reports its own failure */}exported=true;return render()}
+  if(action==='free'){armed=!armed;pendingRemove=null;return render()}
+  if(action==='nosave'){const next=!noSave;setNoSave(next);if(next)banner();else document.querySelector('#storage-no-save')?.remove();return render()}
+  if(action==='remove'){
+   const keys=[...panel.querySelectorAll('[data-storage-key]')].filter(box=>box.checked).map(box=>box.dataset.storageKey);
+   if(!keys.length)return;
+   if(!pendingRemove){pendingRemove=keys;return render()}
+   const errors=[];for(const key of pendingRemove){try{remove(key)}catch(error){errors.push(error.message)}}
+   pendingRemove=null;render();
+   if(errors.length)window.alert?.(errors.join('\n'));
+   return;
+  }
+ }
+ function sheet(error){
+  note(error);
+  if(panel&&panel.isConnected)return render(),panel;
+  panel=document.createElement('section');panel.id='storage-full';panel.className='storage-full';panel.setAttribute('role','dialog');panel.setAttribute('aria-label','Storage full');
+  panel.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483200;max-height:86vh;overflow:auto;background:#15100c;color:#f4e7cf;border-top:3px solid #c9a227;padding:14px 16px 20px;font:14px/1.45 system-ui,sans-serif;box-shadow:0 -8px 40px #000c';
+  panel.addEventListener('click',onPanel);panel.addEventListener('change',()=>{});
+  document.body.append(panel);render();return panel;
+ }
+ function close(){if(panel){panel.remove();panel=null}}
+ function badge(){
+  if(document.querySelector('#storage-near-full'))return null;
+  if(total()<BUDGET*0.9)return null;
+  const host=document.querySelector('.header-right');if(!host)return null;
+  const button=document.createElement('button');button.id='storage-near-full';button.className='icon-button';button.type='button';
+  button.title='Storage '+Math.round(total()/BUDGET*100)+'% full — open storage tools';button.textContent='⚠';
+  button.onclick=()=>{armed=false;sheet(null)};
+  host.insertBefore(button,host.firstChild);return button;
+ }
+ function banner(){
+  if(!noSave||document.querySelector('#storage-no-save'))return;
+  const node=document.createElement('div');node.id='storage-no-save';
+  node.style.cssText='position:fixed;left:0;right:0;bottom:0;z-index:2147483100;background:#7a1f12;color:#ffe9e2;font:13px/1.4 system-ui,sans-serif;padding:6px 10px;text-align:center';
+  node.textContent='Not saving: this session lives in memory only. Everything you do here is lost when you close the tab.';
+  document.body.append(node);
+ }
+ return {BUDGET,bytes,total,census,kind,remove,isQuota,install,sheet,close,badge,banner,note,record,recovery:()=>lastRecovery,render,setNoSave,takeNoSave,noSave:()=>noSave,ratio,hooks,fmt,isSoft:error=>!!error&&error.storageFull===true&&error.intact!==false};
+})();
+try{window.BOStorageGuard=storageGuard}catch(_){/* a blocked window is not a save state */}
+storageGuard.install();
+try{storageGuard.takeNoSave()}catch(_){/* a reload always returns to normal saving */}
+storageGuard.hooks.exportEvidence=()=>nativeRecoveryExport();
+storageGuard.hooks.paused=()=>{try{return saveReadBlocked===true||storageOK===false}catch(_){return false}};
 const __boGPDiagD1=(function(){'use strict';
  try{
   let __boGPDiagD1_active=null,__boGPDiagD1_pending=null,__boGPDiagD1_first=null;
@@ -758,8 +911,15 @@ function validateFeatureBank(key,raw){if(CS?.validateBank)CS.validateBank(key,ra
 // schema call. Standalone feature validation still takes the full path.
 function validateNativeHostBank(key,raw,schema,history){if(typeof schema!=='function'||schema!==CS?.validateBank||(raw!==null&&typeof raw!=='string'))return validateFeatureBank(key,raw);return validateFeatureBankDetails(key,raw,history);}
 function validateFeatureBankDetails(key,raw,history){if(raw===null)return true;const value=history&&nativeCompoundProof.readOwnedBank(raw,key,history)||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Paired native bank needs attention.');if(key===PROFILE){validateCompanionProfile(value,history);const p=value.progression;if(!p||!Number.isInteger(p.level)||p.level<1||p.level>100||!Number.isFinite(p.totalXp)||p.totalXp<0||!Number.isFinite(value.runs)||value.runs<0)throw Error('Native progression bank needs attention.');}else if(key===SAVE&&!validRun(value,history,history?raw:undefined))throw Error('Paired native RUN needs attention.');return true;}
- function nativeRecoveryExport(){try{const keys=[...(NFT?.KEYS||[PROFILE,SAVE,SETTINGS]),...(NFT?.AUX_KEYS||['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']),...(NFT?.BUILD_KEYS||[]),NFT.RANK_KEY,SS.META_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey],pack={version:1,kind:'native-paired-save-recovery-evidence',createdAt:Date.now(),keys:Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),diagnostics:{gamesProfileWrite:__boGPDiagD1.snapshot()}},blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balatro-Native-Recovery-Evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){toast('Recovery evidence could not be read: '+error.message);}}
+ function nativeRecoveryExport(){try{
+ // Every key the origin holds, plus the known names even when absent: a backup
+ // that lists only a fixed set misses real data (it missed five keys on 12-12).
+ const known=[...(NFT?.KEYS||[PROFILE,SAVE,SETTINGS]),...(NFT?.AUX_KEYS||['danis-table.daily-streak.v1','danis-table.daily-tasks.v1']),...(NFT?.BUILD_KEYS||[]),NFT.RANK_KEY,SS.META_KEY,SS.JOURNAL_KEY,pairedFrameKey,pairedMarkerKey],keys=[];
+ try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(typeof k==='string'&&!keys.includes(k))keys.push(k)}}catch(_){/* an unreadable area falls back to the known names */}
+ for(const k of known)if(!keys.includes(k))keys.push(k);
+ const pack={version:1,kind:'native-paired-save-recovery-evidence',createdAt:Date.now(),keys:Object.fromEntries(keys.map(k=>[k,localStorage.getItem(k)])),diagnostics:{gamesProfileWrite:__boGPDiagD1.snapshot(),keyCount:keys.length}},blob=new Blob([JSON.stringify(pack,null,2)],{type:'application/json'}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='Balatro-Native-Recovery-Evidence.json';a.click();setTimeout(()=>URL.revokeObjectURL(url),10000);}catch(error){toast('Recovery evidence could not be read: '+error.message);}}
 function pauseNativeFeature(error){
+ if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}
  tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;saveReadBlocked=true;storageOK=false;
  // The host can report the same uncertain error again after releasing the
  // locks. Keep the player message scoped to that exact Passive Money failure.
@@ -783,7 +943,7 @@ const bankrollPayment=window.BOBankrollMaterialsStore;
  }
  function recoverBankrollAware(tx){const raw=localStorage.getItem(NFT.JOURNAL_KEY),j=raw===null?null:JSON.parse(raw);return j?.version===3||j?.version===5&&j.kind==='build'?withBuildLock(()=>tx.recover()):tx.recover();}
  function nativeFeatureTransaction(){if(!NFT)throw Error('The paired native save module is unavailable.');return NFT.create({storage:localStorage,assertOwner(){if(!nativeFeaturePermit)throw Error('Native feature permit is missing.');nativeFeaturePermit.assert();},assertContext:assertFeatureContext,validateBank:validateFeatureBank,validateImage:validateFeatureImage,validateAuxTransition:request=>CS.validateAuxTransition(request),validateBuildTransition:bankrollPayment?.validateBuildTransition,assertBuildLock,validateRankTransition:CS.rankCoins.validateTransition,validateRankBank:CS.rankCoins.registry,readRankContext:featureContext,token:()=>newRunId().replace(/[^a-zA-Z0-9_-]/g,'_'),onPause:pauseNativeFeature});}
-  async function recoverNativeFeature(){try{if(!pairedSavePending())return;if(NFT?.MARKER_KEY!==pairedMarkerKey)throw Error('The complete native recovery module is unavailable. All pending save images were retained.');await slotLocks(async()=>{nativeFeaturePermit={assert(){writerGuard.assert();slotStore.assertCurrent();if(!conductAllowed())throw Error('Playing is paused.');if(localStorage.getItem(SS.CLOUD_JOURNAL_KEY)!==null||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null)throw Error('Overlapping save recovery evidence was retained.');}};try{await recoverBankrollAware(nativeFeatureTransaction());}finally{nativeFeaturePermit=null;}});}catch(error){pauseNativeFeature(error);throw error;}}
+  async function recoverNativeFeature(){try{if(!pairedSavePending())return;if(NFT?.MARKER_KEY!==pairedMarkerKey)throw Error('The complete native recovery module is unavailable. All pending save images were retained.');await slotLocks(async()=>{nativeFeaturePermit={assert(){writerGuard.assert();slotStore.assertCurrent();if(!conductAllowed())throw Error('Playing is paused.');if(localStorage.getItem(SS.CLOUD_JOURNAL_KEY)!==null||localStorage.getItem('danis-table.manual-recovery.journal.v1')!==null)throw Error('Overlapping save recovery evidence was retained.');}};try{const settled=await recoverBankrollAware(nativeFeatureTransaction());storageGuard.record(settled);}finally{nativeFeaturePermit=null;}});}catch(error){if(storageGuard.isSoft(error)){saveReadBlocked=true;storageOK=false;storageGuard.sheet(error);return}pauseNativeFeature(error);throw error;}}
 function rememberFreshTutorialGeneration(){nativeSettingsWitness=localStorage.getItem(SETTINGS);const m=slotStore.read(),s=m.slots[m.active-1];if(s.profileSeen===false&&s.archive===null&&SS.KEYS.filter(k=>k!==SS.RESET_KEY).every(k=>localStorage.getItem(k)===null)&&!NR?.isResetGeneration(localStorage,m.active,s.generation))tutorialFreshProof=Object.freeze({fresh:true,slot:m.active,generation:s.generation});}
 async function commitNativeFeature(make,story=false){
  if(nativeFeatureBusy)throw Error('A native save command is already being confirmed.');nativeFeatureBusy=true;let result;
@@ -1150,7 +1310,7 @@ function hasRunMode(s){return !!s&&typeof s==='object'&&'runMode' in s}
 function validRun(s,history,raw){try{if(!s||typeof E.validateRunVersion!=='function'||!E.validateRunVersion(s))return false;if(hasRunMode(s)||'colourfulDeck' in s){if(typeof CS?.validateBank!=='function')return false;CS.validateBank(SAVE,raw??JSON.stringify(s),history)}if(s?._potionProfile&&Object.prototype.hasOwnProperty.call(s._potionProfile,'expInterest'))EI.validateMirror(s._potionProfile,history);return !!(s&&!E.isLabMarked(s)&&E.validateRunEvolution(s)&&['select','play','cashout','shop','pack','won','lost','boss-rush-won'].includes(s.phase)&&Array.isArray(s.cards)&&Array.isArray(s.hand)&&Array.isArray(s.drawPile)&&Array.isArray(s.discardPile)&&Array.isArray(s.jokers)&&Array.isArray(s.consumables)&&s.stats&&s.levels&&E.validateDeckProfile(s)&&Number.isFinite(s.money)&&Number.isInteger(s.ante)&&s.ante>=0&&s.cards.length<=20000&&(!Object.prototype.hasOwnProperty.call(s,'wallet')||RW?.validate(s.wallet)===true)&&(!Object.prototype.hasOwnProperty.call(s,'frenzy')||FZ?.validate(s.frenzy)===true)&&(!Object.prototype.hasOwnProperty.call(s,'passiveMoney')||s.passiveMoney!==undefined&&PM?.validate(s.passiveMoney)===true)&&(!Object.prototype.hasOwnProperty.call(s,'_emeraldProfile')||window.BOEmeraldProgress?.validate(s._emeraldProfile)===true)&&(!Object.prototype.hasOwnProperty.call(s,'emeraldWorkshop')||window.BOEmeraldWorkshop?.validateRun(s)===true))}catch(_){return false}}
 function load(key){try{return JSON.parse(localStorage.getItem(key)||'null')}catch(e){storageOK=false;return null}}
 function pauseNativeRunSave(reason){saveReadBlocked=true;storageOK=false;try{writerGuard?.destroy()}catch(_){}slotFailure(new Error(reason||'RUN saving is uncertain. Do not retry the action or clear data; reload safely.'));}
-function store(key,data,readPayment){if(nativeInstantPreview!==null&&!nativeCoreProjection)return false;if(nativeCIProtectedKey(key)){invalidateNativePair();nativeCIRevoke();}let __boGPDiagD1_stage='admission',__boGPDiagD1_mask=0,__boGPDiagD1_gates=[null,null,null,null,null,null],__boGPDiagD1_attempt=false,__boGPDiagD1_returned=false;let legacyProfileAtRisk=false,runAttempted=false,transferWrite=null;if(!(__boGPDiagD1_mask|=1,__boGPDiagD1_gates[0]=conductAllowed())||!(__boGPDiagD1_mask|=2,__boGPDiagD1_gates[1]=slotChosen)||(__boGPDiagD1_mask|=4,__boGPDiagD1_gates[2]=saveReadBlocked)||(__boGPDiagD1_mask|=8,__boGPDiagD1_gates[3]=cloudRestoring)){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,null,'admission-false');return false;}if((__boGPDiagD1_mask|=16,__boGPDiagD1_gates[4]=writerGuard)&&!(__boGPDiagD1_stage='writer-admission',__boGPDiagD1_mask|=32,__boGPDiagD1_gates[5]=writerGuard.canWrite())){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,null,'owner-false');return false;}try{(__boGPDiagD1_stage='journal-clear',assertNativeJournalClear());(__boGPDiagD1_stage='slot-current',slotStore?.assertCurrent());if(key===SETTINGS)assertLegacySettingsPreserved(data);if(key===PROFILE){(__boGPDiagD1_stage='companion-validation',validateCompanionProfile(data,null,readPayment));if(EI&&!Object.prototype.hasOwnProperty.call(data||{},'expInterest'))(__boGPDiagD1_stage='interest-validation',EI.validateProfile(data));const savedProfileRaw=(__boGPDiagD1_stage='whole-profile-read',localStorage.getItem(PROFILE));(__boGPDiagD1_stage='whole-bank-admission',assertOwnedWholeSave(savedProfileRaw===null?null:JSON.parse(savedProfileRaw),data));(__boGPDiagD1_stage='whole-bank-owner',writerGuard?.assert());if(companionCanonicalSignature!==null){const savedRaw=(__boGPDiagD1_stage='companion-read',localStorage.getItem(PROFILE)),saved=(__boGPDiagD1_stage='companion-parse',savedRaw===null?null:JSON.parse(savedRaw));if((__boGPDiagD1_stage='companion-signature',foreignCompanionChange||companionSignature(saved)!==companionCanonicalSignature||!blackjackWriteInFlight&&companionSignature(data)!==companionCanonicalSignature))throw new Error('Emerald friendship changed outside its guarded table transaction. Reload before saving.')}}const raw=(__boGPDiagD1_stage='serialize',JSON.stringify(data));if(key===PROFILE){(__boGPDiagD1_stage='profile-owner',writerGuard?.assert());(__boGPDiagD1_stage='profile-slot-current',slotStore?.assertCurrent());legacyProfileAtRisk=(__boGPDiagD1_stage='legacy-profile-risk',Object.prototype.hasOwnProperty.call(data,'battery'))}if(key===SAVE){writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SAVE)!==(lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw))throw Error('The owned whole RUN changed outside this tab. Reload safely.');}transferWrite=(__boGPDiagD1_stage='transfer-begin',beginProgressTransferLocalWrite(key,raw));if(key===SAVE)runAttempted=true;(__boGPDiagD1_stage='set-item-resolve',localStorage.setItem((__boGPDiagD1_stage='set-item-call',__boGPDiagD1_attempt=true,key),raw),__boGPDiagD1_returned=true);if(key===SETTINGS){if(localStorage.getItem(SETTINGS)!==raw)throw Error('Whole Settings readback did not match.');writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SETTINGS)!==raw)throw Error('Whole Settings changed after ownership confirmation.');nativeSettingsWitness=raw;}if(key===PROFILE){(__boGPDiagD1_stage='profile-witness',rememberSaveReadWitness());(__boGPDiagD1_stage='profile-slot-confirm',slotStore.confirmProfileWrite(raw));if((__boGPDiagD1_stage='profile-readback-1',localStorage.getItem(PROFILE))!==raw)throw new Error('Profile readback did not match.');(__boGPDiagD1_stage='profile-owner-post',writerGuard?.assert());(__boGPDiagD1_stage='profile-slot-post',slotStore?.assertCurrent());if((__boGPDiagD1_stage='profile-readback-2',localStorage.getItem(PROFILE))!==raw)throw new Error('Profile changed after ownership confirmation.');legacyBatterySignature=(__boGPDiagD1_stage='legacy-profile-publish',savedLegacyBatterySignature(data));companionCanonicalSignature=(__boGPDiagD1_stage='companion-signature-publish',companionSignature(data));(__boGPDiagD1_stage='profile-publish-witness',lastProfileWriteRaw=raw);}if(key===SAVE){if(localStorage.getItem(SAVE)!==raw)throw Error('Whole RUN readback did not match.');writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SAVE)!==raw)throw Error('Whole RUN changed after ownership confirmation.');lastRunWriteRaw=raw;}(__boGPDiagD1_stage='transfer-finish',finishProgressTransferLocalWrite(transferWrite,true));return true}catch(e){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,e,'catch-entry');finishProgressTransferLocalWrite(transferWrite,false);storageOK=false;if(runAttempted)pauseNativeRunSave('Whole RUN saving is uncertain. Do not retry the action or refund it; reload safely without clearing data. '+e.message);else if(legacyProfileAtRisk)pauseUncertainSave('Whole-PROFILE saving is uncertain. Reload safely; do not retry or clear data. '+e.message);return false}}
+function store(key,data,readPayment){if(storageGuard.noSave())return true;if(nativeInstantPreview!==null&&!nativeCoreProjection)return false;if(nativeCIProtectedKey(key)){invalidateNativePair();nativeCIRevoke();}let __boGPDiagD1_stage='admission',__boGPDiagD1_mask=0,__boGPDiagD1_gates=[null,null,null,null,null,null],__boGPDiagD1_attempt=false,__boGPDiagD1_returned=false;let legacyProfileAtRisk=false,runAttempted=false,transferWrite=null;if(!(__boGPDiagD1_mask|=1,__boGPDiagD1_gates[0]=conductAllowed())||!(__boGPDiagD1_mask|=2,__boGPDiagD1_gates[1]=slotChosen)||(__boGPDiagD1_mask|=4,__boGPDiagD1_gates[2]=saveReadBlocked)||(__boGPDiagD1_mask|=8,__boGPDiagD1_gates[3]=cloudRestoring)){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,null,'admission-false');return false;}if((__boGPDiagD1_mask|=16,__boGPDiagD1_gates[4]=writerGuard)&&!(__boGPDiagD1_stage='writer-admission',__boGPDiagD1_mask|=32,__boGPDiagD1_gates[5]=writerGuard.canWrite())){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,null,'owner-false');return false;}try{(__boGPDiagD1_stage='journal-clear',assertNativeJournalClear());(__boGPDiagD1_stage='slot-current',slotStore?.assertCurrent());if(key===SETTINGS)assertLegacySettingsPreserved(data);if(key===PROFILE){(__boGPDiagD1_stage='companion-validation',validateCompanionProfile(data,null,readPayment));if(EI&&!Object.prototype.hasOwnProperty.call(data||{},'expInterest'))(__boGPDiagD1_stage='interest-validation',EI.validateProfile(data));const savedProfileRaw=(__boGPDiagD1_stage='whole-profile-read',localStorage.getItem(PROFILE));(__boGPDiagD1_stage='whole-bank-admission',assertOwnedWholeSave(savedProfileRaw===null?null:JSON.parse(savedProfileRaw),data));(__boGPDiagD1_stage='whole-bank-owner',writerGuard?.assert());if(companionCanonicalSignature!==null){const savedRaw=(__boGPDiagD1_stage='companion-read',localStorage.getItem(PROFILE)),saved=(__boGPDiagD1_stage='companion-parse',savedRaw===null?null:JSON.parse(savedRaw));if((__boGPDiagD1_stage='companion-signature',foreignCompanionChange||companionSignature(saved)!==companionCanonicalSignature||!blackjackWriteInFlight&&companionSignature(data)!==companionCanonicalSignature))throw new Error('Emerald friendship changed outside its guarded table transaction. Reload before saving.')}}const raw=(__boGPDiagD1_stage='serialize',JSON.stringify(data));if(key===PROFILE){(__boGPDiagD1_stage='profile-owner',writerGuard?.assert());(__boGPDiagD1_stage='profile-slot-current',slotStore?.assertCurrent());legacyProfileAtRisk=(__boGPDiagD1_stage='legacy-profile-risk',Object.prototype.hasOwnProperty.call(data,'battery'))}if(key===SAVE){writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SAVE)!==(lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw))throw Error('The owned whole RUN changed outside this tab. Reload safely.');}transferWrite=(__boGPDiagD1_stage='transfer-begin',beginProgressTransferLocalWrite(key,raw));if(key===SAVE)runAttempted=true;(__boGPDiagD1_stage='set-item-resolve',localStorage.setItem((__boGPDiagD1_stage='set-item-call',__boGPDiagD1_attempt=true,key),raw),__boGPDiagD1_returned=true);if(key===SETTINGS){if(localStorage.getItem(SETTINGS)!==raw)throw Error('Whole Settings readback did not match.');writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SETTINGS)!==raw)throw Error('Whole Settings changed after ownership confirmation.');nativeSettingsWitness=raw;}if(key===PROFILE){(__boGPDiagD1_stage='profile-witness',rememberSaveReadWitness());(__boGPDiagD1_stage='profile-slot-confirm',slotStore.confirmProfileWrite(raw));if((__boGPDiagD1_stage='profile-readback-1',localStorage.getItem(PROFILE))!==raw)throw new Error('Profile readback did not match.');(__boGPDiagD1_stage='profile-owner-post',writerGuard?.assert());(__boGPDiagD1_stage='profile-slot-post',slotStore?.assertCurrent());if((__boGPDiagD1_stage='profile-readback-2',localStorage.getItem(PROFILE))!==raw)throw new Error('Profile changed after ownership confirmation.');legacyBatterySignature=(__boGPDiagD1_stage='legacy-profile-publish',savedLegacyBatterySignature(data));companionCanonicalSignature=(__boGPDiagD1_stage='companion-signature-publish',companionSignature(data));(__boGPDiagD1_stage='profile-publish-witness',lastProfileWriteRaw=raw);}if(key===SAVE){if(localStorage.getItem(SAVE)!==raw)throw Error('Whole RUN readback did not match.');writerGuard?.assert();slotStore?.assertCurrent();if(localStorage.getItem(SAVE)!==raw)throw Error('Whole RUN changed after ownership confirmation.');lastRunWriteRaw=raw;}(__boGPDiagD1_stage='transfer-finish',finishProgressTransferLocalWrite(transferWrite,true));return true}catch(e){__boGPDiagD1.capture(key===PROFILE,__boGPDiagD1_stage,__boGPDiagD1_gates,__boGPDiagD1_mask,__boGPDiagD1_attempt,__boGPDiagD1_returned,e,'catch-entry');finishProgressTransferLocalWrite(transferWrite,false);if(storageGuard.isSoft(e)){storageGuard.sheet(e);return false}storageOK=false;if(runAttempted)pauseNativeRunSave('Whole RUN saving is uncertain. Do not retry the action or refund it; reload safely without clearing data. '+e.message);else if(legacyProfileAtRisk)pauseUncertainSave('Whole-PROFILE saving is uncertain. Reload safely; do not retry or clear data. '+e.message);return false}}
 // Chrome can temporarily expose an empty file: storage area across a reload.
 // This is presence evidence only, never save data, a backup, or authentication.
 function saveReadEntryMarker(){const text=window.location.origin+'\n'+window.location.pathname;let a=2166136261,b=2246822507;for(let i=0;i<text.length;i++){const c=text.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b^c,2246822519)>>>0}return SAVE_READ_PREFIX+a.toString(16).padStart(8,'0')+b.toString(16).padStart(8,'0')}
@@ -1376,8 +1536,11 @@ async function slotLocks(fn,surveyOnly=false,queueProfile=false,unavailable=null
  const take=i=>{writerGuard?.assert();if(i===keys.length)return queueProfile?entered():fn();if(queueProfile&&keys[i]===PROFILE)return queuedProfile(i);return locks.request(keys[i],{mode:'exclusive',ifAvailable:true},lock=>{if(!lock)throw unavailable?.()??new Error(i===0?'Close every other survey tab before switching or deleting slots. Continue the original survey here if it is pending.':'Another tab is saving progress. Close other game tabs, then retry.');return take(i+1)})};return take(0);
 }
 function slotSummary(meta,id){const s=meta.slots[id-1],keys=id===meta.active?SS.snapshot(localStorage):s.archive,p=keys[PROFILE];if(p===null&&keys[SAVE]===null)return 'New · Level 1';try{const value=JSON.parse(p);return 'Saved progress'+(Number.isInteger(value?.progression?.level)?' · Level '+value.progression.level:'')+(Number.isFinite(value?.runs)?' · '+value.runs+' runs':'')}catch(_){return 'Saved data · needs attention'}}
-function slotFailure(error){expansionHost?.cancelAudio();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);cloudRestoring=true;slotChosen=false;suspendDisplayViews();document.querySelector('#emerald-dialog-slot')?.remove();document.body.classList.add('save-slot-pending');const root=$('#app');root.replaceChildren();root.setAttribute('role','alert');const heading=document.createElement('h2'),p=document.createElement('p'),retry=document.createElement('button');heading.textContent='Save slots paused';p.textContent=(companionSystemText(error.message)||'Save recovery needs attention.')+' No default profile was loaded. Keep browser data and backups. Close other game/survey tabs, free storage if necessary, then reload.';retry.className='btn primary';retry.textContent='Reload safely';retry.onclick=()=>window.location.reload();root.append(heading,p,retry);appendNativeRecoveryTools(root);__boGPDiagD1.append(root)}
-function slotNotice(error){const node=$('#save-slot-message')||$('#slot-startup-message');if(node){node.textContent=companionSystemText(error.message)||'The slot could not be changed. Nothing was erased.';node.setAttribute('role','alert')}else toast(error.message||'The slot could not be changed.')}
+function slotFailure(error){if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}
+ // A full storage is never a dead end: keep the game on screen, stop saving
+ // and let the player free space from the panel. Nothing is erased here.
+ if(error&&error.storageFull===true){saveReadBlocked=true;storageOK=false;storageGuard.sheet(error);return}expansionHost?.cancelAudio();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);cloudRestoring=true;slotChosen=false;suspendDisplayViews();document.querySelector('#emerald-dialog-slot')?.remove();document.body.classList.add('save-slot-pending');const root=$('#app');root.replaceChildren();root.setAttribute('role','alert');const heading=document.createElement('h2'),p=document.createElement('p'),retry=document.createElement('button');heading.textContent='Save slots paused';p.textContent=(companionSystemText(error.message)||'Save recovery needs attention.')+' No default profile was loaded. Keep browser data and backups. Close other game/survey tabs, free storage if necessary, then reload.';retry.className='btn primary';retry.textContent='Reload safely';retry.onclick=()=>window.location.reload();root.append(heading,p,retry);appendNativeRecoveryTools(root);__boGPDiagD1.append(root)}
+function slotNotice(error){if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}const node=$('#save-slot-message')||$('#slot-startup-message');if(node){node.textContent=companionSystemText(error.message)||'The slot could not be changed. Nothing was erased.';node.setAttribute('role','alert')}else toast(error.message||'The slot could not be changed.')}
 function slotIdle(phase){if(nativeRewardLockScope!==null&&phase?.nativeTransaction===true)assertNativeRewardWritable({committing:true});else assertEconomyWritable();if(cloudBusy||cloudClient?.status().pending||cloudClient?.status().recovery.active)throw new Error('Finish or cancel the current cloud/password action before changing slots.');if(animating||surveyViewActive()||surveys?.status().screenPhase||surveys?.status().pending||dailyStreak?.status().pending||dailyTasks?.status().pending||(nativeRewardLockScope===null&&phase?.queuePassiveMoney!==true&&interest?.status().pending))throw new Error('Finish the current action or survey, then retry save slots.');}
 async function changeSlot(id,deleting=false){
  if(slotBusy)return;slotBusy=true;let quiesced=false;
@@ -1391,7 +1554,7 @@ async function changeSlot(id,deleting=false){
    if(slotChosen){slotIdle();if(!persist(true)||localStorage.getItem(PROFILE)!==JSON.stringify(profile)||localStorage.getItem(SAVE)!==(run?JSON.stringify(run):null)||localStorage.getItem(SETTINGS)!==JSON.stringify(prefs))throw new Error('The complete active save could not be flushed. No slot was changed.');quiesceCloudRestore();quiesced=true;}
    const result=deleting?slotStore.delete(id):slotStore.select(id);if(result.changed){rememberSlotResume(deleting&&id!==active);window.location.reload()}
   });
- }catch(error){let journal=true;try{journal=localStorage.getItem(SS.JOURNAL_KEY)!==null}catch(_){}if(quiesced||error.reloadRequired||journal)slotFailure(error);else slotNotice(error)}finally{slotBusy=false}
+ }catch(error){if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}let journal=true;try{journal=localStorage.getItem(SS.JOURNAL_KEY)!==null}catch(_){}if(quiesced||error.reloadRequired||journal)slotFailure(error);else slotNotice(error)}finally{slotBusy=false}
 }
 // Maximum-level choices still require their separate consent and never reset saves.
  function maximumStamp(){return MAX.identity(slotStore.read(),economyResetSignature)}
@@ -3276,6 +3439,7 @@ function viewDeck(){if(!run)return;deckView=run.phase==='play'?'remaining':'full
 // Render cost is measured, never changed: the FPS readout can then show how
 // long the last table rebuild took instead of guessing why it feels slow.
 function render(tableBootProbe){
+ storageGuard.badge();
  const started=typeof performance!=='undefined'&&performance.now?performance.now():0;
  try{paintEmeraldSkin();if(hasGold(run))observeGold();return renderTable(tableBootProbe);}
  finally{
