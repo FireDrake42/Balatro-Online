@@ -232,6 +232,8 @@ body.level20-polish :is(.btn,.icon-button,.sort-buttons>button):hover:not(:disab
 body.level20-polish :is(.btn,.icon-button,.sort-buttons>button):active:not(:disabled){transform:translateY(1px);box-shadow:inset 0 2px 4px #0003,0 1px 4px #0003}
 body.level20-polish .btn:disabled{opacity:.55;box-shadow:inset 0 1px 0 #ffffff08;filter:none}
 body.level20-polish .money-amount{color:var(--money-gold);text-shadow:0 0 9px #ffe47819}
+.money-sign{color:inherit}
+.money-sign.interest-max{color:var(--green);text-shadow:none}
 /* Yellow on bright gold/green needs its own dark ink well, not a new button hue. */
 body.level20-polish .btn:has(.money-amount){column-gap:4px}
 body.level20-polish :is(.btn.primary,.btn[data-action=reroll]) .money-amount{background:#142b2b;border-radius:4px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}

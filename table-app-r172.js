@@ -2569,7 +2569,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
  * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-14\u00b7k \u00b7 2d1d71f7';
+const BUILD_STAMP='v19-15\u00b7l \u00b7 ca380c89';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3055,7 +3055,10 @@ function nativeIds(){const pool=run?.phase==='play'?run.hand:run?.cards||[];retu
  const kartPlaceTradeoff='Better places give more final scoring Mult. Lower places give better odds on favourable rolls; harmful odds are unchanged.';
  function kartRaceInfo(place){return '<p data-i18n-skip>'+esc(kartPlaceTradeoff)+'</p><p data-i18n-skip>At '+kartOrdinal(place)+': <strong>×'+Kart.mult(place).toFixed(2)+' FINAL Mult</strong> · <strong title="'+Kart.luckNumerator(place)+'/'+Kart.LUCK_DEN+'">'+kartLuckText(place)+' favourable luck</strong>.</p>';}
  function kartRaceControls(){return E.kartLive(run)?`<aside class="kart-race-tools" data-i18n-skip aria-label="Race controls"><span class="kart-stopwatch" aria-label="Race stopwatch"><span>Time</span> <b data-kart-clock>${kartClockText(run.kart.activeMs)}</b></span>${btn('Place bonuses','kart-place-info','ghost small',false,'title="'+esc(kartPlaceTradeoff)+'"')}${btn('Passive Money','kart-passive-info','ghost small')}</aside>`:'';}
- function bankrollResource(){return E.kartLive(run)?`<div data-move-panel="bank" class="resource kart-purse"${viewSurface('bank')} data-i18n-skip><div class="tiny-label">Race coins</div><strong data-kart-coins data-purse-full="${run.kart.coins===Kart.CAP}">${Kart.countText(run.kart.coins)}</strong></div>`:`<div data-move-panel="bank" data-bankroll-bank class="resource cash"${viewSurface('bank')}><div class="tiny-label">Bank</div><strong class="money-amount" data-bankroll-counter>$${fmtBank(run.money)}</strong></div>`;}
+ const INTEREST_CAP_KEY='uiC.text.interestMax',INTEREST_CAP_COPY='Interest is at its maximum.';
+function interestCapNow(){try{return !!(E&&run&&E.interestAtCap(run))}catch(e){return false}}
+function moneySignHTML(cap){const key=INTEREST_CAP_KEY,copy=esc(INTEREST_CAP_COPY);return cap?`<span class="money-sign interest-max" data-interest-max="1" title="${copy}" aria-label="${copy}" data-i18n-title="${key}" data-i18n-aria-label="${key}">$</span>`:'<span class="money-sign">$</span>';}
+function bankrollResource(){return E.kartLive(run)?`<div data-move-panel="bank" class="resource kart-purse"${viewSurface('bank')} data-i18n-skip><div class="tiny-label">Race coins</div><strong data-kart-coins data-purse-full="${run.kart.coins===Kart.CAP}">${Kart.countText(run.kart.coins)}</strong></div>`:`<div data-move-panel="bank" data-bankroll-bank class="resource cash"${viewSurface('bank')}><div class="tiny-label">Bank</div><strong class="money-amount" data-bankroll-counter>${moneySignHTML(interestCapNow())}${fmtBank(run.money)}</strong></div>`;}
 function safeBlind(s=run){try{return E.blindInfo(s)}catch(e){return {name:'Blind',description:'',target:s.target||0,reward:0}}}
 function rushLabel(key='rush.boss',n=Math.min(5,run.runMode.cleared+1)){const params={n};return `<span data-i18n="${key}" data-i18n-params="${esc(JSON.stringify(params))}">${esc(i18n?.t(key,params)||('Boss '+n+' / 5'))}</span>`}
 function renderRedeemedVouchers(){
@@ -3582,9 +3585,16 @@ function render(tableBootProbe){
 let renderedBankrollScope=null;
 function paintBankrollBalance(target=$('#app [data-bankroll-counter]')){
  if(!target||!run)return;
- const value='$'+fmtBank(run.money),text=target.firstChild;
- if(text?.nodeType===Node.TEXT_NODE&&text===target.lastChild){if(text.data!==value)text.data=value;}
- else target.textContent=value;
+ const amount=fmtBank(run.money),cap=interestCapNow(),sign=target.querySelector('.money-sign');
+ if(!sign){const whole='$'+amount,text=target.firstChild;if(text?.nodeType===Node.TEXT_NODE&&text===target.lastChild){if(text.data!==whole)text.data=whole;}else target.textContent=whole;return;}
+ if(cap!==sign.classList.contains('interest-max')){
+  sign.classList.toggle('interest-max',cap);
+  if(cap){sign.setAttribute('data-interest-max','1');sign.setAttribute('title',INTEREST_CAP_COPY);sign.setAttribute('aria-label',INTEREST_CAP_COPY);sign.setAttribute('data-i18n-title',INTEREST_CAP_KEY);sign.setAttribute('data-i18n-aria-label',INTEREST_CAP_KEY);}
+  else{sign.removeAttribute('data-interest-max');sign.removeAttribute('title');sign.removeAttribute('aria-label');sign.removeAttribute('data-i18n-title');sign.removeAttribute('data-i18n-aria-label');}
+ }
+ const text=sign.nextSibling;
+ if(text?.nodeType===Node.TEXT_NODE&&text===target.lastChild){if(text.data!==amount)text.data=amount;}
+ else{while(sign.nextSibling)sign.nextSibling.remove();sign.after(document.createTextNode(amount));}
 }
 function projectTableMarkup(html){
  const app=$('#app'),v=page==='game'&&run?bankrollView():null;
