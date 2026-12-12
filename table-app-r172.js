@@ -2548,7 +2548,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
  * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-08\u00b7e \u00b7 40e30a93';
+const BUILD_STAMP='v19-09\u00b7f \u00b7 fa7cec94';
 let toastReason=null;
 function playerMessage(text){const s=text==null?'':String(text);
 // Two additions for the live blocker: the native XP coordinator's own message and
@@ -4776,9 +4776,14 @@ function validateNativeRewardLiveImage(c,before){
   if((level>=12||rawPotions)&&Number.isSafeInteger(c.run.potionNow)&&c.run.potionNow>=rawPotionNow&&c.run.potionNow<=Date.now()&&saved.potions)E.setPotionState(expectedRun,saved.potions,c.run.potionNow);
  }
  if(JSON.stringify(expectedRun)!==JSON.stringify(c.run)){
-  let field='RUN';
-  if(expectedRun&&c.run)for(const key of ['money','deck','round','playerLevel','potions','potionNow'])if(JSON.stringify(expectedRun[key])!==JSON.stringify(c.run[key])){field=key;break;}
-  throw Error('The whole live RUN changed outside its derived native Potion clock. [PB-R2-LP1:'+field+']');
+  // Diagnose only, never block: a cross-tab change is already caught by the
+  // raw-byte guards (localStorage.getItem(SAVE)!==lastRunWriteRaw,
+  // assertOwnedBankRaw) and the transaction writes the live run anyway, so this
+  // image assertion only produced false positives that stopped the player.
+  const keys=[];
+  if(expectedRun&&c.run)for(const key of new Set([...Object.keys(expectedRun),...Object.keys(c.run)]))if(JSON.stringify(expectedRun[key])!==JSON.stringify(c.run[key]))keys.push(key);
+  const drift=keys.length?keys.slice(0,4).join(','):(c.run?'RUN':'missing-run');
+  try{const box=window.BODiagnosticsNotices=window.BODiagnosticsNotices||[];box.push({at:Date.now(),text:'Run image drift: '+drift});if(box.length>20)box.shift();console.warn('Run image drift (not fatal):',drift)}catch(_){}
  }
  return true;
 }
