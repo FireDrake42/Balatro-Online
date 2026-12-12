@@ -2483,6 +2483,55 @@ function applyPersonalText(){return TC?.apply(viewAllowed('textAppearance')?pref
 function refreshProgressPresentation(){if(surveyViewActive()||cardProjection?.state?.dealing)return;syncDisplayViews();window.BOPowerSettingsUI?.paint(document,profile,prefs);syncLevel20Polish();syncLevel34Shine();syncGamePolish61();syncCleanGameUI();window.BOAudio?.configure(effectiveAudioPrefs());refreshMusicStatus();window.BOLevelUI?.refresh();potions?.refresh();window.BOLevelUI?.applyTheme(prefs);applyPersonalImages();applyPersonalText();refreshCustomImageControls();refreshTextAppearanceControls();refreshUsernameControls();refreshPlayerIdentity();syncAudioButton();updatePassiveButton();updatePassiveMoneyButton();syncLevel41Light();if($('#theme-select'))$('#theme-select').disabled=!playerBuffs().themes;refreshMusicOptions();if(typeof renderDialogEmerald==='function')renderDialogEmerald();decorateMoney($('#level-hud'));decorateMoney($('#dialog-body'));syncHudSpace();emerald?.update();presentBlackjackSpeech();presentChillSpeech();presentPokerSpeech();paintExpansionBars();queueMicrotask(showMaximumLevel)}
 function syncRunOptions(){if(!run)return;const mode=prefs.handSortMode==='suit'?'suit':'rank',deal=playerLevel()>=10&&prefs.level10Deal===true;if(E.setHandSort&&run.handSortMode!==mode)E.setHandSort(run,mode);if(E.setLevel10Deal&&run.level10Deal!==deal)E.setLevel10Deal(run,deal)}
 function movingPanelsReady(continuing=false){if(!viewAllowed('movingMode')||playerLevel()<10||page!=='game'||!run||animating||cloudBusy||cloudRestoring||saveReadBlocked||slotBusy||customImageBusy||cloudPending||cloudClient?.status().pending||cloudClient?.status().recovery?.active||surveyViewActive()||surveys?.status().pending||dailyStreak?.status().pending||dailyTasks?.status().pending||!continuing&&interest?.status().pending)return false;try{assertEconomyWritable();return true}catch(_){return false}}
+function saveFunpackCosmetics(patch){
+  try{
+    assertEconomyWritable();
+    const current=prefs.funpack&&typeof prefs.funpack==='object'?prefs.funpack:{};
+    const next={...prefs,funpack:{...current,version:1,...patch}};
+    if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))return false;
+    assertEconomyWritable();prefs=next;return true;
+  }catch(_){return false;}
+}
+const FUNPACK_ROLL_COST=Object.freeze({gems:3,stones:5});
+// Item 9: roll one Joker's edition and pay for it with Materials. The engine
+// rolls with the same edition() the shop uses; this only moves the money and
+// the save. Nothing is charged unless the edition really improved, and if the
+// run cannot be saved the edition is put back and the Materials refunded.
+function funpackRollEdition(uid){
+ try{
+  if(!run||!['select','play','shop','pack'].includes(run.phase))return Promise.resolve({ok:false,reason:'phase'});
+  if(!E||typeof E.editionRollPreview!=='function')return Promise.resolve({ok:false,reason:'unavailable'});
+  const preview=E.editionRollPreview(run,uid);
+  if(!preview||preview.ok!==true)return Promise.resolve({ok:false,reason:(preview&&preview.reason)||'unavailable'});
+  if(preview.improved!==true)return Promise.resolve({ok:true,improved:false,from:preview.from,to:preview.from,charged:false});
+  const ledger=materialsOwner();
+  if(!ledger||!navigator.locks?.request)return Promise.resolve({ok:false,reason:'payments'});
+  // The ledger's earn() wants every material field, so the refund is spelled out
+  // instead of reusing the two-field price object (that shape is rejected).
+  const refund=function(){try{return Promise.resolve(ledger.earn({gems:FUNPACK_ROLL_COST.gems,stones:FUNPACK_ROLL_COST.stones,clusters:0},{at:Date.now(),kind:'edition_roll_refund'}));}catch(_){return Promise.resolve(null);}};
+  if(funpackRollBusy)return Promise.resolve({ok:false,reason:'busy'});
+  funpackRollBusy=true;
+  return Promise.resolve(ledger.spend(FUNPACK_ROLL_COST,{at:Date.now(),kind:'edition_roll'})).then(function(paid){
+   if(!paid||paid.ok!==true)return {ok:false,reason:paid&&paid.code==='insufficient'?'materials':'payments'};
+   let applied=false;
+   try{applied=E.applyEdition(run,uid,preview.to)===true;}catch(_){applied=false;}
+   if(!applied)return refund().then(function(){return {ok:false,reason:'apply'};});
+   let saved=false;
+   try{saved=persist()===true;}catch(_){saved=false;}
+   if(!saved){
+    try{E.applyEdition(run,uid,preview.from);}catch(_){}
+    return refund().then(function(){return {ok:false,reason:'save'};});
+   }
+   try{window.BOAudio?.sfx('joker');}catch(_){}
+   return {ok:true,improved:true,from:preview.from,to:preview.to,charged:true};
+  },function(error){return {ok:false,reason:error&&error.code==='insufficient'?'materials':'payments'};}).then(function(result){
+   funpackRollBusy=false;
+   if(result&&result.ok===true){try{render();}catch(_){}}
+   return result||{ok:false,reason:'payments'};
+  },function(){funpackRollBusy=false;return {ok:false,reason:'payments'};});
+ }catch(_){return Promise.resolve({ok:false,reason:'error'});}
+}
+try{window.BOFunpackHost=Object.freeze({version:1,save:saveFunpackCosmetics,level:()=>playerLevel(),prefs:()=>prefs,render:()=>render(),run:()=>run,rollEdition:funpackRollEdition,rollCost:FUNPACK_ROLL_COST});}catch(_){/* Cosmetics are optional; a missing host only hides the pickers. */}
 function saveMovingPanelLayout(layout){if(!movingPanelsReady()||window.BOMovingPanels?.validate(layout)!==true)return false;const next={...prefs,panelLayout:window.BOMovingPanels.normalize(layout)};try{assertEconomyWritable();if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))return false;assertEconomyWritable();prefs=next;return true}catch(_){return false}}
 function abandonRunButton(){return run&&['select','play','cashout','shop','pack'].includes(run.phase)?btn('Abandon run','abandon-run','danger small'):''}
 function movingModeButton(){return playerLevel()<10?'':btn('Moving Mode','moving-mode','ghost small',page!=='game'||!run,'title="Move whole panels only. Save keeps the layout in this save slot; Reset restores the original."'+viewSurface('movingMode'))}
@@ -2754,7 +2803,7 @@ function nativeActPrelude(){
  if(!work||typeof work.then!=='function')return work;
  const pending=Promise.resolve(work).then(ok=>{if(nativeActPreludePending===pending)nativeActPreludePending=null;return ok},error=>{if(nativeActPreludePending===pending)nativeActPreludePending=null;throw error});nativeActPreludePending=pending;return pending;
 }
-let materialsStore=null;
+let materialsStore=null,funpackRollBusy=false;
 function materialsOwner(){
  if(materialsStore)return materialsStore;
  try{
@@ -2946,7 +2995,7 @@ function paintRoundScore(){
   return `<div class="momentum-meter" data-momentum-meter${surge?' data-momentum-surge':''} data-i18n-skip><div class="momentum-readout"><span>Momentum</span><strong>${m.value} / 100</strong></div><progress max="100" value="${m.value}" aria-label="Momentum"></progress><div class="momentum-surge-label">${surge?'MOMENTUM SURGE':'Charge by playing'}</div><div class="momentum-details" title="${m.rerolls} free Shop rerolls banked">${m.nextHand?'+1 held next':'—'} · Shop: ${m.rerolls>99?'99+':m.rerolls}</div></div>`;
  }
  function sidebar(){const b=safeBlind(),inShop=['shop','pack'].includes(run.phase),inRound=roundScoreInPlay(),target=(inRound?run.target:b.target)||b.target||0,displayScore=inRound?run.score:0,showScore=viewAllowed('roundScore');
- const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&run.pack?.source==='tag'?'FREE PACK':'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&run.pack?.source==='tag'?'Tag reward · no purchase needed':'Improve your run!!!'}</p>`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
+ const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'FREE BOOSTER':'FREE PACK'):'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'After every Blind · no purchase needed':'Tag reward · no purchase needed'):'Improve your run!!!'}</p>${window.BOFunpackOdds?.html?.(run)||''}`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
  return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div>${bankrollResource()}<div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${E.isBossRush(run)?rushLabel():E.kartLive(run)?'LAP <b>'+fmt(run.ante)+' / '+fmt(run.kart.winAnte)+'</b>':'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
 function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
 function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
@@ -3393,7 +3442,7 @@ function paintStageB(){
    return btn(offer.sold&&sold!==null?sold:verb+' · '+shopPriceHTML(quote,percent),action,style+(percent===null?'':' bankroll-real-discount'),offer.sold||!quote.affordable,extra);
   };
   return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Improve your next hand</div><h2 style="margin-top:8px">The shop.</h2></div><div class="actions">${playerLevel()>=60?btn(foodTicketsHTML(window.BOFoods.info(run).tickets),'food-bar-open','small'):''}${btn(rerollLabel,'reroll','ghost small',!freeReroll&&!canAfford(sh.rerollCost))}${goldButton('reroll',undefined,'gold-reroll','Reroll',goldObservation)}${btn('Next blind →','leave-shop','primary small')}</div></div><div class="shop-grid">${sh.items.map((item,i)=>{const q=E.shopOfferQuote(run,'item',i);return `<article class="shop-item ${item.sold?'sold':''}">${item.type==='joker'?jokerHTML(item,i,'shop'):item.type==='card'&&item.card?cardHTML(item.card,'shop',i):`<div class="pack-glyph">${item.type==='planet'?'☀':item.type==='tarot'?'☽':'✦'}</div><h3>${viewNameHTML(item.name)}</h3>`}<p class="effect-description">${descriptionHTML(item.card?E.describeCard(item.card):item.description||'Inspect to learn more.',item)}</p>${['tarot','planet'].includes(item.type)?'<div class="actions shop-use-actions">':''}${offerButton(item,q,'Sold','Buy','buy','primary small',`data-index="${i}"`)}${item.sold?'':goldButton('item',i,'gold-buy','Buy',goldObservation)}${['tarot','planet'].includes(item.type)?offerButton(item,q,null,'Use','buy-use','small',`data-index="${i}" title="Pay this price and use immediately. For targeted Tarots, select cards in Deck first."`)+(!item.sold?goldButton('item-use',i,'gold-buy-use','Use',goldObservation):'')+'</div>':''}</article>`;}).join('')}</div><div class="shop-lower">${voucherRows.some(Boolean)?`<div class="shop-grid">${voucherRows.map((v,i)=>{if(!v)return '';const q=E.shopOfferQuote(run,'voucher',i);return `<article class="shop-item voucher ${v.sold?'sold':''}"${i?' data-cinema-encore="true"':''}><div class="pack-glyph">▤</div><h3>${viewNameHTML(v.name)}</h3>${i?'<div class="tiny-label">Cinema Night encore</div>':''}<p class="effect-description">${descriptionHTML(v.description,v)}</p>${offerButton(v,q,'Redeemed','Redeem','buy-voucher','small',`data-index="${i}"`)}${v.sold?'':goldButton('voucher',i,'gold-buy-voucher','Redeem',goldObservation)}</article>`;}).join('')}</div>`:'<div class="shop-item"><p>No voucher available.</p></div>'}<div class="shop-grid">${sh.packs.map((p,i)=>{const q=E.shopOfferQuote(run,'pack',i);return `<article class="shop-item ${p.sold?'sold':''}"><div class="pack-glyph">${p.name?.includes('Celestial')?'☀':p.name?.includes('Arcana')?'☽':'▣'}</div><h3>${viewNameHTML(p.name)}</h3><p class="effect-description">${descriptionHTML(p.description||'Open and choose cards.',p)}</p>${offerButton(p,q,'Opened','Open','open-pack','small',`data-index="${i}"`)}${p.sold?'':goldButton('pack',i,'gold-open-pack','Open',goldObservation)}</article>`;}).join('')}</div></div><p class="hint">Rerolls replace shelf cards only—not packs or vouchers. Tap a Joker to inspect its exact effect.</p></section>`}
-function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost small')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
+function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost small')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
 function renderRushEnd(){const won=run.phase==='boss-rush-won',n=run.runMode.cleared;return `<section class="panel end-screen bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="end-icon">${won?'♛':'♠'}</div><div class="eyebrow">${rushLabel()}</div><h1 data-i18n="${won?'rush.won':'rush.ended'}">${won?'Boss Rush complete!':'Boss Rush ended'}</h1><p data-i18n="rush.result" data-i18n-params="${esc(JSON.stringify({n}))}">${n} / 5 Bosses cleared. This result is not a classic game win or loss.</p>${run.lastResult?`<p class="final-scored-hand">Last hand: ${scoredHandNameHTML(run.lastResult)} ${pokerHandLevelHTML(run.lastResult.handLevel,run.lastResult.name)}</p>`:''}<div class="stat-grid"><div class="stat-box"><small>Best hand</small><strong>${fmt(run.stats?.bestHand||run.lastResult?.total||0)}</strong></div><div class="stat-box"><small>Hands played</small><strong>${run.stats?.handsPlayed||0}</strong></div><div class="stat-box"><small>Final bank</small><strong>$${fmtBank(run.money)}</strong></div></div><div class="hero-buttons">${btn('Choose a new deck','menu','primary')}</div></section>`}
  function renderKartFinish(b){
   // This is a durable result view, not a payment, timer or celebration trigger.
@@ -3439,7 +3488,7 @@ function viewDeck(){if(!run)return;deckView=run.phase==='play'?'remaining':'full
 // Render cost is measured, never changed: the FPS readout can then show how
 // long the last table rebuild took instead of guessing why it feels slow.
 function render(tableBootProbe){
- storageGuard.badge();
+ storageGuard.badge();try{window.BOFunpack?.paint?.();}catch(_){/* v19 cosmetics are decorative only. */}
  const started=typeof performance!=='undefined'&&performance.now?performance.now():0;
  try{paintEmeraldSkin();if(hasGold(run))observeGold();return renderTable(tableBootProbe);}
  finally{
@@ -4115,7 +4164,7 @@ function saveEmeraldPreference(key,value){
   const table=$('#emerald-blackjack-table');if(key==='blackjackColor'&&table){table.dataset.playerColor=value;for(const b of table.querySelectorAll('[data-action="blackjack-color"]'))b.setAttribute('aria-pressed',String(b.dataset.color===value))}emerald?.update();toast('Emerald setting saved.');return true;
  }catch(error){if(attempted){saveReadBlocked=true;storageOK=false;slotFailure(new Error('Emerald settings saving is uncertain. Reload safely to inspect it. '+error.message))}else toast(error.message);return false}
 }
-function settings(repairNavigation=false){textStyleFeedback='';let selected;try{selected=slotStore.read().active}catch(error){slotFailure(error);return}modal('Your table, your settings',`${settingsSaveHTML()}${instantActionsHTML()}${viewOptionsHTML()}${window.BOPowerSettingsUI.render(profile,prefs)}<p id="power-settings-feedback" class="build-note" role="status" aria-live="polite"></p><section${viewSurface('languages')}>${languageSettingsHTML()}</section>${progressTransferSettingsHTML()}${nativeStorySettingsHTML()}<div class="settings-tools">${btn('Save slots · Slot '+selected,'save-slots','primary small')}${playerLevel()===100?btn('Level 100 choices','level100-choices','ghost small'):''}${btn('Account / Cloud','cloud-account','primary small')}${btn('Detailed statistics','show-stats','ghost small',!attentiveFeatureEnabled('statistics'))}${btn('iPad / install help','ipad-help','ghost small')}${playerLevel()>=31?btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small'):''}</div>${playerLevel()>=31?'<p class="build-note">Fullscreen requires your click and browser support. Exit returns to the browser; a webpage cannot minimize your OS window. Use your device’s window controls.</p>':''}<p class="build-note">The few unspecified XP/claim values use working defaults. <button class="btn ghost small" data-level-action="details">View level rules & defaults</button></p><p class="build-note">${playerBuffs().luckMultiplier>=1.375?(""+viewCopy("uiC.settings.luck57","Level 57 luck active: relative +10% on Level 17 luck (×1.25 ×1.10 = ×1.375; +37.5% total).")+""):playerBuffs().luckMultiplier>1?(""+viewCopy("uiC.settings.luck17","Level 17 luck active: +25% (×1.25).")+""):(""+viewCopy("uiC.settings.luckLocked","Level 17 unlocks +25% luck (×1.25).")+"")}${viewCopy("uiC.settings.luckRules"," Listed proc probabilities stack with each active Oops ×2 and an active Luck Potion ×2, capped at 100%. Potion drops cap at 50%; Boss Disabler stays fixed at 1 in 20. Shop rarity and edition rates stay unchanged. Collection shows base odds.")}</p>${usernameSettingsHTML()}${levelRewardSettingsHTML()}<section${viewSurface('faucetCooldown')}>${faucetCooldownSettingsHTML()}</section><section${viewSurface('emeraldPanel')}>${emeraldPlacementSettingsHTML()}${emeraldFriendshipSettingsHTML()}</section><section${viewSurface('sound')}><h3>Sound & music</h3><div id="soundtrack-credits"${casinoPreludeHere()?' data-casino-prelude':''}>${soundtrackCreditsHTML()}</div><p class="build-note">Audio starts after a tap. Choose your track below.</p><div class="audio-controls"><div><label for="sound-select">Sound effects</label><select id="sound-select" data-audio-setting><option value="on" ${prefs.sound?'selected':''}>On</option><option value="off" ${!prefs.sound?'selected':''}>Off</option></select></div><div><label for="music-select">Background music</label><select id="music-select" data-audio-setting ${!musicSwitchEnabled()?'disabled':''}>${!musicSwitchEnabled()?'<option value="locked">Unlocks at Level 2</option>':`<option value="on" ${prefs.music?'selected':''}>On</option><option value="off" ${!prefs.music?'selected':''}>Off</option>`}</select></div></div><label for="music-track">${viewCopy(playerLevel()>=36?"uiC.music.header.level36":"uiC.music.header.base",playerLevel()>=36?"Soundtrack · Player 36 playlist + two extra licensed recordings · classic casino at 24 · two more at 27":"Soundtrack · originals + Deadly Roulette at Level 2 · classic casino at 24 · two more at 27")}</label><select id="music-track" data-audio-setting ${!musicEnabledHere()?'disabled':''} ${!musicEnabledHere()?'disabled':''}>${musicTracks().map(t=>`<option value="${esc(t.id)}" ${effectiveAudioPrefs().track===t.id?'selected':''} ${!trackUnlocked(t.id)?'disabled':''}${viewOptionCopy('uiC.music.option.',t.name+(t.genre?' · '+t.genre:'')+(!trackUnlocked(t.id)?' · Level '+(t.unlockLevel||t.unlockMusicLevel||(t.id==='casino_lounge'?24:2)):''))}</option>`).join('')}</select><label for="sfx-volume">Effects volume <output id="sfx-volume-value">${viewVolumePercentHTML(prefs.sfxVolume)}</output></label><input id="sfx-volume" data-audio-setting type="range" min="0" max="100" value="${Math.round(prefs.sfxVolume*100)}"><label for="music-volume">Music volume <output id="music-volume-value">${viewVolumePercentHTML(prefs.musicVolume)}</output></label><input id="music-volume" data-audio-setting type="range" min="0" max="100" value="${Math.round(prefs.musicVolume*100)}"><div class="sheet-actions" style="margin:0 0 22px">${btn('Enable audio / test sound','test-audio','ghost small')}</div></section><hr class="settings-divider"><label for="motion-select">Card animations</label><select id="motion-select"><option value="on" ${prefs.motion?'selected':''}>On · cards, scoring and celebrations</option><option value="off" ${!prefs.motion?'selected':''}>Off · reduced motion</option></select><label for="speed-select">Scoring speed</label><select id="speed-select">${[[.5,'0.5× · Slow'],[1,'1× · Normal'],[2,'2× · Fast'],[4,'4× · Very fast']].map(([value,label])=>`<option value="${value}" ${Number(prefs.speed||1)===value?'selected':''}${viewOptionCopy('uiC.settings.speed.',label)}</option>`).join('')}</select>${window.BOLevelUI?.themeOptions(prefs)||''}<section${viewSurface('customImages')}>${customImagesSettingsHTML()}</section><section${viewSurface('textAppearance')}>${textAppearanceSettingsHTML()}</section><label for="seed-input">Seed for next new run (optional)</label><input id="seed-input" placeholder="Leave blank for a fresh shuffle" maxlength="80" value="${esc(prefs.seed||'')}"><div class="sheet-actions">${btn('Save settings','save-settings','primary')}</div><p class="inline-note">Autosaves stay in the selected slot on this device/browser. Optional cloud transfers happen only when you choose them in Account / Cloud. Exported backups and manual cloud saves include any selected custom images.</p><section class="danger-zone"${viewSurface('resetProgress')}><h3>Reset progress</h3><p>Start fresh at Level 1. This removes your saved run, levels, coins, unlocks and statistics after typed confirmation.</p>${btn('Reset current slot','reset-progress','danger small')}</section>`,null,()=>{bindSettingsLevelDeal();bindSettingsSave();bindInstantActions();},repairNavigation===true);refreshTextAppearanceControls()}
+function settings(repairNavigation=false){textStyleFeedback='';let selected;try{selected=slotStore.read().active}catch(error){slotFailure(error);return}modal('Your table, your settings',`${settingsSaveHTML()}${instantActionsHTML()}${viewOptionsHTML()}${window.BOPowerSettingsUI.render(profile,prefs)}<p id="power-settings-feedback" class="build-note" role="status" aria-live="polite"></p><section${viewSurface('languages')}>${languageSettingsHTML()}</section>${progressTransferSettingsHTML()}${window.BOFunpack?.settingsHTML?.()||''}${nativeStorySettingsHTML()}<div class="settings-tools">${btn('Save slots · Slot '+selected,'save-slots','primary small')}${playerLevel()===100?btn('Level 100 choices','level100-choices','ghost small'):''}${btn('Account / Cloud','cloud-account','primary small')}${btn('Detailed statistics','show-stats','ghost small',!attentiveFeatureEnabled('statistics'))}${btn('iPad / install help','ipad-help','ghost small')}${playerLevel()>=31?btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small'):''}</div>${playerLevel()>=31?'<p class="build-note">Fullscreen requires your click and browser support. Exit returns to the browser; a webpage cannot minimize your OS window. Use your device’s window controls.</p>':''}<p class="build-note">The few unspecified XP/claim values use working defaults. <button class="btn ghost small" data-level-action="details">View level rules & defaults</button></p><p class="build-note">${playerBuffs().luckMultiplier>=1.375?(""+viewCopy("uiC.settings.luck57","Level 57 luck active: relative +10% on Level 17 luck (×1.25 ×1.10 = ×1.375; +37.5% total).")+""):playerBuffs().luckMultiplier>1?(""+viewCopy("uiC.settings.luck17","Level 17 luck active: +25% (×1.25).")+""):(""+viewCopy("uiC.settings.luckLocked","Level 17 unlocks +25% luck (×1.25).")+"")}${viewCopy("uiC.settings.luckRules"," Listed proc probabilities stack with each active Oops ×2 and an active Luck Potion ×2, capped at 100%. Potion drops cap at 50%; Boss Disabler stays fixed at 1 in 20. Shop rarity and edition rates stay unchanged. Collection shows base odds.")}</p>${usernameSettingsHTML()}${levelRewardSettingsHTML()}<section${viewSurface('faucetCooldown')}>${faucetCooldownSettingsHTML()}</section><section${viewSurface('emeraldPanel')}>${emeraldPlacementSettingsHTML()}${emeraldFriendshipSettingsHTML()}</section><section${viewSurface('sound')}><h3>Sound & music</h3><div id="soundtrack-credits"${casinoPreludeHere()?' data-casino-prelude':''}>${soundtrackCreditsHTML()}</div><p class="build-note">Audio starts after a tap. Choose your track below.</p><div class="audio-controls"><div><label for="sound-select">Sound effects</label><select id="sound-select" data-audio-setting><option value="on" ${prefs.sound?'selected':''}>On</option><option value="off" ${!prefs.sound?'selected':''}>Off</option></select></div><div><label for="music-select">Background music</label><select id="music-select" data-audio-setting ${!musicSwitchEnabled()?'disabled':''}>${!musicSwitchEnabled()?'<option value="locked">Unlocks at Level 2</option>':`<option value="on" ${prefs.music?'selected':''}>On</option><option value="off" ${!prefs.music?'selected':''}>Off</option>`}</select></div></div><label for="music-track">${viewCopy(playerLevel()>=36?"uiC.music.header.level36":"uiC.music.header.base",playerLevel()>=36?"Soundtrack · Player 36 playlist + two extra licensed recordings · classic casino at 24 · two more at 27":"Soundtrack · originals + Deadly Roulette at Level 2 · classic casino at 24 · two more at 27")}</label><select id="music-track" data-audio-setting ${!musicEnabledHere()?'disabled':''} ${!musicEnabledHere()?'disabled':''}>${musicTracks().map(t=>`<option value="${esc(t.id)}" ${effectiveAudioPrefs().track===t.id?'selected':''} ${!trackUnlocked(t.id)?'disabled':''}${viewOptionCopy('uiC.music.option.',t.name+(t.genre?' · '+t.genre:'')+(!trackUnlocked(t.id)?' · Level '+(t.unlockLevel||t.unlockMusicLevel||(t.id==='casino_lounge'?24:2)):''))}</option>`).join('')}</select><label for="sfx-volume">Effects volume <output id="sfx-volume-value">${viewVolumePercentHTML(prefs.sfxVolume)}</output></label><input id="sfx-volume" data-audio-setting type="range" min="0" max="100" value="${Math.round(prefs.sfxVolume*100)}"><label for="music-volume">Music volume <output id="music-volume-value">${viewVolumePercentHTML(prefs.musicVolume)}</output></label><input id="music-volume" data-audio-setting type="range" min="0" max="100" value="${Math.round(prefs.musicVolume*100)}"><div class="sheet-actions" style="margin:0 0 22px">${btn('Enable audio / test sound','test-audio','ghost small')}</div></section><hr class="settings-divider"><label for="motion-select">Card animations</label><select id="motion-select"><option value="on" ${prefs.motion?'selected':''}>On · cards, scoring and celebrations</option><option value="off" ${!prefs.motion?'selected':''}>Off · reduced motion</option></select><label for="speed-select">Scoring speed</label><select id="speed-select">${[[.5,'0.5× · Slow'],[1,'1× · Normal'],[2,'2× · Fast'],[4,'4× · Very fast']].map(([value,label])=>`<option value="${value}" ${Number(prefs.speed||1)===value?'selected':''}${viewOptionCopy('uiC.settings.speed.',label)}</option>`).join('')}</select>${window.BOLevelUI?.themeOptions(prefs)||''}<section${viewSurface('customImages')}>${customImagesSettingsHTML()}</section><section${viewSurface('textAppearance')}>${textAppearanceSettingsHTML()}</section><label for="seed-input">Seed for next new run (optional)</label><input id="seed-input" placeholder="Leave blank for a fresh shuffle" maxlength="80" value="${esc(prefs.seed||'')}"><div class="sheet-actions">${btn('Save settings','save-settings','primary')}</div><p class="inline-note">Autosaves stay in the selected slot on this device/browser. Optional cloud transfers happen only when you choose them in Account / Cloud. Exported backups and manual cloud saves include any selected custom images.</p><section class="danger-zone"${viewSurface('resetProgress')}><h3>Reset progress</h3><p>Start fresh at Level 1. This removes your saved run, levels, coins, unlocks and statistics after typed confirmation.</p>${btn('Reset current slot','reset-progress','danger small')}</section>`,null,()=>{bindSettingsLevelDeal();bindSettingsSave();bindInstantActions();},repairNavigation===true);refreshTextAppearanceControls()}
 function buildNotes(){modal('An honest foundation',`<p><b>Implemented catalog:</b> ${E.decks.length} decks, ${E.jokers.length} functional Jokers, ${E.tags?.length||0} tags. ${(window.BOAchievements||[]).length} vanilla achievements are catalogued; only supported milestones unlock.</p><p>The goal is a complete, expandable poker roguelike—not a row of fake cards. This build is a foundation, not full vanilla parity. Read COVERAGE-ENGINE.md in the source package for exact gaps and simplifications.</p><p>8 Antes means 24 available blind slots. Skips reduce rounds actually played. Only Red and Blue start unlocked; the others unlock by winning the preceding deck. ${stakeList().length} stake difficulties are implemented; progression unlocks the next stake separately for each deck.</p><p>Original HTML/CSS art; no official game assets. Single-player, local-first. Public hosting requires parental approval; opening the standalone HTML does not upload anything.</p>`)}
 function marketForfeitWarning(){const a=profile.stockMarket?.active;return a?'<p class="inline-note">A pending Stock Market prediction belongs to origin '+esc(a.runId)+'. Replacing the run forfeits its game$'+esc(a.stake)+' stake and any possible return. It will never pay your new run. A forfeit reason stays in history.</p>':''}
 let pendingKartRetire=null;
@@ -4165,7 +4214,7 @@ function assertFreshSource(proof){
  const c=proof.pending,action=proof.mode==='classic'?'confirm-new':'confirm-boss-rush',node=$('#dialog-body [data-action="'+action+'"]');
    if(!c||pendingRankStart!==c||c.run!==run||c.stamp!==nativeRewardEpoch()||c.owner!==writerGuard||$('#overlay').hidden||c.control!==node||node!==proof.element||!node||node.disabled||!deckUnlocked(c.setup.deck)||JSON.stringify(c.setup)!==JSON.stringify(freshSetup(proof.mode))||c.choice!==proof.hand||c.keys&&(!proof.hand||!c.keys.includes(proof.hand)||c.picker!==$('#dialog-body #rank-start-hand')||c.picker.value!==proof.hand))throw Error('The deck, hand choice or save changed. Reopen the confirmation.');
 }
- function confirmNew(){pendingRunReplacement=null;if(nativeNewRunConfirmationRequired()){const copy=window.BOEmeraldAttentive.newGameCopy(i18n?.getLocale()||'en-US'),deck=E.playableDecks.find(d=>d.id===deckId),c=freshSheet('classic');modal(copy.title,`<p><strong>${esc(copy.selected)}: ${esc(viewName(deck?.name||deckId))} · ${esc(viewName(chosenStake().name))}</strong></p><p>${esc(copy.effect)}</p>${marketForfeitWarning()}${freshHandPicker(c)}<div class="sheet-actions">${btn(pendingMarket()?'Forfeit prediction & start new run':copy.start,'confirm-new','danger',!!c.keys)}${run?btn(copy.resume,'resume','primary'):''}${btn(copy.cancel,'close-modal','ghost')}</div>`,null,()=>mountFreshSheet(c,'confirm-new'),false,true)}else startNew()}
+ function confirmNew(){pendingRunReplacement=null;if(nativeNewRunConfirmationRequired()){const copy=window.BOEmeraldAttentive.newGameCopy(i18n?.getLocale()||'en-US'),deck=E.playableDecks.find(d=>d.id===deckId),c=freshSheet('classic');modal(copy.title,`<p><strong>${esc(copy.selected)}: ${esc(viewName(deck?.name||deckId))} · ${esc(viewName(chosenStake().name))}</strong></p><p>${esc(copy.effect)}</p>${marketForfeitWarning()}${freshHandPicker(c)}${window.BOFunpack?.curseHTML?.()||''}<div class="sheet-actions">${btn(pendingMarket()?'Forfeit prediction & start new run':copy.start,'confirm-new','danger',!!c.keys)}${run?btn(copy.resume,'resume','primary'):''}${btn(copy.cancel,'close-modal','ghost')}</div>`,null,()=>mountFreshSheet(c,'confirm-new'),false,true)}else startNew()}
 function startNew(confirmed=false,mode='classic'){
  if(!confirmed&&nativeNewRunConfirmationRequired()){confirmNew();return;}
  return act(()=>{
@@ -4176,7 +4225,7 @@ function startNew(confirmed=false,mode='classic'){
   const options={mode,stake:setup.stake,playerLevel:setup.level,rankRewardTier:setup.rank,coinUnlocks:coinUnlockIds(),handSortMode:prefs.handSortMode,level10Deal:playerLevel()>=10&&prefs.level10Deal===true};
   if(proof?.hand)options.rankStartHand=proof.hand;
   const next=frame?.constructStart?frame.constructStart(deckId,prefs.seed||undefined,options):E.newRun(deckId,prefs.seed||undefined,options);
-  if(PT&&playerLevel()>=12)E.setPotionState?.(next,profile.potions,Date.now());forfeitMarketForReplacement();nativeCoreUI(()=>market?.reset());run=next;run._uiSeeded=!!prefs.seed;run._uiId=newRunId();ER.seedRun(profile,run);if(SM)run._stockMarket=profile.stockMarket;if(!hasRunMode(run))profile.runs++;selected=[];page='game';closeModal();nativeCoreUI(()=>window.scrollTo(0,0));
+  if(PT&&playerLevel()>=12)E.setPotionState?.(next,profile.potions,Date.now());forfeitMarketForReplacement();nativeCoreUI(()=>market?.reset());run=next;try{window.BOFunpack?.applyRun?.(run);}catch(_){/* An unknown curse never blocks the run. */}run._uiSeeded=!!prefs.seed;run._uiId=newRunId();ER.seedRun(profile,run);if(SM)run._stockMarket=profile.stockMarket;if(!hasRunMode(run))profile.runs++;selected=[];page='game';closeModal();nativeCoreUI(()=>window.scrollTo(0,0));
  });
 }
 function setAppRun(s,confirmed=false){
@@ -5068,27 +5117,186 @@ if(tableDidRender){
  error=>{try{window.__BO_TABLE_BOOT__?.('exception')}catch(_){}throw error;}
 );
 
-/* ---- v19 FUN PACK item 7 (same file: the sealed build only allows pin-only HTML changes) ----
-   The level-up burst is presentation only: it reads the one bo:hand-level-up
-   event the engine dispatches when a poker hand really gains a level, writes no
-   storage, blocks no input and disappears after 1.15 s. */
-(function(){
+/* ---- v19 FUN PACK (same file: the sealed build only allows pin-only HTML changes) ---- */
+/* v19 FUN PACK · cosmetics, curses and the booster opening.
+ *
+ * Everything here is decorative or a one-run choice. The engine owns the
+ * scoring, the pack and the curse maths; this file only draws the pickers,
+ * remembers the chosen card back / table skin in the existing settings
+ * record (prefs.funpack, additive) and animates the free Booster Pack.
+ *
+ * No new storage key, no localStorage write: the app's guarded settings
+ * writer is the only path that persists anything.
+ */
+(function () {
   'use strict';
-  var CSS = [
-    '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}','.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}','.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}','.poker-hand-level.fp-levelup-flash{animation:fp-badge-flash .9s ease-out}','@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}','@keyframes fp-badge-flash{0%{filter:brightness(1)}22%{filter:brightness(1.9)}100%{filter:brightness(1)}}','@media (prefers-reduced-motion: reduce){.fp-levelup-burst,.poker-hand-level.fp-levelup-flash{animation:none}.fp-levelup-burst{opacity:1}}'
+  if (window.BOFunpack) return;
+
+  var BACKS = [
+    { id: 'classic', name: 'Classic Red', minLevel: 1 },
+    { id: 'beehive', name: 'Beehive', minLevel: 4 },
+    { id: 'emerald', name: 'Emerald Weave', minLevel: 10 },
+    { id: 'nebula', name: 'Nebula', minLevel: 18 },
+    { id: 'goldleaf', name: 'Gold Leaf', minLevel: 28 },
+    { id: 'hologram', name: 'Hologram', minLevel: 38 },
+    { id: 'obsidian', name: 'Obsidian', minLevel: 50 }
   ];
-  var injected = false;
+  var SKINS = [
+    { id: 'felt', name: 'Green Felt', minLevel: 1 },
+    { id: 'casino', name: 'Casino Night', minLevel: 6 },
+    { id: 'emerald', name: 'Emerald Table', minLevel: 14 },
+    { id: 'sunset', name: 'Sunset Deck', minLevel: 22 },
+    { id: 'cosmic', name: 'Cosmic Void', minLevel: 32 },
+    { id: 'gold', name: 'Gold Rush', minLevel: 45 }
+  ];
+  var CURSE_FALLBACK = [
+    { id: 'no_discards', name: 'Sealed Discards', description: 'No discards for the whole run.' },
+    { id: 'double_target', name: 'Double Trouble', description: 'Every Blind target is doubled.' },
+    { id: 'no_rerolls', name: 'Locked Shelves', description: 'Shop rerolls are disabled.' }
+  ];
+
+  var pendingCurse = null;
+
+  function byId(list, id) { for (var i = 0; i < list.length; i++) if (list[i].id === id) return list[i]; return null; }
+  function curses() {
+    var live = window.BOEngine && Array.isArray(window.BOEngine.curses) ? window.BOEngine.curses : null;
+    return live && live.length ? live : CURSE_FALLBACK;
+  }
+  function host() { return window.BOFunpackHost || null; }
+  function level() { try { var h = host(); return h && typeof h.level === 'function' ? (h.level() | 0) : 1; } catch (_) { return 1; } }
+  function chosen() {
+    try { var h = host(), p = h && typeof h.prefs === 'function' ? h.prefs() : null, f = p && p.funpack; return f && typeof f === 'object' ? f : {}; } catch (_) { return {}; }
+  }
+  function unlockedBack(id) { var row = byId(BACKS, id); return !!row && level() >= row.minLevel; }
+  function unlockedSkin(id) { var row = byId(SKINS, id); return !!row && level() >= row.minLevel; }
+  function activeBack() { var c = chosen(), id = typeof c.back === 'string' ? c.back : 'classic'; return unlockedBack(id) ? id : 'classic'; }
+  function activeSkin() { var c = chosen(), id = typeof c.skin === 'string' ? c.skin : 'felt'; return unlockedSkin(id) ? id : 'felt'; }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (ch) { return ch === '&' ? '&amp;' : ch === '<' ? '&lt;' : ch === '>' ? '&gt;' : ch === '"' ? '&quot;' : '&#39;'; }); }
+
+  var CSS = [
+    ':root{--fp-back:#8c1c2b;--fp-back-2:#5d0f1a;--fp-table:#0d3b2e;--fp-table-2:#071f19}',
+    'body[data-fp-back="beehive"]{--fp-back:#d8a01d;--fp-back-2:#7a5306}',
+    'body[data-fp-back="emerald"]{--fp-back:#12795a;--fp-back-2:#073a2b}',
+    'body[data-fp-back="nebula"]{--fp-back:#5b2ea6;--fp-back-2:#20103f}',
+    'body[data-fp-back="goldleaf"]{--fp-back:#c9a227;--fp-back-2:#6b520c}',
+    'body[data-fp-back="hologram"]{--fp-back:#39c6d6;--fp-back-2:#125f74}',
+    'body[data-fp-back="obsidian"]{--fp-back:#2a2a31;--fp-back-2:#0a0a0d}',
+    'body[data-fp-skin="casino"]{--fp-table:#3a1030;--fp-table-2:#150518}',
+    'body[data-fp-skin="emerald"]{--fp-table:#0a5c43;--fp-table-2:#032b20}',
+    'body[data-fp-skin="sunset"]{--fp-table:#8a3a1c;--fp-table-2:#2c0f08}',
+    'body[data-fp-skin="cosmic"]{--fp-table:#171a4a;--fp-table-2:#05061a}',
+    'body[data-fp-skin="gold"]{--fp-table:#6b4a10;--fp-table-2:#241703}',
+    'body[data-fp-skin]{background-image:radial-gradient(circle at 50% 0%,var(--fp-table) 0%,var(--fp-table-2) 78%);background-attachment:fixed}',
+    'body[data-fp-skin] #app{background-image:linear-gradient(180deg,rgba(255,255,255,.04),rgba(0,0,0,.18))}',
+    '.fp-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;margin:8px 0 14px}',
+    '.fp-tile{position:relative;display:flex;flex-direction:column;gap:6px;align-items:center;padding:8px 6px;border-radius:12px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.28);color:inherit;font:inherit;cursor:pointer;text-align:center}',
+    '.fp-tile[aria-pressed="true"]{border-color:#f5d67a;box-shadow:0 0 0 2px rgba(245,214,122,.55) inset}',
+    '.fp-tile[disabled]{opacity:.45;cursor:not-allowed}',
+    '.fp-swatch{width:100%;height:44px;border-radius:8px;border:1px solid rgba(255,255,255,.2)}',
+    '.fp-back.classic{background:repeating-linear-gradient(45deg,#8c1c2b 0 6px,#5d0f1a 6px 12px)}',
+    '.fp-back.beehive{background:repeating-linear-gradient(60deg,#d8a01d 0 5px,#7a5306 5px 10px)}',
+    '.fp-back.emerald{background:repeating-linear-gradient(45deg,#12795a 0 6px,#073a2b 6px 12px)}',
+    '.fp-back.nebula{background:radial-gradient(circle at 30% 30%,#8f5bff,#20103f 70%)}',
+    '.fp-back.goldleaf{background:linear-gradient(135deg,#c9a227,#6b520c 60%,#c9a227)}',
+    '.fp-back.hologram{background:linear-gradient(120deg,#39c6d6,#8f5bff,#39c6d6)}',
+    '.fp-back.obsidian{background:linear-gradient(160deg,#2a2a31,#0a0a0d 70%,#3b3b45)}',
+    '.fp-skin.felt{background:radial-gradient(circle at 50% 20%,#0d3b2e,#071f19)}',
+    '.fp-skin.casino{background:radial-gradient(circle at 50% 20%,#3a1030,#150518)}',
+    '.fp-skin.emerald{background:radial-gradient(circle at 50% 20%,#0a5c43,#032b20)}',
+    '.fp-skin.sunset{background:radial-gradient(circle at 50% 20%,#8a3a1c,#2c0f08)}',
+    '.fp-skin.cosmic{background:radial-gradient(circle at 50% 20%,#171a4a,#05061a)}',
+    '.fp-skin.gold{background:radial-gradient(circle at 50% 20%,#6b4a10,#241703)}',
+    '.fp-tile small{font-size:11px;opacity:.8;line-height:1.2}',
+    '.fp-curse-row{display:grid;gap:8px;margin:10px 0 6px}',
+    '.fp-curse{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:10px;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.24);font:inherit;color:inherit;text-align:left;cursor:pointer}',
+    '.fp-curse[aria-pressed="true"]{border-color:#f5d67a;box-shadow:0 0 0 2px rgba(245,214,122,.5) inset}',
+    '.fp-curse b{display:block;font-size:13px}.fp-curse span{font-size:12px;opacity:.85}',
+    '.funpack-booster{animation:fp-booster-in .5s cubic-bezier(.2,.9,.25,1.15) both}',
+    '.funpack-booster::after{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;background:linear-gradient(115deg,transparent 35%,rgba(255,255,255,.35) 50%,transparent 65%);background-size:250% 100%;animation:fp-booster-sheen 1.1s ease-out .15s 2}',
+    '.funpack-booster .bo-casino-sheen{animation:fp-booster-glow 1.4s ease-out}',
+    '.funpack-booster .pack-choice,.funpack-booster [data-index]{animation:fp-deal .42s cubic-bezier(.2,.9,.25,1.2) both}',
+    '.funpack-booster [data-index="1"]{animation-delay:.08s}',
+    '.funpack-booster [data-index="2"]{animation-delay:.16s}',
+    '.funpack-booster [data-index="3"]{animation-delay:.24s}',
+    '@keyframes fp-booster-in{0%{transform:perspective(760px) rotateX(-34deg) scale(.82);filter:brightness(2)}62%{transform:perspective(760px) rotateX(7deg) scale(1.02);filter:brightness(1.15)}100%{transform:none;filter:none}}',
+    '@keyframes fp-booster-sheen{0%{background-position:150% 0}100%{background-position:-60% 0}}',
+    '@keyframes fp-booster-glow{0%{opacity:.1}45%{opacity:.85}100%{opacity:.25}}',
+    '@keyframes fp-deal{0%{opacity:0;transform:translateY(14px) rotate(-4deg) scale(.9)}100%{opacity:1;transform:none}}',
+    '.funpack-booster .pack-choice:hover,.funpack-booster [data-index]:hover{outline:2px solid rgba(245,214,122,.75)}',
+    '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}',
+    '.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}',
+    '.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}',
+    '.poker-hand-level.fp-levelup-flash{animation:fp-badge-flash .9s ease-out}',
+    '@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}',
+    '@keyframes fp-badge-flash{0%,100%{filter:none;transform:none}30%{filter:brightness(2.1) saturate(1.35);transform:scale(1.2)}}',
+    '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-burst,.poker-hand-level.fp-levelup-flash{animation:none}.fp-levelup-burst{opacity:1}}'
+  ].join('\n');
+
   function style() {
-    if (injected || typeof document === 'undefined') return;
-    injected = true;
+    if (document.getElementById('funpack-v19-style')) return;
     var node = document.createElement('style');
-    node.id = 'funpack-levelup-style';
-    node.textContent = CSS.join('\n');
+    node.id = 'funpack-v19-style';
+    node.textContent = CSS;
     (document.head || document.documentElement).appendChild(node);
   }
-  var NAMES = {high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five',six:'Six of a Kind'};
-  function handName(key) { return NAMES[key] || (typeof key === 'string' && key ? key.replace(/_/g, ' ') : 'Poker hand'); }
-  function burst(detail) {
+
+  function tile(kind, row) {
+    var open = kind === 'back' ? unlockedBack(row.id) : unlockedSkin(row.id);
+    var on = kind === 'back' ? activeBack() === row.id : activeSkin() === row.id;
+    var attr = kind === 'back' ? 'data-fp-back="' + esc(row.id) + '"' : 'data-fp-skin="' + esc(row.id) + '"';
+    return '<button type="button" class="fp-tile" ' + attr + ' aria-pressed="' + (on ? 'true' : 'false') + '"' + (open ? '' : ' disabled') +
+      '><span class="fp-swatch fp-' + kind + ' ' + esc(row.id) + '"></span><span>' + esc(row.name) + '</span>' +
+      '<small>' + (open ? (on ? 'In use' : 'Unlocked') : 'Level ' + row.minLevel) + '</small></button>';
+  }
+
+  function settingsHTML() {
+    style();
+    return '<section class="panel" id="funpack-cosmetics"><div class="section-head"><div><div class="eyebrow">Cosmetics</div><h2>Card backs &amp; table skins</h2></div></div>' +
+      '<p style="margin:0 0 4px;font-size:13px">Unlocked by your Player Level. Level ' + level() + ' now.</p>' +
+      '<div class="eyebrow" style="margin-top:8px">Card back</div><div class="fp-grid">' + BACKS.map(function (r) { return tile('back', r); }).join('') + '</div>' +
+      '<div class="eyebrow">Table skin</div><div class="fp-grid">' + SKINS.map(function (r) { return tile('skin', r); }).join('') + '</div>' +
+      '</section>';
+  }
+
+  function curseHTML() {
+    style();
+    var rows = curses();
+    return '<div id="funpack-curse"><div class="eyebrow" style="margin-top:10px">Cursed run (optional) · +50% coins</div>' +
+      '<div class="fp-curse-row">' + rows.map(function (c) {
+        var on = pendingCurse === c.id;
+        return '<button type="button" class="fp-curse" data-fp-curse="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(c.name) + '</b><span>' + esc(c.description) + ' Coins paid out rise by half.</span></button>';
+      }).join('') +
+      '<button type="button" class="fp-curse" data-fp-curse="" aria-pressed="' + (pendingCurse === null ? 'true' : 'false') + '"><b>No curse</b><span>A normal run, normal coins.</span></button>' +
+      '</div></div>';
+  }
+
+  function paint() {
+    injectRoll();
+    style();
+    var body = document.body;
+    if (!body) return;
+    body.dataset.fpBack = activeBack();
+    body.dataset.fpSkin = activeSkin();
+  }
+
+  function applyRun(run) {
+    if (!run || typeof run !== 'object') return false;
+    var list = curses(), row = pendingCurse ? byId(list, pendingCurse) : null;
+    pendingCurse = null;
+    if (!row) { if (run.curse) delete run.curse; return false; }
+    run.curse = { version: 1, id: row.id };
+    return true;
+  }
+
+  var HAND_NAMES = { high_card: 'High Card', pair: 'Pair', two_pair: 'Two Pair', three: 'Three of a Kind', straight: 'Straight', flush: 'Flush', full_house: 'Full House', four: 'Four of a Kind', straight_flush: 'Straight Flush', five: 'Five of a Kind', flush_house: 'Flush House', flush_five: 'Flush Five', double_triple: 'Double Triple', six: 'Six of a Kind' };
+  function handName(key) {
+    try { var t = window.BOEngine && window.BOEngine.HANDS && window.BOEngine.HANDS[key]; if (t && typeof t[0] === 'string') return t[0]; } catch (_) { }
+    return HAND_NAMES[key] || String(key || 'Hand').replace(/_/g, ' ');
+  }
+  /* Presentation only: a floating burst plus a badge pulse. Fixed position, no
+   * inert, no scroll lock, no state, removed after 1.1 s. Tapping anything
+   * during the animation still reaches the app. */
+  function levelUpBurst(detail) {
     try {
       style();
       if (document.querySelector('.fp-levelup-burst')) return;
@@ -5102,7 +5310,7 @@ if(tableDidRender){
       plus.textContent = '+' + n + ' Level';
       var name = document.createElement('span');
       name.className = 'fp-levelup-hand';
-      name.textContent = handName(d.hand) + (d.level ? ' \u00b7 Level ' + d.level : '');
+      name.textContent = handName(d.hand) + (d.level ? ' · Level ' + d.level : '');
       node.appendChild(plus); node.appendChild(name);
       (document.body || document.documentElement).appendChild(node);
       var badges = document.querySelectorAll('.poker-hand-level');
@@ -5110,10 +5318,202 @@ if(tableDidRender){
       setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1150);
       setTimeout(function () {
         var live = document.querySelectorAll('.poker-hand-level.fp-levelup-flash');
-        for (var k = 0; k < live.length; k++) live[k].classList.remove('fp-levelup-flash');
+        for (var j = 0; j < live.length; j++) live[j].classList.remove('fp-levelup-flash');
       }, 950);
-    } catch (_) { /* the burst can never break a hand. */ }
+    } catch (_) { }
   }
-  document.addEventListener('bo:hand-level-up', function (event) { burst(event.detail); });
-  window.BOFunpackLevel = Object.freeze({ version: 1, burst: burst, handName: handName });
+  document.addEventListener('bo:hand-level-up', function (event) { levelUpBurst(event && event.detail); });
+
+  function rerender() {
+    try { var h = host(); if (h && typeof h.render === 'function') { h.render(); return; } } catch (_) { }
+    try { window.BOApp && typeof window.BOApp.render === 'function' && window.BOApp.render(); } catch (_) { }
+  }
+
+  function choose(kind, id) {
+    var ok = kind === 'back' ? unlockedBack(id) : unlockedSkin(id);
+    if (!ok) return false;
+    var h = host(), patch = {};
+    patch[kind] = id;
+    var saved = h && typeof h.save === 'function' ? h.save(patch) : false;
+    if (!saved) return false;
+    paint();
+    rerender();
+    return true;
+  }
+
+  document.addEventListener('click', function (event) {
+    var node = event.target && event.target.closest ? event.target.closest('[data-fp-back],[data-fp-skin],[data-fp-curse]') : null;
+    if (!node) return;
+    if (node.hasAttribute('data-fp-curse')) {
+      var id = node.getAttribute('data-fp-curse') || '';
+      pendingCurse = id ? id : null;
+      var wrap = document.getElementById('funpack-curse');
+      if (wrap) wrap.outerHTML = curseHTML();
+      return;
+    }
+    event.preventDefault();
+    if (node.hasAttribute('data-fp-back')) choose('back', node.getAttribute('data-fp-back'));
+    else choose('skin', node.getAttribute('data-fp-skin'));
+  }, true);
+
+  /* A cancelled confirmation drops the pending curse: it is a one-run choice,
+   * never a sticky setting. */
+  document.addEventListener('click', function (event) {
+    var node = event.target && event.target.closest ? event.target.closest('[data-action="close-modal"]') : null;
+    if (node) pendingCurse = null;
+  }, true);
+
+  /* ---- item 9 · Roll an Edition, inside the Materials panel --------------
+   * The panel itself is drawn by bankroll-ui.js, which repaints its own nodes
+   * on a timer, so this section is mounted next to [data-bankroll-builds] and
+   * re-mounted whenever paint() runs. It never writes storage: the app's
+   * rollEdition() charges the ledger under the Web Lock and saves the run.
+   */
+  var ROLL_NAMES = { none: 'None', foil: 'Foil', holo: 'Holo', poly: 'Poly', negative: 'Negative' };
+  var rollBusy = null, rollNote = '';
+
+  function rollCost() {
+    var h = host(), c = h && h.rollCost ? h.rollCost : null;
+    return c && typeof c === 'object' ? c : { gems: 3, stones: 5 };
+  }
+  function jokers() {
+    try { var h = host(), r = h && typeof h.run === 'function' ? h.run() : null; return r && Array.isArray(r.jokers) ? r.jokers : []; } catch (_) { return []; }
+  }
+  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function rollOdds() {
+    try { var h = host(), r = h && typeof h.run === 'function' ? h.run() : null; return window.BO && window.BO.editionRollTable ? window.BO.editionRollTable(r) : null; } catch (_) { return null; }
+  }
+  function rollHTML() {
+    var rows = jokers();
+    if (!rows.length) return '';
+    var cost = rollCost(), odds = rollOdds();
+    var head = '<div class="fp-roll-head"><span class="fp-roll-title">Roll an Edition</span>' +
+      '<span class="fp-roll-cost">' + (cost.gems ? '◆' + cost.gems + ' ' : '') + (cost.stones ? '●' + cost.stones : '') + '</span></div>' +
+      '<p class="fp-roll-note">Pay only if the edition improves. Foil &lt; Holo &lt; Poly &lt; Negative.</p>';
+    if (odds) head += '<p class="fp-roll-odds">Foil ' + (Math.round(odds.foil * 1000) / 10) + '% · Holo ' + (Math.round(odds.holo * 1000) / 10) +
+      '% · Poly ' + (Math.round(odds.poly * 1000) / 10) + '% · Negative ' + (Math.round(odds.negative * 1000) / 10) + '%</p>';
+    var list = rows.map(function (j) {
+      if (!j || !j.uid) return '';
+      var ed = j.edition || 'none', top = ed === 'negative';
+      var label = (window.BO && window.BO.jokers ? (window.BO.jokers.find(function (x) { return x.id === j.id; }) || {}).name : null) || j.id;
+      return '<div class="fp-roll-row"><span class="fp-roll-joker">' + esc(label) + '</span>' +
+        '<span class="fp-roll-edition' + (ed === 'none' ? ' is-none' : '') + '">' + esc(ROLL_NAMES[ed] || ed) + '</span>' +
+        (top ? '<span class="fp-roll-top">Best edition</span>' : '<button type="button" class="fp-roll-btn" data-fp-roll="' + esc(j.uid) + '">Roll</button>') +
+        '</div>';
+    }).join('');
+    return '<div class="fp-roll" data-fp-roll-wrap="1">' + head + list +
+      (rollNote ? '<p class="fp-roll-result" role="status">' + esc(rollNote) + '</p>' : '') + '</div>';
+  }
+  function mount(builds, html) {
+    var box = document.createElement('div');
+    box.className = 'fp-roll';
+    box.setAttribute('data-fp-roll-wrap', '1');
+    box.dataset.fpRollHtml = html;
+    box.innerHTML = html.replace(/^<div class="fp-roll"[^>]*>/, '').replace(/<\/div>$/, '');
+    builds.parentNode.insertBefore(box, builds);
+    return box;
+  }
+  function injectRoll() {
+    var builds = document.querySelector('[data-bankroll-builds]');
+    if (!builds || !builds.parentNode) return;
+    var html = rollHTML(), wrap = builds.parentNode.querySelector('[data-fp-roll-wrap]');
+    if (!html) { if (wrap) wrap.remove(); return; }
+    if (wrap) {
+      if (wrap.dataset.fpRollHtml === html) return;
+      wrap.remove();
+    }
+    mount(builds, html);
+  }
+  document.addEventListener('click', function () { setTimeout(injectRoll, 80); }, true);
+  function rollResult(result) {
+    if (!result || result.ok !== true) {
+      var why = result && result.reason;
+      rollNote = why === 'materials' ? 'Not enough Materials.' : why === 'busy' ? 'The Bank is busy. Try again in a moment.' :
+        why === 'top' ? 'That Joker already has the best edition.' : why === 'phase' ? 'Rolls work during a run.' :
+        why === 'save' ? 'The save did not confirm, so nothing was charged.' : 'That roll did not go through. Nothing was charged.';
+      return;
+    }
+    rollNote = result.charged ? 'Improved: ' + (ROLL_NAMES[result.from] || result.from) + ' → ' + (ROLL_NAMES[result.to] || result.to) + '.' : 'No improvement, so nothing was charged.';
+  }
+  document.addEventListener('click', function (event) {
+    var node = event.target && event.target.closest ? event.target.closest('[data-fp-roll]') : null;
+    if (!node) return;
+    event.preventDefault();
+    if (rollBusy) return;
+    var h = host(), uid = node.getAttribute('data-fp-roll') || '';
+    if (!h || typeof h.rollEdition !== 'function' || !uid) return;
+    node.disabled = true;
+    rollBusy = Promise.resolve(h.rollEdition(uid)).then(function (result) {
+      rollNote = ''; rollResult(result);
+      rollBusy = null;
+      injectRoll();
+      return result;
+    }).catch(function () { rollNote = 'That roll did not go through. Nothing was charged.'; rollBusy = null; injectRoll(); });
+  });
+  window.BOFunpackRoll = Object.freeze({
+    version: 1, html: rollHTML, inject: injectRoll, note: function () { return rollNote; },
+    odds: rollOdds, cost: rollCost
+  });
+  window.BOFunpack = Object.freeze({
+    version: 1,
+    backs: BACKS,
+    skins: SKINS,
+    curses: curses,
+    settingsHTML: settingsHTML,
+    curseHTML: curseHTML,
+    paint: paint,
+    applyRun: applyRun,
+    choose: choose,
+    pending: function () { return pendingCurse; },
+    setPending: function (id) { pendingCurse = id || null; return pendingCurse; },
+    levelUpBurst: levelUpBurst,
+    active: function () { return { back: activeBack(), skin: activeSkin() }; },
+    unlocked: function (kind, id) { return kind === 'back' ? unlockedBack(id) : unlockedSkin(id); }
+  });
+})();
+/* ---- v19 FUN PACK item 11 (same file: the sealed build only allows pin-only HTML changes) ----
+   The shop's real edition odds. Every number comes from BO.shopEditionOdds(run),
+   which is the same weight table the shop rolls with, so the readout follows
+   Hone, Glow Up, Negatimic and Negatomical automatically. Presentation only:
+   no storage, no save field, no modal. */
+(function(){
+  'use strict';
+  var CSS = [
+    '.fp-shop-odds{display:flex;flex-wrap:wrap;gap:2px 8px;align-items:baseline;margin:6px 0 0;font-size:11px;line-height:1.5;letter-spacing:.01em;color:rgba(255,255,255,.72)}',
+    '.fp-shop-odds-title{flex-basis:100%;font-size:10px;text-transform:uppercase;letter-spacing:.09em;color:rgba(255,255,255,.55)}',
+    '.fp-shop-odds b{font-weight:750;color:#f5d67a;margin-right:3px}',
+    '.fp-shop-odds-none b{color:rgba(255,255,255,.6)}'
+  ];
+  var injected = false;
+  function style() {
+    if (injected || typeof document === 'undefined') return;
+    injected = true;
+    var node = document.createElement('style');
+    node.id = 'funpack-odds-style';
+    node.textContent = CSS.join('\n');
+    (document.head || document.documentElement).appendChild(node);
+  }
+  function pct(v) { return (Math.round(v * 1000) / 10).toFixed(1) + '%'; }
+  function rows(run) {
+    var BO = typeof window !== 'undefined' ? window.BO : null;
+    if (!BO || typeof BO.shopEditionOdds !== 'function' || !run) return null;
+    var w = BO.shopEditionOdds(run);
+    if (!w) return null;
+    return [['foil', 'Foil', w.foil], ['holo', 'Holo', w.holo], ['poly', 'Poly', w.poly], ['negative', 'Negative', w.negative], ['none', 'None', w.none]];
+  }
+  function html(run) {
+    try {
+      var list = rows(run);
+      if (!list) return '';
+      style();
+      var parts = ['<div class="fp-shop-odds" data-fp-shop-odds="1"><span class="fp-shop-odds-title">Shop Joker editions</span>'];
+      for (var i = 0; i < list.length; i++) {
+        parts.push('<span class="fp-shop-odds-' + list[i][0] + (list[i][0] === 'none' ? ' fp-shop-odds-none' : '') + '"><b>' + list[i][1] + '</b>' + pct(list[i][2]) + '</span>');
+      }
+      parts.push('</div>');
+      return parts.join('');
+    } catch (_) { return ''; }
+  }
+  window.BOFunpackOdds = Object.freeze({ version: 1, html: html, rows: rows, pct: pct });
+
 })();

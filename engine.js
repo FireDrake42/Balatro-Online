@@ -762,6 +762,7 @@
   J('joker_stencil','Joker Stencil','uncommon',8,'X1 Mult for each empty Joker slot; Joker Stencils also count as empty. Minimum X1.');
   J('four_fingers','Four Fingers','uncommon',7,'Flushes and Straights can be made with 4 cards.');
   J('mime','Mime','uncommon',5,'Retrigger all held-in-hand card effects once.');
+  J('echo_joker','Echo','uncommon',8,'Retriggers the first card played each hand.');
   J('credit_card','Credit Card','common',1,'Purchases may put you up to $20 in debt.');
   J('banner','Banner','common',5,'+30 Chips for each remaining discard.');
   J('mystic_summit','Mystic Summit','common',5,'+15 Mult when no discards remain.');
@@ -1051,10 +1052,11 @@
     ['overstock_plus','Overstock Plus','Another +1 shop item slot.'],['liquidation','Liquidation','Replace the discount with 50% off.'],['glow_up','Glow Up','Edition chance is quadrupled instead of doubled.'],['reroll_glut','Reroll Glut','Shop rerolls cost another $2 less.'],
     ['omen_globe','Omen Globe','Arcana Pack choices have a 20% chance to become Spectral cards.'],['observatory','Observatory','Each held Planet for the played hand gives X1.5 Mult.'],['nacho_tong','Nacho Tong','Another +1 hand each round.'],['recyclomancy','Recyclomancy','Another +1 discard each round.'],
     ['tarot_tycoon','Tarot Tycoon','Tarots are four times as likely in the shop.'],['planet_tycoon','Planet Tycoon','Planets are four times as likely in the shop.'],['money_tree','Money Tree','Raise interest payout cap to $20.'],['antimatter','Antimatter','+1 Joker slot.'],
-    ['illusion','Illusion','Shop playing cards can have enhancements and Seals.'],['petroglyph','Petroglyph','Go back 1 Ante (minimum Ante 1); permanently lose 1 discard per round.'],['retcon','Retcon','Reroll the next Boss any number of times for $10 each.'],['palette','Palette','Another +1 hand size.']
+    ['illusion','Illusion','Shop playing cards can have enhancements and Seals.'],['petroglyph','Petroglyph','Go back 1 Ante (minimum Ante 1); permanently lose 1 discard per round.'],['retcon','Retcon','Reroll the next Boss any number of times for $10 each.'],['palette','Palette','Another +1 hand size.'],
+    ['negatimic','Negatimic','X2 chance for a Negative Joker to show up.'],['negatomical','Negatomical','X4 chance for a Negative Joker to show up.']
   ].map(function (v) { return {id:v[0],name:v[1],description:v[2],price:10}; });
   var voucherById={}; vouchers.forEach(function (v) { voucherById[v.id]=v; });
-  var UPGRADES={overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
+  var UPGRADES={negatomical:'negatimic',overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
   var tags = [
     ['uncommon','Uncommon Tag','The next shop has a free Uncommon Joker.'],['rare','Rare Tag','The next shop has a free Rare Joker.'],['negative','Negative Tag','The next generated shop Joker is free and Negative.'],
     ['foil','Foil Tag','The next generated shop Joker is free and Foil.'],['holo','Holographic Tag','The next generated shop Joker is free and Holographic.'],['poly','Polychrome Tag','The next generated shop Joker is free and Polychrome.'],
@@ -1080,7 +1082,8 @@
     ['tooth','The Tooth','Lose $1 per played card.',3,2],['flint','The Flint','Base Chips and Mult are halved before card effects.',2,2],
     ['mark','The Mark','Face cards are drawn face down.',2,2],['amber_acorn','Amber Acorn','Shuffle the order of your Jokers at Blind start.',8,2],
     ['verdant_leaf','Verdant Leaf','All cards are debuffed until you sell a Joker during this Blind.',8,2],['violet_vessel','Violet Vessel','An enormous target: six times the Small Blind.',8,6],
-    ['crimson_heart','Crimson Heart','One random Joker is disabled before every hand.',8,2],['cerulean_bell','Cerulean Bell','One randomly chosen held card must be selected in every played hand.',8,2]
+    ['crimson_heart','Crimson Heart','One random Joker is disabled before every hand.',8,2],['cerulean_bell','Cerulean Bell','One randomly chosen held card must be selected in every played hand.',8,2],
+    ['mirror','The Mirror','The last card played is copied into your next hand.',1,2]
   ].map(function (b) {return {id:b[0],name:b[1],description:b[2],minAnte:b[3],factor:b[4]};});
   // Level 10 adds to the ordinary rotation, never the existing finale pool.
   // Use native round counters/physical cards; do not introduce a RUN field.
@@ -1148,6 +1151,37 @@
     ['jumbo_spectral','Jumbo Spectral Pack','spectral',4,1,6],['mega_spectral','Mega Spectral Pack','spectral',4,2,8]
   ].map(function (p) {var size=p[0].indexOf('jumbo_')===0?1:p[0].indexOf('mega_')===0?2:0,weights=p[2]==='spectral'?[0.6,0.3,0.07]:p[2]==='joker'?[1.2,0.6,0.15]:[4,2,0.5];return {id:p[0],name:p[1],type:p[2],count:p[3],choose:p[4],price:p[5],weight:weights[size],description:'Choose '+p[4]+' of '+p[3]+' '+(p[2]==='card'?'playing cards':p[2]==='joker'?'Jokers':p[2]+' cards')+'. Consumables enter inventory; use them separately. Capacity is checked before choosing.'};});
   var packById={}; PACKS.forEach(function (p) {packById[p.id]=p;});
+  // v19: one free mixed booster after every won Blind. Same frozen pack
+  // machinery, same journal, no new storage key.
+  var BOOSTER_DEF={id:'booster_choice',name:'Booster Pack',type:'mixed',count:3,choose:1,price:0,weight:0,description:'Choose 1 of 3: a Joker, a Planet or a Tarot.'};
+  var CURSES=[
+    {id:'no_discards',name:'Sealed Discards',description:'No discards for the whole run. Each Blind starts with 0 discards.'},
+    {id:'double_target',name:'Double Trouble',description:'Every Blind target is doubled.'},
+    {id:'no_rerolls',name:'Locked Shelves',description:'Shop rerolls are disabled for the whole run.'}
+  ];
+  var CURSE_BY_ID={}; CURSES.forEach(function (c) {CURSE_BY_ID[c.id]=c;});
+  var CURSE_REWARD=0.5;
+  function curseOf(s) {return s&&typeof s.curse==='object'&&s.curse&&CURSE_BY_ID[s.curse.id]?CURSE_BY_ID[s.curse.id]:null;}
+  function offerBooster(s) {
+    if(!s||s.phase!=='shop'||isBossRush(s))return false;
+    if(!s.booster||typeof s.booster!=='object'||s.booster.version!==1)s.booster={version:1,offered:0,taken:0,skipped:0};
+    s.booster.offered++;
+    beginPack(s,BOOSTER_DEF,{source:'booster',returnPhase:'shop'});
+    return true;
+  }
+  function mirrorCopy(s,cards) {
+    if(!activeBoss(s,'mirror')||!Array.isArray(cards)||!cards.length)return false;
+    if(s.score>=s.target||s.phase!=='play')return false;
+    var last=cards[cards.length-1];if(!last||!s.cards.some(function(x){return x.id===last.id;}))return false;
+    // A copy is a new physical card: a fresh id keeps id-based selection exact,
+    // and the cap keeps endless mode from inflating the deck without bound.
+    if(s.cards.length>=58)return false;
+    var copy=clone(last);copy.id=uid(s,'c');copy.mirrored=true;copy.faceDown=false;
+    s.cards.push(copy);s.hand.push(copy);sortHand(s);
+    if(s.lastResult&&Array.isArray(s.lastResult.lines)&&s.lastResult.lines.length<250)s.lastResult.lines.push('The Mirror: copied '+describeCard(copy)+' into your next hand.');
+    recordBossEffect(s,'mirror','copy-card');
+    return true;
+  }
   function clone(x) {return JSON.parse(JSON.stringify(x));}
   function fail(message) {throw new Error(message);}
   function check(ok,message) {if(!ok) fail(message);}
@@ -2013,9 +2047,8 @@
   // Old v1 runs have only twelve hand keys. Missing new keys mean Level1;
   // previews never normalize them, and only real uses/plays materialize them.
   function handLevel(s,key) {return s.levels[key]===undefined&&(key==='double_triple'||key==='six')?1:s.levels[key];}
-  // One cue per real level increase: the sound and the on-screen burst are the
-  // same event, so the UI never re-derives the trigger. A refused or unchanged
-  // level is silent.
+  // v19: one cue per real level increase. The Arm (n=-1) and preview writes
+  // never reach this branch, so a lowered or unchanged level is silent.
   function levelUpCue(key,now,gained) {
     var sounded=false;
     try{var A=typeof window!=='undefined'&&window.BOAudio;if(A){sounded=typeof A.pokerLevelUp==='function'?A.pokerLevelUp()!==false:typeof A.sfx==='function'?A.sfx('poker_level_up')!==false:false;}}catch(_){sounded=false;}
@@ -2145,7 +2178,7 @@
     var disabled=isBoss&&(has(s,'chicot')||(upcoming?bossDisablerReady(s)||rankBossSkipArmed(s):s.bossDisabled||potionBossSuppressed(s)));
     if(disabled&&(boss.id==='wall'||boss.id==='violet_vessel'))factor=2;
     var foodBoss=isBoss&&!disabled&&(upcoming||s.phase==='play'),foodFactor=Foods?Foods.targetFactor(s,foodBoss,upcoming||s.phase==='won',count(s,'hot_dog')):1;
-    var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),target=finite(Math.ceil((levelFactor===1?Math.floor(raw):Math.ceil(raw*levelFactor))*foodFactor));
+    var curseTarget=curseOf(s)?.id==='double_target'?2:1;var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),target=finite(Math.ceil((levelFactor===1?Math.floor(raw):Math.ceil(raw*levelFactor))*foodFactor*curseTarget));
     return {name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};
   }
   function nextBlind(s) {if(s.blindIndex===2){if(s.rankBossSkip&&s.rankBossSkip.spent!==true)delete s.rankBossSkip;s.ante++;s.blindIndex=0;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];s.antePlayed=[];s.bossRerolled=false;}else s.blindIndex++;s.stats.highestAnte=Math.max(s.stats.highestAnte,s.ante);}
@@ -2287,6 +2320,8 @@
     s.tags=s.tags.filter(function(t){if(t.id==='juggle'){s.roundHandBonus+=3;return false;}return true;});refresh(s);var v=summary(s);v.handsPerRound=Math.max(1,v.handsPerRound+foodStart.hands);v.discardsPerRound=v.discardsPerRound===0?0:Math.max(0,v.discardsPerRound+foodStart.discards);s.hands=v.handsPerRound;s.discards=v.discardsPerRound;
     const tier=rankRewardTier(s);
     if(tier>=1)s.discards=++v.discardsPerRound;
+    // Sealed Discards is applied last, after every native discard grant.
+    if(curseOf(s)?.id==='no_discards'){s.discards=0;v.discardsPerRound=0;}
     if(tier>=10){s.hands=++v.handsPerRound;s.rankRoundBudget={version:1,round:s.round,extraHand:1};}
     if(s.blindIndex===2)tryPotionBossDisable(s);
     s.cards.forEach(function(c){delete c.faceDown;delete c.debuffed;});s.drawPile=shuffle(s,s.cards.slice());if(tutorial)s.drawPile=TutorialPolicy.order(s.cards,tutorial);s.hand=[];s.handDrawOrder=[];s.discardPile=[];
@@ -2557,6 +2592,7 @@
         if(j.id==='gluttonous_joker'&&c===firstClub&&bindings.evolved.indexOf(b.source.uid)>=0){triggers++;lines.push(abilityLabel(b)+' Evolved: first scoring Club retriggers once');}
         if(j.id==='hack'&&c.rank>=2&&c.rank<=5&&c.enhancement!=='stone'||j.id==='sock_and_buskin'&&face(s,c)||(j.id==='seltzer'||j.id==='high_quality_water')&&j.counter>0||j.id==='dusk'&&lastHandEffect(s))triggers++;
         if(j.id==='hanging_chad'&&scoredIndex===0)triggers+=2;
+        if(j.id==='echo_joker'&&scoredIndex===0)triggers++;
       });
       if(roundBoss==='fusebox'&&triggers>2){triggers=2;bossScore('trigger-limit','limited this card to 2 scoring triggers');}
       // Only this physical scoring loop charges Frenzy. Keep at most one row
@@ -3108,7 +3144,7 @@
     const delta=!tracksMomentum?undefined:!Number.isFinite(previous)?0:s.lastResult.total>previous?12:s.lastResult.total<previous/2?-20:0;
     if(s.score>=s.target){finishRound(s,delta);return;}
     if(activeBoss(s,'hook')){var victims=shuffle(s,handInDrawOrder(s)).slice(0,2);discardCards(s,victims,false);if(victims.length)recordBossEffect(s,'hook','forced-discard');}
-     const unsettled=refill(s,true,delta);maybeLose(s,unsettled);
+     const unsettled=refill(s,true,delta);mirrorCopy(s,cards);maybeLose(s,unsettled);
   
 }).call(this);yanmaCompleted=true;return result;}finally{yanmaNativeEngine.end(s,yanmaCompleted);}}
   function discardCards(s,cards,trigger) {
@@ -3126,13 +3162,43 @@
     // conditional edition split is unverified: retain the old 3:20:20 ratio,
     // rather than inventing/claiming vanilla weights. No Illusion => plain.
     if(kind==='shop_card')return owned(s,'illusion')?{negative:0,poly:0.2*3/43,holo:0.2*20/43,foil:0.2*20/43,base:0.8}:{negative:0,poly:0,holo:0,foil:0,base:1};
-    var boost=owned(s,'glow_up')?4:owned(s,'hone')?2:1,n=kind==='standard'?0:3,p=kind==='standard'?12*boost:6*boost-3,h=(kind==='standard'?28:14)*boost,f=(kind==='standard'?40:20)*boost;
-    return {negative:n/1000,poly:p/1000,holo:h/1000,foil:f/1000,base:(1000-n-p-h-f)/1000};
+    var boost=owned(s,'glow_up')?4:owned(s,'hone')?2:1,n=kind==='standard'?0:owned(s,'negatomical')?12:owned(s,'negatimic')?6:3,p=kind==='standard'?12*boost:6*boost-3,h=(kind==='standard'?28:14)*boost,f=(kind==='standard'?40:20)*boost;
+    return {negative:n/1000,poly:p/1000,holo:h/1000,foil:f/1000,base:Math.max(0,1000-n-p-h-f)/1000};
   }
   function edition(s,kind) {var weights=editionWeights(s,kind),r=random(s),end=0,ids=['negative','poly','holo','foil'];for(var i=0;i<ids.length;i++){end+=weights[ids[i]];if(r<end)return ids[i];}return null;}
   // Wheel/Aura guaranteed-edition weights, not the natural shop distribution.
   function effectEdition(s) {var r=random(s);return r<0.5?'foil':r<0.85?'holo':'poly';}
   function packItem(s) {var total=PACKS.reduce(function(n,p){return n+p.weight;},0),roll=random(s)*total;for(var i=0;i<PACKS.length;i++){roll-=PACKS[i].weight;if(roll<0)return PACKS[i];}return PACKS[PACKS.length-1];}
+  // The shop's real edition odds for a Joker, read from the same weights the
+  // shop rolls with. The UI renders these numbers and never re-derives them, so
+  // a number on screen can never disagree with the roll.
+  // v19 item 9: rolling a Joker's edition with Materials. The roll uses the
+  // same edition() the shop uses, so the odds shown are the odds rolled. A roll
+  // can only keep or raise the edition: a tie or a worse result changes nothing.
+  function editionRank(ed) {return ed==='negative'?4:ed==='poly'?3:ed==='holo'?2:ed==='foil'?1:0;}
+  // The unconditional shop odds: one roll can also come up with no edition at
+  // all, which is a miss. Same numbers as the shop readout, on purpose.
+  function editionRollTable(s) {var w=editionWeights(s,'joker');
+    return {foil:w.foil,holo:w.holo,poly:w.poly,negative:w.negative,none:w.base};}
+  function findJokerUid(s,uid) {var rows=s&&s.jokers;if(!Array.isArray(rows))return null;
+    for(var i=0;i<rows.length;i++)if(rows[i]&&rows[i].uid===uid)return rows[i];return null;}
+  function editionRollPreview(s,uid) {
+    var j=findJokerUid(s,uid);if(!j)return {ok:false,reason:'missing'};
+    var from=j.edition||'none',rolled=edition(s,'joker')||'none';
+    if(editionRank(from)>=4)return {ok:false,reason:'top',from:from};
+    var improved=editionRank(rolled)>editionRank(from);
+    return {ok:true,from:from,rolled:rolled,to:improved?rolled:from,improved:improved};
+  }
+  function applyEdition(s,uid,to) {
+    var j=findJokerUid(s,uid);if(!j)return false;
+    var from=j.edition||'none',next=to||'none';
+    if(next===from)return true;
+    j.price=(j.price||0)+jokerEditionCost(next==='none'?null:next)-jokerEditionCost(from==='none'?null:from);
+    if(next==='none')delete j.edition;else j.edition=next;
+    try{refresh(s);}catch(_){}
+    return true;
+  }
+  function shopEditionOdds(s) {var w=editionWeights(s,'joker');return {foil:w.foil,holo:w.holo,poly:w.poly,negative:w.negative,none:w.base};}
   function shopDollarPrice(s,base) {if(base===0)return 0;var p=Math.max(0,base-(s.progressionEnabled===true&&s.playerLevel>=24?1:0));return p>0&&levelBenefit(s,46)?Math.max(1,Math.floor(p*0.9)):p;}
   function bossRerollCost(s) {return shopDollarPrice(s,10);}
   function price(s,base) {return Math.max(1,Math.floor(base*(owned(s,'liquidation')?0.5:owned(s,'clearance_sale')?0.75:1)));}
@@ -3382,7 +3448,7 @@
   }
   function cashout(s) {
     phase(s,['cashout']);batCashout(s);swoopCashout(s);tickBossDisabler(s);
-    if(interestOwn(s.payout,'bankrollInterest'))settleMarkedInterest(s);else addMoney(s,s.payout.total);
+    if(interestOwn(s.payout,'bankrollInterest'))settleMarkedInterest(s);else addMoney(s,s.payout.total);var curseRow=curseOf(s);if(curseRow){var curseBonus=Math.ceil(finite(s.payout.total)*CURSE_REWARD);if(curseBonus>0){addMoney(s,curseBonus);note(s,'Cursed run · '+curseRow.name+': +$'+curseBonus+' (50%).');s.stats.curseCoins=(s.stats.curseCoins||0)+curseBonus;}}
     retireRankInterest(s);s.jokers.forEach(function(j){j.disabled=false;});s.roundHandBonus=0;s.firstRoundHand=null;
     if(kartLive(s)&&s.blindIndex===2){
       collectKartLap(s);
@@ -3396,7 +3462,7 @@
       s.ante=s.runMode.cleared+1;s.blindIndex=2;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];s.antePlayed=[];s.bossRerolled=false;s.stats.highestAnte=Math.max(s.stats.highestAnte,s.ante);s.phase='shop';generateShop(s);return;
     }
     if(s.ante===8&&s.blindIndex===2&&!s.endless){s.phase='won';clearCinemaVouchers(s);note(s,'Eight Antes complete! Continue explicitly for endless mode.');return;}
-    nextBlind(s);s.phase='shop';generateShop(s);
+    nextBlind(s);s.phase='shop';generateShop(s);offerBooster(s);
   }
   function continueRun(s) {phase(s,['won']);s.endless=true;nextBlind(s);s.phase='shop';generateShop(s);note(s,'Endless mode: Ante '+s.ante+'.');}
   function leaveShop(s) {phase(s,['shop']);var exitBindings=captureJokerBindings(s);eachAbility(s,exitBindings,'shopExit',function(j){if(j.id==='perkeo'&&s.consumables.length){var original=pick(s,s.consumables),c=clone(original);c.uid=uid(s,'u');c.edition='negative';s.consumables.push(c);}});delete s.rankShop;s.phase='select';s.hand=[];s.drawPile=[];s.discardPile=[];s.firstRoundHand=null;}
@@ -3432,7 +3498,7 @@
     item.sold=true;spendFoodCoupon(s,item);refreshPrices(s);note(s,'Bought '+item.name+' for '+paidPriceText(quote,payment)+'.');useConsumable(s,at,ids,options);
   }
   function reroll(s,payment) {
-    phase(s,['shop']);const free=rankFreeReroll(s);
+    phase(s,['shop']);check(curseOf(s)?.id!=='no_rerolls','Cursed run: no rerolls.');const free=rankFreeReroll(s);
     if(free){
       check(rankRewardTier(s)>=s.rankShop.tier,'Free reroll requires the committed Player Rank.');check(shopTender(payment)==='bank','Use the free rank reroll first.');
       s.rankShop.free=false;
@@ -3469,11 +3535,12 @@
   function packConsumable(s,type,used) {var showman=has(s,'showman'),special=(type==='tarot'?['soul']:type==='planet'?['black_hole']:['soul','black_hole']).filter(function(id){return showman||used.indexOf(id)<0&&!s.consumables.some(function(c){return c.id===id;});});if(special.length){var roll=random(s);if(roll<0.003*special.length)return consumableById[special[Math.floor(roll/0.003)]];}return randomConsumable(s,type,showman?null:used);}
   // Shared native generation: free Tag rewards use identical pools, stickers,
   // choices and pack-open triggers without payment, shop generation or buy XP.
-  function beginPack(s,def,context) {var choices=[],used=[],extra=s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=19&&s.playerLevel<=100?1:0;
+  function beginPack(s,def,context) {var choices=[],used=[],extra=def.type==='mixed'?0:s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=19&&s.playerLevel<=100?1:0;
     if(def.type==='spectral'&&has(s,'seanced_joker')&&stageACounter(s,'spectralsUsed')>=10)extra++;
     // More offered options, NOT another selection. Frozen already-open packs
     // are untouched; paid packs and free Tag packs share this generation path.
     for(var i=0;i<def.count+extra;i++){var choice;if(def.type==='joker'){choice=jokerItem(s,undefined);if(!has(s,'showman')){var tries=0;while(used.indexOf(choice.id)>=0&&tries++<30)choice=jokerItem(s,undefined);}}
+      else if(def.type==='mixed'){var mixType=i===0?'joker':i===1?'planet':'tarot';if(mixType==='joker'){choice=jokerItem(s,undefined);if(!has(s,'showman')){var mixTries=0;while(used.indexOf(choice.id)>=0&&mixTries++<30)choice=jokerItem(s,undefined);}}else choice=clone(packConsumable(s,mixType,used));}
       else if(def.type==='card'){choice=cardItem(s,true);choice.card.enhancement=random(s)<0.4?pick(s,Object.keys(ENHANCEMENTS)):null;choice.card.seal=random(s)<0.2?pick(s,Object.keys(SEALS)):null;choice.description=describeCard(choice.card);}
       else {var type=def.type;if(type==='tarot'&&owned(s,'omen_globe')&&random(s)<0.2)type='spectral';if(i===0&&def.type==='planet'&&owned(s,'telescope'))choice=clone(planets.find(function(p){return p.hand===topHand(s);}));else choice=clone(packConsumable(s,type,used));}
       delete choice.sold;choices.push(choice);used.push(choice.id);
@@ -3625,7 +3692,7 @@
     const layers=sagaCardLayers(c);if(c.sagaIce)lines.push(layers[0]+': +'+[5,10,30][c.sagaIce.stage-1]+' Chips per score. '+(c.sagaIce.stage===3?'×1.10 Mult while held. ':'')+'Blocks manual movement.');
     if(c.sagaThorn)lines.push('Thorny: when scored, destroys the immediate played card on each side after scoring.');return lines.join('\n');
   }
-  const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,vouchers:vouchers,bosses:bosses,packs:PACKS,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
+  const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,vouchers:vouchers,shopEditionOdds:shopEditionOdds,editionRank:editionRank,editionRollTable:editionRollTable,editionRollPreview:editionRollPreview,applyEdition:applyEdition,edition:edition,editionWeights:editionWeights,bosses:bosses,packs:PACKS,curses:CURSES,booster:BOOSTER_DEF,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
@@ -3633,7 +3700,7 @@
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},
-    _test:{addJoker:function(s,id,edition){return addJoker(s,id,edition);},addConsumable:function(s,id){return addConsumable(s,id);},grantTag:function(s,id){grantTag(s,id);},generateShop:function(s){generateShop(s);},rollShopStickers:rollShopStickers,chance:chance,edition:edition,resolveJokerAbility:resolveJokerAbility,captureJokerBindings:captureJokerBindings,eachAbility:eachAbility}
+    _test:{addJoker:function(s,id,edition){return addJoker(s,id,edition);},addConsumable:function(s,id){return addConsumable(s,id);},grantTag:function(s,id){grantTag(s,id);},generateShop:function(s){generateShop(s);},levelUpCue:levelUpCue,offerBooster:function(s){return offerBooster(s);},mirrorCopy:mirrorCopy,curseOf:curseOf,rollShopStickers:rollShopStickers,chance:chance,edition:edition,resolveJokerAbility:resolveJokerAbility,captureJokerBindings:captureJokerBindings,eachAbility:eachAbility}
   };
    Object.defineProperty(api,'bindNativeOwnedPlay',{value:bindNativeOwnedPlay,enumerable:true,writable:false,configurable:false});
    for(const name of ['kartGo','kartTime','kartSpeedSource'])Object.defineProperty(api,name,{writable:false,configurable:false});
