@@ -856,10 +856,11 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
   padding:1px 8px;border:2px solid #d8b83c;border-radius:8px;background-color:#0b0903;
   box-shadow:0 0 0 1px #6b5410,0 0 7px #d8b83c4d;
 }
-.level-rank-meter{grid-column:1/-1;display:grid;grid-template-columns:4em minmax(0,1fr);align-items:center;gap:6px;font-size:.72rem;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
+.level-rank-meter{grid-column:1/-1;display:grid;grid-template-columns:minmax(0,1fr);align-items:center;gap:0;font-size:.72rem;line-height:1.15;font-variant-numeric:tabular-nums;white-space:nowrap}
 .level-rank-meter[hidden]{display:none}
-.level-rank-track{position:relative}
-.level-rank-track::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(#08090b,#08090b) 25% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 50% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 75% 0/1px 100% no-repeat}
+.level-rank-track{position:relative;display:flex;align-items:center;min-height:17px}
+.level-rank-track::after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;transform:translateY(-50%);pointer-events:none;background:linear-gradient(#08090b,#08090b) 25% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 50% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 75% 0/1px 100% no-repeat}
+.level-rank-track>.level-rank-percent{position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:.72rem;font-weight:850;line-height:1;letter-spacing:.01em;color:#f7f8f9;text-shadow:0 1px 2px rgba(0,0,0,.92),0 0 7px rgba(0,0,0,.75);pointer-events:none}
 .level-rank-meter progress{--rank-fill:linear-gradient(90deg,color-mix(in srgb,var(--rank-color) 72%,black),var(--rank-color));display:block;width:100%;height:6px;appearance:none;border:0;border-radius:4px;background:#30383e;color:var(--rank-color);accent-color:currentColor}
 .level-rank-meter progress::-webkit-progress-bar{background:#30383e;border-radius:4px}
 .level-rank-meter progress::-webkit-progress-value{background:currentColor;background:var(--rank-fill);border-radius:4px}

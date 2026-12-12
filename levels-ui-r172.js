@@ -586,7 +586,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
   function ranksHtml(view=rankView(),earned=true){
     const rank=view?.rank,meter=view?rankMeter(view):{value:0,percent:'',spoken:''};
    const identity=rank?' data-rank-tier="'+rank.id+'"'+(view.tier>=9?' data-rank-frame="gold"':''):'';
-    return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankIdentity(view)+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><div class="level-rank-track"><progress max="100" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div>'+(earned?rankRewardsHtml(earnedRankRows(view)):'')+'</div>';
+    return '<div class="levels-ranks"'+identity+'><span class="level-rank-label">'+_auxInline('uiC.ranks.label','Rank')+'</span><strong class="level-rank-value" role="status" aria-atomic="true">'+rankIdentity(view)+'</strong><div class="level-rank-meter"'+(view?'':' hidden')+'><div class="level-rank-track"><span class="level-rank-percent" aria-hidden="true">'+_auxEsc(meter.percent)+'</span><progress max="100" value="'+meter.value+'" aria-label="'+_auxEsc(meter.spoken)+'" aria-valuetext="'+_auxEsc(meter.percent)+'"></progress></div></div>'+(earned?rankRewardsHtml(earnedRankRows(view)):'')+'</div>';
   }
   function paintRankLine(line,view,mode){
      const rank=view?.rank,cards=view?.cards,hasGrant=view?.hasGrant,locale=root.BOTranslation?.getLocale?.(),old=rankPainted.get(line);
