@@ -495,13 +495,35 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    }else if(old?.locale===locale)return;
    toggle.textContent=_aux('uiC.ranks.rewardsToggle','Rewards');toggle.setAttribute('aria-label',rankRewardsLabel());
    }
-   function rankView(){
+  function rankView(){
     const cs=root.BOCloudSave,model=cs?.playerRank,profile=api?.getProfile?.();
     if(!model||!profile||api?.rankHere?.()!==true||!displayAllowed('playerLevel'))return null;
     const {tier,cards}=model.read(profile),hasGrant=tier>=cs.rankCoins.tier&&!!cs.rankCoins.receipt(profile);
     return {rank:model.tiers[tier-1],tier,cards,remaining:model.tiers.length-tier,hasGrant};
-   }
-   const rankHelpTitle=()=>_aux('uiC.ranks.help.title','How ranks work');
+  }
+  // v19-12 · no spoilers. A rank above the committed tier is never named on any
+  // surface: the localized locked word stands in its place. The current and the
+  // already-earned ranks keep their real names, and every remaining count is
+  // untouched. Both renderers take the same committed view the widget paints.
+  function rankLabelKey(view,rank){
+   if(!rank)return null;
+   const tiers=root.BOCloudSave?.playerRank?.tiers,index=tiers?tiers.indexOf(rank):-1;
+   if(view&&index>=0&&index+1>view.tier)return {key:'uiC.ranks.locked',fallback:'Locked'};
+   return {key:rank.key,fallback:rank.name};
+  }
+  function rankLabelHtml(view,rank){const label=rankLabelKey(view,rank);return label?_auxInline(label.key,label.fallback):'—';}
+  function rankLabelText(view,rank){const label=rankLabelKey(view,rank);return label?_aux(label.key,label.fallback):'—';}
+  // v19-12 · radiant frame. The committed rank view is the only input: tier 10 and
+  // up switches one attribute on the document element, written only when it
+  // changes, and every effect lives in CSS. No storage, no timer, no polling.
+  function paintRankRadiant(view){
+   try{
+    const el=document.documentElement,want=view&&view.tier>=10?'on':null;
+    if(want){if(el.getAttribute('data-rank-radiant')!==want)el.setAttribute('data-rank-radiant',want);}
+    else if(el.hasAttribute('data-rank-radiant'))el.removeAttribute('data-rank-radiant');
+   }catch(_){}
+  }
+  const rankHelpTitle=()=>_aux('uiC.ranks.help.title','How ranks work');
    let rankHelp=null;
    function closeRankHelp(focus=false){
     if(!rankHelp)return;
@@ -518,7 +540,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     const number=(n)=>root.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
     dialog.querySelector('.rank-help-content').innerHTML=
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.yourRank','Your rank')+'</h3>'+
-     '<p class="rank-help-now">'+_auxInline('uiC.ranks.help.current','Current rank:')+' <strong>'+_auxInline(rank.key,rank.name)+'</strong></p>'+
+     '<p class="rank-help-now">'+_auxInline('uiC.ranks.help.current','Current rank:')+' <strong>'+rankLabelHtml(view,rank)+'</strong></p>'+
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.earned','Earned rank rewards')+'</h3>'+rankRewardsHtml(earnedRankRows(view))+
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.title','How ranks work')+'</h3>'+
      '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.percentage','How the percentage goes up')+'</h4>'+
@@ -567,7 +589,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     try{dialog.showModal();}catch(_){closeRankHelp(true);}
    }
    root.addEventListener('pagehide',()=>closeRankHelp());
-   function rankIdentity(view){const rank=view?.rank;return rank?_auxInline(rank.key,rank.name)+(view.hasGrant?' <span class="level-rank-badge" role="img" aria-label="'+_auxEsc(_aux('uiC.ranks.reward.gold-badge','Gold Badge'))+'">✦</span>':''):'—';}
+  function rankIdentity(view){const rank=view?.rank;return rank?rankLabelHtml(view,rank)+(view.hasGrant?' <span class="level-rank-badge" role="img" aria-label="'+_auxEsc(_aux('uiC.ranks.reward.gold-badge','Gold Badge'))+'">✦</span>':''):'—';}
    function rankMeter({rank,cards}){
     const max=rank.required,localized=(n,opts)=>root.BOI18nAuthored?.numberText?.(String(n),opts)??String(n);
     const value=max===null?100:Math.max(0,Math.min(100,Math.floor(cards*100/max))),percent=localized(value+'%',{percent:true});
@@ -637,6 +659,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
      const modalOpen=!$('#overlay')?.hidden,line=modalOpen?$('#dialog-body > .levels-ranks'):null;
      if(!line&&!hud)return;
      const view=rankView();
+     paintRankRadiant(view);
      if(openRankRewards&&(!view||modalOpen))closeRankRewards();
       if(hud){
         const hidden=!view;if(hud.hidden!==hidden){if(hidden)hud.querySelector('.level-rank-up')?.remove();hud.hidden=hidden;}
@@ -660,7 +683,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    if(!view||view.tier!==tier)return;
    line.querySelector('.level-rank-banner')?.remove();
    const banner=document.createElement('p');banner.className='level-rank-banner';banner.setAttribute('role','status');
-   banner.textContent=_aux('uiC.ranks.rankUpBanner','Rank up: {rank}',{rank:_aux(view.rank.key,view.rank.name)});
+   banner.textContent=_aux('uiC.ranks.rankUpBanner','Rank up: {rank}',{rank:rankLabelText(view,view.rank)});
    line.append(banner);
    clearTimeout(rankBannerTimer);rankBannerTimer=setTimeout(()=>banner.remove(),6000);
   }

@@ -966,3 +966,35 @@ body.bo-pixelate .sheet,body.bo-pixelate .wm-panel,body.bo-pixelate button,body.
 body.bo-pixelate .joker-card,body.bo-pixelate .card,body.bo-pixelate .tray-wrap{box-shadow:none}
 .toast-reason{display:block;margin-top:3px;font-size:11.5px;font-weight:650;line-height:1.35;letter-spacing:.1px;opacity:.8;overflow-wrap:anywhere;text-align:left}
 .build-stamp{margin:14px 0 0;font-size:10px;line-height:1.6;letter-spacing:.4px;color:var(--muted);opacity:.85;text-align:right}
+
+/* v19-12 · radiant frame (committed rank tier 10 and up). One attribute on the
+   document element switches it on, and it is written from the same committed
+   rank view the widget paints. Everything here is static except a single slow
+   sweep inside the rank bar itself: it repaints only its own 6px strip, it is
+   clipped to the bar, and prefers-reduced-motion drops it entirely while the
+   static golden accent stays. No deck, hand or card rule is touched. */
+/* The gold pill is painted by an ID-anchored rule at (1,3,0); the accent has to
+   mirror that selector to win, or the badge keeps the plain frame. */
+html[data-rank-radiant="on"] :is(#dialog-body,#rank-hud) > .levels-ranks[data-rank-frame="gold"] > .level-rank-value{
+  border-color:#ffe9a3;color:#fff6d8;
+  box-shadow:0 0 0 1px #8a6a14,0 0 10px #ffd76a80,0 0 22px #ffb43c3d;
+}
+html[data-rank-radiant="on"] .level-rank-badge{background:#fff6d8;box-shadow:0 0 0 1px #ffe9a3,0 0 10px #ffd76a99}
+html[data-rank-radiant="on"] .level-rank-meter progress{
+  --rank-fill:linear-gradient(90deg,#8a5a00,#ffd76a 55%,#fff6d8);
+  box-shadow:0 0 8px #ffd76a59;
+}
+html[data-rank-radiant="on"] .level-rank-track::before{
+  content:"";position:absolute;left:0;top:50%;width:100%;height:6px;transform:translateY(-50%);
+  border-radius:4px;pointer-events:none;clip-path:inset(0 0 0 0);
+  background-image:linear-gradient(90deg,#ffd76a00,#fff6d8d9,#ffd76a00);
+  background-repeat:no-repeat;background-size:38% 100%;background-position:-45% 0;
+  animation:bo-radiant-sweep 7s linear 1.2s infinite;
+}
+@keyframes bo-radiant-sweep{0%{background-position:-45% 0}100%{background-position:145% 0}}
+html[data-rank-radiant="on"] #level-hud .xp-track{box-shadow:0 0 9px #ffd76a4d}
+html[data-rank-radiant="on"] #level-hud .level-badge{box-shadow:0 0 10px #ffd76a66}
+html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:0 0 16px #ffd76a59,0 6px 18px #0009}
+@media (prefers-reduced-motion:reduce){
+  html[data-rank-radiant="on"] .level-rank-track::before{animation:none;background-image:none}
+}
