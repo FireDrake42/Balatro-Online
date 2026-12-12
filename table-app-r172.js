@@ -2547,7 +2547,9 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
 /* Internal ledger validators name the invariant they enforce, which is useful in
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 function playerMessage(text){const s=text==null?'':String(text);
-if(!/^(?:XP cost policy|Expansion rewards|Poker ledger|Materials ledger|Cost policy|Slots ledger): /.test(s))return s;
+// Two additions for the live blocker: the native XP coordinator's own message and
+// the save validator's "Unsupported ..." family. Everything else keeps its text.
+if(!/^(?:XP cost policy|Expansion rewards|Poker ledger|Materials ledger|Cost policy|Slots ledger|Native Player XP): /.test(s)&&!/^Unsupported /.test(s))return s;
 try{const box=window.BODiagnosticsNotices=window.BODiagnosticsNotices||[];box.push({at:Date.now(),text:s});if(box.length>20)box.shift();console.warn('Table notice kept for diagnosis:',s)}catch(_){}
 return 'Something in the table\u2019s numbers needs attention. Your save is safe; the details are in the console.'}
 function toast(text,authored=null){const node=$('#toast');node.removeAttribute('data-i18n');node.removeAttribute('data-i18n-params');node.textContent=companionSystemText(playerMessage(text));if(authored&&_foodToastBindings.has(authored)&&window.BOI18nCatalogs?.['en-US']?.[authored.key]===authored.source&&text===authored.source.replace('{value1}',authored.params.value1.source)&&node.textContent===text){node.setAttribute('data-i18n',authored.key);node.setAttribute('data-i18n-params',JSON.stringify(authored.params));i18n?.apply(node);}decorateMoney($('#toast'));$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),3200)}
@@ -5338,6 +5340,9 @@ if(tableDidRender){
   function choose(kind, id) {
     var ok = kind === 'back' ? unlockedBack(id) : unlockedSkin(id);
     if (!ok) return false;
+    // Already in use: no storage write and no rerender. A tap that changes no
+    // value must never detach the control it came from.
+    if ((kind === 'back' ? activeBack() : activeSkin()) === id) return true;
     var h = host(), patch = {};
     patch[kind] = id;
     var saved = h && typeof h.save === 'function' ? h.save(patch) : false;
@@ -5348,7 +5353,11 @@ if(tableDidRender){
   }
 
   document.addEventListener('click', function (event) {
-    var node = event.target && event.target.closest ? event.target.closest('[data-fp-back],[data-fp-skin],[data-fp-curse]') : null;
+    // Scoped to the two picker containers on purpose: paint() also puts
+    // data-fp-back / data-fp-skin on <body> for the CSS hooks, so an unscoped
+    // closest() matched the whole page and every tap wrote the settings blob
+    // and rebuilt #app, detaching the control the player had just pressed.
+    var node = event.target && event.target.closest ? event.target.closest('#funpack-cosmetics [data-fp-back],#funpack-cosmetics [data-fp-skin],#funpack-curse [data-fp-curse]') : null;
     if (!node) return;
     if (node.hasAttribute('data-fp-curse')) {
       var id = node.getAttribute('data-fp-curse') || '';
