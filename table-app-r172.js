@@ -933,7 +933,21 @@ function validateFeatureBank(key,raw){if(CS?.validateBank)CS.validateBank(key,ra
 // Only the private whole-owner host callbacks can share an immediately preceding
 // schema call. Standalone feature validation still takes the full path.
 function validateNativeHostBank(key,raw,schema,history){if(typeof schema!=='function'||schema!==CS?.validateBank||(raw!==null&&typeof raw!=='string'))return validateFeatureBank(key,raw);return validateFeatureBankDetails(key,raw,history);}
-function validateFeatureBankDetails(key,raw,history){if(raw===null)return true;const value=history&&nativeCompoundProof.readOwnedBank(raw,key,history)||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Paired native bank needs attention.');if(key===PROFILE){validateCompanionProfile(value,history);const p=value.progression;if(!p||!Number.isInteger(p.level)||p.level<1||p.level>100||!Number.isFinite(p.totalXp)||p.totalXp<0||!Number.isFinite(value.runs)||value.runs<0)throw Error('Native progression bank needs attention.');}else if(key===SAVE&&!validRun(value,history,history?raw:undefined))throw Error('Paired native RUN needs attention.');return true;}
+/* v19-19 perf: this is a pure function of (key, raw, history). The same bytes are
+   validated several times per action. Memoise by exact raw string and by history
+   identity; any byte or context change is a miss. */
+ const FEATURE_BANK_CACHE_LIMIT=8,featureBankCache=new Map(),featureBankHistoryCache=new WeakMap();
+ const featureBankIsObject=v=>v!==null&&(typeof v==='object'||typeof v==='function');
+ function validateFeatureBankDetails(key,raw,history){
+  if(raw===null)return true;
+  const bucket=featureBankIsObject(history)?(()=>{let m=featureBankHistoryCache.get(history);if(!m){m=new Map();featureBankHistoryCache.set(history,m)}return m})():featureBankCache;
+  const k=key+(featureBankIsObject(history)?'':'|'+typeof history),seen=bucket.get(k);
+  if(seen&&seen.has(raw))return true;
+  featureBankValidate(key,raw,history);
+  if(!seen)bucket.set(k,new Map([[raw,1]]));else{if(seen.size>=FEATURE_BANK_CACHE_LIMIT)seen.delete(seen.keys().next().value);seen.set(raw,1)}
+  return true;
+ }
+ function featureBankValidate(key,raw,history){const value=history&&nativeCompoundProof.readOwnedBank(raw,key,history)||JSON.parse(raw);if(!value||typeof value!=='object'||Array.isArray(value))throw Error('Paired native bank needs attention.');if(key===PROFILE){validateCompanionProfile(value,history);const p=value.progression;if(!p||!Number.isInteger(p.level)||p.level<1||p.level>100||!Number.isFinite(p.totalXp)||p.totalXp<0||!Number.isFinite(value.runs)||value.runs<0)throw Error('Native progression bank needs attention.');}else if(key===SAVE&&!validRun(value,history,history?raw:undefined))throw Error('Paired native RUN needs attention.');return true;}
  function nativeRecoveryExport(){try{
  // Every key the origin holds, plus the known names even when absent: a backup
  // that lists only a fixed set misses real data (it missed five keys on 12-12).
@@ -2515,46 +2529,7 @@ function saveFunpackCosmetics(patch){
     assertEconomyWritable();prefs=next;return true;
   }catch(_){return false;}
 }
-const FUNPACK_ROLL_COST=Object.freeze({gems:3,stones:5});
-// Item 9: roll one Joker's edition and pay for it with Materials. The engine
-// rolls with the same edition() the shop uses; this only moves the money and
-// the save. Nothing is charged unless the edition really improved, and if the
-// run cannot be saved the edition is put back and the Materials refunded.
-function funpackRollEdition(uid){
- try{
-  if(!run||!['select','play','shop','pack'].includes(run.phase))return Promise.resolve({ok:false,reason:'phase'});
-  if(!E||typeof E.editionRollPreview!=='function')return Promise.resolve({ok:false,reason:'unavailable'});
-  const preview=E.editionRollPreview(run,uid);
-  if(!preview||preview.ok!==true)return Promise.resolve({ok:false,reason:(preview&&preview.reason)||'unavailable'});
-  if(preview.improved!==true)return Promise.resolve({ok:true,improved:false,from:preview.from,to:preview.from,charged:false});
-  const ledger=materialsOwner();
-  if(!ledger||!navigator.locks?.request)return Promise.resolve({ok:false,reason:'payments'});
-  // The ledger's earn() wants every material field, so the refund is spelled out
-  // instead of reusing the two-field price object (that shape is rejected).
-  const refund=function(){try{return Promise.resolve(ledger.earn({gems:FUNPACK_ROLL_COST.gems,stones:FUNPACK_ROLL_COST.stones,clusters:0},{at:Date.now(),kind:'edition_roll_refund'}));}catch(_){return Promise.resolve(null);}};
-  if(funpackRollBusy)return Promise.resolve({ok:false,reason:'busy'});
-  funpackRollBusy=true;
-  return Promise.resolve(ledger.spend(FUNPACK_ROLL_COST,{at:Date.now(),kind:'edition_roll'})).then(function(paid){
-   if(!paid||paid.ok!==true)return {ok:false,reason:paid&&paid.code==='insufficient'?'materials':'payments'};
-   let applied=false;
-   try{applied=E.applyEdition(run,uid,preview.to)===true;}catch(_){applied=false;}
-   if(!applied)return refund().then(function(){return {ok:false,reason:'apply'};});
-   let saved=false;
-   try{saved=persist()===true;}catch(_){saved=false;}
-   if(!saved){
-    try{E.applyEdition(run,uid,preview.from);}catch(_){}
-    return refund().then(function(){return {ok:false,reason:'save'};});
-   }
-   try{window.BOAudio?.sfx('joker');}catch(_){}
-   return {ok:true,improved:true,from:preview.from,to:preview.to,charged:true};
-  },function(error){return {ok:false,reason:error&&error.code==='insufficient'?'materials':'payments'};}).then(function(result){
-   funpackRollBusy=false;
-   if(result&&result.ok===true){try{render();}catch(_){}}
-   return result||{ok:false,reason:'payments'};
-  },function(){funpackRollBusy=false;return {ok:false,reason:'payments'};});
- }catch(_){return Promise.resolve({ok:false,reason:'error'});}
-}
-try{window.BOFunpackHost=Object.freeze({version:1,save:saveFunpackCosmetics,level:()=>playerLevel(),prefs:()=>prefs,render:()=>render(),run:()=>run,rollEdition:funpackRollEdition,rollCost:FUNPACK_ROLL_COST});}catch(_){/* Cosmetics are optional; a missing host only hides the pickers. */}
+try{window.BOFunpackHost=Object.freeze({version:1,save:saveFunpackCosmetics,level:()=>playerLevel(),prefs:()=>prefs,render:()=>render(),run:()=>run});}catch(_){/* Cosmetics are optional; a missing host only hides the pickers. */}
 function saveMovingPanelLayout(layout){if(!movingPanelsReady()||window.BOMovingPanels?.validate(layout)!==true)return false;const next={...prefs,panelLayout:window.BOMovingPanels.normalize(layout)};try{assertEconomyWritable();if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))return false;assertEconomyWritable();prefs=next;return true}catch(_){return false}}
 function abandonRunButton(){return run&&['select','play','cashout','shop','pack'].includes(run.phase)?btn('Abandon run','abandon-run','danger small'):''}
 function movingModeButton(){return playerLevel()<10?'':btn('Moving Mode','moving-mode','ghost small',page!=='game'||!run,'title="Move whole panels only. Save keeps the layout in this save slot; Reset restores the original."'+viewSurface('movingMode'))}
@@ -2571,7 +2546,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
  * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-17\u00b7n \u00b7 ca90838a';
+const BUILD_STAMP='v19-21\u00b7r \u00b7 f63e75fc';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -2885,7 +2860,7 @@ function nativeActPrelude(){
  if(!work||typeof work.then!=='function')return work;
  const pending=Promise.resolve(work).then(ok=>{if(nativeActPreludePending===pending)nativeActPreludePending=null;return ok},error=>{if(nativeActPreludePending===pending)nativeActPreludePending=null;throw error});nativeActPreludePending=pending;return pending;
 }
-let materialsStore=null,funpackRollBusy=false;
+let materialsStore=null;
 function materialsOwner(){
  if(materialsStore)return materialsStore;
  try{
@@ -2956,10 +2931,14 @@ function colourfulMark(c){
 function cardHTML(c,context='hand',i=0){if(c.faceDown){return `<button class="playing-card card-back ${['hand','deck'].includes(context)&&selected.includes(String(c.id))?'selected':''} ${run?.forcedCardId===c.id?'forced-card':''}" data-card="${esc(c.id)}" data-context="${context}" data-index="${i}" aria-label="Face-down card${run?.forcedCardId===c.id?' · must play':''}" ${context==='hand'?`aria-pressed="${selected.includes(String(c.id))}"`:''}><span class="card-back-glyph">♠</span><span class="mod-label">${run?.forcedCardId===c.id?'MUST PLAY':'FACE DOWN'}</span></button>`}const rank=ranks[c.rank]||c.rank,red=c.suit==='H'||c.suit==='D',isSelected=selected.includes(String(c.id));const enh=c.enhancement&&c.enhancement!=='none'?c.enhancement:'';const edition=c.edition==='polychrome'?'poly':c.edition==='holographic'?'holo':c.edition;const stone=enh==='stone';const colour=colourfulMark(c),description=descriptionText(E.describeCard(c),c),saga=E.sagaCardLayers(c),chain=context==='hand'&&E.selectionGroup(run,c.id).length>1;const desc=description+(colour?' · '+colour.name:'')+(chain?' · Wiggler chain':'');const layers=c.paper||c.emeraldLayers||colour||saga.length||chain?`<span class="card-layer-marks" aria-hidden="true">${c.emeraldLayers?`<span class="card-layer-gem">◆${esc(c.emeraldLayers)}</span>`:''}${c.paper?'<span class="card-layer-paper">P</span>':''}${colour?.html||''}${saga.map(layer=>`<span class="card-layer-paper">${({Ice:'❄1','Packed Ice':'❄2',Frozen:'❄3',Thorny:'✷'})[layer]}</span>`).join('')}${chain?'<span class="card-layer-paper">↔</span>':''}</span>`:'';return `<button class="playing-card ${red?'red':''} ${enh?'enh-'+esc(enh):''} ${edition?'edition-'+esc(edition):''} ${['hand','deck'].includes(context)&&isSelected?'selected':''} ${c.debuffed?'debuffed-card':''} ${c.zapped?'zapped-card':''} ${run?.forcedCardId===c.id?'forced-card':''}" data-card="${esc(c.id)}" data-context="${context}" data-index="${i}" aria-label="${esc(desc)}" title="${esc(desc)}" ${context==='hand'?`aria-pressed="${isSelected}"`:''}><span class="corner">${stone?'◆':esc(rank)}<br>${stone?'':suits[c.suit]||'?'}</span><span class="suit-big">${stone?'◆':suits[c.suit]||'?'}</span>${!stone&&[11,12,13].includes(c.rank)?'<span class="custom-face-portrait" aria-hidden="true"></span>':''}<span class="corner bottom">${stone?'◆':esc(rank)}<br>${stone?'':suits[c.suit]||'?'}</span>${run?.forcedCardId===c.id?'<span class="mod-label">MUST PLAY</span>':c.debuffed?'<span class="mod-label">DEBUFFED</span>':enh?`<span class="mod-label">${esc(enh.toUpperCase())}</span>`:''}${layers}${c.zapped?'<span class="zap-insignia" aria-hidden="true">ϟ</span>':''}${c.seal?`<span class="seal seal-${esc(c.seal)}" title="${esc(c.seal)} seal"></span>`:''}</button>`}
 function jokerDef(j){return E.jokers.find(x=>x.id===j.id)||j}
 function mothimHealthHTML(j){const hp=E.mothimHP?E.mothimHP(j):3;return `<div class="mothim-health" role="meter" aria-label="Mothim health" aria-valuemin="0" aria-valuemax="3" aria-valuenow="${hp}" aria-valuetext="${hp} of 3 HP"><span class="mothim-health-fill" style="width:${hp/3*100}%" aria-hidden="true"></span><span class="mothim-health-label">${hp}/3 HP</span></div>`}
+// One predicate decides the chitin skin, so every surface shares it.
+function bugSkinClass(id){return E.isBugJoker&&E.isBugJoker(id)?' bug-joker':'';}
 function jokerHTML(j,i,context='owned'){
  const d=jokerDef(j),rarity=['common','uncommon','rare','legendary'].includes(d.rarity)?d.rarity:'common',desc=descriptionText(d.description||j.description,j),inactive=E.isJokerActive?!E.isJokerActive(j):j.disabled||j.permanentDisabled,mothimOwned=j.id==='mothim'&&context==='owned';let hash=0;for(const c of String(j.id))hash+=c.charCodeAt(0);
  const ed=j.edition==='polychrome'?'poly':j.edition==='holographic'?'holo':j.edition,glyph=({royal_joker:'♛',dragon:'♞',venipede_joker:'✺',mantis:'⋈',mothim:'❖'})[j.id]||emblems[hash%emblems.length],health=mothimOwned?' · '+(E.mothimHP?E.mothimHP(j):3)+'/3 HP · Inspect for Attack Boss':'';
- const card=`<button class="joker-card ${ed?'edition-'+esc(ed):''} ${inactive?'disabled-joker':''}" data-rarity="${rarity}" data-joker="${i}" data-joker-id="${esc(j.id)}" data-joker-uid="${esc(j.uid||'')}"${context==='owned'?` data-run-id="${esc(run._uiId||'')}"`:''} data-context="${context}" title="${esc(viewName(d.name)+'\n'+localizedDescriptionText(d.description||j.description,j)+health)}" aria-label="Inspect ${esc(viewName(d.name))}: ${esc(localizedDescriptionText(d.description||j.description,j)+health)}"><span class="joker-rarity">${esc(d.rarity||'Joker')}</span><span class="joker-emblem" aria-hidden="true">${JA?.html(j.id)||glyph}</span><span class="joker-name">${viewNameHTML(d.name)}${context==='owned'&&E.validateJokerEvolution(j)&&E.evolutionInfo(j)?.evolved?' · Evolved':''}</span>${mothimOwned?'<span class="mothim-attack-hint">Attack Boss ↗</span>':''}<span class="joker-stickers">${j.eternal?'<span title="Eternal: cannot be sold or destroyed">E</span>':''}${j.perishable?`<span title="Perishable: ${esc(j.perishTally||0)} rounds remaining">P${esc(j.perishTally||0)}</span>`:''}${j.rental?'<span title="Rental: costs $3 every played round">$3</span>':''}</span></button>`;
+ /* has-counter reserves the strip's own band, so the line can never sit on the
+    name or the art (the card box itself does not change). */
+ const card=`<button class="joker-card${bugSkinClass(j.id)}${context==='inspect'||!jokerScaleLine(j,context)?'':' has-counter'} ${ed?'edition-'+esc(ed):''} ${inactive?'disabled-joker':''}" data-rarity="${rarity}" data-joker="${i}" data-joker-id="${esc(j.id)}" data-joker-uid="${esc(j.uid||'')}"${context==='owned'?` data-run-id="${esc(run._uiId||'')}"`:''} data-context="${context}" title="${esc(viewName(d.name)+'\n'+localizedDescriptionText(d.description||j.description,j)+health)}" aria-label="Inspect ${esc(viewName(d.name))}: ${esc(localizedDescriptionText(d.description||j.description,j)+health)}"><span class="joker-rarity">${esc(d.rarity||'Joker')}</span><span class="joker-emblem" aria-hidden="true">${JA?.html(j.id)||glyph}</span><span class="joker-name">${viewNameHTML(d.name)}${context==='owned'&&E.validateJokerEvolution(j)&&E.evolutionInfo(j)?.evolved?' · Evolved':''}</span>${mothimOwned?'<span class="mothim-attack-hint">Attack Boss ↗</span>':''}<span class="joker-stickers">${j.eternal?'<span title="Eternal: cannot be sold or destroyed">E</span>':''}${j.perishable?`<span title="Perishable: ${esc(j.perishTally||0)} rounds remaining">P${esc(j.perishTally||0)}</span>`:''}${j.rental?'<span title="Rental: costs $3 every played round">$3</span>':''}</span>${context==='inspect'?'':jokerScaleHTML(j,context)}</button>`;
  return mothimOwned?`<div class="mothim-owned" data-mothim-uid="${esc(j.uid)}">${mothimHealthHTML(j)}${card}</div>`:card;
 }
 const PET_CATALOGUE=Object.freeze([{"name":"Navi the Fairy","species":"","personality":"","kind":"named"},{"name":"Mothim","species":"","personality":"","kind":"named"},{"name":"Bee","species":"","personality":"","kind":"named"},{"name":"Mantis","species":"","personality":"","kind":"named"},{"name":"Dialga","species":"","personality":"","kind":"named"},{"name":"Krillion","species":"","personality":"","kind":"named"},{"name":"Rayquaza","species":"","personality":"","kind":"named"},{"name":"Jade the Dolphin","species":"","personality":"","kind":"named"},{"name":"Dratini","species":"","personality":"","kind":"named"},{"name":"Venipede","species":"","personality":"","kind":"named"},{"name":"Corphish","species":"","personality":"","kind":"named"},{"name":"Eelektrik","species":"","personality":"","kind":"named"},{"name":"Tatsugiri","species":"","personality":"","kind":"named"},{"name":"Ledyba","species":"","personality":"","kind":"named"},{"name":"Nimbus Nib","species":"Cloud-puff fox","personality":"Curious; celebrates small discoveries.","kind":"original"},{"name":"Tumblehalo","species":"Ribbon-tailed sky otter","personality":"Playful; turns mistakes into gentle jokes.","kind":"original"},{"name":"Puddlewing","species":"Kite-winged pufflet","personality":"Adventurous; loves sharing travel stories.","kind":"original"},{"name":"Wispwhistle","species":"Breeze-fluted alpaca","personality":"Patient; enjoys humming cheerful tunes.","kind":"original"},{"name":"Comet Crumb","species":"Pocket-comet tortoise","personality":"Steady; reminds friends to enjoy the journey.","kind":"original"},{"name":"Pip Orchard","species":"Acorn-crowned orchard pony","personality":"Helpful; loves making everyone feel included.","kind":"original"},{"name":"Peachpocket","species":"Peachpod dormouse","personality":"Thoughtful; remembers little acts of kindness.","kind":"original"},{"name":"Berrybutton","species":"Berry-flecked puffquail","personality":"Sociable; starts lighthearted conversations.","kind":"original"},{"name":"Pear Parasol","species":"Umbrella-pear capybara","personality":"Relaxed; always has a calm, friendly thought.","kind":"original"},{"name":"Apricot Antler","species":"Blossom-antlered cloud fawn","personality":"Gentle; notices beautiful everyday details.","kind":"original"},{"name":"Foldle","species":"Origami hedgehog","personality":"Inventive; enjoys simple craft ideas.","kind":"original"},{"name":"Ribbon Rook","species":"Silk-ribbon rook","personality":"Polite; loves giving sincere compliments.","kind":"original"},{"name":"Patch Patter","species":"Quilt-patch tapir","personality":"Comforting; enjoys cosy movie discussions.","kind":"original"},{"name":"Thimbletuff","species":"Thimble-hatted wool puff","personality":"Earnest; finds fun in learning new things.","kind":"original"},{"name":"Buttonboat","species":"Button-shelled pond skimmer","personality":"Easygoing; likes imaginary seaside outings.","kind":"original"},{"name":"Chime Cheeks","species":"Windchime chinchilla","personality":"Cheerful; makes up tiny friendly melodies.","kind":"original"},{"name":"Tempo Tuft","species":"Four-footed drum puff","personality":"Bouncy; loves finding rhythms in daily life.","kind":"original"},{"name":"Lullabell","species":"Bell-flower snail","personality":"Unhurried; offers kind, reassuring remarks.","kind":"original"},{"name":"Maraca Mango","species":"Maraca-tailed fruit lemur","personality":"Expressive; likes lighthearted dance stories.","kind":"original"},{"name":"Piccolo Pebble","species":"Pebble-bodied flute finch","personality":"Observant; shares curious, friendly questions.","kind":"original"},{"name":"Coral Cuddle","species":"Coral-crowned sea huglet","personality":"Affectionate; enjoys talking about friendship.","kind":"original"},{"name":"Bubblebrim","species":"Bubble-sailed sea skater","personality":"Optimistic; finds something fun in rainy days.","kind":"original"},{"name":"Pearl Pancake","species":"Pearl-spotted pancake ray","personality":"Mellow; enjoys silly breakfast debates.","kind":"original"},{"name":"Kelp Kettle","species":"Teapot-shaped kelp seal","personality":"Welcoming; loves imagining friendly tea parties.","kind":"original"},{"name":"Tidaltuft","species":"Star-foam shore pup","personality":"Loyal; cheers on friends without pressure.","kind":"original"},{"name":"Fern Fable","species":"Fern-frilled book badger","personality":"Imaginative; tells gentle woodland tales.","kind":"original"},{"name":"Mossmallow","species":"Moss-cushion wombat","personality":"Peaceful; appreciates quiet, happy moments.","kind":"original"},{"name":"Acorn Atlas","species":"Acorn-backed mini mammoth","personality":"Dependable; likes helping friends explore ideas.","kind":"original"},{"name":"Clover Caper","species":"Clover-eared hop rabbit","personality":"Sprightly; loves playful word puzzles.","kind":"original"},{"name":"Twiggle","species":"Twig-loop mini moose","personality":"Curious; asks thoughtful questions about nature.","kind":"original"},{"name":"Snow Souffle","species":"Snow-souffle ram","personality":"Cosy; enjoys stories about helping neighbours.","kind":"original"},{"name":"Frostfreckle","species":"Cotton-ice penguin","personality":"Witty; shares harmless little jokes.","kind":"original"},{"name":"Mittenmoon","species":"Mitten-foot snow paca","personality":"Considerate; likes finding comfort in simple things.","kind":"original"},{"name":"Flurryfloss","species":"Snowflake-maned cloud pony","personality":"Dreamy; invents cheerful make-believe journeys.","kind":"original"},{"name":"Icicle Ibis","species":"Ice-ribbon ibis","personality":"Graceful; loves discussing music and colours.","kind":"original"},{"name":"Biscuit Bloom","species":"Petal-winged biscuit puff","personality":"Sunny; celebrates everyone's different tastes.","kind":"original"},{"name":"Custard Skipper","species":"Pudding-cloud hop bean","personality":"Energetic; enjoys silly but kind observations.","kind":"original"},{"name":"Toffee Tangle","species":"Toffee-ribbon tumble puff","personality":"Good-humoured; sees new possibilities in mix-ups.","kind":"original"},{"name":"Sprinkle Sprout","species":"Seedpod cupcake chick","personality":"Enthusiastic; enjoys sharing new hobbies.","kind":"original"},{"name":"Marmalade Mallow","species":"Orange-jelly cushion sloth","personality":"Relaxed; finds delight in taking a gentle pace.","kind":"original"},{"name":"Orbit Oat","species":"Oat-shaped moon yak","personality":"Thoughtful; likes asking friendly space questions.","kind":"original"},{"name":"Starlace","species":"Lace-star lantern jelly","personality":"Gentle; makes up hopeful bedtime adventures.","kind":"original"},{"name":"Cosy Cosmos","species":"Pocket-planet panda","personality":"Friendly; loves hearing different points of view.","kind":"original"},{"name":"Moon Mochi","species":"Moon-dimpled mochi hare","personality":"Playful; invents cheerful names for constellations.","kind":"original"},{"name":"Aurora Aster","species":"Aurora-maned star ferret","personality":"Wonder-filled; spots beauty in ordinary places.","kind":"original"},{"name":"Tickletock","species":"Spring-tail toy duckling","personality":"Upbeat; makes gentle jokes about everyday routines.","kind":"original"},{"name":"Whirligig Walt","species":"Walnut-wheeled toy gecko","personality":"Inventive; loves imagining useful little gadgets.","kind":"original"},{"name":"Spool Sprinter","species":"Spool-backed windup stoat","personality":"Resourceful; celebrates practice rather than perfection.","kind":"original"},{"name":"Pocket Parade","species":"Accordion-legged toy terrier","personality":"Sociable; enjoys friendly celebrations of small wins.","kind":"original"},{"name":"Hinge Honey","species":"Wood-ribbon toy swallow","personality":"Patient; likes explaining how simple things work.","kind":"original"},{"name":"Doodle Dew","species":"Pencil-frilled pond doodle","personality":"Creative; enjoys making up colourful stories.","kind":"original"},{"name":"Petal Perch","species":"Flower-seat bud bouncer","personality":"Welcoming; always leaves room for another friend.","kind":"original"},{"name":"Sprig Sonata","species":"Violin-leaf meadow cricket","personality":"Musical; likes comparing cheerful film soundtracks.","kind":"original"},{"name":"Tulip Tumble","species":"Tulip-cup piglet","personality":"Good-natured; laughs kindly at its own silly ideas.","kind":"original"},{"name":"Dandelion Dimple","species":"Dandelion-puff dodo","personality":"Hopeful; loves sharing gentle wishes for tomorrow.","kind":"original"},{"name":"Opal Oolong","species":"Opal-teacup pangolin","personality":"Courteous; enjoys cosy chats about new interests.","kind":"original"},{"name":"Quartz Quibble","species":"Quartz-bubble quokka","personality":"Inquisitive; enjoys friendly, never-mean debates.","kind":"original"},{"name":"Amber Amble","species":"Amber-glow mini bison","personality":"Dependable; offers calm encouragement.","kind":"original"},{"name":"Pebble Praline","species":"Pebble-petal armadillo","personality":"Practical; likes turning big ideas into little steps.","kind":"original"},{"name":"Citrine Cuddle","species":"Citrine-cushion sky squirrel","personality":"Generous; loves sharing interesting discoveries.","kind":"original"},{"name":"Maple Mingle","species":"Maple-winged plush goose","personality":"Sociable; welcomes everyone's favourite stories.","kind":"original"},{"name":"Russet Ruffle","species":"Leaf-frilled mini ostrich","personality":"Lively; enjoys playful language and tongue twisters.","kind":"original"},{"name":"Conker Coo","species":"Conker-capped round pigeon","personality":"Modest; notices when somebody has been helpful.","kind":"original"},{"name":"Pumpkin Purl","species":"Pumpkin-knit turtle","personality":"Cosy; enjoys crafts and cheerful seasonal stories.","kind":"original"},{"name":"Harvest Hush","species":"Hay-cloud mini llama","personality":"Peaceful; enjoys appreciating a good day's effort.","kind":"original"},{"name":"Drizzle Dazzle","species":"Rainbow-bead platypus","personality":"Optimistic; finds fun plans for rainy afternoons.","kind":"original"},{"name":"Brolly Bean","species":"Umbrella-backed puddle chameleon","personality":"Adaptable; likes trying new, friendly ideas.","kind":"original"},{"name":"Mist Meringue","species":"Mist-curl sugar swan","personality":"Graceful; enjoys calm conversations about art.","kind":"original"},{"name":"Raindrop Rollo","species":"Rolling raindrop puff","personality":"Jolly; invents harmless little guessing games.","kind":"original"},{"name":"Rainbow Rusk","species":"Rainbow-toast puffin","personality":"Quirky; loves cheerful breakfast conversation.","kind":"original"},{"name":"Satchel Skim","species":"Story-satchel kangaroo","personality":"Adventurous; shares gentle imaginary travel tales.","kind":"original"},{"name":"Compass Cress","species":"Compass-petal garden roller","personality":"Helpful; enjoys finding kind ways forward.","kind":"original"},{"name":"Postcard Puff","species":"Postcard-winged plush grifflet","personality":"Expressive; loves hearing about happy memories.","kind":"original"},{"name":"Lantern Lilt","species":"Lantern-tailed sky fennec","personality":"Considerate; makes ordinary moments feel special.","kind":"original"},{"name":"Button Breeze","species":"Floating dandelion walrus","personality":"Good-humoured; enjoys funny but gentle observations.","kind":"original"},{"name":"Confetti Cormorant","species":"Confetti-plume mini cormorant","personality":"Festive; celebrates effort without boasting.","kind":"original"},{"name":"Festival Flump","species":"Ribbon-mallow plush boar","personality":"Warm; enjoys making every friend feel welcome.","kind":"original"},{"name":"Jingle Juniper","species":"Juniper-bell ribbon llama","personality":"Musical; likes inventing friendly celebration songs.","kind":"original"},{"name":"Streamer Squeak","species":"Streamer-maned carnival mouse","personality":"Playful; enjoys making up kind comedy scenes.","kind":"original"},{"name":"Tinsel Toot","species":"Tinsel-frilled trumpet newt","personality":"Enthusiastic; loves cheerful musical surprises.","kind":"original"},{"name":"Crayon Cobalt","species":"Crayon-crested colour salamander","personality":"Creative; enjoys imagining new colour combinations.","kind":"original"},{"name":"Puzzle Pippin","species":"Puzzle-poncho raccoon","personality":"Thoughtful; treats puzzles as fun, not a competition.","kind":"original"},{"name":"Velvet Vellum","species":"Velvet-backed storybook hippo","personality":"Imaginative; enjoys friendly stories about teamwork.","kind":"original"},{"name":"Glimmer Gnocchi","species":"Glowing dumpling albatross","personality":"Easygoing; likes sharing playful food ideas.","kind":"original"},{"name":"Wishwhorl","species":"Wish-ribbon spiral floof","personality":"Hopeful; enjoys talking about kind, achievable dreams.","kind":"original"}].map(p=>Object.freeze(p)));
@@ -3043,7 +3022,7 @@ function renderCollection(){
  const list=entries.filter(j=>(j.name+' '+viewName(j.name)+' '+descriptionText(j.description,j,true)+' '+localizedDescriptionText(j.description,j,true)).toLowerCase().includes(search.toLowerCase()));
  const cards=list.map(j=>{
   const owned=found(j),rank=pro&&!owned&&PRO_COLLECTION_JOKERS.has(j.id);
-  return `<article class="collection-entry ${owned?'earned':''}"${rank?` data-rank-collection-joker="${esc(j.id)}"`:''}><span class="meta-badge">${owned?'✓ Acquired':rank?rankBadge:esc(j.rarity||categories[collectionKind])}</span>${jokers?`<span class="joker-emblem collection-joker-art" aria-hidden="true">${JA?.html(j.id)||''}</span>`:''}<h3 style="margin-top:12px">${viewNameHTML(j.name)}</h3><p class="effect-description">${descriptionHTML(j.description,j,true)}</p>${jokers?coinJokerCard(j):''}</article>`;
+  return `<article class="collection-entry${jokers?bugSkinClass(j.id):''} ${owned?'earned':''}"${rank?` data-rank-collection-joker="${esc(j.id)}"`:''}><span class="meta-badge">${owned?'✓ Acquired':rank?rankBadge:esc(j.rarity||categories[collectionKind])}</span>${jokers?`<span class="joker-emblem collection-joker-art" aria-hidden="true">${JA?.html(j.id)||''}</span>`:''}<h3 style="margin-top:12px">${viewNameHTML(j.name)}</h3><p class="effect-description">${descriptionHTML(j.description,j,true)}</p>${jokers?jokerScaleHTML(j,'collection'):''}${jokers?coinJokerCard(j):''}</article>`;
  });
  return `<div class="section-head"><h2>Your growing collection.</h2><p>${acquired} / ${entries.length} acquired</p></div><div class="catalog-controls"><select id="collection-kind" aria-label="Collection category">${Object.entries(categories).map(([id,name])=>`<option value="${id}" ${collectionKind===id?'selected':''}>${name}</option>`).join('')}</select><input class="search" id="catalog-search" aria-label="Search collection" placeholder="Search names or effects…" value="${esc(search)}"><span class="count">${list.length} results</span></div><p class="build-note">Entries are available content, not automatic discoveries. Acquiring a card or buying a voucher updates this ledger; viewing the catalog does not.${jokers&&E.jokers.length<150?' '+(150-E.jokers.length)+' additional Jokers are still in development.':''}</p>${rankNote}<div class="collection-grid">${cards.join('')||'<p class="empty-message">No matching entries.</p>'}</div>`;
 }
@@ -3084,6 +3063,12 @@ function paintRoundScore(){
  return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div>${bankrollResource()}<div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${E.isBossRush(run)?rushLabel():E.kartLive(run)?'LAP <b>'+fmt(run.ante)+' / '+fmt(run.kart.winAnte)+'</b>':'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
 function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
 function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
+// Orbital Tag names the hand it will level. The engine hands the preview over
+// with the same call that resolves it, so the text can never disagree with the
+// level that happens.
+function orbitalTagLine(tag){const t=tag&&tag.target;if(!t||!run)return null;const before=Math.max(1,Number(run.levels?.[t.hand])||1);return {line:'Levels up '+t.name+' +'+t.levels+' Lvls',before,after:before+Number(t.levels||0)};}
+function tagTargetHTML(tag){const info=orbitalTagLine(tag);return info?`<span class="tag-target">${descriptionHTML(info.line,{id:'orbital',name:'Orbital Tag'})}</span><span class="tag-levels" aria-hidden="true">L${info.before} → L${info.after}</span>`:'';}
+function tagTargetTitle(tag){const info=orbitalTagLine(tag);return info?' '+descriptionTitleAttribute(info.line,{id:'orbital',name:'Orbital Tag'}):'';}
 function tagDefinition(id){return (E.tags||[]).find(tag=>tag.id===id)||{id,name:String(id||'Unknown tag'),description:'Pending reward from this run.'}}
 function pendingTags(){return (Array.isArray(run?.tags)?run.tags:[]).map(tag=>typeof tag==='string'?tag:tag?.id).filter(id=>typeof id==='string'&&id)}
 function doubleTagCount(){return Number.isSafeInteger(run?.doubleTags)&&run.doubleTags>0?run.doubleTags:0}
@@ -3093,6 +3078,71 @@ function tagTray(){
  const ids=pendingTags(),doubles=doubleTagCount(),groups=new Map();for(const id of ids)groups.set(id,(groups.get(id)||0)+1);
  const tagButton=(id,count,future=false)=>{const d=tagDefinition(id);return `<button class="owned-tag${future?' is-double':''}" data-action="inspect-tag" data-tag-id="${esc(id)}" data-tag-kind="${future?'double':'pending'}" data-tag-count="${count}" ${descriptionTitleAttribute(d.description,d,true)} aria-label="Inspect ${esc(viewName(d.name))}: ${count}${future?' future '+(count===1?'copy':'copies'):' pending'}"><span class="owned-tag-icon" aria-hidden="true">${esc(d.icon||'◇')}</span><span>${viewNameHTML(d.name)}</span><b class="owned-tag-count">×${count}</b></button>`};
  return `<section data-move-panel="tags" class="owned-tags"${viewSurface('ownedTags')} aria-label="Owned tags"><div class="owned-tags-heading"><h3>Owned tags</h3><small><span data-pending-tag-count="${ids.length}">${ids.length} pending</span> · <span data-double-tag-count="${doubles}">${doubles} future Double ${doubles===1?'Tag':'Tags'}</span></small></div><div class="owned-tags-list">${[...groups].map(([id,count])=>tagButton(id,count)).join('')}${doubles?tagButton('double',doubles,true):''}${!ids.length&&!doubles?'<p class="owned-tags-empty">No pending tags.</p>':''}</div>${ids.includes('buffoon')?btn('Open owed Mega Buffoon · free','open-tag-pack','ghost small owned-tag-redeem',!canOpenPendingTagPack())+(!canOpenPendingTagPack()?'<small class="owned-tag-wait">This saved reward can be opened between blinds or in the shop.</small>':''):''}</section>`;
+}
+/* ---- item 8 · the moment a poker hand levels up -------------------------
+ * One CustomEvent from the engine (bo:hand-level-up) is the only trigger, so
+ * the UI never re-derives it. The paint that follows the event runs first; the
+ * moment starts on the next frame against the fresh nodes, merges several
+ * level-ups in the same tick into one, and leaves nothing running afterwards.
+ */
+var LEVEL_ANIM_MS=520,LEVEL_ANIM_REDUCED_MS=240;
+function levelAnimReduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches===true;}catch(_){return false;}}
+function levelAnimTargets(hand){var out=[];try{for(var node of document.querySelectorAll('.poker-hand-level')){var holder=node.closest('[data-hand-key]');if(holder&&holder.getAttribute('data-hand-key')===hand)out.push(node);}}catch(_){return [];}return out;}
+function levelRollText(node,from,to,ms){
+  var overlay=document.createElement('span');
+  overlay.className='bo-level-roll';overlay.setAttribute('aria-hidden','true');
+  node.classList.add('is-rolling');node.appendChild(overlay);
+  var started=null,frame=0,finished=false;
+  var finish=function(){if(finished)return;finished=true;if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=0;node.classList.remove('is-rolling');if(overlay.parentNode)overlay.parentNode.removeChild(overlay);};
+  var step=function(now){if(started===null)started=now;var t=Math.min(1,(now-started)/ms),ease=1-Math.pow(1-t,3),value=Math.round(from+(to-from)*ease);
+    overlay.textContent='L'+value;
+    if(t<1)frame=typeof requestAnimationFrame==='function'?requestAnimationFrame(step):0;else finish();};
+  overlay.textContent='L'+from;
+  if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(step);else finish();
+  return finish;
+}
+function spawnLevelSparks(node){
+  var sparks=[],radius=13;
+  for(var i=0;i<6;i++){var angle=(Math.PI*2*i)/6-Math.PI/2,spark=document.createElement('i');
+    spark.className='bo-level-spark';spark.setAttribute('aria-hidden','true');
+    spark.style.setProperty('--dx',(Math.cos(angle)*radius).toFixed(1)+'px');
+    spark.style.setProperty('--dy',(Math.sin(angle)*radius).toFixed(1)+'px');
+    spark.style.setProperty('--delay',(i*12)+'ms');
+    node.appendChild(spark);sparks.push(spark);}
+  return sparks;
+}
+function runLevelAnim(pending){
+  var nodes=levelAnimTargets(pending.hand);if(!nodes.length)return;
+  var reduced=levelAnimReduced(),ms=reduced?LEVEL_ANIM_REDUCED_MS:LEVEL_ANIM_MS;
+  for(var node of nodes){
+    node.classList.remove('is-level-up');
+    node.classList.add('is-level-up');
+    var finishRoll=levelRollText(node,pending.from,pending.level,ms);
+    var sparks=reduced?[]:spawnLevelSparks(node);
+    (function(node,sparks,finishRoll){
+      var done=false;
+      var cleanup=function(){
+        if(done)return;done=true;
+        node.classList.remove('is-level-up');
+        if(typeof finishRoll==='function')finishRoll();
+        for(var spark of sparks)if(spark.parentNode)spark.parentNode.removeChild(spark);
+        node.removeEventListener('animationend',cleanup);
+      };
+      node.addEventListener('animationend',cleanup);
+      setTimeout(cleanup,ms+90);
+    })(node,sparks,finishRoll);
+  }
+}
+var levelAnimPending=null,levelAnimFrame=0;
+function queueLevelAnim(detail){
+  if(!detail||!detail.hand||!Number.isFinite(Number(detail.level)))return;
+  try{if(document.hidden===true)return;}catch(_){return;}
+  var levels=Number(detail.levels)||1,level=Number(detail.level);
+  if(levelAnimPending&&levelAnimPending.hand===detail.hand)
+    levelAnimPending={hand:detail.hand,level:level,from:Math.min(levelAnimPending.from,Math.max(1,level-levels)),levels:levelAnimPending.levels+levels};
+  else levelAnimPending={hand:detail.hand,level:level,from:Math.max(1,level-levels),levels:levels};
+  if(levelAnimFrame||typeof requestAnimationFrame!=='function')return;
+  levelAnimFrame=requestAnimationFrame(function(){levelAnimFrame=0;var pending=levelAnimPending;levelAnimPending=null;if(pending)runLevelAnim(pending);});
 }
 function inspectTag(id,kind){
  const count=kind==='double'&&id==='double'?doubleTagCount():pendingTags().filter(value=>value===id).length;if(!count)return;
@@ -3239,7 +3289,7 @@ function legendaryBossControl(){
  if(state.spent)return `<div class="tag-info" data-rank-boss-skip="spent" data-i18n="uiC.ranks.bossSkip.spent">Legendary choice already used this run</div>`;
  return btn('Play without Boss effect','rank-boss-skip','ghost small');
 }
- function renderBlinds(){const rush=E.isBossRush(run),kart=E.kartLive(run);return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${rush?rushLabel():(kart?'Lap ':'Ante ')+fmt(run.ante)}</div><h2 style="margin-top:8px">Pick your next move.</h2></div><span class="pill">${esc(run.deckId)} deck</span></div><div class="blind-choice-grid">${(rush?[2]:[0,1,2]).map(i=>{const b=safeBlind({...run,blindIndex:i});const cur=i===run.blindIndex;return `<article class="blind-choice ${cur?'current':i<run.blindIndex?'done':''}" data-blind-kind="${['small','big','boss'][i]}"><div class="blind-symbol">${i===2?'✦':i===1?'◆':'♣'}</div><h3>${viewNameHTML(b.name)}</h3><p class="effect-description">${descriptionHTML(b.description||'Reach the target score.',i===2?run.bossId:'')}</p><div class="target">${fmt(b.target)}</div><div class="tiny-label" style="margin-top:8px">Reward ${kart?kartCoinText(2*(b.reward||0)):'$'+(b.reward||0)}</div>${cur?btn('Play blind','start-blind','primary'):btn(i<run.blindIndex?'Passed':'Upcoming','none','',true)}${cur&&i===2?legendaryBossControl():''}${cur&&i<2?`<div class="tag-info">${viewNameHTML(b.tag?.name||'Skip for a tag')}</div>${btn('Skip → tag','skip-blind','ghost small')}`:''}</article>`}).join('')}</div>${rush?'<p class="hint" data-i18n="rush.note">Five Boss blinds only. Bosses cannot be skipped. Progress advances when you cash out.</p>':"<p class=\"hint\">Skipping trades this blind's payout and shop for its tag. Boss blinds cannot be skipped.</p>"}</section>`}
+ function renderBlinds(){const rush=E.isBossRush(run),kart=E.kartLive(run);return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${rush?rushLabel():(kart?'Lap ':'Ante ')+fmt(run.ante)}</div><h2 style="margin-top:8px">Pick your next move.</h2></div><span class="pill">${esc(run.deckId)} deck</span></div><div class="blind-choice-grid">${(rush?[2]:[0,1,2]).map(i=>{const b=safeBlind({...run,blindIndex:i});const cur=i===run.blindIndex;return `<article class="blind-choice ${cur?'current':i<run.blindIndex?'done':''}" data-blind-kind="${['small','big','boss'][i]}"><div class="blind-symbol">${i===2?'✦':i===1?'◆':'♣'}</div><h3>${viewNameHTML(b.name)}</h3><p class="effect-description">${descriptionHTML(b.description||'Reach the target score.',i===2?run.bossId:'')}</p><div class="target">${fmt(b.target)}</div><div class="tiny-label" style="margin-top:8px">Reward ${kart?kartCoinText(2*(b.reward||0)):'$'+(b.reward||0)}</div>${cur?btn('Play blind','start-blind','primary'):btn(i<run.blindIndex?'Passed':'Upcoming','none','',true)}${cur&&i===2?legendaryBossControl():''}${cur&&i<2?`<div class="tag-info"${tagTargetTitle(b.tag)}>${viewNameHTML(b.tag?.name||'Skip for a tag')}${tagTargetHTML(b.tag)}</div>${btn('Skip → tag','skip-blind','ghost small')}`:''}</article>`}).join('')}</div>${rush?'<p class="hint" data-i18n="rush.note">Five Boss blinds only. Bosses cannot be skipped. Progress advances when you cash out.</p>':"<p class=\"hint\">Skipping trades this blind's payout and shop for its tag. Boss blinds cannot be skipped.</p>"}</section>`}
 let handSelectionView=null;
 function handSelectionPresentation(level=playerLevel()){
  const count=selected.length,limit=selectionLimit(level),discardLimit=selectionLimit(level,'discard'),unknown=run.hand.some(c=>c.faceDown&&selected.includes(String(c.id)));
@@ -3254,7 +3304,7 @@ function handSelectionPresentation(level=playerLevel()){
 function renderPlay(){reconcileHandSelection();const p=handSelectionPresentation(),last=run.lastResult?.name?run.lastResult:null;
  const name=p.royal?royalHandNameHTML(p.name).replace('<span ','<span data-hand-preview-name '):`<span data-hand-preview-name>${esc(p.label)}</span>`;
  const badge=p.handLevel?pokerHandLevelHTML(p.handLevel,p.name):'<span class="poker-hand-level"><span> </span></span>';
- return `<section class="table-surface bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="table-title"><div class="eyebrow">Build your hand</div><h2>${name}<span data-hand-preview-badge${p.handLevel?'':' hidden'}> ${badge}</span></h2><div class="score-pair"><span class="chips-pill">${p.chips}</span><span style="color:var(--muted)">×</span><span class="mult-pill">${p.mult}</span></div><p>Base hand values · cards and Jokers apply when played</p></div><div class="hand-row">${run.hand.map((c,i)=>cardHTML(c,'hand',i)).join('')}</div><div class="hand-footer"><span class="selection-caption">${p.caption}</span><div class="sort-buttons"><button data-action="sort-rank" aria-pressed="${(run.handSortMode||'rank')==='rank'}">Rank</button><button data-action="sort-suit" aria-pressed="${run.handSortMode==='suit'}">Suit</button></div></div><div class="game-actions">${btn(p.play,'play','blue',p.noPlay)}${btn(p.discard,'discard','danger',p.noDiscard)}</div><p class="hint">${effectTextHTML('Tap cards to select · hold any card to inspect · keep ×Mult after +Mult within the same scoring phase.')}</p></section>${last?`<button class="result-strip" data-action="score-log">Last: ${scoredHandNameHTML(last)} ${pokerHandLevelHTML(last.handLevel,last.name)} → <b>${fmt(last.total)}</b> <span style="float:right">Details ↗</span></button>`:''}`}
+ return `<section class="table-surface bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="table-title"><div class="eyebrow">Build your hand</div><h2>${name}<span data-hand-preview-badge data-hand-key="${esc(p.key||'')}"${p.handLevel?'':' hidden'}> ${badge}</span></h2><div class="score-pair"><span class="chips-pill">${p.chips}</span><span style="color:var(--muted)">×</span><span class="mult-pill">${p.mult}</span></div><p>Base hand values · cards and Jokers apply when played</p></div><div class="hand-row">${run.hand.map((c,i)=>cardHTML(c,'hand',i)).join('')}</div><div class="hand-footer"><span class="selection-caption">${p.caption}</span><div class="sort-buttons"><button data-action="sort-rank" aria-pressed="${(run.handSortMode||'rank')==='rank'}">Rank</button><button data-action="sort-suit" aria-pressed="${run.handSortMode==='suit'}">Suit</button></div></div><div class="game-actions">${btn(p.play,'play','blue',p.noPlay)}${btn(p.discard,'discard','danger',p.noDiscard)}</div><p class="hint">${effectTextHTML('Tap cards to select · hold any card to inspect · keep ×Mult after +Mult within the same scoring phase.')}</p></section>${last?`<button class="result-strip" data-action="score-log">Last: ${scoredHandNameHTML(last)} ${pokerHandLevelHTML(last.handLevel,last.name)} → <b>${fmt(last.total)}</b> <span style="float:right">Details ↗</span></button>`:''}`}
 function bindHandSelectionView(){
  const root=page==='game'&&run?.phase==='play'?$('#app [data-move-panel="phase-play"]'):null;
  handSelectionView=root?{root,run,hand:run.hand,potions:run.potions,clock:potionClockSignature,level:playerLevel(),prefs}:null;
@@ -3511,7 +3561,12 @@ function paintStageB(){
   if(el.disabled===enable)el.disabled=!enable;
  }
 }
- function renderShop(){if(isFoodBarOpen())return window.BOFoodBar.html(foodHost().status());const sh=run.shop||{items:[],packs:[]},voucherRows=[sh.voucher,sh.cinemaVoucher],goldObservation=stageGoldViewClock();
+ // Aura on the reroll button: the heat is read from the same cost the button
+// charges (shop.rerollCost, after vouchers, the level perk and food quotes),
+// so the colour can never quote a different price than the payment does.
+function rerollHeat(cost){const n=Number(cost);if(!Number.isFinite(n)||n<=1)return 0;return Math.max(0,Math.min(1,(n-1)/9));}
+function rerollHeatAttr(cost,free){const heat=free?0:rerollHeat(cost);return `style="--reroll-heat:${heat.toFixed(3)}" data-reroll-heat="${heat.toFixed(3)}"`;}
+function renderShop(){if(isFoodBarOpen())return window.BOFoodBar.html(foodHost().status());const sh=run.shop||{items:[],packs:[]},voucherRows=[sh.voucher,sh.cinemaVoucher],goldObservation=stageGoldViewClock();
   const rankFree=E.rankFreeReroll(run),freeReroll=rankFree||E.momentumFreeReroll(run),banked=E.momentumStatus(run)?.rerolls||0;
   const badge=banked?`<span class="momentum-reroll-badge" data-momentum-reroll="${banked}" data-i18n-skip title="${banked} free Shop reroll${banked===1?'':'s'} banked">Momentum · ${banked>99?'99+':banked} free</span>`:'';
    const rerollLabel=(rankFree?viewCopy('uiC.ranks.freeRerollReady','Free reroll'):freeReroll?'Free reroll':'Reroll · '+(E.kartLive(run)?shopPriceHTML(E.shopOfferQuote(run,'reroll')):'$'+fmt(sh.rerollCost||0)))+badge;
@@ -3526,7 +3581,7 @@ function paintStageB(){
     const percent=quote.source!=='race-coins'&&polished&&!offer.sold&&quote.referenceText!==null?pricing.realPercent(Object.getOwnPropertyDescriptor(offer,'bankrollOffer')?.value):null;
    return btn(offer.sold&&sold!==null?sold:verb+' · '+shopPriceHTML(quote,percent),action,style+(percent===null?'':' bankroll-real-discount'),offer.sold||!quote.affordable,extra);
   };
-  return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Improve your next hand</div><h2 style="margin-top:8px">The shop.</h2></div><div class="actions">${playerLevel()>=60?btn(foodTicketsHTML(window.BOFoods.info(run).tickets),'food-bar-open','small'):''}${btn(rerollLabel,'reroll','ghost small',!freeReroll&&!canAfford(sh.rerollCost))}${goldButton('reroll',undefined,'gold-reroll','Reroll',goldObservation)}${btn('Next blind →','leave-shop','primary small')}</div></div><div class="shop-grid">${sh.items.map((item,i)=>{const q=E.shopOfferQuote(run,'item',i);return `<article class="shop-item ${item.sold?'sold':''}">${item.type==='joker'?jokerHTML(item,i,'shop'):item.type==='card'&&item.card?cardHTML(item.card,'shop',i):`<div class="pack-glyph">${item.type==='planet'?'☀':item.type==='tarot'?'☽':'✦'}</div><h3>${viewNameHTML(item.name)}</h3>`}<p class="effect-description">${descriptionHTML(item.card?E.describeCard(item.card):item.description||'Inspect to learn more.',item)}</p>${['tarot','planet'].includes(item.type)?'<div class="actions shop-use-actions">':''}${offerButton(item,q,'Sold','Buy','buy','primary small',`data-index="${i}"`)}${item.sold?'':goldButton('item',i,'gold-buy','Buy',goldObservation)}${['tarot','planet'].includes(item.type)?offerButton(item,q,null,'Use','buy-use','small',`data-index="${i}" title="Pay this price and use immediately. For targeted Tarots, select cards in Deck first."`)+(!item.sold?goldButton('item-use',i,'gold-buy-use','Use',goldObservation):'')+'</div>':''}</article>`;}).join('')}</div><div class="shop-lower">${voucherRows.some(Boolean)?`<div class="shop-grid">${voucherRows.map((v,i)=>{if(!v)return '';const q=E.shopOfferQuote(run,'voucher',i);return `<article class="shop-item voucher ${v.sold?'sold':''}"${i?' data-cinema-encore="true"':''}><div class="pack-glyph">▤</div><h3>${viewNameHTML(v.name)}</h3>${i?'<div class="tiny-label">Cinema Night encore</div>':''}<p class="effect-description">${descriptionHTML(v.description,v)}</p>${offerButton(v,q,'Redeemed','Redeem','buy-voucher','small',`data-index="${i}"`)}${v.sold?'':goldButton('voucher',i,'gold-buy-voucher','Redeem',goldObservation)}</article>`;}).join('')}</div>`:'<div class="shop-item"><p>No voucher available.</p></div>'}<div class="shop-grid">${sh.packs.map((p,i)=>{const q=E.shopOfferQuote(run,'pack',i);return `<article class="shop-item ${p.sold?'sold':''}"><div class="pack-glyph">${p.type==='celestial'||p.name?.includes('Celestial')?'☀':p.type==='arcana'||p.name?.includes('Arcana')?'☽':p.type==='bug'||p.name?.includes('Bug')?'⬢':'▣'}</div><h3>${viewNameHTML(p.name)}</h3><p class="effect-description">${descriptionHTML(p.description||'Open and choose cards.',p)}</p>${offerButton(p,q,'Opened','Open','open-pack','small',`data-index="${i}"`)}${p.sold?'':goldButton('pack',i,'gold-open-pack','Open',goldObservation)}</article>`;}).join('')}</div></div><p class="hint">Rerolls replace shelf cards only—not packs or vouchers. Tap a Joker to inspect its exact effect.</p></section>`}
+  return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Improve your next hand</div><h2 style="margin-top:8px">The shop.</h2></div><div class="actions">${playerLevel()>=60?btn(foodTicketsHTML(window.BOFoods.info(run).tickets),'food-bar-open','small'):''}${btn(rerollLabel,'reroll','ghost small',!freeReroll&&!canAfford(sh.rerollCost),rerollHeatAttr(sh.rerollCost,freeReroll))}${goldButton('reroll',undefined,'gold-reroll','Reroll',goldObservation)}${btn('Next blind →','leave-shop','primary small')}</div></div><div class="shop-grid">${sh.items.map((item,i)=>{const q=E.shopOfferQuote(run,'item',i);return `<article class="shop-item ${item.sold?'sold':''}">${item.type==='joker'?jokerHTML(item,i,'shop'):item.type==='card'&&item.card?cardHTML(item.card,'shop',i):`<div class="pack-glyph">${item.type==='planet'?'☀':item.type==='tarot'?'☽':'✦'}</div><h3>${viewNameHTML(item.name)}</h3>`}<p class="effect-description">${descriptionHTML(item.card?E.describeCard(item.card):item.description||'Inspect to learn more.',item)}</p>${['tarot','planet'].includes(item.type)?'<div class="actions shop-use-actions">':''}${offerButton(item,q,'Sold','Buy','buy','primary small',`data-index="${i}"`)}${item.sold?'':goldButton('item',i,'gold-buy','Buy',goldObservation)}${['tarot','planet'].includes(item.type)?offerButton(item,q,null,'Use','buy-use','small',`data-index="${i}" title="Pay this price and use immediately. For targeted Tarots, select cards in Deck first."`)+(!item.sold?goldButton('item-use',i,'gold-buy-use','Use',goldObservation):'')+'</div>':''}</article>`;}).join('')}</div><div class="shop-lower">${voucherRows.some(Boolean)?`<div class="shop-grid">${voucherRows.map((v,i)=>{if(!v)return '';const q=E.shopOfferQuote(run,'voucher',i);return `<article class="shop-item voucher ${v.sold?'sold':''}"${i?' data-cinema-encore="true"':''}><div class="pack-glyph">▤</div><h3>${viewNameHTML(v.name)}</h3>${i?'<div class="tiny-label">Cinema Night encore</div>':''}<p class="effect-description">${descriptionHTML(v.description,v)}</p>${offerButton(v,q,'Redeemed','Redeem','buy-voucher','small',`data-index="${i}"`)}${v.sold?'':goldButton('voucher',i,'gold-buy-voucher','Redeem',goldObservation)}</article>`;}).join('')}</div>`:'<div class="shop-item"><p>No voucher available.</p></div>'}<div class="shop-grid">${sh.packs.map((p,i)=>{const q=E.shopOfferQuote(run,'pack',i);return `<article class="shop-item ${p.sold?'sold':''}"><div class="pack-glyph">${p.type==='celestial'||p.name?.includes('Celestial')?'☀':p.type==='arcana'||p.name?.includes('Arcana')?'☽':p.type==='bug'||p.name?.includes('Bug')?'⬢':'▣'}</div><h3>${viewNameHTML(p.name)}</h3><p class="effect-description">${descriptionHTML(p.description||'Open and choose cards.',p)}</p>${offerButton(p,q,'Opened','Open','open-pack','small',`data-index="${i}"`)}${p.sold?'':goldButton('pack',i,'gold-open-pack','Open',goldObservation)}</article>`;}).join('')}</div></div><p class="hint">Rerolls replace shelf cards only—not packs or vouchers. Tap a Joker to inspect its exact effect.</p></section>`}
 function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost small')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
 function renderRushEnd(){const won=run.phase==='boss-rush-won',n=run.runMode.cleared;return `<section class="panel end-screen bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="end-icon">${won?'♛':'♠'}</div><div class="eyebrow">${rushLabel()}</div><h1 data-i18n="${won?'rush.won':'rush.ended'}">${won?'Boss Rush complete!':'Boss Rush ended'}</h1><p data-i18n="rush.result" data-i18n-params="${esc(JSON.stringify({n}))}">${n} / 5 Bosses cleared. This result is not a classic game win or loss.</p>${run.lastResult?`<p class="final-scored-hand">Last hand: ${scoredHandNameHTML(run.lastResult)} ${pokerHandLevelHTML(run.lastResult.handLevel,run.lastResult.name)}</p>`:''}<div class="stat-grid"><div class="stat-box"><small>Best hand</small><strong>${fmt(run.stats?.bestHand||run.lastResult?.total||0)}</strong></div><div class="stat-box"><small>Hands played</small><strong>${run.stats?.handsPlayed||0}</strong></div><div class="stat-box"><small>Final bank</small><strong>$${fmtBank(run.money)}</strong></div></div><div class="hero-buttons">${btn('Choose a new deck','menu','primary')}</div></section>`}
  function renderKartFinish(b){
@@ -3685,7 +3740,43 @@ function inspectCard(id,context){
 const jokerChipBanks=new Set(['runner','ice_cream','square_joker','castle','wee_joker','krillistic','mantis']);
 const jokerXMultBanks=new Set(['constellation','madness','vampire','hologram','lucky_cat','ramen','campfire','eternal_campfire','glass_joker','hit_the_road','canio','yorick','obelisk']);
 function adderHidden(){return Object.entries(E.adderHidden).reduce((mask,[key,bit])=>viewAllowed(key)?mask:mask|bit,0);}
- function jokerCurrentLines(j,context){
+ // The card's live counter line. Reads the value through the engine's own
+// scaling table (the exact expression the effect scores with), at paint time,
+// and memoises only the rendered string keyed by every input it depends on.
+const scaleLineCache=new Map();
+function jokerScaleLine(j,context){
+  if(!E.jokerScaling)return null;
+  const owned=context==='owned',active=E.isJokerActive?E.isJokerActive(j):!(j.disabled||j.permanentDisabled);
+  /* the collection is reachable with no run open: the base value still comes from
+     the same table, so the entry quotes the counter the Joker starts with. */
+  const src=run||EMPTY_RUN;
+  const counter=Number.isFinite(j.counter)?j.counter:(owned?null:E.jokerCounterStart?E.jokerCounterStart(src,j.id):null);
+  if(counter===null||counter===undefined)return null;
+  const ocean=!!(src.world&&src.world.area==='ocean'),fairy=!!(Array.isArray(src.jokers)&&src.jokers.some(x=>x&&x.id==='fairy_joker'));
+  const key=j.id+'|'+counter+'|'+context+'|'+(ocean?1:0)+(fairy?1:0)+(active?1:0);
+  const hit=scaleLineCache.get(key);if(hit!==undefined)return hit;
+  let view=null;try{view=E.jokerScaling(src,{id:j.id,counter,edition:j.edition})}catch(_){view=null}
+  const num=n=>fmt(Number(Number(n).toFixed(8)));
+  let text=null;
+  if(view){
+    /* Card-sized wording: the same numbers, in a strip that never leaves the
+       card. The long tail of the money line is the only shape that used to run
+       to four lines over the art. */
+    const prefix=owned?(active?'Currently':'Stored'):(Number.isFinite(j.counter)?'Offered':'Starts at'),suffix=owned&&!active?' · inactive':'',parts=[];
+    if(view.chips!==undefined)parts.push('+'+num(view.chips)+' Chips');
+    if(view.mult!==undefined)parts.push('+'+num(view.mult)+' Mult');
+    if(view.xmult!==undefined)parts.push('×'+num(view.xmult)+' Mult');
+    if(view.money!==undefined)text=prefix+' $'+num(view.money)+'/round · boss +$2'+suffix;
+    else if(view.handsize!==undefined)text=prefix+' +'+num(view.handsize)+' hand size'+suffix;
+    else if(parts.length)text=prefix+' '+parts.join(' · ')+suffix;
+  }
+  if(scaleLineCache.size>512)scaleLineCache.clear();
+  scaleLineCache.set(key,text);
+  return text;
+}
+const EMPTY_RUN=Object.freeze({jokers:[],world:{},vouchers:[],deck:[]});
+function jokerScaleHTML(j,context){const line=jokerScaleLine(j,context);return line?'<span class="joker-current" aria-hidden="false">'+descriptionHTML(line,j)+'</span>':'';}
+function jokerCurrentLines(j,context){
   const owned=context==='owned',active=E.isJokerActive?E.isJokerActive(j):!(j.disabled||j.permanentDisabled),number=n=>fmt(Number(n.toFixed(8))),prefix=owned?(active?'Currently':'Stored'):Number.isFinite(j.counter)?'Offered':'Starts at',suffix=owned&&!active?' · inactive':'',lines=[];
   if(j.id==='blueprint'||j.id==='brainstorm'){
     if(!owned)return ['Copy target depends on your Joker order after acquisition.'];
@@ -3703,9 +3794,7 @@ function adderHidden(){return Object.entries(E.adderHidden).reduce((mask,[key,bi
   switch(j.id){
    case 'lucky_joker': {const pct=owned?E.probabilityInfo(run).luckyBonusPercent:10;lines.push((owned?'Combined active Lucky Joker bonus: +':'Adds +')+pct.toFixed(2)+'% listed luck');break;}
    case 'cinema_night': if(owned&&(run.cinemaVouchers||[]).length)lines.push(run.cinemaVouchers.length+' voucher encore(s) saved for later shops');break;
-   case 'koopa_troopa_joker':lines.push(prefix+' +'+(j.counter??3)+' hand size'+suffix);break;
    case 'binary_joker':lines.push(owned?'Your target: '+j.binaryTarget.toString(2).padStart(4,'0')+' · +'+Math.max(1,j.binaryTarget)+' Chips on a match'+suffix:'The seeded target is assigned on acquisition.');break;
-   case 'cookie_clicker':lines.push(prefix+' +'+(j.counter??100)+' Chips'+suffix);break;
    case 'beetle_joker':if(owned){const n=run.stats?.scoredSixes??0;lines.push(prefix+' +'+number(n/10)+' Mult · '+number(n)+' physical scoring 6s this run'+suffix);}break;
    case 'seanced_joker':if(owned){const n=run.stats?.spectralsUsed??0;lines.push(number(n)+' Spectrals used · '+(n>=10?'+1 offered option in Spectral packs':'unlocks at 10 used')+suffix);}break;
    case 'super_critical_joker':if(owned){const info=E.probabilityInfo(run);lines.push('Current super-CRIT chance on a non-crit card: '+probabilityNumber(info.superCritEffective*100)+'%'+suffix);}break;
@@ -3714,18 +3803,13 @@ function adderHidden(){return Object.entries(E.adderHidden).reduce((mask,[key,bi
   const evolutionSuits={gluttonous_joker:['clubs','Clubs','first scoring Club retriggers'],lusty_joker:['hearts','Hearts','first scoring Heart gives ×1.5 Mult'],greedy_joker:['diamonds','Diamonds','first scoring Diamond gives +$2 Bank'],wrathful_joker:['spades','Spades','first scoring Spade gives +30 Chips']};
   if(owned&&Object.prototype.hasOwnProperty.call(evolutionSuits,j.id)){const [key,suit,effect]=evolutionSuits[j.id],evo=E.validateJokerEvolution(j)?E.evolutionInfo(j):null;lines.push(!evo?'Evolution save needs attention; progress is not changed.':evo.evolved?'Evolved · 50/50 '+suit+' · '+effect+' once each hand'+suffix:'Evolution · '+evo[key]+'/50 physical scoring '+suit+' this run · at 50, '+effect+' from NEXT hand'+suffix);}
   if(j.id==='drivers_license'&&owned)lines.push('Currently '+(run?.cards||[]).filter(c=>!!c.enhancement||c.paper===true).length+'/16 enhanced cards'+suffix);
-  const bank=jokerMultBanks.has(j.id)?'Mult':jokerChipBanks.has(j.id)?'Chips':jokerXMultBanks.has(j.id)?'×':null;
-  if(bank){
-    const start=jokerXMultBanks.has(j.id)?(j.id==='ramen'?2:1):j.id==='ice_cream'?100:j.id==='popcorn'?20:0,value=Number.isFinite(j.counter)?j.counter:owned?null:start;
-    if(value!==null)lines.push(prefix+' '+(bank==='×'?'×'+(j.id==='eternal_campfire'?String(value):number(value))+' Mult':'+'+number(value)+' '+bank)+suffix);
-  }
+  const scaleLine=jokerScaleLine(j,context);
+  if(scaleLine)lines.push(scaleLine);
   // Non-scoring clocks retain their real units instead of becoming fake Mult.
   if(Number.isFinite(j.counter))switch(j.id){
     case 'boss_disabling_joker':if(owned)lines.push(j.counter>0?number(j.counter)+' Boss '+(j.counter===1?'clear':'clears')+' before it expires'+suffix:'Not armed yet · rolls when you enter a Boss Blind'+suffix);break;
     case 'high_quality_water':if(owned)lines.push(number(j.counter)+' committed '+(j.counter===1?'hand':'hands')+' before it expires'+suffix);break;
-    case 'turtle_bean':lines.push(prefix+' +'+number(j.counter)+' hand size'+suffix);break;
     case 'seltzer':lines.push(number(j.counter)+' played '+(j.counter===1?'hand':'hands')+' of retriggers remaining'+suffix);break;
-    case 'rocket':lines.push(prefix+' $'+number(j.counter)+' per round; Boss wins add $2 before payout'+suffix);break;
     case 'loyalty_card':{const left=6-j.counter%6;lines.push('Next ×4 Mult in '+number(left)+' played '+(left===1?'hand':'hands')+suffix);break;}
     case 'invisible_joker':lines.push(j.counter>=2?'Ready to copy on sale if another Joker and space are available'+suffix:number(j.counter)+' / 2 winning rounds before sale can copy a Joker'+suffix);break;
   }
@@ -3735,7 +3819,6 @@ function adderHidden(){return Object.entries(E.adderHidden).reduce((mask,[key,bi
   else if(['castle','ancient_joker'].includes(j.id)&&whichSuit)lines.push('Current target: '+whichSuit+' ('+suits[j.targetSuit]+')');
   else if(j.id==='mail_in_rebate'&&rank)lines.push('Current target: '+rank);
   else if(j.id==='to_do_list'&&handNames[j.targetHand])lines.push('Current target: '+handNames[j.targetHand]);
-  if(owned&&j.id==='sidestepper')lines.push(prefix+' +'+number(4*(j.counter||0))+' Chips and +'+number(4*(j.counter||0))+' Mult'+suffix);
   if(owned&&j.id==='cataquack')lines.push(prefix+' +'+number(5*(j.counter||0))+' Mult'+suffix);
   if(owned&&j.id==='coin_coffer')lines.push('Stored sale premium: '+sagaSaleTender(E.cofferCoins(j)/2));
   if(owned&&j.id==='swoop')lines.push('Current sell value: '+sagaSaleTender(E.sellValue(j)));
@@ -5323,10 +5406,9 @@ if(tableDidRender){
     '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}',
     '.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}',
     '.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}',
-    '.poker-hand-level.fp-levelup-flash{animation:fp-badge-flash .9s ease-out}',
     '@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}',
     '@keyframes fp-badge-flash{0%,100%{filter:none;transform:none}30%{filter:brightness(2.1) saturate(1.35);transform:scale(1.2)}}',
-    '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-burst,.poker-hand-level.fp-levelup-flash{animation:none}.fp-levelup-burst{opacity:1}}'
+    '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-burst{animation:none}.fp-levelup-burst{opacity:1}}'
   ].join('\n');
 
   function style() {
@@ -5396,8 +5478,8 @@ if(tableDidRender){
   function levelUpBurst(detail) {
     try {
       style();
-      if (document.querySelector('.fp-levelup-burst')) return;
       var d = detail && typeof detail === 'object' ? detail : {};
+      if (document.querySelector('.fp-levelup-burst')) { queueLevelAnim(d); return; }
       var n = Number.isInteger(d.levels) && d.levels > 0 ? d.levels : 1;
       var node = document.createElement('div');
       node.className = 'fp-levelup-burst';
@@ -5410,13 +5492,9 @@ if(tableDidRender){
       name.textContent = handName(d.hand) + (d.level ? ' · Level ' + d.level : '');
       node.appendChild(plus); node.appendChild(name);
       (document.body || document.documentElement).appendChild(node);
-      var badges = document.querySelectorAll('.poker-hand-level');
-      for (var i = 0; i < badges.length; i++) badges[i].classList.add('fp-levelup-flash');
       setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1150);
-      setTimeout(function () {
-        var live = document.querySelectorAll('.poker-hand-level.fp-levelup-flash');
-        for (var j = 0; j < live.length; j++) live[j].classList.remove('fp-levelup-flash');
-      }, 950);
+      // The badge moment belongs to the hand that levelled, not to every badge.
+      queueLevelAnim(d);
     } catch (_) { }
   }
   document.addEventListener('bo:hand-level-up', function (event) { levelUpBurst(event && event.detail); });
@@ -5467,97 +5545,6 @@ if(tableDidRender){
     if (node) pendingCurse = null;
   }, true);
 
-  /* ---- item 9 · Roll an Edition, inside the Materials panel --------------
-   * The panel itself is drawn by bankroll-ui.js, which repaints its own nodes
-   * on a timer, so this section is mounted next to [data-bankroll-builds] and
-   * re-mounted whenever paint() runs. It never writes storage: the app's
-   * rollEdition() charges the ledger under the Web Lock and saves the run.
-   */
-  var ROLL_NAMES = { none: 'None', foil: 'Foil', holo: 'Holo', poly: 'Poly', negative: 'Negative' };
-  var rollBusy = null, rollNote = '';
-
-  function rollCost() {
-    var h = host(), c = h && h.rollCost ? h.rollCost : null;
-    return c && typeof c === 'object' ? c : { gems: 3, stones: 5 };
-  }
-  function jokers() {
-    try { var h = host(), r = h && typeof h.run === 'function' ? h.run() : null; return r && Array.isArray(r.jokers) ? r.jokers : []; } catch (_) { return []; }
-  }
-  function esc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
-  function rollOdds() {
-    try { var h = host(), r = h && typeof h.run === 'function' ? h.run() : null; return window.BO && window.BO.editionRollTable ? window.BO.editionRollTable(r) : null; } catch (_) { return null; }
-  }
-  function rollHTML() {
-    var rows = jokers();
-    if (!rows.length) return '';
-    var cost = rollCost(), odds = rollOdds();
-    var head = '<div class="fp-roll-head"><span class="fp-roll-title">Roll an Edition</span>' +
-      '<span class="fp-roll-cost">' + (cost.gems ? '◆' + cost.gems + ' ' : '') + (cost.stones ? '●' + cost.stones : '') + '</span></div>' +
-      '<p class="fp-roll-note">Pay only if the edition improves. Foil &lt; Holo &lt; Poly &lt; Negative.</p>';
-    if (odds) head += '<p class="fp-roll-odds">Foil ' + (Math.round(odds.foil * 1000) / 10) + '% · Holo ' + (Math.round(odds.holo * 1000) / 10) +
-      '% · Poly ' + (Math.round(odds.poly * 1000) / 10) + '% · Negative ' + (Math.round(odds.negative * 1000) / 10) + '%</p>';
-    var list = rows.map(function (j) {
-      if (!j || !j.uid) return '';
-      var ed = j.edition || 'none', top = ed === 'negative';
-      var label = (window.BO && window.BO.jokers ? (window.BO.jokers.find(function (x) { return x.id === j.id; }) || {}).name : null) || j.id;
-      return '<div class="fp-roll-row"><span class="fp-roll-joker">' + esc(label) + '</span>' +
-        '<span class="fp-roll-edition' + (ed === 'none' ? ' is-none' : '') + '">' + esc(ROLL_NAMES[ed] || ed) + '</span>' +
-        (top ? '<span class="fp-roll-top">Best edition</span>' : '<button type="button" class="fp-roll-btn" data-fp-roll="' + esc(j.uid) + '">Roll</button>') +
-        '</div>';
-    }).join('');
-    return '<div class="fp-roll" data-fp-roll-wrap="1">' + head + list +
-      (rollNote ? '<p class="fp-roll-result" role="status">' + esc(rollNote) + '</p>' : '') + '</div>';
-  }
-  function mount(builds, html) {
-    var box = document.createElement('div');
-    box.className = 'fp-roll';
-    box.setAttribute('data-fp-roll-wrap', '1');
-    box.dataset.fpRollHtml = html;
-    box.innerHTML = html.replace(/^<div class="fp-roll"[^>]*>/, '').replace(/<\/div>$/, '');
-    builds.parentNode.insertBefore(box, builds);
-    return box;
-  }
-  function injectRoll() {
-    var builds = document.querySelector('[data-bankroll-builds]');
-    if (!builds || !builds.parentNode) return;
-    var html = rollHTML(), wrap = builds.parentNode.querySelector('[data-fp-roll-wrap]');
-    if (!html) { if (wrap) wrap.remove(); return; }
-    if (wrap) {
-      if (wrap.dataset.fpRollHtml === html) return;
-      wrap.remove();
-    }
-    mount(builds, html);
-  }
-  document.addEventListener('click', function () { setTimeout(injectRoll, 80); }, true);
-  function rollResult(result) {
-    if (!result || result.ok !== true) {
-      var why = result && result.reason;
-      rollNote = why === 'materials' ? 'Not enough Materials.' : why === 'busy' ? 'The Bank is busy. Try again in a moment.' :
-        why === 'top' ? 'That Joker already has the best edition.' : why === 'phase' ? 'Rolls work during a run.' :
-        why === 'save' ? 'The save did not confirm, so nothing was charged.' : 'That roll did not go through. Nothing was charged.';
-      return;
-    }
-    rollNote = result.charged ? 'Improved: ' + (ROLL_NAMES[result.from] || result.from) + ' → ' + (ROLL_NAMES[result.to] || result.to) + '.' : 'No improvement, so nothing was charged.';
-  }
-  document.addEventListener('click', function (event) {
-    var node = event.target && event.target.closest ? event.target.closest('[data-fp-roll]') : null;
-    if (!node) return;
-    event.preventDefault();
-    if (rollBusy) return;
-    var h = host(), uid = node.getAttribute('data-fp-roll') || '';
-    if (!h || typeof h.rollEdition !== 'function' || !uid) return;
-    node.disabled = true;
-    rollBusy = Promise.resolve(h.rollEdition(uid)).then(function (result) {
-      rollNote = ''; rollResult(result);
-      rollBusy = null;
-      injectRoll();
-      return result;
-    }).catch(function () { rollNote = 'That roll did not go through. Nothing was charged.'; rollBusy = null; injectRoll(); });
-  });
-  window.BOFunpackRoll = Object.freeze({
-    version: 1, html: rollHTML, inject: injectRoll, note: function () { return rollNote; },
-    odds: rollOdds, cost: rollCost
-  });
   window.BOFunpack = Object.freeze({
     version: 1,
     backs: BACKS,

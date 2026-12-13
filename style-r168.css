@@ -1000,3 +1000,77 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
 @media (prefers-reduced-motion:reduce){
   html[data-rank-radiant="on"] .level-rank-track::before{animation:none;background-image:none}
 }
+
+/* Live counter strip on a scaling Joker. Absolutely positioned so it can never
+   resize the card, move the name or reflow the tray: the card box, padding and
+   children keep their exact geometry whether the line exists or not. */
+.joker-card .joker-current{position:absolute;left:3px;right:3px;bottom:15px;z-index:2;display:block;padding:1px 2px;border-radius:5px;background:#0b1b1ee6;color:#f6f1e2;font-size:7.5px;line-height:1.18;letter-spacing:.1px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none;box-shadow:0 1px 3px #0006}
+.inspect-art .joker-card .joker-current{left:4px;right:4px;bottom:19px;font-size:9px;padding:2px 3px;background:#0b1b1ef2}
+@media(max-width:700px){.joker-card .joker-current{bottom:13px;font-size:7px}}
+.collection-entry .joker-current{display:block;margin:6px 0 0;padding:2px 6px;border-radius:6px;background:#0b1b1ee6;color:#f6f1e2;font-size:11px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+/* The counter owns a band of its own inside the card: rarity, art, line, name.
+   Nothing overlaps, the name stays last and fully readable, and the card box
+   keeps its row height so nothing shifts when the line appears. */
+.joker-card.has-counter{justify-content:flex-start;padding:6px 4px 4px;gap:0}
+.joker-card.has-counter .joker-rarity{order:1;flex:0 0 auto;line-height:1.1}
+.joker-card.has-counter .joker-emblem{order:2;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
+.joker-card.has-counter .joker-current{order:3;position:static;left:auto;right:auto;bottom:auto;width:100%;margin:0;flex:0 0 auto;font-size:7px;line-height:1.15;padding:1px 2px;letter-spacing:0;overflow-wrap:anywhere}
+.joker-card.has-counter .joker-name{order:4;flex:0 0 auto;position:relative;z-index:1;font-size:9px;line-height:1.1}
+.inspect-art .joker-card.has-counter{padding:10px 8px 8px}
+.inspect-art .joker-card.has-counter .joker-emblem{font-size:34px}
+.inspect-art .joker-card.has-counter .joker-current{font-size:9px;line-height:1.2}
+.inspect-art .joker-card.has-counter .joker-name{font-size:12px}
+@media(max-width:1050px){.joker-card.has-counter .joker-emblem{font-size:20px}.joker-card.has-counter .joker-name{font-size:8.5px}.joker-card.has-counter .joker-current{font-size:6.8px}}
+@media(min-width:1400px){.joker-card.has-counter .joker-emblem{font-size:28px}.joker-card.has-counter .joker-name{font-size:10px}.joker-card.has-counter .joker-current{font-size:8px}}
+
+/* Orbital Tag target line: the hand it will level, plus the level it moves to.
+   Sits inside the existing tag-info box, so the Blind card keeps its height. */
+.tag-info .tag-target{display:block;margin-top:2px;font-size:10px;line-height:1.3;color:var(--text);font-weight:600}
+.tag-info .tag-levels{display:block;font-size:9px;line-height:1.3;color:var(--muted);font-variant-numeric:tabular-nums;letter-spacing:.2px}
+
+/* Chitin skin for the Bug Joker set. One predicate-driven class, painted on
+   every surface that can show a Joker: tray, shop shelf, pack choice,
+   collection grid and the inspector card. Background, frame and inner glow
+   only: no size, padding, position or hit-box is touched, and the negative
+   edition keeps its own background so editions stay readable. */
+.joker-card.bug-joker:not(.edition-negative){background:linear-gradient(135deg,#efe8c0,#c2cf94 42%,#8fae7f 72%,#dcd4a4);border-color:#d8d09a;box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 0 2px #d8d09a55,inset 0 0 10px #5d7f4f4d,0 4px 0 #0004}
+.joker-card.bug-joker:not(.edition-negative) .joker-emblem{color:#3c5a3f;text-shadow:0 1px 0 #ffffff55}
+.joker-card.bug-joker:not(.edition-negative) .joker-name{color:#1f3a26}
+.joker-card.bug-joker:not(.edition-negative) .joker-rarity{color:#2f4a33}
+.joker-card.bug-joker:not(.edition-negative) .joker-current{background:#122a18e6}
+.inspect-art .joker-card.bug-joker:not(.edition-negative){background:linear-gradient(135deg,#e9e0b4,#b9c88b 42%,#83a374 72%,#d4cb98);box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 0 2px #d8d09a55,inset 0 0 14px #4e6f4280,0 4px 0 #0004}
+.joker-card.bug-joker.disabled-joker{opacity:.65}
+.collection-entry.bug-joker{background:linear-gradient(135deg,#e9e0b4,#c2cf94 42%,#93b183 72%,#dcd4a4);border-color:#d8d09a;box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 10px #5d7f4f4d}
+.collection-entry.bug-joker .joker-emblem{color:#3c5a3f}
+@media(prefers-reduced-motion:reduce){.joker-card.bug-joker:not(.edition-negative){box-shadow:inset 0 0 0 1px #ffffff30,inset 0 0 0 2px #d8d09a55,inset 0 0 10px #5d7f4f4d,0 4px 0 #0004}}
+
+/* Reroll heat: the button gets greener and its aura stronger as the cost it
+   actually charges climbs. One custom property per paint, one block, no
+   timers and no geometry: only background-image, box-shadow and border-color
+   move, so the label never shifts. Static (no pulse), so reduced motion is
+   satisfied by construction. */
+.btn[data-reroll-heat]{background-image:linear-gradient(135deg,hsl(142 30% 30%),hsl(148 calc(30% + var(--reroll-heat) * 28%) calc(27% - var(--reroll-heat) * 13%)));border-color:hsl(146 40% calc(38% + var(--reroll-heat) * 22%));color:#f4f7f0;box-shadow:0 0 calc(var(--reroll-heat) * 9px) hsl(146 62% 52% / calc(var(--reroll-heat) * .8)),0 0 calc(var(--reroll-heat) * 19px) hsl(146 70% 45% / calc(var(--reroll-heat) * .42)),inset 0 0 0 1px hsl(146 45% 74% / calc(var(--reroll-heat) * .5));text-shadow:0 1px 0 #0006}
+.btn[data-reroll-heat][disabled]{background-image:none;box-shadow:none;border-color:var(--line);color:inherit;text-shadow:none}
+@media(prefers-reduced-motion:reduce){.btn[data-reroll-heat]{transition:none}}
+
+/* Hand level-up moment. Transform, opacity and filter only: the badge keeps
+   its box, so the hand rows never shift. The reduced-motion variant is a real
+   visible flash and pop (never a no-op), with no travel, no rotation and no
+   particles; the rolling number overlay is shared by both variants. */
+.poker-hand-level{position:relative;display:inline-block}
+.poker-hand-level.is-level-up{animation:bo-level-pop .52s cubic-bezier(.2,.9,.2,1) both}
+.poker-hand-level.is-level-up:after{content:'';position:absolute;inset:-5px;border-radius:999px;border:2px solid hsl(146 70% 62%);opacity:0;pointer-events:none;animation:bo-level-ring .52s ease-out both}
+.poker-hand-level.is-rolling{color:transparent}
+.poker-hand-level.is-rolling>*{color:transparent}
+.bo-level-roll{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 0 8px hsl(48 90% 60% / .8)}
+.bo-level-spark{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:hsl(48 95% 68%);box-shadow:0 0 6px hsl(48 95% 68% / .9);pointer-events:none;animation:bo-level-spark .46s ease-out both;animation-delay:var(--delay,0ms)}
+@keyframes bo-level-pop{0%{transform:scale(1);text-shadow:0 0 0 #ffe9a300}28%{transform:scale(1.22);text-shadow:0 0 10px #ffe9a3cc,0 0 22px #ffd76a80}100%{transform:scale(1);text-shadow:0 0 0 #ffe9a300}}
+@keyframes bo-level-ring{0%{opacity:.95;transform:scale(.82)}100%{opacity:0;transform:scale(1.4)}}
+@keyframes bo-level-spark{0%{opacity:1;transform:translate(0,0) scale(1)}100%{opacity:0;transform:translate(var(--dx,0),var(--dy,0)) scale(.35)}}
+@media(prefers-reduced-motion:reduce){
+ .poker-hand-level.is-level-up{animation:bo-level-flash .24s ease-out both}
+ .poker-hand-level.is-level-up:after{animation:bo-level-flash-ring .24s ease-out both}
+ .bo-level-spark{display:none}
+}
+@keyframes bo-level-flash{0%{opacity:.45;transform:scale(.98);background:#ffe9a3}55%{opacity:1;transform:scale(1.09);background:#ffd76a}100%{opacity:1;transform:scale(1);background:#f6f1e2}}
+@keyframes bo-level-flash-ring{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}

@@ -1984,13 +1984,33 @@
   function slotsLockSound(target,name,at,options){const column=name==='slots_lock_left'?0:name==='slots_lock_middle'?1:2,v=voice(target,'fx',at,(column-1)*.28,.025),intensity=unit(options&&options.intensity,1),midi=48+column*3;tone(target,v,at,midi,.040,.075*intensity,'triangle',1500,.002,.15);tone(target,v,at,midi+24,.018,.022*intensity,'sine',2200,.002,.1);noise(target,v,at,.013,.014*intensity,1800+column*180,.6,false);return v;}
   // Poker actions are explicit, original motifs on the ordinary guarded SFX bus.
   // Callers own durable action/level-up checks; audio never reads state or saves.
+  /* A level-up cue that grows with the hand level it reports. Level 1 is the
+     original five-note figure, unchanged: rising levels add semitones (one
+     every two levels, capped at level 20), a quieter octave layer at 6 and a
+     second one at 12, and a slightly longer tail. Layers are paid for by
+     scaling the base notes down, so the summed peak stays inside the original
+     ceiling instead of stacking on top of it. Pure numbers, no state. */
+  function pokerLevelUpProfile(level) {
+    const lvl=Math.max(1,Math.min(20,Math.floor(Number(level)||1)));
+    const layers=lvl>=12?2:lvl>=6?1:0;
+    return {level:lvl,semitones:Math.floor((lvl-1)/2),layers,tail:1+(lvl-1)*.02,
+      scale:layers===0?1:layers===1?.78:.62,harmonicGain:layers?1:.0};
+  }
   function pokerSound(target,name,at,options) {
     const v=voice(target,'fx',at,0,.1),intensity=unit(options&&options.intensity,1);
     const notes=name==='poker_select'?[[0,73,.095,.06],[.035,76,.12,.035]]:
       name==='poker_unselect'?[[0,71,.085,.05],[.04,69,.13,.035]]:
       [[0,57,.38,.055],[.095,64,.38,.05],[.19,69,.42,.05],[.285,73,.43,.043],[.38,76,.58,.04]];
-    for(const [offset,note,length,level]of notes)
-      tone(target,v,at+offset,note,length,level*intensity,'sine',2100,.009,.4);
+    const up=name==='poker_level_up'?pokerLevelUpProfile(options&&options.level):null,
+      semis=up?up.semitones:0,stretch=up?up.tail:1,scale=up?up.scale:1;
+    for(const [offset,note,length,gain]of notes)
+      tone(target,v,at+offset,note+semis,length*stretch,gain*scale*intensity,'sine',2100,.009,.4);
+    if(up&&up.layers>=1)
+      for(const [offset,note,length,gain]of notes)
+        tone(target,v,at+offset,note+semis-12,length*stretch,gain*.34*scale*intensity,'sine',1400,.012,.45);
+    if(up&&up.layers>=2)
+      for(const [offset,note,length]of notes)
+        tone(target,v,at+offset,note+semis+12,length*.8,.022*scale*intensity,'triangle',3200,.008,.35);
     return v;
   }
   // Data-authored original per-game voices share every ordinary SFX bus guard:
@@ -2007,7 +2027,7 @@
   function setScene(nextScene){return configure({scene:nextScene});}
   function pokerSelect(){return sfx('poker_select');}
   function pokerUnselect(){return sfx('poker_unselect');}
-  function pokerLevelUp(){return sfx('poker_level_up');}
+  function pokerLevelUp(level){return sfx('poker_level_up',{level:Number(level)||1});}
   /* Measured loop window of the decoded boss track, for the QA that proves the wrap
      carries no silence and no jump. Null until that buffer is the one decoded. */
   function bossLoopInfo() {
@@ -2157,6 +2177,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, pokerLevelUpProfile, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

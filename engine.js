@@ -1711,7 +1711,7 @@
   function summary(s,ignoreManacle) {
     var n=s.jokers.filter(function(j){return j.edition==='negative';}).length,enhanced=enhancedDeck(s),stats=erraticStats(s),tier=rankRewardTier(s);
     var hand=(stats?stats.handSize:8+(s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=43&&s.playerLevel<=100?1:0))+potionEffects(s).handSizeBonus+(level10DealActive(s)?1:0)+(s.deckId==='painted'?(enhanced?3:2):0)+(s.deckId==='twilight'?(enhanced?2:1):0)-(enhanced&&s.deckId==='black'?1:0)+(s.handSizeBonus||0)+(owned(s,'paint_brush')?1:0)+(owned(s,'palette')?1:0)+count(s,'juggler')+2*count(s,'troubadour')-count(s,'merry_andy')-2*count(s,'stuntman')+2*count(s,'dry_bones');
-    s.jokers.forEach(function(j){if((j.id==='turtle_bean'||j.id==='koopa_troopa_joker')&&isJokerActive(j))hand+=j.counter;});
+    s.jokers.forEach(function(j){var hs=jokerScaling(s,j);if(hs&&hs.handsize!==undefined&&isJokerActive(j))hand+=hs.handsize;});
     if(tier>=2)hand++;
     if(tier>=11)hand++;
     if(!ignoreManacle&&activeBoss(s,'manacle'))hand--;
@@ -2100,10 +2100,82 @@
   function destroyCards(s,cards) {var ids={};cards.forEach(function(c){ids[c.id]=true;s.jokers.forEach(function(j){if(!isJokerActive(j))return;if(j.id==='glass_joker'&&c.enhancement==='glass')j.counter+=0.75;if(j.id==='canio'&&face(s,c))j.counter+=1;});});['cards','hand','drawPile','discardPile'].forEach(function(k){s[k]=s[k].filter(function(c){return !ids[c.id];});});pruneSagaLinks(s);}
   function retargetIdol(s,j) {var candidates=s.cards.filter(function(c){return c.enhancement!=='stone';}),target=candidates.length?pick(s,candidates):{rank:14,suit:'S'};j.targetRank=target.rank;j.targetSuit=target.suit;}
   function jokerInstance(s,id,edition) {check(jokerById[id],'Unknown Joker: '+id);var j={id:id,uid:uid(s,'j'),edition:edition||null,price:jokerById[id].price+jokerEditionCost(edition),sellBonus:0,counter:0};
-    if(['constellation','vampire','hologram','lucky_cat','campfire','eternal_campfire','glass_joker','hit_the_road','madness','canio','yorick','obelisk'].indexOf(id)>=0)j.counter=1;
-    if(id==='ice_cream')j.counter=100;if(id==='popcorn')j.counter=20;if(id==='ramen')j.counter=2;if(id==='turtle_bean')j.counter=5;if(id==='seltzer')j.counter=inOcean(s)?20:10;if(id==='high_quality_water')j.counter=inOcean(s)?50:25;if(id==='rocket')j.counter=1;if(id==='mothim')j.hp=3;if(id==='dialga')j.hp=20;if(id==='ad_watcher')j.adsWatched=0;
-    if(id==='koopa_troopa_joker')j.counter=3;if(id==='cookie_clicker')j.counter=100;if(id==='binary_joker')j.binaryTarget=int(s,16);
+    j.counter=jokerCounterStart(s,id);
+    if(id==='mothim')j.hp=3;if(id==='dialga')j.hp=20;if(id==='ad_watcher')j.adsWatched=0;
+    if(id==='binary_joker')j.binaryTarget=int(s,16);
     if(id==='mail_in_rebate')j.targetRank=int(s,13)+2;if(id==='castle'||id==='ancient_joker')j.targetSuit=pick(s,SUITS);if(id==='the_idol')retargetIdol(s,j);if(id==='to_do_list')j.targetHand=pick(s,availableHandKeys(s));return j;
+  }
+  // Starting counter for a fresh Joker instance. jokerInstance seeds from here and
+  // the offer/preview line reads the same table, so a shop card cannot quote a
+  // different base than the Joker it becomes.
+  function jokerCounterStart(s,id) {
+    if(['constellation','vampire','hologram','lucky_cat','campfire','eternal_campfire','glass_joker','hit_the_road','madness','canio','yorick','obelisk'].indexOf(id)>=0)return 1;
+    if(id==='ice_cream'||id==='cookie_clicker')return 100;
+    if(id==='popcorn')return 20;
+    if(id==='ramen')return 2;
+    if(id==='turtle_bean')return 5;
+    if(id==='koopa_troopa_joker')return 3;
+    if(id==='seltzer')return inOcean(s)?20:10;
+    if(id==='high_quality_water')return inOcean(s)?50:25;
+    if(id==='rocket')return 1;
+    return 0;
+  }
+  // ONE table for every Joker whose effect is a function of its own counter.
+  // Scoring, hand size, cashout and the card's "Currently …" line all read the
+  // same expression through jokerScaling, so a painted value cannot drift from
+  // the value the effect actually uses. Nothing here caches or recomputes.
+  var JOKER_SCALE={
+    sidestepper:{chips:function(j){return 4*(j.counter||0);},mult:function(j){return 4*(j.counter||0);}},
+    cataquack:{mult:function(j){return 5*(j.counter||0);}},
+    cookie_clicker:{chips:function(j){return j.counter;}},
+    ride_the_bus:{mult:function(j){return j.counter;}},
+    green_joker:{mult:function(j){return j.counter;}},
+    double_green_joker:{mult:function(j){return j.counter;}},
+    venipede_joker:{mult:function(j){return j.counter;}},
+    red_card:{mult:function(j){return j.counter;}},
+    flash_card:{mult:function(j){return j.counter;}},
+    popcorn:{mult:function(j){return j.counter;}},
+    spare_trousers:{mult:function(j){return j.counter;}},
+    ceremonial_dagger:{mult:function(j){return j.counter;}},
+    dragonfly:{mult:function(j){return j.counter;}},
+    runner:{chips:function(j){return j.counter;}},
+    ice_cream:{chips:function(j){return j.counter;}},
+    square_joker:{chips:function(j){return j.counter;}},
+    castle:{chips:function(j){return j.counter;}},
+    wee_joker:{chips:function(j){return j.counter;}},
+    mantis:{chips:function(j){return j.counter;}},
+    krillistic:{chips:function(j,s){return j.counter*(inOcean(s)?3:1);}},
+    constellation:{xmult:function(j){return j.counter;}},
+    madness:{xmult:function(j){return j.counter;}},
+    vampire:{xmult:function(j){return j.counter;}},
+    hologram:{xmult:function(j){return j.counter;}},
+    lucky_cat:{xmult:function(j){return j.counter;}},
+    ramen:{xmult:function(j){return j.counter;}},
+    campfire:{xmult:function(j){return j.counter;}},
+    glass_joker:{xmult:function(j){return j.counter;}},
+    hit_the_road:{xmult:function(j){return j.counter;}},
+    canio:{xmult:function(j){return j.counter;}},
+    yorick:{xmult:function(j){return j.counter;}},
+    obelisk:{xmult:function(j){return j.counter;}},
+    eternal_campfire:{xmult:function(j,s){return hasFairy(s)?j.counter:1;}},
+    caterpillar:{pick:function(j){return j.counter>=3?{xmult:2}:{mult:1+(j.counter||0)};}},
+    rocket:{money:function(j){return j.counter;}},
+    turtle_bean:{handsize:function(j){return j.counter;}},
+    koopa_troopa_joker:{handsize:function(j){return j.counter;}}
+  };
+  function jokerScaling(s,j) {
+    if(!j||!j.id)return null;
+    var out=null,base=(j.counter||0)+1;
+    if(isBugJoker(j.id)){
+      if(BUG_GROWTH[j.id]){out=out||{};out.chips=BUG_GROWTH[j.id]*base;}
+      if(BUG_WIGGLER[j.id]){var wg=BUG_WIGGLER[j.id]*base;out=out||{};if((j.counter||0)>=4){out.mult=wg*2;out.label='Wiggler (angry)';}else{out.mult=wg;out.label='Wiggler';}}
+    }
+    var row=JOKER_SCALE[j.id];
+    if(row){
+      if(row.pick){var picked=row.pick(j,s);out=out||{};for(var pk of Object.keys(picked))out[pk]=picked[pk];}
+      else for(var k of ['chips','mult','xmult','money','handsize'])if(row[k]){out=out||{};out[k]=row[k](j,s);}
+    }
+    return out;
   }
   function addJoker(s,id,edition) {refresh(s);check(s.jokers.length<s.jokerSlots+(edition==='negative'?1:0),'No free Joker slots.');var j=jokerInstance(s,id,edition);s.jokers.push(j);refresh(s);return j;}
   function destroyJoker(s,j) {if(j.eternal)return false;for(var rows of [s.jokers,s.jokerReserve||[]]){var at=rows.findIndex(function(x){return x.uid===j.uid;});if(at>=0){if(kartOpen(s)&&j.uid===s.kart.controller)exitKart(s,false);else rows.splice(at,1);return true;}}return false;}
@@ -2153,7 +2225,7 @@
   // never reach this branch, so a lowered or unchanged level is silent.
   function levelUpCue(key,now,gained) {
     var sounded=false;
-    try{var A=typeof window!=='undefined'&&window.BOAudio;if(A){sounded=typeof A.pokerLevelUp==='function'?A.pokerLevelUp()!==false:typeof A.sfx==='function'?A.sfx('poker_level_up')!==false:false;}}catch(_){sounded=false;}
+    try{var A=typeof window!=='undefined'&&window.BOAudio;if(A){sounded=typeof A.pokerLevelUp==='function'?A.pokerLevelUp(now,gained)!==false:typeof A.sfx==='function'?A.sfx('poker_level_up')!==false:false;}}catch(_){sounded=false;}
     // One event for sound and animation: the UI never re-derives the trigger.
     try{if(typeof document!=='undefined'&&typeof document.dispatchEvent==='function'&&typeof CustomEvent==='function')document.dispatchEvent(new CustomEvent('bo:hand-level-up',{detail:{hand:key,level:now,levels:gained,sounded:sounded}}));}catch(_){}
     return sounded;
@@ -2283,7 +2355,7 @@
     // Boss targets round up so the global difficulty never loses a fraction.
     var curseTarget=curseOf(s)?.id==='double_target'?2:1;var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),rounded=levelFactor===1?(isBoss?Math.ceil(raw):Math.floor(raw)):Math.ceil(raw*levelFactor),target=finite(Math.ceil(rounded*foodFactor*curseTarget));
     if(has(s,'locust'))target=Math.max(1,Math.floor(target*0.8));
-    return {name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};
+    var info={name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};if(info.tag&&info.tag.id==='orbital'){var ot=orbitalTarget(s);if(ot)info.tag.target={hand:ot,name:HANDS[ot][0],levels:ORBITAL_LEVELS};}return info;
   }
   function nextBlind(s) {if(s.blindIndex===2){if(s.rankBossSkip&&s.rankBossSkip.spent!==true)delete s.rankBossSkip;s.ante++;s.blindIndex=0;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];s.antePlayed=[];s.bossRerolled=false;}else s.blindIndex++;s.stats.highestAnte=Math.max(s.stats.highestAnte,s.ante);}
   function newRun(deckId,seed,options,sourceProfile,authority) {
@@ -2558,9 +2630,19 @@
     check(Array.isArray(s.tagPackQueue),'Invalid pending Tag pack queue.');
     s.tagPackQueue.push({packId:'mega_buffoon',tagId:'buffoon'});
   }
+  var ORBITAL_LEVELS=3;
+  // The hand an Orbital Tag levels. A pure function of the run seed and the
+  // Blind the Tag belongs to: the preview the player reads and the level that
+  // actually happens are the same call, and the run RNG stream is untouched.
+  function orbitalTarget(s,ante,blindIndex) {
+    var keys=availableHandKeys(s).slice().sort();if(!keys.length)return null;
+    var a=ante===undefined?s.ante:ante,b=blindIndex===undefined?s.blindIndex:blindIndex,basis=String(s.seed||'')+'|'+a+'|'+b,h=2166136261;
+    for(var i=0;i<basis.length;i++){h^=basis.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return keys[h%keys.length];
+  }
   function grantTag(s,id,noDouble,immediatePack) {var copies=1;if(id!=='double'&&!noDouble&&s.doubleTags){copies+=s.doubleTags;s.doubleTags=0;}for(var x=0;x<copies;x++){
     if(id==='double'){s.doubleTags++;continue;}if(id==='handy')addMoney(s,s.stats.handsPlayed);else if(id==='garbage')addMoney(s,s.unusedDiscards||0);else if(id==='speed')addMoney(s,5*s.skips);else if(id==='economy'){if(kartLive(s))addRaceCoins(s,s.kart.coins);else addMoney(s,Math.min(40,Math.max(0,s.money)));}
-    else if(id==='orbital')level(s,pick(s,availableHandKeys(s)),3);else if(id==='boss')s.bossId=pickBoss(s);else if(id==='top_up'){for(var i=0;i<2;i++){refresh(s);if(s.jokers.length<s.jokerSlots)addJoker(s,randomJoker(s,'common').id);}}
+    else if(id==='orbital'){var ot=orbitalTarget(s);if(ot){level(s,ot,ORBITAL_LEVELS);note(s,'Orbital Tag · '+HANDS[ot][0]+' +'+ORBITAL_LEVELS+' Lvls');}}else if(id==='boss')s.bossId=pickBoss(s);else if(id==='top_up'){for(var i=0;i<2;i++){refresh(s);if(s.jokers.length<s.jokerSlots)addJoker(s,randomJoker(s,'common').id);}}
     else if(id==='buffoon'&&immediatePack)queueBuffoonPack(s);
     else s.tags.push({id:id,uid:uid(s,'t')});note(s,'Gained '+tagById[id].name+'.');}}
   function skipBlind(s) {
@@ -2828,6 +2910,9 @@
       if(bindingLive(s,b)&&eventAllowed(b,'independent')){
       var j=b.ability,label=abilityLabel(b);
        if(conds[j.id]&&r.contains[conds[j.id][0]])M(conds[j.id][1],label);if(chipConds[j.id]&&r.contains[chipConds[j.id][0]])C(chipConds[j.id][1],label);if(xConds[j.id]&&r.contains[xConds[j.id][0]])X(xConds[j.id][1],label);
+       // Every counter-scaled Joker scores through the same table the card paints from.
+       var scale=jokerScaling(s,j);
+       if(scale){if(scale.chips!==undefined)C(scale.chips,label);if(scale.mult!==undefined)M(scale.mult,scale.label||label);if(scale.xmult!==undefined)X(scale.xmult,scale.label||label);}
        if(isBugJoker(j.id)){
          var bugCh=bugChitinCount(s),bugJk=bugJokerCount(s),bugScored=0;
          if(BUG_CHIPS[j.id]&&bugCh)C(BUG_CHIPS[j.id]*bugCh,label);
@@ -2835,8 +2920,6 @@
          if(BUG_SWARM_CHIPS[j.id]&&bugJk)C(BUG_SWARM_CHIPS[j.id]*bugJk,label);
          if(BUG_SWARM_MULT[j.id]&&bugJk)M(BUG_SWARM_MULT[j.id]*bugJk,label);
          if(BUG_HAND[j.id]&&r.key===BUG_HAND[j.id][0])C(BUG_HAND[j.id][1],label);
-         if(BUG_GROWTH[j.id])C(BUG_GROWTH[j.id]*((j.counter||0)+1),label);
-         if(BUG_WIGGLER[j.id]){var bugWg=BUG_WIGGLER[j.id]*((j.counter||0)+1);if((j.counter||0)>=4)M(bugWg*2,'Wiggler (angry)');else M(bugWg,'Wiggler');}
          if(BUG_SCORED_MULT[j.id]||BUG_SCORED_CHIPS[j.id]||j.id==='chitin_queen')bugScored=scored.filter(function(c){return c.enhancement==='chitin'&&!c.debuffed;}).length;
          if(bugScored){if(BUG_SCORED_MULT[j.id])M(BUG_SCORED_MULT[j.id]*bugScored,label);if(BUG_SCORED_CHIPS[j.id])C(BUG_SCORED_CHIPS[j.id]*bugScored,label);if(j.id==='chitin_queen')X(1.5,label);}
        }
@@ -2844,13 +2927,13 @@
           case 'goomba':M(2,label);break;
           case 'dry_bones':chips=finite(chips-10);lines.push(label+' −10 Chips (minimum 0)');break;
           case 'piranha_plant':if(s.jokers.some(x=>SAGA_INSECTS.has(x.id)&&isJokerActive(x)))X(1.66,label);break;
-          case 'sidestepper':C(4*j.counter,label);M(4*j.counter,label);break;
+          
           case 'cheep_cheep':C(50,label);break;
           case 'snowman':if(has(s,'penguin'))C(100,label);break;
           case 'fish_bone':C(20,label);X(.99,label);break;
-          case 'cataquack':M(5*j.counter,label);break;
+          
           case 'binary_joker':if(binary===j.binaryTarget)C(Math.max(1,binary),label);break;
-         case 'cookie_clicker':C(j.counter,label);break;
+         
          case 'beetle_joker':M(stageACounter(s,'scoredSixes')/10,label);break;
          case 'adder':C(r.adderChips===undefined?adderChips(s):r.adderChips,label);break;
          case 'joker':M(4,label);break;case 'half_joker':if(cards.length<=3)M(20,label);break;case 'joker_stencil':X(Math.max(1,summary(s).jokerSlots-s.jokers.length+count(s,'joker_stencil')),label);break;
@@ -2858,8 +2941,8 @@
         case 'steel_joker':X(1+0.2*s.cards.filter(function(c){return c.enhancement==='steel';}).length,label);break;
          case 'dialga':var steels=s.cards.filter(function(c){return c.enhancement==='steel';}).length;if(steels)X(1+steels,label);break;
          case 'ad_watcher':if(j.adsWatched)M(3*j.adsWatched,label);break;case 'abstract_joker':M(3*s.jokers.length,label);break;case 'gros_michel':M(15,label);break;
-        case 'supernova':M(s.stats.handCounts[r.key]||0,label);break;case 'ride_the_bus':case 'green_joker':case 'double_green_joker':case 'venipede_joker':case 'red_card':case 'flash_card':case 'popcorn':case 'spare_trousers':case 'ceremonial_dagger':M(j.counter,label);break;
-        case 'runner':case 'ice_cream':case 'square_joker':case 'castle':case 'wee_joker':case 'mantis':C(j.counter,label);break;case 'krillistic':C(j.counter*(inOcean(s)?3:1),label);break;
+        case 'supernova':M(s.stats.handCounts[r.key]||0,label);break;
+        
         case 'royal_joker':if(r.royalFlush)M(30,label);break;
         case 'dragon':if(r.royalFlush)C(400,label);break;
         case 'the_army':if(r.key==='full_house')X(3,label);break;
@@ -2867,13 +2950,13 @@
         case 'cons_mult_joker':C(40,label);M(15,label);break;
         case 'the_ocean':if(['splash','krillistic','seltzer','eelecktrik_joker'].every(function(id){return physicalJoker(s,id);}))C(1000,label);break;
         case 'currency_joker':if(enabledCurrencies(s).length>=2)C(200,label);break;
-        case 'eternal_campfire':X(hasFairy(s)?j.counter:1,label);break;
+        
         case 'big_spender':M(Math.floor(Math.max(0,-raceCash(s))/5),label);break;
         case 'triplet_rhythm':if(cards.length===3&&cards.every(function(c){return c.rank===3&&c.enhancement!=='stone';}))X(3,label);break;
         case 'blackboard':if(held.every(function(c){return suit(c,'S',s)||suit(c,'C',s);}))X(3,label);break;case 'blue_joker':C(2*s.drawPile.length,label);break;
-        case 'constellation':case 'madness':case 'vampire':case 'hologram':case 'lucky_cat':case 'ramen':case 'campfire':case 'glass_joker':case 'hit_the_road':case 'canio':case 'yorick':case 'obelisk':X(j.counter,label);break;
-        case 'dragonfly':M(j.counter,label);break;
-        case 'caterpillar':if(j.counter>=3)X(2,label);else M(1+j.counter,label);break;
+        
+        
+        
         case 'queen_ant':X(1+0.25*Math.floor(Math.max(0,s.cards.length-52)/4),label);break;
         case 'matador':payMatador(s,r,b,lines);break;
         case 'superposition':if(r.contains.straight&&scored.some(function(c){return !c.debuffed&&c.rank===14&&c.enhancement!=='stone';}))addConsumable(s,randomConsumable(s,'tarot').id);break;
@@ -3200,7 +3283,7 @@
     s.jokers.slice().forEach(function(j){if(!isJokerActive(j))return;var label=jokerById[j.id].name;
       if(BUG_GROWTH[j.id]||BUG_WIGGLER[j.id])j.counter=(j.counter||0)+1;
       if(BUG_COIN[j.id]&&activeAtCashout(j)){var bugCoinChitin=bugChitinCount(s);if(bugCoinChitin)pay(label,Math.min(BUG_COIN[j.id][1],BUG_COIN[j.id][0]*bugCoinChitin));}
-      switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,j.counter);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
+      switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,jokerScaling(s,j).money);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
     s.jokers.forEach(function(j){if(j.perishable){j.perishTally=Math.max(0,(j.perishTally===undefined?5:j.perishTally)-1);if(j.perishTally===0)j.permanentDisabled=true;}});
     s.jokers=s.jokers.filter(function(j){return j.eternal||!j.remove&&!((j.id==='popcorn'||j.id==='turtle_bean')&&j.counter<=0);});
     if(boss){s.tags=s.tags.filter(function(t){if(t.id==='investment'){pay('Investment Tag',25);return false;}return true;});if(s.deckId==='anaglyph'){grantTag(s,'double',true);if(enhanced)grantTag(s,'double',true);}}
@@ -3879,7 +3962,7 @@
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
-    isLabMarked:isLabMarked,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
+    isLabMarked:isLabMarked,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,interestAtCap:interestAtCap,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},
