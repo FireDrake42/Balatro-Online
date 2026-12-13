@@ -3309,7 +3309,7 @@
     var till=activeBoss(s,'frosted_till')&&s.roundDiscards===0;
     if(till){recordBossEffect(s,'frosted_till','blind-reward-trim');note(s,'The Frosted Till: Blind reward is $1 less with no discards used.');}
     var tollhouse=activeBoss(s,'tollhouse'),lockbox=activeBoss(s,'lockbox'),siding=activeBoss(s,'siding');
-    s.phase='cashout';if(Foods&&Foods.recordBlind(s).ticket)note(s,'Two complete Antes: +1 Food ticket.');s.stats.blindsWon++;s.unusedDiscards=(s.unusedDiscards||0)+s.discards;var lines=[{label:'Blind reward',amount:blindInfo(s).reward-(till?1:0)}],boss=s.blindIndex===2,rentalCost=0;
+    clearJokerFaceDown(s);s.phase='cashout';if(Foods&&Foods.recordBlind(s).ticket)note(s,'Two complete Antes: +1 Food ticket.');s.stats.blindsWon++;s.unusedDiscards=(s.unusedDiscards||0)+s.discards;var lines=[{label:'Blind reward',amount:blindInfo(s).reward-(till?1:0)}],boss=s.blindIndex===2,rentalCost=0;
     if(s.progressionEnabled===true){progressEvent(s,'blind-win',[3,5,10][s.blindIndex]*s.ante,{ante:s.ante,blindIndex:s.blindIndex});if(boss){s.stats.bossesWon++;s.stats.highestAnteDefeated=Math.max(s.stats.highestAnteDefeated,s.ante);}}
     // Rental charges are unconditional, before interest/payout, and can go into
     // debt. Charge before removing any end-round self-destructing rental Joker.

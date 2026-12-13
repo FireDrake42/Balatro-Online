@@ -4810,7 +4810,7 @@ function nativePlayerButton(event,command,owner){return window.BONativePlayerXP.
    before and after, origin/baseline/paid XP are copied untouched, and the write
    goes through the ordinary persist() path with its own guards. On refusal the
    in-memory profile is restored exactly as it was. */
-function rebindAchievementHost(){
+function rebindAchievementHost(write=true){
  try{
   const meta=slotStore?.read?.(),slot=meta?.slots?.[meta.active-1],AX=window.BOAchievementXP;
   if(!slot||!profile?.achievementXp?.host||typeof AX?.rebind!=='function')return false;
@@ -4818,6 +4818,8 @@ function rebindAchievementHost(){
   if(host.slot===slot.id&&host.generation===slot.generation)return true;
   const next=AX.rebind(profile,{id:slot.id,generation:slot.generation});
   profile.achievementXp.host=next.achievementXp.host;
+  /* At boot the caller lets its own boot persist() record the repaired profile. */
+  if(write===false)return true;
   if(persist()!==false)return true;
   profile.achievementXp.host=host;
   return false;
@@ -5402,7 +5404,7 @@ emerald=window.BOEmeraldUI?.mount({speechEstimateEnabled:emeraldSpeechEstimates,
 
 window.addEventListener('resize',syncHudSpace);if(typeof ResizeObserver==='function'){const hudObserver=new ResizeObserver(syncHudSpace);const hud=$('#level-hud');if(hud)hudObserver.observe(hud)}
 if(window.BOLevelUI?.authorityVersion===2)window.BOLevelUI.init({displayAllowed:viewAllowed,motionEnabled:motionPreference,getPetRankTier:committedPetTier,rankHere:viewProtectionActive,rankRewardsHere:()=>page==='home'&&tab==='decks',verifyFaucetPublication:verifyFaucetButtonPublication,faucetAdmissionReady:()=>!!faucetAuthority&&nativeButtonPublicationHealthy&&!document.hidden&&['idle','closed'].includes(faucetAuthority.inspect().status),authorityAvailable:()=>!!faucetAuthority&&nativeRewardHost.authorityVersion===2&&window.BOLevelUI?.authorityVersion===2&&typeof navigator.locks?.request==='function',reserveFaucetClaim:path=>faucetAuthority.reserveClaim(path),checkFaucetTicket:(ticket,path)=>faucetAuthority.assertTicket(ticket,path),cancelFaucetClaim:ticket=>faucetAuthority.cancelBeforeProducer(ticket),settleLegacyFaucet:(ticket,proof)=>faucetAuthority.settleLegacy(ticket,proof),completeFaucetPublication:ticket=>faucetAuthority.completePublication(ticket),faucetPublicationFailed:error=>faucetAuthority.publicationFailed(error),onMaximumLevel:()=>queueMicrotask(()=>showMaximumLevel()),openFaucet,emeraldAssist:emeraldFaucetAssist,captureFaucetSkillIntent,startFaucetSkill,tickFaucetSkill,faucetSkillBusy,canNotify:()=>writerGuard?.status().writable!==false&&!cloudRestoring,decorateMoney,motionEnabled:motionPreference,faucetView:()=>viewAllowed('faucet'),faucetCountdown:()=>viewAllowed('faucetCooldown'),faucetPainting:viewProtectionActive,paintProtected:()=>emerald?.updateProtected(),paintFaucetShortcut,assertCurrent:assertEconomyWritableOnPaint,getProgress:()=>cardProgressSnapshot||profile.progression,getProfile:()=>profile,getSettings:()=>prefs,faucetUiOwner:()=>{if(!writerGuard||!slotChosen||playerLevel()<26||document.hidden||!conductAllowed()||cloudRestoring||saveReadBlocked)return null;writerGuard.assert();return JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])},playerXpConfig,onCoinUnlock:()=>render(),onFaucetClaim:result=>{queueLevelUp(result,true);syncProgression();render()},format:fmt,formatParameter:fmtParameter,save:saveLevelProgress,notify:toast,openModal:modal,closeModal,faucetConfig,coinCatalog:()=>LEVEL_RULES.coinUnlocks.map(item=>({...item,description:descriptionText(item.description,item)}))});
- if(PG)persist(false,true);
+ if(PG){rebindAchievementHost(false);persist(false,true);}
  if(!(await backfillOwnedRankCoins()))return;
 if(attentiveIoEnabled('surveys'))void surveys?.refresh();
 void dailyTasks?.retry();
