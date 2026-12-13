@@ -123,7 +123,7 @@
       check(ref===null||(typeof ref==='object'&&!Array.isArray(ref)&&Object.keys(ref).length===2&&(ref.b===null||HEX256.test(ref.b))&&(ref.a===null||HEX256.test(ref.a))),'invalid slim recovery digest.');
       let phase;
       if(ref===null){check(disk===null,'a foreign whole bank was found. It has not been overwritten.');phase='before';}
-      else if(disk===null){check(ref.b===null,'a foreign whole bank was found. It has not been overwritten.');phase='after';}
+      else if(disk===null){check(ref.b===null,'a foreign whole bank was found. It has not been overwritten.');phase=ref.a===null?'after':'before';}
       else if(ref.b!==null&&hash===ref.b)phase='before';
       else if(ref.a!==null&&hash===ref.a)phase='after';
       else throw new Error('a foreign whole bank was found. It has not been overwritten.');
