@@ -3106,7 +3106,16 @@ function tagTray(){
  * moment starts on the next frame against the fresh nodes, merges several
  * level-ups in the same tick into one, and leaves nothing running afterwards.
  */
-var LEVEL_ANIM_MS=520,LEVEL_ANIM_REDUCED_MS=240,LEVEL_ANIM_CAP_MS=1060;
+var LEVEL_ANIM_BASE_MS=1300,LEVEL_ANIM_REDUCED_MS=260,LEVEL_ANIM_CAP_MS=2200;
+/* The moment is a sequence, not one flash: every beat is offset so the eye reads
+   punch, then rings, then the number, then the sparks, then the tail. */
+var LEVEL_BEAT_RING=140,LEVEL_BEAT_ROLL=260,LEVEL_BEAT_SPARK=420,LEVEL_BEAT_GLOW=760;
+function levelAnimMs(level,tier){
+  var l=Number(level)||1;
+  if(l>100)return Math.min(LEVEL_ANIM_CAP_MS,1900+Math.min(300,(l-100)*10));
+  if(tier<=0)return LEVEL_ANIM_BASE_MS;
+  return 1600+(Math.min(tier,5)-1)*75;
+}
 function levelAnimReduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches===true;}catch(_){return false;}}
 /* Motion off means off: the player's own switch, the effects view option and the
    system preference all land on the same instant path (no classes, no nodes). */
@@ -3137,28 +3146,69 @@ function levelAnimLabel(level,tier){
   return 'Tier #'+('000000'+(h%16777216).toString(16)).slice(-6).toUpperCase();
 }
 function levelAnimTargets(hand){var out=[];try{for(var node of document.querySelectorAll('.poker-hand-level')){var holder=node.closest('[data-hand-key]');if(holder&&holder.getAttribute('data-hand-key')===hand)out.push(node);}}catch(_){return [];}return out;}
-function levelRollText(node,from,to,ms){
+/* The number counts up slowly and lands with a small overshoot, so the eye
+   follows it instead of catching a snap. One overlay, one frame loop, cancelled
+   by its own finish(). */
+function levelRollText(node,from,to,ms,delay){
   var overlay=document.createElement('span');
   overlay.className='bo-level-roll';overlay.setAttribute('aria-hidden','true');
+  overlay.style.animationDelay=(delay||0)+'ms';
   node.classList.add('is-rolling');node.appendChild(overlay);
-  var started=null,frame=0,finished=false;
+  var started=null,frame=0,finished=false,waited=0;
   var finish=function(){if(finished)return;finished=true;if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=0;node.classList.remove('is-rolling');if(overlay.parentNode)overlay.parentNode.removeChild(overlay);};
-  var step=function(now){if(started===null)started=now;var t=Math.min(1,(now-started)/ms),ease=1-Math.pow(1-t,3),value=Math.round(from+(to-from)*ease);
+  var ease=function(t){var c=1.70158,c3=c+1;return 1+c3*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
+  var step=function(now){
+    if(started===null)started=now;
+    waited=now-started;
+    if(waited<(delay||0)){frame=requestAnimationFrame(step);return;}
+    var t=Math.min(1,(waited-(delay||0))/ms);
+    var value=Math.round(from+(to-from)*ease(t));
+    if(value>to&&t<1)value=to+1;
     overlay.textContent='L'+value;
-    if(t<1)frame=typeof requestAnimationFrame==='function'?requestAnimationFrame(step):0;else finish();};
+    if(t<1)frame=typeof requestAnimationFrame==='function'?requestAnimationFrame(step):0;else finish();
+  };
   overlay.textContent='L'+from;
   if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(step);else finish();
   return finish;
 }
-function spawnLevelSparks(node,count,spread){
+function spawnLevelSparks(node,count,spread,beat){
   var sparks=[],n=Number.isFinite(count)&&count>0?count:6,radius=13+Math.max(0,Number(spread)||0);
   for(var i=0;i<n;i++){var angle=(Math.PI*2*i)/n-Math.PI/2,spark=document.createElement('i');
     spark.className='bo-level-spark';spark.setAttribute('aria-hidden','true');
     spark.style.setProperty('--dx',(Math.cos(angle)*radius).toFixed(1)+'px');
     spark.style.setProperty('--dy',(Math.sin(angle)*radius).toFixed(1)+'px');
-    spark.style.setProperty('--delay',(i*12)+'ms');
+    spark.style.setProperty('--delay',((beat||0)+Math.min(160,i*7))+'ms');
     node.appendChild(spark);sparks.push(spark);}
   return sparks;
+}
+/* The chips and mult under the hand count up too, with the same overshoot, and
+   flash green: that is the beat he pointed at. The original markup is restored
+   when the count lands, so nothing about the panel changes afterwards. */
+function levelChipRoll(el,from,to,suffix,ms,delay){
+  if(!el)return null;
+  var original=el.innerHTML,started=null,frame=0,finished=false;
+  var finish=function(){if(finished)return;finished=true;if(frame&&typeof cancelAnimationFrame==='function')cancelAnimationFrame(frame);frame=0;el.innerHTML=original;};
+  var ease=function(t){var c=1.70158,c3=c+1;return 1+c3*Math.pow(t-1,3)+c*Math.pow(t-1,2);};
+  var step=function(now){
+    if(started===null)started=now;
+    var waited=now-started;
+    if(waited<(delay||0)){frame=requestAnimationFrame(step);return;}
+    var t=Math.min(1,(waited-(delay||0))/ms);
+    var value=Math.round(from+(to-from)*ease(t));
+    if(value>to&&t<1)value=to+1;
+    el.textContent=value+suffix;
+    if(t<1)frame=typeof requestAnimationFrame==='function'?requestAnimationFrame(step):0;else finish();
+  };
+  if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(step);else finish();
+  return finish;
+}
+var levelAnimActive=null;
+/* A second level-up mid-animation restarts the moment instead of stacking a
+   second overlay on top of the first. */
+function levelAnimStop(){
+  var active=levelAnimActive;levelAnimActive=null;
+  if(!active)return;
+  try{active();}catch(_){}
 }
 function runLevelAnim(pending){
   var nodes=levelAnimTargets(pending.hand);
@@ -3167,51 +3217,80 @@ function runLevelAnim(pending){
   var hue=(levelAnimHue(pending.hand)+(pending.level>100?(pending.level-100)*9:0))%360;
   /* Motion off: nothing is created, nothing is added to the badge. The paint that
      already ran left the right number, so this is an instant update. */
-  if(off){for(var bare of nodes){bare.classList.remove('is-level-up','is-level-up-strong','is-rolling');}return;}
-  var reduced=levelAnimReduced(),ms=reduced?LEVEL_ANIM_REDUCED_MS:Math.min(LEVEL_ANIM_CAP_MS,LEVEL_ANIM_MS+Math.min(tier,6)*70);
-  var rings=reduced?0:Math.min(5,1+tier),sparkCount=reduced?0:Math.min(18,6+Math.min(tier,3)*4);
-  /* Past 100 the rings open faster as well as more numerously. */
-  var ringMs=Math.max(380,680-Math.max(0,tier-4)*70);
+  if(off){levelAnimStop();for(var bare of nodes){bare.classList.remove('is-level-up','is-level-up-strong','is-rolling','is-level-glow');}return;}
+  levelAnimStop();
+  var reduced=levelAnimReduced();
+  var ms=reduced?LEVEL_ANIM_REDUCED_MS:levelAnimMs(pending.level,tier);
+  var rings=reduced?0:(tier<=0?2:Math.min(6,2+tier));
+  var sparkCount=reduced?0:(tier<=0?20:Math.min(40,28+tier*2));
+  var ringMs=Math.max(360,680-Math.max(0,tier-4)*80);
+  var rollMs=Math.max(220,Math.round(ms*0.42));
+  var cleanups=[],timers=[],rollFns=[];
   for(var node of nodes){
-    node.classList.remove('is-level-up','is-level-up-strong');
+    node.classList.remove('is-level-up','is-level-up-strong','is-level-glow');
     node.style.setProperty('--bo-hue',String(hue));
     node.style.setProperty('--bo-tier',String(Math.min(6,tier)));
     node.style.setProperty('--bo-ring-ms',ringMs+'ms');
+    node.style.setProperty('--bo-ms',ms+'ms');
     node.classList.toggle('is-level-up-strong',tier>=1);
     node.classList.add('is-level-up');
-    var finishRoll=levelRollText(node,pending.from,pending.level,ms);
-    var sparks=spawnLevelSparks(node,sparkCount,reduced?0:Math.max(0,tier)*6);
-    var extra=spawnLevelRings(node,rings);
+    var finishRoll=levelRollText(node,pending.from,pending.level,rollMs,LEVEL_BEAT_ROLL);
+    var chipFns=[];
+    try{
+      var holder=node.closest('[data-hand-key]'),BE=window.BO||window.BOEngine,table=BE&&(BE.hands||BE.HANDS);
+      var def=table&&table[pending.hand];
+      if(holder&&def){
+        var chipsEl=holder.querySelector('.base-hand-chips'),multEl=holder.querySelector('.base-hand-mult');
+        var cFrom=def[1]+def[3]*(pending.from-1),cTo=def[1]+def[3]*(pending.level-1);
+        var mFrom=def[2]+def[4]*(pending.from-1),mTo=def[2]+def[4]*(pending.level-1);
+        if(chipsEl&&Number(chipsEl.getAttribute('data-base-chips'))===cTo){var fc=levelChipRoll(chipsEl,cFrom,cTo,' Chips',rollMs,LEVEL_BEAT_ROLL);if(fc)chipFns.push(fc);}
+        if(multEl&&Number(multEl.getAttribute('data-base-mult'))===mTo){var fm=levelChipRoll(multEl,mFrom,mTo,' Mult',rollMs,LEVEL_BEAT_ROLL);if(fm)chipFns.push(fm);}
+        if(chipFns.length){var baseEl=holder.querySelector('.poker-hand-base');if(baseEl)baseEl.classList.add('is-chip-up');}
+      }
+    }catch(_){}
+    if(chipFns.length)finishRoll=(function(roll,chips){return function(){if(typeof roll==='function')roll();for(var fn of chips){try{fn();}catch(_){}}};})(finishRoll,chipFns);
+    var sparks=spawnLevelSparks(node,sparkCount,reduced?0:Math.max(0,tier)*6,LEVEL_BEAT_SPARK);
+    var extra=spawnLevelRings(node,rings,LEVEL_BEAT_RING);
+    rollFns.push(finishRoll);
     (function(node,sparks,extra,finishRoll){
-      var done=false;
-      var cleanup=function(){
-        if(done)return;done=true;
-        node.classList.remove('is-level-up','is-level-up-strong');
-        node.style.removeProperty('--bo-hue');node.style.removeProperty('--bo-tier');node.style.removeProperty('--bo-ring-ms');
+      var glowTimer=setTimeout(function(){if(!node.isConnected)return;node.classList.add('is-level-glow');},Math.max(0,ms-LEVEL_BEAT_GLOW));
+      timers.push(glowTimer);
+      cleanups.push(function(){
+        node.classList.remove('is-level-up','is-level-up-strong','is-rolling','is-level-glow');
+        try{var h=node.closest('[data-hand-key]');var b2=h&&h.querySelector('.poker-hand-base');if(b2)b2.classList.remove('is-chip-up');}catch(_){}
+        node.style.removeProperty('--bo-hue');node.style.removeProperty('--bo-tier');
+        node.style.removeProperty('--bo-ring-ms');node.style.removeProperty('--bo-ms');
         if(typeof finishRoll==='function')finishRoll();
         for(var spark of sparks)if(spark.parentNode)spark.parentNode.removeChild(spark);
         for(var ring of extra)if(ring.parentNode)ring.parentNode.removeChild(ring);
-        node.removeEventListener('animationend',cleanup);
-      };
-      node.addEventListener('animationend',cleanup);
-      setTimeout(cleanup,ms+90);
+      });
     })(node,sparks,extra,finishRoll);
   }
+  var done=false;
+  var cleanup=function(){
+    if(done)return;done=true;
+    for(var timer of timers)clearTimeout(timer);
+    timers.length=0;
+    for(var fn of cleanups){try{fn();}catch(_){}}
+    if(levelAnimActive===cleanup)levelAnimActive=null;
+  };
+  levelAnimActive=cleanup;
+  timers.push(setTimeout(cleanup,ms+120));
 }
 /* Extra rings for the milestones. One node each, transform and opacity only, and
    they are removed with the sparks: no orphan layers stay behind. */
-function spawnLevelRings(node,count){
+function spawnLevelRings(node,count,beat){
   var rings=[];
   for(var i=0;i<count;i++){var ring=document.createElement('i');
     ring.className='bo-level-ring';ring.setAttribute('aria-hidden','true');
-    ring.style.setProperty('--ring-delay',(i*70)+'ms');
+    ring.style.setProperty('--ring-delay',((beat||0)+i*90)+'ms');
     node.appendChild(ring);rings.push(ring);}
   return rings;
 }
 var levelAnimPending=null,levelAnimFrame=0;
 /* The floating burst lives in another closure: these two are the only way in,
    so the trigger and the motion gate stay in one place. */
-try{window.BOLevelAnim={queue:function(detail){return queueLevelAnim(detail);},off:levelAnimOff,tier:levelAnimTier,label:levelAnimLabel,hue:levelAnimHue};}catch(_){}
+try{window.BOLevelAnim={queue:function(detail){return queueLevelAnim(detail);},off:levelAnimOff,tier:levelAnimTier,label:levelAnimLabel,hue:levelAnimHue,ms:levelAnimMs,stop:levelAnimStop};}catch(_){}
 function queueLevelAnim(detail){
   if(!detail||!detail.hand||!Number.isFinite(Number(detail.level)))return;
   try{if(document.hidden===true)return;}catch(_){return;}
@@ -5703,15 +5782,32 @@ if(tableDidRender){
     '@keyframes fp-booster-glow{0%{opacity:.1}45%{opacity:.85}100%{opacity:.25}}',
     '@keyframes fp-deal{0%{opacity:0;transform:translateY(14px) rotate(-4deg) scale(.9)}100%{opacity:1;transform:none}}',
     '.funpack-booster .pack-choice:hover,.funpack-booster [data-index]:hover{outline:2px solid rgba(245,214,122,.75)}',
-    '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}',
-    '.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}',
-    '.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}',
-    '.fp-levelup-tier{margin-top:2px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:hsl(var(--bo-hue,146) 85% 72%);opacity:.9}',
-    '.fp-levelup-strong .fp-levelup-plus{font-size:32px;color:hsl(var(--bo-hue,146) 92% 76%)}',
-    '.fp-levelup-strong .fp-levelup-burst{animation-duration:1.25s}',
-    '@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}',
+    /* The level-up plays across the screen, not just on the little chip: a
+       full-screen layer, centred in the play area, that never takes a tap. */
+    '.fp-levelup-burst{position:fixed;inset:0;z-index:60;pointer-events:none;display:grid;place-items:center;text-align:center;text-shadow:0 2px 14px rgba(0,0,0,.72);font-weight:800}',
+    '.fp-levelup-stage{position:relative;display:flex;flex-direction:column;gap:4px;align-items:center;transform:translateY(-7vh)}',
+    '.fp-levelup-wave{position:absolute;left:50%;top:50%;width:min(72vmin,560px);aspect-ratio:1;margin:-36vmin 0 0 -36vmin;border-radius:50%;border:3px solid hsl(var(--bo-hue,146) 90% 66%);opacity:0;pointer-events:none;animation:fp-levelup-wave var(--wave-ms,900ms) ease-out both;animation-delay:var(--wave-delay,0ms)}',
+    '.fp-levelup-word{font-size:clamp(19px,4vmin,40px);line-height:1.05;letter-spacing:.1em;color:hsl(var(--bo-hue,146) 92% 78%);animation:fp-levelup-word var(--word-ms,1200ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:180ms}',
+    '.fp-levelup-plus{margin-top:2px;font-size:clamp(13px,1.9vmin,19px);letter-spacing:.16em;text-transform:uppercase;color:#f5d67a;animation:fp-levelup-plus var(--bo-ms,1600ms) ease-out both;animation-delay:120ms}',
+    '.fp-levelup-tier{margin-top:3px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:hsl(var(--bo-hue,146) 85% 72%);opacity:.9}',
+    '.fp-levelup-strong .fp-levelup-word{color:hsl(var(--bo-hue,146) 96% 82%)}',
+    '.fp-levelup-shake .fp-levelup-word{animation-name:fp-levelup-word-shake}',
+    '.fp-levelup-deltas{display:flex;gap:clamp(14px,3vmin,34px);align-items:flex-end;margin-bottom:6px}',
+    '.fp-levelup-delta{position:relative;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:clamp(44px,11vmin,104px);line-height:1;letter-spacing:.04em;color:#8ef7a8;text-shadow:0 0 18px rgba(90,240,150,.55),0 3px 0 rgba(0,0,0,.55);animation:fp-levelup-delta var(--word-ms,1200ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--delta-delay,0ms)}',
+    '.fp-levelup-delta-mult{color:#b8f7c6;font-size:clamp(38px,9vmin,84px)}',
+    '.fp-levelup-pix{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:currentColor;border-radius:1px;opacity:0;pointer-events:none;animation:fp-levelup-pix 760ms ease-out both;animation-delay:var(--px-delay,0ms)}',
+    '@keyframes fp-levelup-delta{0%{opacity:0;transform:translateY(10px) scale(.55)}18%{opacity:1;transform:translateY(0) scale(1.12)}34%{transform:translateY(-4px) scale(1)}72%{opacity:1;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(1.02)}}',
+    '@keyframes fp-levelup-pix{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:.95}100%{opacity:0;transform:translate(var(--px-x,0),var(--px-y,0)) scale(.5)}}',
+    '.poker-hand-base.is-chip-up .base-hand-chips,.poker-hand-base.is-chip-up .base-hand-mult{animation:bo-chip-up .9s ease-out both}',
+    '@keyframes bo-chip-up{0%{color:#f6f1e2}22%{color:#8ef7a8;text-shadow:0 0 12px rgba(90,240,150,.8)}70%{color:#8ef7a8}100%{color:inherit;text-shadow:none}}',
+    '.fp-levelup-vignette{position:fixed;inset:0;z-index:59;pointer-events:none;background:radial-gradient(circle at 50% 46%,transparent 46%,hsl(var(--bo-hue,146) 92% 58% / .34) 100%);opacity:0;animation:fp-levelup-vignette var(--bo-ms,1600ms) ease-out both}',
+    '@keyframes fp-levelup-wave{0%{opacity:.8;transform:scale(.18)}62%{opacity:.34}100%{opacity:0;transform:scale(1.65)}}',
+    '@keyframes fp-levelup-word{0%{opacity:0;transform:scale(.42)}22%{opacity:1;transform:scale(1.07)}40%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}',
+    '@keyframes fp-levelup-word-shake{0%{opacity:0;transform:scale(.42)}22%{opacity:1;transform:scale(1.07) rotate(-1.4deg)}30%{transform:scale(1) rotate(1.3deg)}38%{transform:scale(1) rotate(-1deg)}46%{transform:scale(1) rotate(.8deg)}54%{transform:scale(1) rotate(0)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}',
+    '@keyframes fp-levelup-plus{0%{opacity:0;transform:translateY(6px)}16%{opacity:1;transform:none}76%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}',
+    '@keyframes fp-levelup-vignette{0%{opacity:0}22%{opacity:.95}100%{opacity:0}}',
     '@keyframes fp-badge-flash{0%,100%{filter:none;transform:none}30%{filter:brightness(2.1) saturate(1.35);transform:scale(1.2)}}',
-    '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-burst{animation:none}.fp-levelup-burst{opacity:1}}'
+    '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-wave,.fp-levelup-word,.fp-levelup-plus,.fp-levelup-vignette{animation:none}.fp-levelup-wave,.fp-levelup-vignette{display:none}.fp-levelup-word,.fp-levelup-plus{opacity:1}}'
   ].join('\n');
 
   function style() {
@@ -5772,7 +5868,7 @@ if(tableDidRender){
 
   var HAND_NAMES = { high_card: 'High Card', pair: 'Pair', two_pair: 'Two Pair', three: 'Three of a Kind', straight: 'Straight', flush: 'Flush', full_house: 'Full House', four: 'Four of a Kind', straight_flush: 'Straight Flush', five: 'Five of a Kind', flush_house: 'Flush House', flush_five: 'Flush Five', double_triple: 'Double Triple', six: 'Six of a Kind' };
   function handName(key) {
-    try { var t = window.BOEngine && window.BOEngine.HANDS && window.BOEngine.HANDS[key]; if (t && typeof t[0] === 'string') return t[0]; } catch (_) { }
+    try { var BE = window.BO || window.BOEngine, T = BE && (BE.hands || BE.HANDS), t = T && T[key]; if (t && typeof t[0] === 'string') return t[0]; } catch (_) { }
     return HAND_NAMES[key] || String(key || 'Hand').replace(/_/g, ' ');
   }
   /* Presentation only: a floating burst plus a badge pulse. Fixed position, no
@@ -5787,24 +5883,96 @@ if(tableDidRender){
       try { if (d.__boLevelSeen) return; d.__boLevelSeen = true; } catch (_) { }
       var LA = window.BOLevelAnim || {};
       if (typeof LA.off === 'function' && LA.off()) return;
-      if (document.querySelector('.fp-levelup-burst')) { if (typeof LA.queue === 'function') LA.queue(d); return; }
+      /* A level-up that lands mid-animation restarts the sequence from its first
+       * beat: the old overlay is dropped, never stacked. */
+      var stale = document.querySelectorAll('.fp-levelup-burst,.fp-levelup-vignette');
+      for (var s = 0; s < stale.length; s++) if (stale[s].parentNode) stale[s].parentNode.removeChild(stale[s]);
       var n = Number.isInteger(d.levels) && d.levels > 0 ? d.levels : 1;
+      var tier = typeof LA.tier === 'function' ? LA.tier(d.level) : 0;
+      var label = typeof LA.label === 'function' ? LA.label(d.level, tier) : '';
+      var hue = typeof LA.hue === 'function' ? LA.hue(d.hand) : 146;
+      var ms = typeof LA.ms === 'function' ? LA.ms(d.level, tier) : 1600;
       var node = document.createElement('div');
       node.className = 'fp-levelup-burst';
       node.setAttribute('aria-hidden', 'true');
+      node.style.setProperty('--bo-hue', String(hue));
+      node.style.setProperty('--bo-ms', ms + 'ms');
+      /* The ring wave travels outward across the felt: two at the base, one more
+         per milestone, four past 100. Transform and opacity only. */
+      var waveCount = tier <= 0 ? 2 : (tier >= 6 ? 4 : 3);
+      var waveMs = Math.max(620, 980 - Math.max(0, tier - 4) * 90);
+      for (var w = 0; w < waveCount; w++) {
+        var wave = document.createElement('span');
+        wave.className = 'fp-levelup-wave';
+        wave.setAttribute('aria-hidden', 'true');
+        wave.style.setProperty('--wave-delay', (w * 120) + 'ms');
+        wave.style.setProperty('--wave-ms', waveMs + 'ms');
+        node.appendChild(wave);
+      }
+      /* What the level actually gave him, in big pixel type: the hero of the
+         moment. The values come from the engine's own hand table. */
+      var deltas = null;
+      try {
+        var BE = window.BO || window.BOEngine, table = BE && (BE.hands || BE.HANDS), def = table && table[d.hand];
+        if (def) deltas = { chips: def[3] * n, mult: def[4] * n };
+      } catch (_) { }
+      var stage = document.createElement('div');
+      stage.className = 'fp-levelup-stage';
+      if (deltas && (deltas.chips || deltas.mult)) {
+        var row = document.createElement('div');
+        row.className = 'fp-levelup-deltas';
+        var kinds = [['chips', deltas.chips], ['mult', deltas.mult]];
+        for (var k = 0; k < kinds.length; k++) {
+          if (!kinds[k][1]) continue;
+          var delta = document.createElement('span');
+          delta.className = 'fp-levelup-delta fp-levelup-delta-' + kinds[k][0];
+          delta.style.setProperty('--delta-delay', (k * 90) + 'ms');
+          var value = document.createElement('b');
+          value.textContent = '+' + kinds[k][1];
+          delta.appendChild(value);
+          /* The pixel dissolve is the signature: a handful of squares that fly
+             out and fade while the number drifts up. */
+          for (var px = 0; px < 16; px++) {
+            var bit = document.createElement('i');
+            bit.className = 'fp-levelup-pix';
+            var ang = (Math.PI * 2 * px) / 16 + (k ? 0.4 : 0);
+            var dist = 34 + (px % 4) * 16;
+            bit.style.setProperty('--px-x', (Math.cos(ang) * dist).toFixed(1) + 'px');
+            bit.style.setProperty('--px-y', (Math.sin(ang) * dist - 26).toFixed(1) + 'px');
+            bit.style.setProperty('--px-delay', ((k * 90) + 260 + (px % 5) * 26) + 'ms');
+            delta.appendChild(bit);
+          }
+          row.appendChild(delta);
+        }
+        stage.appendChild(row);
+      }
+      /* The wordmark names the hand and the level, never a rank. */
+      var word = document.createElement('span');
+      word.className = 'fp-levelup-word';
+      word.textContent = (handName(d.hand) + ' · LVL ' + (d.level || '')).toUpperCase();
+      word.style.setProperty('--word-ms', Math.round(ms * 0.78) + 'ms');
+      stage.appendChild(word);
       var plus = document.createElement('span');
       plus.className = 'fp-levelup-plus';
-      plus.textContent = '+' + n + ' Level';
-      var name = document.createElement('span');
-      name.className = 'fp-levelup-hand';
-      name.textContent = handName(d.hand) + (d.level ? ' · Level ' + d.level : '');
-      node.appendChild(plus); node.appendChild(name);
-      var tier = typeof LA.tier === 'function' ? LA.tier(d.level) : 0, label = typeof LA.label === 'function' ? LA.label(d.level, tier) : '';
-      if (label) { var tierNode = document.createElement('span'); tierNode.className = 'fp-levelup-tier'; tierNode.textContent = label; node.appendChild(tierNode); }
-      node.style.setProperty('--bo-hue', String(typeof LA.hue === 'function' ? LA.hue(d.hand) : 146));
+      plus.textContent = '+' + n + ' Level' + (n === 1 ? '' : 's');
+      stage.appendChild(plus);
+      if (label) { var tierNode = document.createElement('span'); tierNode.className = 'fp-levelup-tier'; tierNode.textContent = label; stage.appendChild(tierNode); }
+      node.appendChild(stage);
       node.classList.toggle('fp-levelup-strong', tier >= 1);
+      if (tier >= 6) node.classList.add('fp-levelup-shake');
       (document.body || document.documentElement).appendChild(node);
-      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1150);
+      /* A short coloured pulse at the screen edge for the milestones: a static
+       * gradient whose opacity animates, so it never costs a blur. */
+      if (tier >= 1) {
+        var vig = document.createElement('div');
+        vig.className = 'fp-levelup-vignette';
+        vig.setAttribute('aria-hidden', 'true');
+        vig.style.setProperty('--bo-hue', String(hue));
+        vig.style.setProperty('--bo-ms', ms + 'ms');
+        (document.body || document.documentElement).appendChild(vig);
+        setTimeout(function () { if (vig.parentNode) vig.parentNode.removeChild(vig); }, ms + 200);
+      }
+      setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, ms + 200);
       // The badge moment belongs to the hand that levelled, not to every badge.
       if (typeof LA.queue === 'function') LA.queue(d);
     } catch (_) { }
