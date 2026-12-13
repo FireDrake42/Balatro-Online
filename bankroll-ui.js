@@ -132,7 +132,8 @@
   }
   function clearAdvice(target){
    flag(n(target,'interest-panel'),'hidden',true);txt(n(target,'interest-advice'),'');
-   flag(n(target,'interest-progress'),'hidden',true);txt(n(target,'interest-figure'),'');txt(n(target,'interest-streak'),'');
+   flag(n(target,'interest-progress'),'hidden',true);flag(n(target,'interest-figure'),'hidden',true);
+   txt(n(target,'interest-figure'),'');txt(n(target,'interest-streak'),'');
    const mood=n(target,'mood');flag(mood,'hidden',true);txt(mood,'');attr(mood,'data-mood','');
   }
   function readAdvice(d,v){
@@ -140,9 +141,23 @@
    try{const q=host.interestAdvice(d);return q?.tier===v.levels.interest&&Number.isFinite(q.bank)?q:null;}catch(_){return null;}
   }
   function cents(s){const text=s.padStart(3,'0');return '$'+text.slice(0,-2)+'.'+text.slice(-2);}
-  function paintAdvice(target,q){
-   if(!q){clearAdvice(target);return;}
+  /* The teaching paragraph is advice, not a quote. It follows the PLAYER level:
+   * from level 3 it is on screen whenever the Bankroll panel is, at any Interest
+   * project level, with or without a run. Below 3 the section is hidden outright.
+   * Only the numbers stay gated behind a provable estimate.
+   * The level comes from the host view; the profile is the fallback so a host
+   * that forgets `level` can never silently kill the paragraph again. */
+  const ADVICE_GENERAL='Fictional Money only. Interest is a game bonus for keeping money in your Bank. A bigger Bank raises the interest cap. Save toward it if it fits your run.';
+  function paintAdvice(target,q,show){
+   if(!show){clearAdvice(target);return;}
    const section=n(target,'interest-panel'),bar=n(target,'interest-progress');
+   if(!q){
+    flag(section,'hidden',false);txt(n(target,'interest-advice'),ADVICE_GENERAL);
+    flag(n(target,'interest-figure'),'hidden',true);txt(n(target,'interest-figure'),'');
+    flag(bar,'hidden',true);txt(n(target,'interest-streak'),'');
+    const idle=n(target,'mood');flag(idle,'hidden',true);txt(idle,'');attr(idle,'data-mood','');
+    return;
+   }
    flag(section,'hidden',false);
    const paid=cents(q.paidCents),shown=q.capCents!==null;
    const amount=q.pending?'Interest on this bill: '+paid:'Estimated cashout interest: '+paid;
@@ -152,6 +167,7 @@
     'Keeping $'+q.target+' in your Bank'+rental+' reaches this cap. Save toward it if it fits your run.';
    txt(n(target,'interest-advice'),amount+'. Fictional Money only. Interest is a game bonus for keeping money in your Bank. '+text);
    txt(n(target,'interest-figure'),shown?paid+' of '+cents(q.capCents)+' interest cap':'');
+   flag(n(target,'interest-figure'),'hidden',!shown);
    flag(bar,'hidden',!shown);
    if(shown){
     attr(bar,'aria-valuenow',String(q.progress));attr(bar,'aria-valuetext',paid+' earned toward a '+cents(q.capCents)+' interest cap');
@@ -196,7 +212,7 @@
    if(!d.visible||!d.run||d.ownerGood===false||!d.motion||!d.effects||!v.completed.includes('animation'))stopMotion();
    const advice=readAdvice(d,v);
    paintInterest(target,d,v.completed.includes('interest')&&(v.levels.interest<2||typeof host.interestAdvice!=='function'));
-   paintAdvice(target,advice);
+   paintAdvice(target,advice,((d.level??d.profile?.progression?.level??0)>=3));
    const active=v.active,due=active?.remainingMs===0,paused=uncertain||d.uncertain===true;
    const status=active?'Building '+projects[active.project].name+' · Lv '+active.level+' · '+remaining(active.remainingMs)+' remaining'+(due?' · awaiting save confirmation':''):'';
    txt(n(target,'status'),paused?status+(status?' · ':'')+'Saving paused. Reload safely.':status);

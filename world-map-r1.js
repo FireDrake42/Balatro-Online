@@ -176,7 +176,23 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
   /* The ocean readings come from the shipped public accessors; anything that
      cannot be read counts as 0, so a gate is never opened by a guess. */
   const emeraldLevel = (p) => { try { return Number(window.BOEmeraldProgress.progress(p.emerald, lvl(p)).level) || 0; } catch (_) { return 0; } };
-  const faucetLevel = (p) => { try { return Number(window.BOProgress.faucetSkillInfo(p.faucetSkill).level) || 0; } catch (_) { return 0; } };
+  /* The Faucet tab shows progression.faucet.level; that is the ladder this goal
+     means. p.faucetSkill is the chat-claim skill receipt, a different ladder, and
+     a missing receipt reads as level 1 -- which is how a Lv7 player was told he was
+     1 of 10. Read the receipt only when the run-level field is genuinely absent. */
+  const faucetLevel = (p) => {
+    try {
+      const direct = p?.progression?.faucet?.level;
+      if (Number.isFinite(direct) && direct >= 1) {
+        const max = Number(window.BOProgress?.MAX_FAUCET_LEVEL) || 50;
+        return Math.min(Math.floor(direct), max);
+      }
+      if (p?.faucetSkill && typeof p.faucetSkill === 'object') {
+        return Number(window.BOProgress.faucetSkillInfo(p.faucetSkill).level) || 1;
+      }
+      return 1;
+    } catch (_) { return 0; }
+  };
   const friendshipLevel = (p) => { try { return Number(window.BOEmeraldFriendship.info(p.emeraldFriendship).level) || 0; } catch (_) { return 0; } };
   /* One shared display name for the ocean, in all three locales. */
   const worldName = (fallback) => { try { const rt = window.BOTranslation; if (rt && typeof rt.t === 'function') { const v = rt.t('uiC.world.ocean.name', {}); if (v && v !== 'uiC.world.ocean.name') return v; } } catch (_) {} return fallback; };

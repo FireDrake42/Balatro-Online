@@ -1400,7 +1400,11 @@ function syncPotionClockIfNeeded(now=coreActionNow()){
  const level=playerLevel(),needsRun=run&&E?.setPotionState&&(level>=12||run.potions),metadataChanged=needsRun&&(!run.potions||run.potions.revision!==profile.potions?.revision||run.potions.blockedReason!==profile.potions?.blockedReason||!run.progressionEnabled||run.playerLevel!==level);
  return metadataChanged||potionSignature(now)!==potionClockSignature?syncPotionClock(now):false;
 }
-function mirrorPotionProfile(target=run,source=profile,readPayment){if(target){const hasSource=Object.prototype.hasOwnProperty.call(source,'faucetChatAuthority'),hasTarget=Object.prototype.hasOwnProperty.call(target,'faucetChatAuthority'),rawP=localStorage.getItem(PROFILE),rawR=localStorage.getItem(SAVE),savedP=rawP===null?null:JSON.parse(rawP),savedR=rawR===null?null:JSON.parse(rawR),hasSaved=Object.prototype.hasOwnProperty.call(savedP||{},'faucetChatAuthority')||Object.prototype.hasOwnProperty.call(savedR||{},'faucetChatAuthority');if(hasSource||hasTarget||hasSaved){if(!nativeFaucetAuthoritySchema||!savedP)throw Error('Whole authority source unavailable.');const confirmed=nativeFaucetAuthoritySchema.read(savedP,savedR);if(!hasSource||!confirmed||JSON.stringify(source.faucetChatAuthority)!==JSON.stringify(confirmed)||hasTarget&&JSON.stringify(target.faucetChatAuthority)!==JSON.stringify(confirmed))throw Error('Optional authority is partial or changed; no repair was attempted.');target.faucetChatAuthority=structuredClone(confirmed);}}if(!target||potionLedgerError)return;const history=nativeCoreProjection?nativeOwnedCIHistory:null,checked=target.potions?readPayment?.(source):null;if(EI&&!checked)EI.validateProfile(source,history);if(!target.potions){const mirrored=window.BONativeProfileHost.mirror(source,target,coreActionNow());if(Object.prototype.hasOwnProperty.call(mirrored,'_potionProfile'))target._potionProfile=mirrored._potionProfile;return;}target._potionProfile={revision:source.potions.revision,progression:JSON.parse(JSON.stringify(source.progression)),...(source.passiveXp?{passiveXp:JSON.parse(JSON.stringify(source.passiveXp))}:{}),...(Object.prototype.hasOwnProperty.call(source,'expInterest')?{expInterest:checked?structuredClone(checked.state):EI.normalize(source.expInterest,history)}:{}),...(Object.prototype.hasOwnProperty.call(source,'compoundInterest')?{compoundInterest:structuredClone(source.compoundInterest)}:{}),...(Object.prototype.hasOwnProperty.call(source,'achievementXp')?{achievementXp:structuredClone(source.achievementXp)}:{}),...(Object.prototype.hasOwnProperty.call(source,'yanmaAnorith')?{yanmaAnorith:structuredClone(source.yanmaAnorith)}:{})}}
+/* Set only while the orphan-authority repair writes: the record it deletes is
+   exactly what the mirror would refuse to read, so the mirror stands down for
+   that one transaction and nothing else. */
+let authorityRepairing=false;
+function mirrorPotionProfile(target=run,source=profile,readPayment){if(target){const hasSource=Object.prototype.hasOwnProperty.call(source,'faucetChatAuthority'),hasTarget=Object.prototype.hasOwnProperty.call(target,'faucetChatAuthority'),rawP=localStorage.getItem(PROFILE),rawR=localStorage.getItem(SAVE),savedP=rawP===null?null:JSON.parse(rawP),savedR=rawR===null?null:JSON.parse(rawR),hasSaved=Object.prototype.hasOwnProperty.call(savedP||{},'faucetChatAuthority')||Object.prototype.hasOwnProperty.call(savedR||{},'faucetChatAuthority');if(!authorityRepairing&&(hasSource||hasTarget||hasSaved)){if(!nativeFaucetAuthoritySchema||!savedP)throw Error('Whole authority source unavailable.');const confirmed=nativeFaucetAuthoritySchema.read(savedP,savedR);if(!hasSource||!confirmed||JSON.stringify(source.faucetChatAuthority)!==JSON.stringify(confirmed)||hasTarget&&JSON.stringify(target.faucetChatAuthority)!==JSON.stringify(confirmed))throw Error('Optional authority is partial or changed; no repair was attempted.');target.faucetChatAuthority=structuredClone(confirmed);}}if(!target||potionLedgerError)return;const history=nativeCoreProjection?nativeOwnedCIHistory:null,checked=target.potions?readPayment?.(source):null;if(EI&&!checked)EI.validateProfile(source,history);if(!target.potions){const mirrored=window.BONativeProfileHost.mirror(source,target,coreActionNow());if(Object.prototype.hasOwnProperty.call(mirrored,'_potionProfile'))target._potionProfile=mirrored._potionProfile;return;}target._potionProfile={revision:source.potions.revision,progression:JSON.parse(JSON.stringify(source.progression)),...(source.passiveXp?{passiveXp:JSON.parse(JSON.stringify(source.passiveXp))}:{}),...(Object.prototype.hasOwnProperty.call(source,'expInterest')?{expInterest:checked?structuredClone(checked.state):EI.normalize(source.expInterest,history)}:{}),...(Object.prototype.hasOwnProperty.call(source,'compoundInterest')?{compoundInterest:structuredClone(source.compoundInterest)}:{}),...(Object.prototype.hasOwnProperty.call(source,'achievementXp')?{achievementXp:structuredClone(source.achievementXp)}:{}),...(Object.prototype.hasOwnProperty.call(source,'yanmaAnorith')?{yanmaAnorith:structuredClone(source.yanmaAnorith)}:{})}}
 function potionListedMultiplier(){if(run&&E?.probabilityInfo)return E.probabilityInfo(run).multiplier||1;return (playerBuffs().luckMultiplier||1)*(PT&&!potionLedgerError?PT.effectsAt(profile.potions,Date.now()).luckMultiplier:1)}
 function openPotions(){if(!viewAllowed('potions'))return;if(playerLevel()<12){toast('Potions unlock at actual player Level 12.');return}page='home';tab='potions';render();window.scrollTo(0,0)}
 function assertPotionSaveCurrent(){assertEconomyWritable();const latest=load(run?SAVE:PROFILE);if(run&&latest&&(latest._uiId!==run._uiId||(latest.potions?.revision||0)>(profile.potions?.revision||0)))throw new Error('Another tab changed this run. Reload before drinking a potion.');if(!run&&(latest?.potions?.revision||0)>(profile.potions?.revision||0))throw new Error('Another tab changed your potion inventory. Reload before drinking.')}
@@ -1995,7 +1999,7 @@ function bankrollView(){
  let slot=null,context=null,ownerGood=false;
  try{if(slotChosen){const reset=localStorage.getItem(SU.RESET_KEY);slot=localStorage.getItem(SS.META_KEY);context=JSON.stringify([cloudSerial,reset,location.href]);ownerGood=!!slot&&reset===economyResetSignature&&writerGuard?.canWrite()===true&&!E.isLabMarked(run);}}catch(_){/* No trustworthy owner; never start or finish a build. */}
  const visible=bankrollForeground(),uncertain=nativeRewardHost?.status().paused===true;
- return {profile,run,owner:writerGuard,slot,context,visible,ownerGood,uncertain,
+ return {profile,run,owner:writerGuard,slot,context,visible,ownerGood,uncertain,level:playerLevel(),
   bankAllowed:viewAllowed('bank'),tips:viewAllowed('automaticTips')&&!storyEndingActive()&&!(storyEnrolled()&&profile.nativeQuietStory.quiet),effects:viewAllowed('effects'),
   motion:motionPreference()&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches,
   sound:viewAllowed('sound')&&prefs.sound&&!prefs.muted&&prefs.sfxVolume>0,
@@ -2548,8 +2552,11 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
 /* Internal ledger validators name the invariant they enforce, which is useful in
  * a console and unreadable to a player. Keep the sentence, keep the detail. */
 /* v19-07 diagnostic build id: stamped in the Settings footer and under a masked
- * notice, so one photo says which build is really running. */
-const BUILD_STAMP='v19-21\u00b7r \u00b7 f63e75fc';
+ * notice, so one photo says which build is really running.
+ * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
+ * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
+ * exactly how the stale-build banner ended up firing on every single load. */
+const BUILD_STAMP='v19-26\u00b7j';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -2563,6 +2570,18 @@ function buildWatchParse(text){try{const v=JSON.parse(text);if(!v||typeof v!=='o
 function buildWatchHref(path,hash,stamp){return String(path)+'?v='+encodeURIComponent(stamp)+String(hash||'')}
 function buildWatchShould(now,last,hidden,busy){if(hidden===true)return false;if(busy===true)return false;return !(now-last<BUILD_WATCH_MS)}
 function buildWatchNeeds(local,remote){const a=String(local||'').split(' ')[0],b=String(remote||'').split(' ')[0];return b.length>0&&b!==a}
+/* His call: the banner must be dismissible. The dismissed stamp lives in its own
+ * standalone key, never inside the save and never in CS.KEYS, so a full or blocked
+ * store just means it shows again next load instead of breaking anything. */
+const BUILD_WATCH_DISMISSED='danis-table.build-watch.dismissed';
+let buildWatchDismissedStamp=null;
+function buildWatchDismissed(){try{const v=localStorage.getItem(BUILD_WATCH_DISMISSED);return typeof v==='string'&&v.length>0&&v.length<=64?v:null}catch(_){return buildWatchDismissedStamp}}
+function buildWatchDismiss(stamp){
+ const value=String(stamp||'').slice(0,64);buildWatchDismissedStamp=value;
+ try{localStorage.setItem(BUILD_WATCH_DISMISSED,value)}catch(_){}
+ try{const node=document.getElementById('build-watch');if(node&&node.parentNode)node.parentNode.removeChild(node)}catch(_){}
+ return value;
+}
 function buildWatchBusy(){try{if(localStorage.getItem('danis-table.tutorial-journal.v1')!==null)return true;if(localStorage.getItem('danis-table.tutorial-journal.commit-marker.v6')!==null)return true;const tx=window.BONativeFeatureTransaction;if(tx&&typeof tx.status==='function'&&tx.status().writable===false)return true}catch(_){return true}return false}
 function buildWatchBanner(doc,stamp){
  try{
@@ -2571,11 +2590,15 @@ function buildWatchBanner(doc,stamp){
    node=doc.createElement('div');node.id='build-watch';node.setAttribute('role','status');
    node.style.cssText='position:fixed;left:12px;right:12px;bottom:12px;z-index:9999;display:flex;gap:10px;align-items:center;justify-content:space-between;padding:10px 12px;border-radius:14px;background:#1b2430;color:#f3f6fa;box-shadow:0 8px 24px rgba(0,0,0,.45);font:600 14px/1.3 system-ui,sans-serif';
    const text=doc.createElement('span');text.textContent='New version available \u2014 tap to reload';node.appendChild(text);
-   const button=doc.createElement('button');button.type='button';button.className='btn primary small';button.setAttribute('data-build-reload','');button.textContent='Reload';node.appendChild(button);
+   const group=doc.createElement('span');group.style.cssText='display:flex;gap:8px;align-items:center;flex:0 0 auto';
+    const close=doc.createElement('button');close.type='button';close.className='btn ghost small';close.setAttribute('data-build-dismiss','');close.setAttribute('aria-label','Dismiss');close.textContent='\u00d7';group.appendChild(close);
+    const button=doc.createElement('button');button.type='button';button.className='btn primary small';button.setAttribute('data-build-reload','');button.textContent='Reload';group.appendChild(button);node.appendChild(group);
    (doc.body||doc.documentElement).appendChild(node);
   }
   const button=node.querySelector('[data-build-reload]');
   if(button)button.onclick=function(){try{location.replace(buildWatchHref(location.pathname,location.hash,stamp))}catch(_){}};
+  const close=node.querySelector('[data-build-dismiss]');
+  if(close)close.onclick=function(){buildWatchDismiss(stamp)};
   node.setAttribute('data-build-stamp',stamp);
   return node;
  }catch(_){return null}
@@ -2591,6 +2614,7 @@ async function buildWatchPoll(){
   if(!stamp)return null;
   buildWatchLatest=stamp;
   if(!buildWatchNeeds(BUILD_STAMP,stamp))return stamp;
+  if(buildWatchDismissed()===stamp)return stamp;
   buildWatchBanner(document,stamp);
   return stamp;
  }catch(_){return null}
@@ -2600,7 +2624,7 @@ let toastReason=null;
 function playerMessage(text){const s=text==null?'':String(text);
 // Two additions for the live blocker: the native XP coordinator's own message and
 // the save validator's "Unsupported ..." family. Everything else keeps its text.
-if(!/^(?:XP cost policy|Expansion rewards|Poker ledger|Materials ledger|Cost policy|Slots ledger|Native Player XP): /.test(s)&&!/^Unsupported /.test(s)){toastReason=null;return s;}
+if(!/^(?:XP cost policy|Expansion rewards|Poker ledger|Materials ledger|Cost policy|Slots ledger|Native Player XP): /.test(s)&&!/^Unsupported /.test(s)&&!/^(?:Faucet\/chat authority|Optional authority|authority pair)/i.test(s)){toastReason=null;return s;}
 try{const box=window.BODiagnosticsNotices=window.BODiagnosticsNotices||[];box.push({at:Date.now(),text:s});if(box.length>20)box.shift();console.warn('Table notice kept for diagnosis:',s)}catch(_){}
 toastReason=s.length>120?s.slice(0,119)+'\u2026':s;
 return 'Something in the table\u2019s numbers needs attention. Your save is safe; the details are in the console.'}
@@ -3082,7 +3106,7 @@ function paintRoundScore(){
  function sidebar(){const b=safeBlind(),inShop=['shop','pack'].includes(run.phase),inRound=roundScoreInPlay(),target=(inRound?run.target:b.target)||b.target||0,displayScore=inRound?run.score:0,showScore=viewAllowed('roundScore');
  const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'FREE BOOSTER':'FREE PACK'):'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'After every Blind · no purchase needed':'Tag reward · no purchase needed'):'Improve your run!!!'}</p>${window.BOFunpackOdds?.html?.(run)||''}`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
  return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div>${bankrollResource()}<div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${E.isBossRush(run)?rushLabel():E.kartLive(run)?'LAP <b>'+fmt(run.ante)+' / '+fmt(run.kart.winAnte)+'</b>':'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
-function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,Math.min(5,slots-run.jokers.length))},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
+function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,slots-run.jokers.length)},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
 function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
 // Orbital Tag names the hand it will level. The engine hands the preview over
 // with the same call that resolves it, so the text can never disagree with the
@@ -5281,11 +5305,72 @@ function closeOrphanFaucetAuthority(force=false){
   return {closed:false,error:String(error?.message||error)};
  }
 }
-let orphanRepairQueued=false;
+/* v19-26·j: an optional authority record that no live ticket can close must never
+   gate the game. After a reload there is never an in-flight claim, so a `reserved`
+   (or `chat`) record found at boot is an orphan; and a record whose PROFILE and RUN
+   copies differ cannot be read by anyone, so it blocks every write. Both are
+   deleted from both stores in one write, journaled, and never abort startup. */
+function orphanAuthorityPlan(){
+ const KEY='faucetChatAuthority';
+ let sp=null,sr=null;
+ try{sp=JSON.parse(localStorage.getItem(PROFILE)||'null');}catch(_){sp=null;}
+ try{sr=JSON.parse(localStorage.getItem(SAVE)||'null');}catch(_){sr=null;}
+ const hasP=!!sp&&Object.prototype.hasOwnProperty.call(sp,KEY),hasR=!!sr&&Object.prototype.hasOwnProperty.call(sr,KEY);
+ if(!hasP&&!hasR)return null;
+ const recP=hasP?sp[KEY]:null,recR=hasR?sr[KEY]:null;
+ const phaseP=recP&&typeof recP==='object'?recP.phase:null,phaseR=recR&&typeof recR==='object'?recR.phase:null;
+ const differs=hasP!==hasR||(hasP&&hasR&&JSON.stringify(recP)!==JSON.stringify(recR));
+ const live=(hasP&&phaseP!=='closed')||(hasR&&phaseR!=='closed');
+ if(!differs&&!live)return null;
+ const revision=Number.isSafeInteger(recP?.revision)?recP.revision:(Number.isSafeInteger(recR?.revision)?recR.revision:null);
+ return {phase:phaseP||phaseR||'unknown',partial:differs,revision};
+}
+function repairOrphanAuthority(){
+ const KEY='faucetChatAuthority';
+ if(!slotChosen||!profile||saveReadBlocked||!storageOK||cloudRestoring||slotBusy||pairedSavePending())return {repaired:false,reason:'not-ready'};
+ let plan=null;
+ try{plan=orphanAuthorityPlan();}catch(error){return {repaired:false,reason:String(error?.message||error)};}
+ if(!plan)return {repaired:false,reason:'clean'};
+ const hadProfile=Object.prototype.hasOwnProperty.call(profile,KEY),hadRun=!!(run&&Object.prototype.hasOwnProperty.call(run,KEY));
+ const profileBefore=hadProfile?profile[KEY]:null,runBefore=hadRun?run[KEY]:null;
+ authorityRepairing=true;
+ try{
+  delete profile[KEY];
+  if(run)delete run[KEY];
+  if(persist()===false)throw Error('the save write was refused');
+  logRepair({kind:'orphan-authority-delete',from:{phase:plan.phase,revision:plan.revision,partial:plan.partial},activeSlot:activeSlotRef()});
+  try{paintAuthorityNotice();}catch(_){}
+  return {repaired:true,phase:plan.phase,partial:plan.partial};
+ }catch(error){
+  /* Reconcile memory with whatever actually reached the disk, so a refused or
+     half-finished write can never leave a live model that differs from storage. */
+  try{
+   const sp=JSON.parse(localStorage.getItem(PROFILE)||'null'),sr=JSON.parse(localStorage.getItem(SAVE)||'null');
+   const diskP=sp&&Object.prototype.hasOwnProperty.call(sp,KEY)?sp[KEY]:null;
+   const diskR=sr&&Object.prototype.hasOwnProperty.call(sr,KEY)?sr[KEY]:null;
+   if(diskP)profile[KEY]=diskP;else delete profile[KEY];
+   if(run){if(diskR)run[KEY]=diskR;else delete run[KEY];}
+  }catch(_){try{if(hadProfile)profile[KEY]=profileBefore;else delete profile[KEY];if(run){if(hadRun)run[KEY]=runBefore;else delete run[KEY];}}catch(__){}}
+  logRepair({kind:'orphan-authority-delete-refused',from:{phase:plan.phase,revision:plan.revision,partial:plan.partial},error:String(error?.message||error)});
+  return {repaired:false,reason:String(error?.message||error)};
+ }finally{authorityRepairing=false;}
+}
+let orphanRepairQueued=false,orphanRepairTries=0;
 function queueOrphanRepair(){
  if(orphanRepairQueued)return;
  orphanRepairQueued=true;
- const runRepair=()=>{orphanRepairQueued=false;try{closeOrphanFaucetAuthority();}catch(_){}};
+ const runRepair=()=>{
+  orphanRepairQueued=false;
+  let repaired=null;
+  try{repaired=repairOrphanAuthority();}catch(_){repaired=null;}
+  if(repaired&&repaired.repaired===false&&repaired.reason==='not-ready'&&orphanRepairTries<5){
+   orphanRepairTries++;
+   try{setTimeout(queueOrphanRepair,1200);}catch(_){}
+   return;
+  }
+  orphanRepairTries=0;
+  try{closeOrphanFaucetAuthority();}catch(_){}
+ };
  try{setTimeout(runRepair,0);}catch(_){try{queueMicrotask(runRepair);}catch(__){}}
 }
 function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityUnreachable(record,activeSlotRef())){queueOrphanRepair();return false;}return true;}let authorityFinish=null;
@@ -5307,9 +5392,11 @@ async function finishInterruptedChat(){
          here; close it locally instead of leaving every control dead. */
       const message=String(error?.message||error);
       const transient=/network|offline|busy|timed out|timeout|quota|storage|cloud|unavailable|try again/i.test(message);
-      const orphan=transient?{closed:false}:closeOrphanFaucetAuthority(true);
+      let deleted=null;
+      if(!transient){try{deleted=repairOrphanAuthority();}catch(_){deleted=null;}}
+      const orphan=transient?{closed:false}:(deleted&&deleted.repaired?{closed:true,deleted:true}:closeOrphanFaucetAuthority(true));
       if(orphan&&orphan.closed){
-        if(text)text.textContent='Closed a chat reservation that belonged to another slot.';
+        if(text)text.textContent=orphan.deleted===true?'Cleared a claim that could not finish. Nothing was lost.':'Closed a chat reservation that belonged to another slot.';
         setTimeout(paintAuthorityNotice,1500);
         try{syncDisplayViews(true);}catch(_){}
         return true;
@@ -5538,7 +5625,7 @@ let emeraldFaucetJob=null,fskPresentationSequence=0;
 function faucetSkillBusy(){return !!emeraldFaucetJob&&['solve','return','committing'].includes(emeraldFaucetJob.phase)}
 function cancelFaucetSkill(){const j=emeraldFaucetJob;if(!j)return;emeraldFaucetJob=null;j.abort?.abort();j.cancel?.();document.body.classList.remove('fsk-working');}
 function captureFaucetSkillIntent(event,button){try{fskMouseBrand.call(event);if(event.isTrusted!==true||fskEventType.call(event)!=='click'||!fskEventPath.call(event).includes(button)||!button?.isConnected||button.ownerDocument!==document||button.tagName!=='BUTTON'||button.disabled||!['emerald-claim','fsk-confirm'].includes(button.dataset.levelAction)||document.hidden||faucetSkillBusy())return null;const token=Object.freeze({});fskRequestIntents.set(token,{intent:nativeRewardOrigin(),kind:button.dataset.levelAction,at:fskNow()});return token;}catch(_){return null}}
-function emeraldFaucetAssist(){try{slotIdleOnPaint();const level=playerLevel(),pet=ER.progress(profile,level),f=PG.faucetInfo(profile.progression,Date.now(),faucetConfig()),workshop=(run?ER.workshopInfo(run,Date.now()):null);return {petLevel:pet.level,eligible:pet.unlocked&&pet.level>=5&&f.unlocked===true&&f.level>=10&&f.claimable===true&&!faucetSkillBusy()&&!workshop?.busy&&!(page==='home'&&tab==='faucet')&&!document.hidden&&!animating&&!slotBusy&&!customImageBusy&&!cloudPending&&!passivePolling&&!movingPanels?.status().editing,stamp:JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])}}catch(_){return {eligible:false,stamp:''}}}
+function emeraldFaucetAssist(){try{slotIdleOnPaint();const level=playerLevel(),pet=ER.progress(profile,level),f=PG.faucetInfo(profile.progression,Date.now(),faucetConfig()),workshop=(run?ER.workshopInfo(run,Date.now()):null);return {petLevel:pet.level,eligible:pet.unlocked&&pet.level>=5&&f.unlocked===true&&f.level>=7&&f.claimable===true&&!faucetSkillBusy()&&!workshop?.busy&&!(page==='home'&&tab==='faucet')&&!document.hidden&&!animating&&!slotBusy&&!customImageBusy&&!cloudPending&&!passivePolling&&!movingPanels?.status().editing,stamp:JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])}}catch(_){return {eligible:false,stamp:''}}}
 function assertFaucetSkillJob(j){if(emeraldFaucetJob!==j||j.abort.signal.aborted)throw Error('Faucet Skill request expired.');assertNativeRewardIntent(j.intent);if(cloudRestoring||cloudBusy||saveReadBlocked||!storageOK||!conductAllowed()||(run?ER.workshopInfo(run,Date.now()):null)?.busy)throw Error('The original Emerald actor is unavailable.');}
 function startFaucetSkill(request,confirmation,hooks){const source=fskRequestIntents.get(request),confirm=fskRequestIntents.get(confirmation);if(!source||source.kind!=='emerald-claim'||fskNow()-source.at>120000||typeof hooks?.solve!=='function'||typeof hooks?.complete!=='function')return false;try{assertNativeRewardIntent(source.intent);const skill=PG.faucetSkillInfo(profile.faucetSkill);if(skill.level<5){if(!confirm||confirm.kind!=='fsk-confirm'||confirm.intent.owner!==source.intent.owner||confirm.intent.epoch!==source.intent.epoch)return false;assertNativeRewardIntent(confirm.intent);}if(!emeraldFaucetAssist().eligible)return false;fskRequestIntents.delete(request);if(confirmation)fskRequestIntents.delete(confirmation);const abort=new AbortController(),at=fskNow();emeraldFaucetJob={id:crypto.randomUUID(),presentation:++fskPresentationSequence,intent:{...source.intent,signal:abort.signal},abort,phase:'solve',started:at,last:at,solveMs:skill.solveMs,returnMs:skill.returnMs,revision:skill.revision,ordinal:profile.progression.faucet.totalClaims+1,solve:hooks.solve,complete:hooks.complete,cancel:hooks.cancel,proof:null};return true;}catch(_){return false}}
 function faucetSkillJobView(){const j=emeraldFaucetJob;if(!j)return null;const elapsed=j.phase==='solve'?Math.max(0,fskNow()-j.started):j.solveMs+Math.max(0,fskNow()-j.returnStarted);return {presentation:j.presentation,active:faucetSkillBusy(),phase:j.phase,elapsedMs:Math.min(j.solveMs+j.returnMs,elapsed),solveMs:j.solveMs,returnMs:j.returnMs,...(j.phase==='done'?{rewardCoins:j.result.rewardCoins,awardedXp:j.result.awardedXp,remaining:j.skill.remaining}:{})};}
