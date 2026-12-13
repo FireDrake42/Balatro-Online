@@ -796,7 +796,7 @@
   J('blackboard','Blackboard','uncommon',6,'X3 Mult if every card held in hand is a Spade or Club. Wild counts as black; Stone does not.');
   J('runner','Runner','common',5,'Gains +15 Chips when played hand contains a Straight. Starts at +0 Chips.');
   J('ice_cream','Ice Cream','common',5,'Starts at +100 Chips; loses 5 Chips after each played hand. Disappears at 0.');
-  J('dna','DNA','rare',8,'If first hand of the round is a single card, permanently copy that card into your hand.');
+  J('dna','DNA','rare',8,'If first hand of the round is a single card, permanently copy that card into your hand and deck.');
   J('splash','Splash','common',3,'Every played card counts in scoring, not only the poker hand.');
   J('blue_joker','Blue Joker','common',5,'+2 Chips per card remaining in the draw pile.');
   J('sixth_sense','Sixth Sense','uncommon',6,'If first hand is a single 6, destroy it and create a Spectral card if there is room.');
@@ -1263,6 +1263,8 @@
   var CURSE_BY_ID={}; CURSES.forEach(function (c) {CURSE_BY_ID[c.id]=c;});
   var CURSE_REWARD=0.5;
   function curseOf(s) {return s&&typeof s.curse==='object'&&s.curse&&CURSE_BY_ID[s.curse.id]?CURSE_BY_ID[s.curse.id]:null;}
+  // v2 curses pay in Joker slots, not coins: a run-level count the shop cannot sell.
+  function curseSlot(s) {return curseOf(s)&&(Number(s.curse.version)|0)>=2?1:0;}
   function offerBooster(s) {
     if(!s||s.phase!=='shop'||isBossRush(s))return false;
     if(!s.booster||typeof s.booster!=='object'||s.booster.version!==1)s.booster={version:1,offered:0,taken:0,skipped:0};
@@ -1658,7 +1660,7 @@
   function availableHandKeys(s) {return handKeysForLimit(selectionLimit(s));}
   function startingHandKeys(actual){return handKeysForLimit(selectionLimit(null,actual));}
   function metaBaseSlots(s) {return s.progressionEnabled===true?(s.playerLevel>=35?6:s.playerLevel<4?3:s.playerLevel===4?4:5):5;}
-  function nonnegativeSlots(s) {if(practiceRuns.has(s))return 10;var stats=erraticStats(s);return (stats?stats.jokerSlots:metaBaseSlots(s))+(s.deckId==='black'?(enhancedDeck(s)?2:1):0)-(s.deckId==='painted'?1:0)+(owned(s,'antimatter')?1:0)+(rankRewardTier(s)>=4?1:0);}
+  function nonnegativeSlots(s) {if(practiceRuns.has(s))return 10;var stats=erraticStats(s);return (stats?stats.jokerSlots:metaBaseSlots(s))+(s.deckId==='black'?(enhancedDeck(s)?2:1):0)-(s.deckId==='painted'?1:0)+(owned(s,'antimatter')?1:0)+(rankRewardTier(s)>=4?1:0)+curseSlot(s);}
   function normalizeProgression(s) {
     if(s.progressionEnabled!==true)return;
     validPlayerLevel(s.playerLevel);
@@ -2163,6 +2165,23 @@
     turtle_bean:{handsize:function(j){return j.counter;}},
     koopa_troopa_joker:{handsize:function(j){return j.counter;}}
   };
+  // Jokers whose scaling source is a count on the RUN, not a field on the card.
+  // Display only: scoring keeps its own switch, so nothing here can double-count.
+  // Every entry mirrors the exact expression that switch scores with.
+  function jokerRunScaling(s,id) {
+    if(!s)return null;
+    var cards=Array.isArray(s.cards)?s.cards:[],jokers=Array.isArray(s.jokers)?s.jokers:[];
+    switch(id){
+      case 'fortune_teller':var tarots=s.tarotsUsed||0;return {counter:tarots,mult:tarots};
+      case 'stone_joker':var stone=cards.filter(function(c){return c.enhancement==='stone';}).length;return {counter:stone,chips:25*stone};
+      case 'bull':var cash=Math.max(0,raceCash(s));return {counter:cash,chips:2*cash};
+      case 'throwback':var skips=s.skips||0;return {counter:skips,xmult:1+0.25*skips};
+      case 'blue_joker':var draw=(s.drawPile||[]).length;return {counter:draw,chips:2*draw};
+      case 'erosion':var lost=Math.max(0,(s.startingDeckSize||0)-cards.length);return {counter:lost,mult:4*lost};
+      case 'queen_ant':var extra=Math.floor(Math.max(0,cards.length-52)/4);return {counter:extra,xmult:1+0.25*extra};
+      default:return null;
+    }
+  }
   function jokerScaling(s,j) {
     if(!j||!j.id)return null;
     var out=null,base=(j.counter||0)+1;
@@ -3713,7 +3732,7 @@
   }
   function cashout(s) {
     phase(s,['cashout']);batCashout(s);swoopCashout(s);tickBossDisabler(s);
-    if(interestOwn(s.payout,'bankrollInterest'))settleMarkedInterest(s);else addMoney(s,s.payout.total);var curseRow=curseOf(s);if(curseRow){var curseBonus=Math.ceil(finite(s.payout.total)*CURSE_REWARD);if(curseBonus>0){addMoney(s,curseBonus);note(s,'Cursed run · '+curseRow.name+': +$'+curseBonus+' (50%).');s.stats.curseCoins=(s.stats.curseCoins||0)+curseBonus;}}
+    if(interestOwn(s.payout,'bankrollInterest'))settleMarkedInterest(s);else addMoney(s,s.payout.total);var curseRow=curseOf(s);if(curseRow){if(curseSlot(s)>0){note(s,'Cursed run · '+curseRow.name+': +1 Joker slot this run.');}else{var curseBonus=Math.ceil(finite(s.payout.total)*CURSE_REWARD);if(curseBonus>0){addMoney(s,curseBonus);note(s,'Cursed run · '+curseRow.name+': +$'+curseBonus+' (50%).');s.stats.curseCoins=(s.stats.curseCoins||0)+curseBonus;}}}
     retireRankInterest(s);s.jokers.forEach(function(j){j.disabled=false;});s.roundHandBonus=0;s.firstRoundHand=null;
     if(kartLive(s)&&s.blindIndex===2){
       collectKartLap(s);
@@ -3962,7 +3981,7 @@
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
-    isLabMarked:isLabMarked,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
+    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,interestAtCap:interestAtCap,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},

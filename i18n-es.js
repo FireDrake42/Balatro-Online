@@ -600,7 +600,7 @@
   "catalog.jokers.blackboard.description": "X3 Mult si todas las cartas que conservas en la mano son de picas o tréboles. Comodín de palo cuenta como carta negra; Piedra no.",
   "catalog.jokers.runner.description": "Gana +15 Fichas cuando la mano jugada contiene una escalera. Empieza con +0 Fichas.",
   "catalog.jokers.ice_cream.description": "Empieza con +100 Fichas; pierde 5 Fichas después de cada mano jugada. Desaparece al llegar a 0.",
-  "catalog.jokers.dna.description": "Si la primera mano de la ronda es una sola carta, añade a tu mano una copia permanente de esa carta.",
+  "catalog.jokers.dna.description": "Si la primera mano de la ronda es una sola carta, añade a tu mano y a tu baraja una copia permanente de esa carta.",
   "catalog.jokers.splash.description": "Todas las cartas jugadas cuentan para la puntuación, no solo las de la mano de póquer.",
   "catalog.jokers.blue_joker.description": "+2 Fichas por cada carta restante en el mazo de robo.",
   "catalog.jokers.sixth_sense.description": "Si la primera mano es un único 6, lo destruye y crea una carta espectral si hay espacio.",

@@ -233,7 +233,7 @@ body.level20-polish :is(.btn,.icon-button,.sort-buttons>button):active:not(:disa
 body.level20-polish .btn:disabled{opacity:.55;box-shadow:inset 0 1px 0 #ffffff08;filter:none}
 body.level20-polish .money-amount{color:var(--money-gold);text-shadow:0 0 9px #ffe47819}
 .money-sign{color:inherit}
-.money-sign.interest-max{color:var(--green);text-shadow:none}
+.money-sign.interest-max{color:var(--green);text-shadow:0 0 5px color-mix(in srgb,var(--green) 85%,transparent),0 0 13px color-mix(in srgb,var(--green) 45%,transparent)}
 /* Yellow on bright gold/green needs its own dark ink well, not a new button hue. */
 body.level20-polish .btn:has(.money-amount){column-gap:4px}
 body.level20-polish :is(.btn.primary,.btn[data-action=reroll]) .money-amount{background:#142b2b;border-radius:4px;padding:0 3px;box-decoration-break:clone;-webkit-box-decoration-break:clone;text-shadow:none}
@@ -1049,8 +1049,8 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
    timers and no geometry: only background-image, box-shadow and border-color
    move, so the label never shifts. Static (no pulse), so reduced motion is
    satisfied by construction. */
-.btn[data-reroll-heat]{background-image:linear-gradient(135deg,hsl(142 30% 30%),hsl(148 calc(30% + var(--reroll-heat) * 28%) calc(27% - var(--reroll-heat) * 13%)));border-color:hsl(146 40% calc(38% + var(--reroll-heat) * 22%));color:#f4f7f0;box-shadow:0 0 calc(var(--reroll-heat) * 9px) hsl(146 62% 52% / calc(var(--reroll-heat) * .8)),0 0 calc(var(--reroll-heat) * 19px) hsl(146 70% 45% / calc(var(--reroll-heat) * .42)),inset 0 0 0 1px hsl(146 45% 74% / calc(var(--reroll-heat) * .5));text-shadow:0 1px 0 #0006}
-.btn[data-reroll-heat][disabled]{background-image:none;box-shadow:none;border-color:var(--line);color:inherit;text-shadow:none}
+.btn[data-reroll-heat][data-action="reroll"],body.level20-polish .btn[data-reroll-heat]{background-image:linear-gradient(135deg,hsl(142 34% 31%),hsl(148 calc(30% + var(--reroll-heat) * 38%) calc(27% + var(--reroll-heat) * 17%)));border-color:hsl(146 calc(40% + var(--reroll-heat) * 25%) calc(38% + var(--reroll-heat) * 26%));color:#f7fbf2;box-shadow:0 0 0 calc(var(--reroll-heat) * 2px) hsl(146 88% 64% / calc(var(--reroll-heat) * .95)),0 0 calc(var(--reroll-heat) * 14px) calc(var(--reroll-heat) * 3px) hsl(146 92% 60% / calc(var(--reroll-heat) * .95)),0 0 calc(var(--reroll-heat) * 30px) calc(var(--reroll-heat) * 9px) hsl(146 88% 50% / calc(var(--reroll-heat) * .8)),0 0 calc(var(--reroll-heat) * 58px) calc(var(--reroll-heat) * 18px) hsl(146 84% 44% / calc(var(--reroll-heat) * .55)),inset 0 0 0 1px hsl(146 62% 84% / calc(var(--reroll-heat) * .7));text-shadow:0 1px 0 #0006}
+.btn[data-reroll-heat][disabled],body.level20-polish .btn[data-reroll-heat][disabled]{background-image:none;box-shadow:none;border-color:var(--line);color:inherit;text-shadow:none}
 @media(prefers-reduced-motion:reduce){.btn[data-reroll-heat]{transition:none}}
 
 /* Hand level-up moment. Transform, opacity and filter only: the badge keeps

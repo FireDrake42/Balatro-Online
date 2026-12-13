@@ -600,7 +600,7 @@
   "catalog.jokers.blackboard.description": "X3 Mult si toutes les cartes conservées en main sont des piques ou des trèfles. Wild compte comme une carte noire ; Stone ne compte pas.",
   "catalog.jokers.runner.description": "Gagne +15 Chips lorsque la main jouée contient une Quinte. Commence à +0 Chips.",
   "catalog.jokers.ice_cream.description": "Commence à +100 Chips ; perd 5 Chips après chaque main jouée. Disparaît à 0.",
-  "catalog.jokers.dna.description": "Si la première main de la manche est une carte seule, ajoutez une copie permanente de cette carte à votre main.",
+  "catalog.jokers.dna.description": "Si la première main de la manche est une carte seule, ajoutez une copie permanente de cette carte à votre main et à votre deck.",
   "catalog.jokers.splash.description": "Toutes les cartes jouées comptent dans le score, pas seulement celles de la main de poker.",
   "catalog.jokers.blue_joker.description": "+2 Chips par carte restante dans la pioche.",
   "catalog.jokers.sixth_sense.description": "Si la première main est un 6 seul, détruit cette carte et crée une carte spectrale s’il reste de la place.",

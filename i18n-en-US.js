@@ -600,7 +600,7 @@
   "catalog.jokers.blackboard.description": "X3 Mult if every card held in hand is a Spade or Club. Wild counts as black; Stone does not.",
   "catalog.jokers.runner.description": "Gains +15 Chips when played hand contains a Straight. Starts at +0 Chips.",
   "catalog.jokers.ice_cream.description": "Starts at +100 Chips; loses 5 Chips after each played hand. Disappears at 0.",
-  "catalog.jokers.dna.description": "If first hand of the round is a single card, permanently copy that card into your hand.",
+  "catalog.jokers.dna.description": "If first hand of the round is a single card, permanently copy that card into your hand and deck.",
   "catalog.jokers.splash.description": "Every played card counts in scoring, not only the poker hand.",
   "catalog.jokers.blue_joker.description": "+2 Chips per card remaining in the draw pile.",
   "catalog.jokers.sixth_sense.description": "If first hand is a single 6, destroy it and create a Spectral card if there is room.",

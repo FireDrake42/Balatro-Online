@@ -1260,7 +1260,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   let result;
   try{
    if(gesture?.control!==control||gesture.key!==key||gesture.checked!==control.checked||!(event instanceof window.Event)||event.isTrusted!==true||Object.getOwnPropertyDescriptor(window.Event.prototype,'type').get.call(event)!=='change'||window.Event.prototype.composedPath.call(event)[0]!==control||!(control instanceof window.HTMLInputElement))throw Error('Use the actual Settings checkbox to change this switch.');
-   assertViewControl(binding,control,key);if(key==='arcade'&&page==='home'&&tab==='games')throw Error('Leave ARCADE before changing the Arcade offers switch.');if(viewBusy())throw Error('Finish the current save or action first. No display setting was changed.');
+   assertViewControl(binding,control,key);if(key==='arcade'&&page==='home'&&tab==='games')throw Error('Leave ARCADE before changing the Arcade offers switch.');if(viewBusy()){paintAuthorityNotice();if(authorityPending())throw Error('A chat payout was interrupted and is still blocking settings. Tap “Finish it” at the bottom of the screen, then try this switch again.');throw Error('Finish the current save or action first. No display setting was changed.');}
    const context={profile,run,prefs,witness:nativeSettingsWitness,p:lastProfileWriteRaw===null?initialProfileRaw:lastProfileWriteRaw,r:lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw,checked:control.checked};
    if(typeof context.p!=='string'||context.witness===undefined)throw Error('A confirmed whole save is required before changing display settings.');
    // Honor the same checked presentation drift as native reward admission; never write it back here.
@@ -3750,12 +3750,17 @@ function jokerScaleLine(j,context){
   /* the collection is reachable with no run open: the base value still comes from
      the same table, so the entry quotes the counter the Joker starts with. */
   const src=run||EMPTY_RUN;
-  const counter=Number.isFinite(j.counter)?j.counter:(owned?null:E.jokerCounterStart?E.jokerCounterStart(src,j.id):null);
+  const runScale=typeof E.jokerRunScaling==='function'?E.jokerRunScaling(src,j.id):null;
+  // the collection quotes the value a fresh copy starts at, never the live one
+  const startScale=!owned&&typeof E.jokerRunScaling==='function'?E.jokerRunScaling(EMPTY_RUN,j.id):null;
+  let counter=Number.isFinite(j.counter)?j.counter:(owned?null:E.jokerCounterStart?E.jokerCounterStart(src,j.id):null);
+  if((counter===null||counter===undefined)&&(runScale||startScale))counter=owned?runScale.counter:0;
   if(counter===null||counter===undefined)return null;
   const ocean=!!(src.world&&src.world.area==='ocean'),fairy=!!(Array.isArray(src.jokers)&&src.jokers.some(x=>x&&x.id==='fairy_joker'));
   const key=j.id+'|'+counter+'|'+context+'|'+(ocean?1:0)+(fairy?1:0)+(active?1:0);
   const hit=scaleLineCache.get(key);if(hit!==undefined)return hit;
   let view=null;try{view=E.jokerScaling(src,{id:j.id,counter,edition:j.edition})}catch(_){view=null}
+  if(!view)view=owned?runScale:startScale;
   const num=n=>fmt(Number(Number(n).toFixed(8)));
   let text=null;
   if(view){
@@ -4956,6 +4961,56 @@ function verifyFaucetButtonPublication(intent){if(intent){assertNativeRewardInte
 
 function applyBankroll(next,seen){invalidateNativePair();nativeCIRevoke();if(profile!==seen.profile||run!==seen.run)throw Error('Bankroll live identities changed.');profile.bankroll=next.record;lastProfileWriteRaw=next.raw[PROFILE];}
  function applyFaucetAuthority(next,seen){invalidateNativePair();nativeCIRevoke();if(profile!==seen.profile||run!==seen.run)throw Error('Authority live identities changed.');profile.faucetChatAuthority=structuredClone(next.record);if(run!==null)run.faucetChatAuthority=structuredClone(next.record);lastProfileWriteRaw=next.raw[PROFILE];lastRunWriteRaw=next.raw[SAVE];nativeSettingsWitness=next.raw[SETTINGS];establishOwnedBankWitness(next.raw[PROFILE],next.raw[SAVE],profile);companionCanonicalSignature=companionSignature(profile);economyCanonicalSignature=economySignature(profile.economy);interestCanonicalSignature=interestSignature(profile);rememberSaveReadWitness();}
+// An interrupted Faucet chat leaves a reservation on the profile that no in-memory
+// ticket can close, so viewBusy() stays true and the whole display-settings panel
+// refuses. Detect it, say it in plain words, and let the player drain it with one
+// tap: the same verified no-commit recovery the companion panel uses. No write
+// happens until that tap, and the host refuses on its own if anything moved.
+function authorityPending(){const record=profile?.faucetChatAuthority;return !!(record&&record.phase!=='closed');}
+let authorityFinish=null;
+async function finishInterruptedChat(){
+  if(authorityFinish)return authorityFinish;
+  const text=$('#bo-authority-notice-text'),button=$('#bo-authority-finish');
+  authorityFinish=(async()=>{
+    try{
+      if(!faucetAuthority)throw Error('The chat payout service is not ready yet.');
+      if(text)text.textContent='Finishing the interrupted chat…';
+      if(button)button.disabled=true;
+      await faucetAuthority.recoverReservation();
+      if(text)text.textContent='Done. The interrupted chat is cleared.';
+      setTimeout(paintAuthorityNotice,1500);
+      try{syncDisplayViews(true);}catch(_){}
+      return true;
+    }catch(error){
+      if(text)text.textContent='Could not finish it yet: '+companionSystemText(playerMessage(String(error?.message||error)))+'. Nothing was changed.';
+      return false;
+    }finally{if(button)button.disabled=false;authorityFinish=null;}
+  })();
+  return authorityFinish;
+}
+function paintAuthorityNotice(){
+  try{
+    const show=authorityPending();
+    let node=$('#bo-authority-notice');
+    if(!show){node?.remove();return;}
+    if(!node){
+      node=document.createElement('div');
+      node.id='bo-authority-notice';
+      node.setAttribute('role','status');
+      node.setAttribute('aria-live','polite');
+      node.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:60;display:flex;gap:10px;align-items:center;justify-content:center;padding:10px 12px;border-radius:12px;background:#1d2b3a;color:#f3f6fa;font:600 15px/1.3 system-ui,-apple-system,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.45)';
+      const span=document.createElement('span');span.id='bo-authority-notice-text';node.appendChild(span);
+      const button=document.createElement('button');button.type='button';button.id='bo-authority-finish';
+      button.style.cssText='flex:0 0 auto;padding:8px 14px;border-radius:10px;border:1px solid #7fd0ff;background:#12324a;color:#eaf6ff;font:700 15px system-ui,-apple-system,sans-serif';
+      button.addEventListener('click',()=>{void finishInterruptedChat();});
+      node.appendChild(button);
+      document.body.appendChild(node);
+    }
+    const text=$('#bo-authority-notice-text'),button=$('#bo-authority-finish');
+    if(text&&!authorityFinish)text.textContent='A chat payout was interrupted and is still blocking settings.';
+    if(button)button.textContent='Finish it';
+  }catch(_){}
+}
 function faucetAuthorityReady(){const speech=nativeSpeechActions?.status();return nativeButtonPublicationHealthy&&!document.hidden&&!nativeFeatureBusy&&!slotBusy&&!customImageBusy&&!cloudPending&&!cloudBusy&&nativePendingPresentations.size===0&&!speech?.active&&!speech?.queued;}
 
 const instantGameActions=new Set(['play','discard','cashout','start-blind','open-pack','gold-open-pack','open-tag-pack','choose-pack','skip-pack']);
@@ -5253,6 +5308,7 @@ tableBoot('story');
  tableBoot('render');
  /*R3:I:A1998_ENTER*/;__boR4App("A1998_ENTER");/*R3:E:A1998_ENTER*/const tableDidRender=render(tableBoot)===true;/*R3:I:A1998_DONE*/;__boR4App("A1998_DONE");/*R3:E:A1998_DONE*/
  refreshSaveOwnership();
+ paintAuthorityNotice();
  levelArtThrough=playerLevel();
  xpAudioReady=true;
 if(!storyEndingActive())interest?.start();
@@ -5440,12 +5496,12 @@ if(tableDidRender){
   function curseHTML() {
     style();
     var rows = curses();
-    return '<div id="funpack-curse"><div class="eyebrow" style="margin-top:10px">Cursed run (optional) · +50% coins</div>' +
+    return '<div id="funpack-curse"><div class="eyebrow" style="margin-top:10px">Cursed run (optional) · +1 Joker slot</div>' +
       '<div class="fp-curse-row">' + rows.map(function (c) {
         var on = pendingCurse === c.id;
-        return '<button type="button" class="fp-curse" data-fp-curse="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(c.name) + '</b><span>' + esc(c.description) + ' Coins paid out rise by half.</span></button>';
+        return '<button type="button" class="fp-curse" data-fp-curse="' + esc(c.id) + '" aria-pressed="' + (on ? 'true' : 'false') + '"><b>' + esc(c.name) + '</b><span>' + esc(c.description) + ' Reward: +1 Joker slot this run.</span></button>';
       }).join('') +
-      '<button type="button" class="fp-curse" data-fp-curse="" aria-pressed="' + (pendingCurse === null ? 'true' : 'false') + '"><b>No curse</b><span>A normal run, normal coins.</span></button>' +
+      '<button type="button" class="fp-curse" data-fp-curse="" aria-pressed="' + (pendingCurse === null ? 'true' : 'false') + '"><b>No curse</b><span>A normal run, no extra slot.</span></button>' +
       '</div></div>';
   }
 
@@ -5463,7 +5519,7 @@ if(tableDidRender){
     var list = curses(), row = pendingCurse ? byId(list, pendingCurse) : null;
     pendingCurse = null;
     if (!row) { if (run.curse) delete run.curse; return false; }
-    run.curse = { version: 1, id: row.id };
+    run.curse = { version: 2, id: row.id };
     return true;
   }
 
