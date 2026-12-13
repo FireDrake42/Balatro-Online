@@ -3106,8 +3106,36 @@ function tagTray(){
  * moment starts on the next frame against the fresh nodes, merges several
  * level-ups in the same tick into one, and leaves nothing running afterwards.
  */
-var LEVEL_ANIM_MS=520,LEVEL_ANIM_REDUCED_MS=240;
+var LEVEL_ANIM_MS=520,LEVEL_ANIM_REDUCED_MS=240,LEVEL_ANIM_CAP_MS=1060;
 function levelAnimReduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches===true;}catch(_){return false;}}
+/* Motion off means off: the player's own switch, the effects view option and the
+   system preference all land on the same instant path (no classes, no nodes). */
+function levelAnimOff(){
+  try{if(typeof motionPreference==='function'&&!motionPreference())return true;}catch(_){}
+  try{if(typeof prefs!=='undefined'&&prefs&&prefs.motion===false)return true;}catch(_){}
+  try{if(typeof viewAllowed==='function'&&!viewAllowed('effects'))return true;}catch(_){}
+  return levelAnimReduced();
+}
+/* The same milestones the sound ladder uses. Past 100 it keeps climbing, one
+   step every twenty levels, so the moment never stops growing. */
+function levelAnimTier(level){
+  var l=Number(level)||1;
+  if(l>=100)return 5+Math.min(6,Math.floor((l-100)/20));
+  return l>=90?4:l>=70?3:l>=50?2:l>=30?1:0;
+}
+function levelAnimHue(hand){
+  var h=0,key=String(hand||'');for(var i=0;i<key.length;i++)h=(h*31+key.charCodeAt(i))%360;
+  return h;
+}
+/* No rank name is printed here at all: the milestone number up to 99 and a short
+   hash past it, so nothing above Radiant can ever appear in the burst. */
+function levelAnimLabel(level,tier){
+  var l=Number(level)||1;
+  if(tier<=0)return '';
+  if(l<100)return 'Milestone '+l;
+  var h=2166136261;for(var i=0;i<String(l).length;i++){h^=String(l).charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+  return 'Tier #'+('000000'+(h%16777216).toString(16)).slice(-6).toUpperCase();
+}
 function levelAnimTargets(hand){var out=[];try{for(var node of document.querySelectorAll('.poker-hand-level')){var holder=node.closest('[data-hand-key]');if(holder&&holder.getAttribute('data-hand-key')===hand)out.push(node);}}catch(_){return [];}return out;}
 function levelRollText(node,from,to,ms){
   var overlay=document.createElement('span');
@@ -3122,9 +3150,9 @@ function levelRollText(node,from,to,ms){
   if(typeof requestAnimationFrame==='function')frame=requestAnimationFrame(step);else finish();
   return finish;
 }
-function spawnLevelSparks(node){
-  var sparks=[],radius=13;
-  for(var i=0;i<6;i++){var angle=(Math.PI*2*i)/6-Math.PI/2,spark=document.createElement('i');
+function spawnLevelSparks(node,count,spread){
+  var sparks=[],n=Number.isFinite(count)&&count>0?count:6,radius=13+Math.max(0,Number(spread)||0);
+  for(var i=0;i<n;i++){var angle=(Math.PI*2*i)/n-Math.PI/2,spark=document.createElement('i');
     spark.className='bo-level-spark';spark.setAttribute('aria-hidden','true');
     spark.style.setProperty('--dx',(Math.cos(angle)*radius).toFixed(1)+'px');
     spark.style.setProperty('--dy',(Math.sin(angle)*radius).toFixed(1)+'px');
@@ -3133,28 +3161,57 @@ function spawnLevelSparks(node){
   return sparks;
 }
 function runLevelAnim(pending){
-  var nodes=levelAnimTargets(pending.hand);if(!nodes.length)return;
-  var reduced=levelAnimReduced(),ms=reduced?LEVEL_ANIM_REDUCED_MS:LEVEL_ANIM_MS;
+  var nodes=levelAnimTargets(pending.hand);
+  if(!nodes.length)return;
+  var off=levelAnimOff(),tier=levelAnimTier(pending.level);
+  var hue=(levelAnimHue(pending.hand)+(pending.level>100?(pending.level-100)*9:0))%360;
+  /* Motion off: nothing is created, nothing is added to the badge. The paint that
+     already ran left the right number, so this is an instant update. */
+  if(off){for(var bare of nodes){bare.classList.remove('is-level-up','is-level-up-strong','is-rolling');}return;}
+  var reduced=levelAnimReduced(),ms=reduced?LEVEL_ANIM_REDUCED_MS:Math.min(LEVEL_ANIM_CAP_MS,LEVEL_ANIM_MS+Math.min(tier,6)*70);
+  var rings=reduced?0:Math.min(5,1+tier),sparkCount=reduced?0:Math.min(18,6+Math.min(tier,3)*4);
+  /* Past 100 the rings open faster as well as more numerously. */
+  var ringMs=Math.max(380,680-Math.max(0,tier-4)*70);
   for(var node of nodes){
-    node.classList.remove('is-level-up');
+    node.classList.remove('is-level-up','is-level-up-strong');
+    node.style.setProperty('--bo-hue',String(hue));
+    node.style.setProperty('--bo-tier',String(Math.min(6,tier)));
+    node.style.setProperty('--bo-ring-ms',ringMs+'ms');
+    node.classList.toggle('is-level-up-strong',tier>=1);
     node.classList.add('is-level-up');
     var finishRoll=levelRollText(node,pending.from,pending.level,ms);
-    var sparks=reduced?[]:spawnLevelSparks(node);
-    (function(node,sparks,finishRoll){
+    var sparks=spawnLevelSparks(node,sparkCount,reduced?0:Math.max(0,tier)*6);
+    var extra=spawnLevelRings(node,rings);
+    (function(node,sparks,extra,finishRoll){
       var done=false;
       var cleanup=function(){
         if(done)return;done=true;
-        node.classList.remove('is-level-up');
+        node.classList.remove('is-level-up','is-level-up-strong');
+        node.style.removeProperty('--bo-hue');node.style.removeProperty('--bo-tier');node.style.removeProperty('--bo-ring-ms');
         if(typeof finishRoll==='function')finishRoll();
         for(var spark of sparks)if(spark.parentNode)spark.parentNode.removeChild(spark);
+        for(var ring of extra)if(ring.parentNode)ring.parentNode.removeChild(ring);
         node.removeEventListener('animationend',cleanup);
       };
       node.addEventListener('animationend',cleanup);
       setTimeout(cleanup,ms+90);
-    })(node,sparks,finishRoll);
+    })(node,sparks,extra,finishRoll);
   }
 }
+/* Extra rings for the milestones. One node each, transform and opacity only, and
+   they are removed with the sparks: no orphan layers stay behind. */
+function spawnLevelRings(node,count){
+  var rings=[];
+  for(var i=0;i<count;i++){var ring=document.createElement('i');
+    ring.className='bo-level-ring';ring.setAttribute('aria-hidden','true');
+    ring.style.setProperty('--ring-delay',(i*70)+'ms');
+    node.appendChild(ring);rings.push(ring);}
+  return rings;
+}
 var levelAnimPending=null,levelAnimFrame=0;
+/* The floating burst lives in another closure: these two are the only way in,
+   so the trigger and the motion gate stay in one place. */
+try{window.BOLevelAnim={queue:function(detail){return queueLevelAnim(detail);},off:levelAnimOff,tier:levelAnimTier,label:levelAnimLabel,hue:levelAnimHue};}catch(_){}
 function queueLevelAnim(detail){
   if(!detail||!detail.hand||!Number.isFinite(Number(detail.level)))return;
   try{if(document.hidden===true)return;}catch(_){return;}
@@ -5649,6 +5706,9 @@ if(tableDidRender){
     '.fp-levelup-burst{position:fixed;left:50%;top:20%;transform:translate(-50%,0);z-index:60;pointer-events:none;display:flex;flex-direction:column;gap:2px;align-items:center;text-align:center;animation:fp-levelup 1.1s ease-out both;text-shadow:0 2px 10px rgba(0,0,0,.7);font-weight:800}',
     '.fp-levelup-plus{font-size:26px;line-height:1.05;color:#f5d67a}',
     '.fp-levelup-hand{font-size:13px;letter-spacing:.06em;text-transform:uppercase;opacity:.92}',
+    '.fp-levelup-tier{margin-top:2px;font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:hsl(var(--bo-hue,146) 85% 72%);opacity:.9}',
+    '.fp-levelup-strong .fp-levelup-plus{font-size:32px;color:hsl(var(--bo-hue,146) 92% 76%)}',
+    '.fp-levelup-strong .fp-levelup-burst{animation-duration:1.25s}',
     '@keyframes fp-levelup{0%{opacity:0;transform:translate(-50%,12px) scale(.86)}18%{opacity:1;transform:translate(-50%,0) scale(1.06)}68%{opacity:1;transform:translate(-50%,-6px) scale(1)}100%{opacity:0;transform:translate(-50%,-18px) scale(.98)}}',
     '@keyframes fp-badge-flash{0%,100%{filter:none;transform:none}30%{filter:brightness(2.1) saturate(1.35);transform:scale(1.2)}}',
     '@media (prefers-reduced-motion:reduce){.funpack-booster,.funpack-booster::after,.funpack-booster .bo-casino-sheen,.funpack-booster .pack-choice,.funpack-booster [data-index],.fp-levelup-burst{animation:none}.fp-levelup-burst{opacity:1}}'
@@ -5722,7 +5782,12 @@ if(tableDidRender){
     try {
       style();
       var d = detail && typeof detail === 'object' ? detail : {};
-      if (document.querySelector('.fp-levelup-burst')) { queueLevelAnim(d); return; }
+      /* One burst per real level increase: the engine detail object is shared by
+       * every listener, so the second registration on the same event is a no-op. */
+      try { if (d.__boLevelSeen) return; d.__boLevelSeen = true; } catch (_) { }
+      var LA = window.BOLevelAnim || {};
+      if (typeof LA.off === 'function' && LA.off()) return;
+      if (document.querySelector('.fp-levelup-burst')) { if (typeof LA.queue === 'function') LA.queue(d); return; }
       var n = Number.isInteger(d.levels) && d.levels > 0 ? d.levels : 1;
       var node = document.createElement('div');
       node.className = 'fp-levelup-burst';
@@ -5734,12 +5799,17 @@ if(tableDidRender){
       name.className = 'fp-levelup-hand';
       name.textContent = handName(d.hand) + (d.level ? ' · Level ' + d.level : '');
       node.appendChild(plus); node.appendChild(name);
+      var tier = typeof LA.tier === 'function' ? LA.tier(d.level) : 0, label = typeof LA.label === 'function' ? LA.label(d.level, tier) : '';
+      if (label) { var tierNode = document.createElement('span'); tierNode.className = 'fp-levelup-tier'; tierNode.textContent = label; node.appendChild(tierNode); }
+      node.style.setProperty('--bo-hue', String(typeof LA.hue === 'function' ? LA.hue(d.hand) : 146));
+      node.classList.toggle('fp-levelup-strong', tier >= 1);
       (document.body || document.documentElement).appendChild(node);
       setTimeout(function () { if (node.parentNode) node.parentNode.removeChild(node); }, 1150);
       // The badge moment belongs to the hand that levelled, not to every badge.
-      queueLevelAnim(d);
+      if (typeof LA.queue === 'function') LA.queue(d);
     } catch (_) { }
   }
+  try { window.BOLevelUpBurst = levelUpBurst; } catch (_) { }
   document.addEventListener('bo:hand-level-up', function (event) { levelUpBurst(event && event.detail); });
 
   function rerender() {
@@ -5851,3 +5921,13 @@ if(tableDidRender){
   window.BOFunpackOdds = Object.freeze({ version: 1, html: html, rows: rows, pct: pct });
 
 })();
+/* The level-up moment must exist from boot, not only while the cosmetics block
+ * happens to be mounted: one listener, one route, and the merge inside
+ * queueLevelAnim keeps a duplicate registration harmless. */
+try{
+  document.addEventListener('bo:hand-level-up',function(event){
+    var detail=event&&event.detail;
+    if(typeof window.BOLevelUpBurst==='function'){try{window.BOLevelUpBurst(detail);return;}catch(_){}}
+    try{if(window.BOLevelAnim&&typeof window.BOLevelAnim.queue==='function')window.BOLevelAnim.queue(detail);}catch(_){}
+  });
+}catch(_){}
