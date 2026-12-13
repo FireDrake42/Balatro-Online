@@ -5084,7 +5084,28 @@ function applyBankroll(next,seen){invalidateNativePair();nativeCIRevoke();if(pro
 // refuses. Detect it, say it in plain words, and let the player drain it with one
 // tap: the same verified no-commit recovery the companion panel uses. No write
 // happens until that tap, and the host refuses on its own if anything moved.
-function authorityPending(){const record=profile?.faucetChatAuthority;return !!(record&&record.phase!=='closed');}
+const REPAIR_LOG='danis-table.repair-journal.v1';
+function logRepair(entry){try{const raw=localStorage.getItem(REPAIR_LOG),list=raw?JSON.parse(raw):[],next=(Array.isArray(list)?list.slice(-19):[]);next.push({at:new Date().toISOString(),...entry});localStorage.setItem(REPAIR_LOG,JSON.stringify(next));}catch(_){}}
+function activeSlotRef(){try{const meta=slotStore?.read?.(),slot=meta?.slots?.[meta.active-1];return slot?{id:slot.id,generation:slot.generation}:null;}catch(_){return null;}}
+function authorityForeign(record,slot){if(!record||!slot)return false;return record.slot?.id!==slot.id||record.slot?.generation!==slot.generation;}
+function closedAuthorityRecord(record){const base={version:2,revision:(Number.isSafeInteger(record?.revision)?record.revision:0)+1,slot:record.slot,epoch:record.epoch,nonce:record.nonce,phase:'closed'};if(record.phase==='chat')return{...base,closedKind:'chat'};return{...base,closedKind:'claim',path:['native-faucet','legacy-faucet'].includes(record.path)?record.path:'legacy-faucet',ordinalBefore:Number.isSafeInteger(record.ordinalBefore)?record.ordinalBefore:0,outcome:'no-commit'};}
+/* A reservation whose slot/generation is not the active one can never complete
+   here: recovery cannot own it, so it would block every settings control forever.
+   Close it locally (journaled) and mirror it into the run so the pair stays equal. */
+function closeOrphanFaucetAuthority(write=true){
+ try{
+  const record=profile?.faucetChatAuthority,slot=activeSlotRef();
+  if(!record||record.phase==='closed'||!authorityForeign(record,slot))return null;
+  const next=closedAuthorityRecord(record),AX=window.BOFaucetChatAuthority;
+  if(typeof AX?.validate==='function')AX.validate(next);
+  profile.faucetChatAuthority=next;
+  if(run&&run.faucetChatAuthority)run.faucetChatAuthority={...next};
+  const persisted=write===false?true:persist()!==false;
+  logRepair({kind:'orphan-authority-close',from:{phase:record.phase,revision:record.revision,slot:record.slot},to:{phase:'closed',revision:next.revision},activeSlot:slot,persisted});
+  return {closed:true,persisted,next};
+ }catch(error){logRepair({kind:'orphan-authority-close-failed',error:String(error?.message||error)});return null;}
+}
+function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityForeign(record,activeSlotRef())){closeOrphanFaucetAuthority();return false;}return true;}
 let authorityFinish=null;
 async function finishInterruptedChat(){
   if(authorityFinish)return authorityFinish;
@@ -5100,6 +5121,15 @@ async function finishInterruptedChat(){
       try{syncDisplayViews(true);}catch(_){}
       return true;
     }catch(error){
+      /* A reservation bound to another slot/generation can never be recovered
+         here; close it locally instead of leaving every control dead. */
+      const orphan=closeOrphanFaucetAuthority();
+      if(orphan&&orphan.closed){
+        if(text)text.textContent='Closed a chat reservation that belonged to another slot.';
+        setTimeout(paintAuthorityNotice,1500);
+        try{syncDisplayViews(true);}catch(_){}
+        return true;
+      }
       if(text)text.textContent='Could not finish it yet: '+companionSystemText(playerMessage(String(error?.message||error)))+'. Nothing was changed.';
       return false;
     }finally{if(button)button.disabled=false;authorityFinish=null;}
@@ -5404,7 +5434,7 @@ emerald=window.BOEmeraldUI?.mount({speechEstimateEnabled:emeraldSpeechEstimates,
 
 window.addEventListener('resize',syncHudSpace);if(typeof ResizeObserver==='function'){const hudObserver=new ResizeObserver(syncHudSpace);const hud=$('#level-hud');if(hud)hudObserver.observe(hud)}
 if(window.BOLevelUI?.authorityVersion===2)window.BOLevelUI.init({displayAllowed:viewAllowed,motionEnabled:motionPreference,getPetRankTier:committedPetTier,rankHere:viewProtectionActive,rankRewardsHere:()=>page==='home'&&tab==='decks',verifyFaucetPublication:verifyFaucetButtonPublication,faucetAdmissionReady:()=>!!faucetAuthority&&nativeButtonPublicationHealthy&&!document.hidden&&['idle','closed'].includes(faucetAuthority.inspect().status),authorityAvailable:()=>!!faucetAuthority&&nativeRewardHost.authorityVersion===2&&window.BOLevelUI?.authorityVersion===2&&typeof navigator.locks?.request==='function',reserveFaucetClaim:path=>faucetAuthority.reserveClaim(path),checkFaucetTicket:(ticket,path)=>faucetAuthority.assertTicket(ticket,path),cancelFaucetClaim:ticket=>faucetAuthority.cancelBeforeProducer(ticket),settleLegacyFaucet:(ticket,proof)=>faucetAuthority.settleLegacy(ticket,proof),completeFaucetPublication:ticket=>faucetAuthority.completePublication(ticket),faucetPublicationFailed:error=>faucetAuthority.publicationFailed(error),onMaximumLevel:()=>queueMicrotask(()=>showMaximumLevel()),openFaucet,emeraldAssist:emeraldFaucetAssist,captureFaucetSkillIntent,startFaucetSkill,tickFaucetSkill,faucetSkillBusy,canNotify:()=>writerGuard?.status().writable!==false&&!cloudRestoring,decorateMoney,motionEnabled:motionPreference,faucetView:()=>viewAllowed('faucet'),faucetCountdown:()=>viewAllowed('faucetCooldown'),faucetPainting:viewProtectionActive,paintProtected:()=>emerald?.updateProtected(),paintFaucetShortcut,assertCurrent:assertEconomyWritableOnPaint,getProgress:()=>cardProgressSnapshot||profile.progression,getProfile:()=>profile,getSettings:()=>prefs,faucetUiOwner:()=>{if(!writerGuard||!slotChosen||playerLevel()<26||document.hidden||!conductAllowed()||cloudRestoring||saveReadBlocked)return null;writerGuard.assert();return JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])},playerXpConfig,onCoinUnlock:()=>render(),onFaucetClaim:result=>{queueLevelUp(result,true);syncProgression();render()},format:fmt,formatParameter:fmtParameter,save:saveLevelProgress,notify:toast,openModal:modal,closeModal,faucetConfig,coinCatalog:()=>LEVEL_RULES.coinUnlocks.map(item=>({...item,description:descriptionText(item.description,item)}))});
- if(PG){rebindAchievementHost(false);persist(false,true);}
+ if(PG){rebindAchievementHost(false);closeOrphanFaucetAuthority(false);persist(false,true);}
  if(!(await backfillOwnedRankCoins()))return;
 if(attentiveIoEnabled('surveys'))void surveys?.refresh();
 void dailyTasks?.retry();
