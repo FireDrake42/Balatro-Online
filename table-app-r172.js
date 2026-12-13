@@ -5092,21 +5092,38 @@ function closedAuthorityRecord(record){const base={version:2,revision:(Number.is
 /* A reservation whose slot/generation is not the active one can never complete
    here: recovery cannot own it, so it would block every settings control forever.
    Close it locally (journaled) and mirror it into the run so the pair stays equal. */
-function closeOrphanFaucetAuthority(write=true){
+function closeOrphanFaucetAuthority(){
+ /* Sanctioned repair: mutate AND persist in one step, or leave the profile
+    exactly as it was. A live PROFILE that differs from its stored image trips
+    the native-image guard, so a half-applied repair is never allowed. */
+ let record=null,slot=null,next=null,runBefore=null;
  try{
-  const record=profile?.faucetChatAuthority,slot=activeSlotRef();
-  if(!record||record.phase==='closed'||!authorityForeign(record,slot))return null;
-  const next=closedAuthorityRecord(record),AX=window.BOFaucetChatAuthority;
+  record=profile?.faucetChatAuthority;slot=activeSlotRef();
+  if(!record||record.phase==='closed'||!authorityForeign(record,slot))return {closed:false};
+  next=closedAuthorityRecord(record);
+  const AX=window.BOFaucetChatAuthority;
   if(typeof AX?.validate==='function')AX.validate(next);
+  const runKey=!!(run&&run.faucetChatAuthority);
+  runBefore=runKey?run.faucetChatAuthority:null;
   profile.faucetChatAuthority=next;
-  if(run&&run.faucetChatAuthority)run.faucetChatAuthority={...next};
-  const persisted=write===false?true:persist()!==false;
-  logRepair({kind:'orphan-authority-close',from:{phase:record.phase,revision:record.revision,slot:record.slot},to:{phase:'closed',revision:next.revision},activeSlot:slot,persisted});
-  return {closed:true,persisted,next};
- }catch(error){logRepair({kind:'orphan-authority-close-failed',error:String(error?.message||error)});return null;}
+  if(runKey)run.faucetChatAuthority=structuredClone(next);
+  if(persist()===false)throw Error('profile write refused');
+  logRepair({kind:'orphan-authority-close',from:{phase:record.phase,revision:record.revision,slot:record.slot},to:{phase:'closed',revision:next.revision},activeSlot:slot});
+  return {closed:true,revision:next.revision};
+ }catch(error){
+  try{if(record)profile.faucetChatAuthority=record;if(runBefore)run.faucetChatAuthority=runBefore;}catch(_){}
+  logRepair({kind:'orphan-authority-close-refused',error:String(error?.message||error)});
+  return {closed:false,error:String(error?.message||error)};
+ }
 }
-function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityForeign(record,activeSlotRef())){closeOrphanFaucetAuthority();return false;}return true;}
-let authorityFinish=null;
+let orphanRepairQueued=false;
+function queueOrphanRepair(){
+ if(orphanRepairQueued)return;
+ orphanRepairQueued=true;
+ const runRepair=()=>{orphanRepairQueued=false;try{closeOrphanFaucetAuthority();}catch(_){}};
+ try{setTimeout(runRepair,0);}catch(_){try{queueMicrotask(runRepair);}catch(__){}}
+}
+function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityForeign(record,activeSlotRef())){queueOrphanRepair();return false;}return true;}let authorityFinish=null;
 async function finishInterruptedChat(){
   if(authorityFinish)return authorityFinish;
   const text=$('#bo-authority-notice-text'),button=$('#bo-authority-finish');
@@ -5434,7 +5451,7 @@ emerald=window.BOEmeraldUI?.mount({speechEstimateEnabled:emeraldSpeechEstimates,
 
 window.addEventListener('resize',syncHudSpace);if(typeof ResizeObserver==='function'){const hudObserver=new ResizeObserver(syncHudSpace);const hud=$('#level-hud');if(hud)hudObserver.observe(hud)}
 if(window.BOLevelUI?.authorityVersion===2)window.BOLevelUI.init({displayAllowed:viewAllowed,motionEnabled:motionPreference,getPetRankTier:committedPetTier,rankHere:viewProtectionActive,rankRewardsHere:()=>page==='home'&&tab==='decks',verifyFaucetPublication:verifyFaucetButtonPublication,faucetAdmissionReady:()=>!!faucetAuthority&&nativeButtonPublicationHealthy&&!document.hidden&&['idle','closed'].includes(faucetAuthority.inspect().status),authorityAvailable:()=>!!faucetAuthority&&nativeRewardHost.authorityVersion===2&&window.BOLevelUI?.authorityVersion===2&&typeof navigator.locks?.request==='function',reserveFaucetClaim:path=>faucetAuthority.reserveClaim(path),checkFaucetTicket:(ticket,path)=>faucetAuthority.assertTicket(ticket,path),cancelFaucetClaim:ticket=>faucetAuthority.cancelBeforeProducer(ticket),settleLegacyFaucet:(ticket,proof)=>faucetAuthority.settleLegacy(ticket,proof),completeFaucetPublication:ticket=>faucetAuthority.completePublication(ticket),faucetPublicationFailed:error=>faucetAuthority.publicationFailed(error),onMaximumLevel:()=>queueMicrotask(()=>showMaximumLevel()),openFaucet,emeraldAssist:emeraldFaucetAssist,captureFaucetSkillIntent,startFaucetSkill,tickFaucetSkill,faucetSkillBusy,canNotify:()=>writerGuard?.status().writable!==false&&!cloudRestoring,decorateMoney,motionEnabled:motionPreference,faucetView:()=>viewAllowed('faucet'),faucetCountdown:()=>viewAllowed('faucetCooldown'),faucetPainting:viewProtectionActive,paintProtected:()=>emerald?.updateProtected(),paintFaucetShortcut,assertCurrent:assertEconomyWritableOnPaint,getProgress:()=>cardProgressSnapshot||profile.progression,getProfile:()=>profile,getSettings:()=>prefs,faucetUiOwner:()=>{if(!writerGuard||!slotChosen||playerLevel()<26||document.hidden||!conductAllowed()||cloudRestoring||saveReadBlocked)return null;writerGuard.assert();return JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])},playerXpConfig,onCoinUnlock:()=>render(),onFaucetClaim:result=>{queueLevelUp(result,true);syncProgression();render()},format:fmt,formatParameter:fmtParameter,save:saveLevelProgress,notify:toast,openModal:modal,closeModal,faucetConfig,coinCatalog:()=>LEVEL_RULES.coinUnlocks.map(item=>({...item,description:descriptionText(item.description,item)}))});
- if(PG){rebindAchievementHost(false);closeOrphanFaucetAuthority(false);persist(false,true);}
+ if(PG){rebindAchievementHost(false);persist(false,true);}
  if(!(await backfillOwnedRankCoins()))return;
 if(attentiveIoEnabled('surveys'))void surveys?.refresh();
 void dailyTasks?.retry();
