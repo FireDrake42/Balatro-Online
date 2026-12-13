@@ -2556,7 +2556,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7k';
+const BUILD_STAMP='v19-26\u00b7m';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -2955,7 +2955,11 @@ function publishMaterials(got){
   }
  }).catch(()=>{});
 }
-function act(fn,effect='',statsMeta={}){if(nativeFeatureBusy||tutorialActive()||storyEndingActive()){toast('Use the highlighted guide control, or exit the guide first.');return false;}if(animating)return false;const staged=!!nativeCoreProjection,speechFrame=nativeCoreProjection;try{assertEconomyWritable();if(!staged){if(nativeActPreludePending)return false;const ready=nativeActPrelude();if(ready&&typeof ready.then==='function'){void Promise.resolve(ready).catch(error=>{try{nativeRewardUnavailable(error)}catch{/* Reporting cannot retry the refused callback or leak this rejection. */}});return false;}if(ready!==true)return false;}if(!nativeCoreProjection?.ownedPlay){if(!staged&&run&&!run._uiId)run._uiId=newRunId();syncPotionClock();syncRunOptions();capturePassiveJoker();}else if(!nativeCoreProjection.ownedPrepared)throw Error('The original PLAY preparation is absent.');if(!staged)flushVisibleTime();const storedPotionUids=new Set((profile.potions?.inventory||[]).map(p=>p.uid));dailyTasks?.ensureCapacity();const taskBefore=dailyTasks?.capture(run),metricsBefore=hasRunMode(run)?null:window.BOStats?.capture(run);const motion=window.BOMotion,before=effect&&viewAllowed('effects')&&motion?.enabled(prefs)?motion.capture(run,selected):null;const emeraldBefore=ER.capture(run,playerLevel(),effect,E.hands);const ownedPlay=staged&&nativeCoreProjection.ownedPlay===true;if(ownedPlay){if(nativeCoreProjection.modelContext)throw Error('The original PLAY model continuation is one-use.');nativeCoreProjection.modelContext=Object.freeze({staged,emeraldBefore,taskBefore,metricsBefore,effect,statsMeta});assertNativeOwnedPlayDependencies();}const editionRunId=run?._uiId,editionBefore=E.isLabMarked(run)?null:ownedEditionCues(run);const command=ownedPlay?()=>withPokerEngine(run,fn):()=>withNativeShopSource(run,()=>withPokerEngine(run,fn));E.withGoldClock(run,nativeCoreProjection?.goldPlan?.clock,command);if(ownedPlay&&(!nativeCoreProjection.modelResult||nativeCoreProjection.modelResult.saved!==true))throw Error('The original PLAY model continuation did not persist.');const {emeraldMessages,saved}=ownedPlay?nativeCoreProjection.modelResult:completeActModelPostlude({staged,emeraldBefore,taskBefore,metricsBefore,effect,statsMeta});
+function act(fn,effect='',statsMeta={}){if(nativeFeatureBusy||tutorialActive()||storyEndingActive()){toast('Use the highlighted guide control, or exit the guide first.');return false;}if(animating)return false;const staged=!!nativeCoreProjection,speechFrame=nativeCoreProjection;try{/* v19-26·l: an action never relies on a remembered verification. The memo
+     is keyed by the exact profile bytes, but clearing it here means the first
+     verification of every player action is always a real digest computation;
+     only repeats of those identical bytes inside the action (and the paints
+     that follow it) are collapsed. */EI?.invalidateStoredProfileVerification?.();assertEconomyWritable();if(!staged){if(nativeActPreludePending)return false;const ready=nativeActPrelude();if(ready&&typeof ready.then==='function'){void Promise.resolve(ready).catch(error=>{try{nativeRewardUnavailable(error)}catch{/* Reporting cannot retry the refused callback or leak this rejection. */}});return false;}if(ready!==true)return false;}if(!nativeCoreProjection?.ownedPlay){if(!staged&&run&&!run._uiId)run._uiId=newRunId();syncPotionClock();syncRunOptions();capturePassiveJoker();}else if(!nativeCoreProjection.ownedPrepared)throw Error('The original PLAY preparation is absent.');if(!staged)flushVisibleTime();const storedPotionUids=new Set((profile.potions?.inventory||[]).map(p=>p.uid));dailyTasks?.ensureCapacity();const taskBefore=dailyTasks?.capture(run),metricsBefore=hasRunMode(run)?null:window.BOStats?.capture(run);const motion=window.BOMotion,before=effect&&viewAllowed('effects')&&motion?.enabled(prefs)?motion.capture(run,selected):null;const emeraldBefore=ER.capture(run,playerLevel(),effect,E.hands);const ownedPlay=staged&&nativeCoreProjection.ownedPlay===true;if(ownedPlay){if(nativeCoreProjection.modelContext)throw Error('The original PLAY model continuation is one-use.');nativeCoreProjection.modelContext=Object.freeze({staged,emeraldBefore,taskBefore,metricsBefore,effect,statsMeta});assertNativeOwnedPlayDependencies();}const editionRunId=run?._uiId,editionBefore=E.isLabMarked(run)?null:ownedEditionCues(run);const command=ownedPlay?()=>withPokerEngine(run,fn):()=>withNativeShopSource(run,()=>withPokerEngine(run,fn));E.withGoldClock(run,nativeCoreProjection?.goldPlan?.clock,command);if(ownedPlay&&(!nativeCoreProjection.modelResult||nativeCoreProjection.modelResult.saved!==true))throw Error('The original PLAY model continuation did not persist.');const {emeraldMessages,saved}=ownedPlay?nativeCoreProjection.modelResult:completeActModelPostlude({staged,emeraldBefore,taskBefore,metricsBefore,effect,statsMeta});
   // A staged save is not durable: the host calls finish only after confirmed publication.
   // Direct actions use the RUN/PROFILE readback, not the unrelated SETTINGS write.
   const editionCues=(staged?saved:progressSaveCommitted)?acquiredEditionCues(editionBefore,editionRunId,run):[];
@@ -4634,7 +4638,20 @@ const rankHandCopy='Prismatic reward: choose one hand to start 3 levels higher.'
 function rankStartChoiceRequired(){return !tutorialActive()&&CS.playerRank.read(profile).tier>=11}
 function rankStartRequired(){return rankStartChoiceRequired()||deckId==='colourful'}
 function freshSetup(mode,p=profile){return {mode,deck:deckId,stake:chosenStake().id,seed:prefs.seed||null,rank:CS.playerRank.read(p).tier,level:p.progression.level,market:JSON.stringify(p.stockMarket?.active||null)}}
-function freshSheet(mode){return {setup:Object.freeze(freshSetup(mode)),run,raw:localStorage.getItem(SAVE),stamp:nativeRewardEpoch(),owner:writerGuard,keys:rankStartChoiceRequired()?Object.freeze(E.startingHandKeys(playerLevel())):null,choice:null,control:null,picker:null}}
+/* v19-26·m: a fresh-run confirmation is about the RUN it replaces, not about the bytes of
+   the save. The passive-money ticker, the potion mirror and the 1000 ms persist all rewrite
+   the RUN key while the sheet is open, so comparing the whole raw string refused every fresh
+   start at rank 11+ (where the hand picker makes the confirmation commit early). Identity is
+   the run id the rest of the app already trusts plus the position that proves it is that run:
+   money, passive ticks and mirror rewrites are irrelevant, a replaced run is still caught. */
+function savedRunIdentity(raw,memory){
+ if(typeof raw!=='string')return null;
+ let saved=null;
+ try{saved=JSON.parse(raw)}catch(_){return 'unparsable'}
+ if(!saved||typeof saved!=='object')return null;
+ return JSON.stringify([saved._uiId??memory?._uiId??null,saved.phase??null,saved.round??null,saved.blindIndex??null]);
+}
+function freshSheet(mode){return {setup:Object.freeze(freshSetup(mode)),run,identity:savedRunIdentity(localStorage.getItem(SAVE),run),stamp:nativeRewardEpoch(),owner:writerGuard,keys:rankStartChoiceRequired()?Object.freeze(E.startingHandKeys(playerLevel())):null,choice:null,control:null,picker:null}}
 function freshHandPicker(c){return c.keys?`<p><label for="rank-start-hand">${viewCopy('uiC.ranks.startHand',rankHandCopy)}</label></p><select id="rank-start-hand" style="max-width:100%" required><option value="" data-i18n="uiC.ranks.chooseHand" selected disabled>${esc(rankHandBlank)}</option>${c.keys.map(k=>`<option value="${k}" data-i18n="catalog.hands.${k}.name">${esc(handNames[k])}</option>`).join('')}</select>`:''}
 function mountFreshSheet(c,action){
  c.control=$('#dialog-body [data-action="'+action+'"]');c.picker=$('#dialog-body #rank-start-hand');pendingRankStart=c;
@@ -4643,7 +4660,7 @@ function mountFreshSheet(c,action){
   c.choice=c.keys.includes(c.picker.value)?c.picker.value:null;c.control.disabled=c.choice===null;
  });
 }
-function freshSource(mode,element){const c=pendingRankStart,proof={pending:c,mode,element,hand:c?.choice??null};assertFreshSource(proof);if((c.keys||c.setup.deck==='colourful')&&c.raw!==localStorage.getItem(SAVE))throw Error('The saved RUN changed. Reopen the confirmation.');return Object.freeze(proof)}
+function freshSource(mode,element){const c=pendingRankStart,proof={pending:c,mode,element,hand:c?.choice??null};assertFreshSource(proof);if((c.keys||c.setup.deck==='colourful')&&c.identity!==savedRunIdentity(localStorage.getItem(SAVE),run))throw Error('The saved RUN changed. Reopen the confirmation.');return Object.freeze(proof)}
 function assertFreshSource(proof){
  const c=proof.pending,action=proof.mode==='classic'?'confirm-new':'confirm-boss-rush',node=$('#dialog-body [data-action="'+action+'"]');
    if(!c||pendingRankStart!==c||c.run!==run||c.stamp!==nativeRewardEpoch()||c.owner!==writerGuard||$('#overlay').hidden||c.control!==node||node!==proof.element||!node||node.disabled||!deckUnlocked(c.setup.deck)||JSON.stringify(c.setup)!==JSON.stringify(freshSetup(proof.mode))||c.choice!==proof.hand||c.keys&&(!proof.hand||!c.keys.includes(proof.hand)||c.picker!==$('#dialog-body #rank-start-hand')||c.picker.value!==proof.hand))throw Error('The deck, hand choice or save changed. Reopen the confirmation.');
@@ -4842,7 +4859,7 @@ function publishNativeOwnedPlay(){const frame=nativeOwnedPlayInput?.frame;if(!fr
     const input=assertNativeInterestCoreCurrent(c.interestActionId,c.interestAction,c.interestIntent);
     if(input.claimed||input.runId!==(snapshot.run?._uiId??null)||input.round!==(snapshot.run?.round??null))throw Error('The original core source is one-use and RUN-bound.');
      if(input.replacement)assertKartReplacementBanks(input.replacement,c.before);
-    if(input.freshStart&&(c.before[SAVE]!==input.freshStartRaw||JSON.stringify(input.freshStart.pending.setup)!==JSON.stringify(freshSetup(input.freshStart.mode,JSON.parse(c.before[PROFILE])))))throw Error('The committed fresh-run PROFILE or RUN changed.');
+    if(input.freshStart&&(savedRunIdentity(c.before[SAVE],input.freshStart.pending.run)!==input.freshStartIdentity||JSON.stringify(input.freshStart.pending.setup)!==JSON.stringify(freshSetup(input.freshStart.mode,JSON.parse(c.before[PROFILE])))))throw Error('The committed fresh-run PROFILE or RUN changed.');
     if(input.kartRetire&&(c.before[SAVE]!==input.kartRetire.raw||snapshot.run?.kart?.controller!==input.kartRetire.controller))throw Error('The saved Kart race changed. Reopen retirement.');
     if(input.food){
       input.claimed=true;
@@ -4968,7 +4985,7 @@ function publishNativeOwnedPlay(){const frame=nativeOwnedPlayInput?.frame;if(!fr
    if(!food)flushVisibleTime();
   if(action==='play'){if(nativeOwnedPlayInput)throw Error('The original PLAY input is already pending.');ownedInput={id,intent,event,element:el,speechIdentity,selected:Object.freeze([...inputSelected]),claimed:false,frame:null};nativeOwnedPlayInput=ownedInput;}
    if(!ownedInput){
-        coreInput={id,intent,event,element:el,action,control,speechIdentity,selected:Object.freeze([...inputSelected]),bossRush,freshStart,freshStartRaw:freshStart?localStorage.getItem(SAVE):null,abandon,kartRetire,potion,food,gold,runId,round,claimed:false,projecting:false,frame:null};if(honey)coreInput.honey=honey;nativeInterestCoreInputs.set(id,coreInput);
+        coreInput={id,intent,event,element:el,action,control,speechIdentity,selected:Object.freeze([...inputSelected]),bossRush,freshStart,freshStartIdentity:freshStart?savedRunIdentity(localStorage.getItem(SAVE),run):null,abandon,kartRetire,potion,food,gold,runId,round,claimed:false,projecting:false,frame:null};if(honey)coreInput.honey=honey;nativeInterestCoreInputs.set(id,coreInput);
           if(replacement){coreInput.replacement=replacement;coreInput.kartReplacement=replacement.clock;}
    }
    const result=await nativeRewardHost.core(ownedInput?{id,selection:ownedInput.selected,project:nativeOwnedPlayRegistration.project,assertCurrent:nativeOwnedPlayRegistration.assertCurrent,onCommitted:nativeOwnedPlayRegistration.onCommitted}:{id,action:coreInput.action,project:nativeInterestCoreRegistration.project,assertCurrent:nativeInterestCoreRegistration.assertCurrent,onCommitted:nativeInterestCoreRegistration.onCommitted},intent);

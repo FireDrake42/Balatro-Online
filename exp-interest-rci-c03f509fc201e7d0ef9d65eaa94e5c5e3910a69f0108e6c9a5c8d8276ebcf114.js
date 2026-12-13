@@ -212,6 +212,16 @@
   env.document.addEventListener('visibilitychange',visibility);env.addEventListener('pagehide',hide);env.addEventListener('pageshow',show);
   return {start,stop,reset,resetAnchor,setClock,setPaused,heartbeat,status,destroy,isPending:()=>!!pending,assertFenceCurrent:checkFence,ownsLease:()=>owner};
  }
- function readImmutableStoredProfileV5(raw){check(typeof raw==='string','stored PROFILE must be raw JSON text.');const stored=storedJSON===null?undefined:storedJSON.parseFrozenJSON(raw);if(stored!==undefined){check(stored!==false,'actual whole stored profile unavailable.');if(stored===null)return null;const value=stored.value;Proof.validateProfile(value);return Object.freeze({value,signature:JSON.stringify(value.expInterest)})}const value=JSON.parse(raw);check(record(value),'actual whole stored profile unavailable.');if(!Object.prototype.hasOwnProperty.call(value,'expInterest')||!record(value.expInterest)||value.expInterest.version!==5)return null;function freeze(v){if(v&&typeof v==='object'){for(const k of Reflect.ownKeys(v))freeze(v[k]);Object.freeze(v)}}freeze(value);Proof.validateProfile(value);return Object.freeze({value,signature:JSON.stringify(value.expInterest)})}
- return {readImmutableStoredProfileV5,create,normalize,validateProfile,validateMirror,rate,step,intervalMs,payEligible,createController,createWriterGuard,INTERVAL_MS,MAX_GAP_MS,LEASE_KEY:LEASE};
+ // v19-26·l: one whole-profile verification per distinct raw PROFILE string.
+ // The verification is a pure function of the raw bytes, so a repeat call with
+ // byte-identical text cannot observe anything new. The memo key IS the raw
+ // string: any write that changes a byte re-verifies, and a foreign tab write is
+ // picked up on the next read because its bytes differ. No TTL, no revision
+ // counter, no same-turn flag.
+ let storedProfileMemoRaw=null,storedProfileMemoResult=null,storedProfileCalls=0,storedProfileComputed=0,storedProfileHits=0;
+ function storedProfileVerificationStats(){return {calls:storedProfileCalls,computed:storedProfileComputed,hits:storedProfileHits,keyed:storedProfileMemoRaw!==null}}
+ function invalidateStoredProfileVerification(){storedProfileMemoRaw=null;storedProfileMemoResult=null}
+ function readImmutableStoredProfileV5(raw){check(typeof raw==='string','stored PROFILE must be raw JSON text.');storedProfileCalls++;if(storedProfileMemoRaw!==null&&storedProfileMemoRaw===raw){storedProfileHits++;return storedProfileMemoResult}storedProfileComputed++;const result=verifyImmutableStoredProfileV5(raw);storedProfileMemoRaw=raw;storedProfileMemoResult=result;return result}
+ function verifyImmutableStoredProfileV5(raw){const stored=storedJSON===null?undefined:storedJSON.parseFrozenJSON(raw);if(stored!==undefined){check(stored!==false,'actual whole stored profile unavailable.');if(stored===null)return null;const value=stored.value;Proof.validateProfile(value);return Object.freeze({value,signature:JSON.stringify(value.expInterest)})}const value=JSON.parse(raw);check(record(value),'actual whole stored profile unavailable.');if(!Object.prototype.hasOwnProperty.call(value,'expInterest')||!record(value.expInterest)||value.expInterest.version!==5)return null;function freeze(v){if(v&&typeof v==='object'){for(const k of Reflect.ownKeys(v))freeze(v[k]);Object.freeze(v)}}freeze(value);Proof.validateProfile(value);return Object.freeze({value,signature:JSON.stringify(value.expInterest)})}
+ return {readImmutableStoredProfileV5,storedProfileVerificationStats,invalidateStoredProfileVerification,create,normalize,validateProfile,validateMirror,rate,step,intervalMs,payEligible,createController,createWriterGuard,INTERVAL_MS,MAX_GAP_MS,LEASE_KEY:LEASE};
 });

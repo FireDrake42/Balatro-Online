@@ -1,29 +1,21 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. style-r168.css
- 2. cloud-save-r172.js
- 3. custom-images.js
- 4. engine.js
- 5. i18n-en-US.js
- 6. i18n-es.js
- 7. i18n-fr.js
- 8. levels-ui-r172.js
- 9. table-app-r172.js
-10. combo-lab.html
-11. manual-recovery.html
-12. originalgames/circuit-weaver.html
-13. originalgames/dodge-slimes.html
-14. originalgames/dragon-drill.html
-15. originalgames/emerald-clicker.html
-16. originalgames/idle-dice.html
-17. originalgames/lantern-guard.html
-18. originalgames/money-idle-maker.html
-19. originalgames/mossbound-critters.html
-20. originalgames/prism-stack.html
-21. originalgames/rocket-hit.html
-22. originalgames/snake.html
-23. originalgames/star-harbor.html
-24. version.json
-25. index.html   <-- LAST, ALWAYS
+ 1. exp-interest-rci-c03f509fc201e7d0ef9d65eaa94e5c5e3910a69f0108e6c9a5c8d8276ebcf114.js
+ 2. table-app-r172.js
+ 3. manual-recovery.html
+ 4. originalgames/circuit-weaver.html
+ 5. originalgames/dodge-slimes.html
+ 6. originalgames/dragon-drill.html
+ 7. originalgames/emerald-clicker.html
+ 8. originalgames/idle-dice.html
+ 9. originalgames/lantern-guard.html
+10. originalgames/money-idle-maker.html
+11. originalgames/mossbound-critters.html
+12. originalgames/prism-stack.html
+13. originalgames/rocket-hit.html
+14. originalgames/snake.html
+15. originalgames/star-harbor.html
+16. version.json
+17. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.
