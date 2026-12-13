@@ -3106,15 +3106,15 @@ function tagTray(){
  * moment starts on the next frame against the fresh nodes, merges several
  * level-ups in the same tick into one, and leaves nothing running afterwards.
  */
-var LEVEL_ANIM_BASE_MS=1300,LEVEL_ANIM_REDUCED_MS=260,LEVEL_ANIM_CAP_MS=2200;
+var LEVEL_ANIM_BASE_MS=2150,LEVEL_ANIM_REDUCED_MS=260,LEVEL_ANIM_CAP_MS=3600;
 /* The moment is a sequence, not one flash: every beat is offset so the eye reads
    punch, then rings, then the number, then the sparks, then the tail. */
-var LEVEL_BEAT_RING=140,LEVEL_BEAT_ROLL=260,LEVEL_BEAT_SPARK=420,LEVEL_BEAT_GLOW=760;
+var LEVEL_BEAT_RING=180,LEVEL_BEAT_ROLL=340,LEVEL_BEAT_SPARK=560,LEVEL_BEAT_GLOW=1250;
 function levelAnimMs(level,tier){
   var l=Number(level)||1;
-  if(l>100)return Math.min(LEVEL_ANIM_CAP_MS,1900+Math.min(300,(l-100)*10));
+  if(l>100)return Math.min(LEVEL_ANIM_CAP_MS,3400+Math.min(200,(l-100)*10));
   if(tier<=0)return LEVEL_ANIM_BASE_MS;
-  return 1600+(Math.min(tier,5)-1)*75;
+  return 2800+(Math.min(tier,5)-1)*50;
 }
 function levelAnimReduced(){try{return window.matchMedia('(prefers-reduced-motion: reduce)').matches===true;}catch(_){return false;}}
 /* Motion off means off: the player's own switch, the effects view option and the
@@ -3223,8 +3223,12 @@ function runLevelAnim(pending){
   var ms=reduced?LEVEL_ANIM_REDUCED_MS:levelAnimMs(pending.level,tier);
   var rings=reduced?0:(tier<=0?2:Math.min(6,2+tier));
   var sparkCount=reduced?0:(tier<=0?20:Math.min(40,28+tier*2));
-  var ringMs=Math.max(360,680-Math.max(0,tier-4)*80);
-  var rollMs=Math.max(220,Math.round(ms*0.42));
+  var ringMs=Math.max(620,980-Math.max(0,tier-4)*90);
+  var rollMs=Math.max(300,Math.round(ms*0.34));
+  var popMs=reduced?260:Math.round(Math.min(820,ms*0.34));
+  var sparkMs=reduced?260:Math.round(ms*0.46);
+  var flashMs=reduced?260:Math.round(ms*0.62);
+  var glowMs=reduced?260:Math.round(ms*0.55);
   var cleanups=[],timers=[],rollFns=[];
   for(var node of nodes){
     node.classList.remove('is-level-up','is-level-up-strong','is-level-glow');
@@ -3232,6 +3236,10 @@ function runLevelAnim(pending){
     node.style.setProperty('--bo-tier',String(Math.min(6,tier)));
     node.style.setProperty('--bo-ring-ms',ringMs+'ms');
     node.style.setProperty('--bo-ms',ms+'ms');
+    node.style.setProperty('--bo-pop-ms',popMs+'ms');
+    node.style.setProperty('--bo-spark-ms',sparkMs+'ms');
+    node.style.setProperty('--bo-flash-ms',flashMs+'ms');
+    node.style.setProperty('--bo-glow-ms',glowMs+'ms');
     node.classList.toggle('is-level-up-strong',tier>=1);
     node.classList.add('is-level-up');
     var finishRoll=levelRollText(node,pending.from,pending.level,rollMs,LEVEL_BEAT_ROLL);
@@ -3260,6 +3268,8 @@ function runLevelAnim(pending){
         try{var h=node.closest('[data-hand-key]');var b2=h&&h.querySelector('.poker-hand-base');if(b2)b2.classList.remove('is-chip-up');}catch(_){}
         node.style.removeProperty('--bo-hue');node.style.removeProperty('--bo-tier');
         node.style.removeProperty('--bo-ring-ms');node.style.removeProperty('--bo-ms');
+        node.style.removeProperty('--bo-pop-ms');node.style.removeProperty('--bo-spark-ms');
+        node.style.removeProperty('--bo-flash-ms');node.style.removeProperty('--bo-glow-ms');
         if(typeof finishRoll==='function')finishRoll();
         for(var spark of sparks)if(spark.parentNode)spark.parentNode.removeChild(spark);
         for(var ring of extra)if(ring.parentNode)ring.parentNode.removeChild(ring);
@@ -5793,16 +5803,16 @@ if(tableDidRender){
     '.fp-levelup-strong .fp-levelup-word{color:hsl(var(--bo-hue,146) 96% 82%)}',
     '.fp-levelup-shake .fp-levelup-word{animation-name:fp-levelup-word-shake}',
     '.fp-levelup-deltas{display:flex;gap:clamp(14px,3vmin,34px);align-items:flex-end;margin-bottom:6px}',
-    '.fp-levelup-delta{position:relative;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:clamp(44px,11vmin,104px);line-height:1;letter-spacing:.04em;color:#8ef7a8;text-shadow:0 0 18px rgba(90,240,150,.55),0 3px 0 rgba(0,0,0,.55);animation:fp-levelup-delta var(--word-ms,1200ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--delta-delay,0ms)}',
+    '.fp-levelup-delta{position:relative;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:clamp(44px,11vmin,104px);line-height:1;letter-spacing:.04em;color:#8ef7a8;text-shadow:0 0 18px rgba(90,240,150,.55),0 3px 0 rgba(0,0,0,.55);animation:fp-levelup-delta var(--delta-ms,1500ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--delta-delay,0ms)}',
     '.fp-levelup-delta-mult{color:#b8f7c6;font-size:clamp(38px,9vmin,84px)}',
-    '.fp-levelup-pix{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:currentColor;border-radius:1px;opacity:0;pointer-events:none;animation:fp-levelup-pix 760ms ease-out both;animation-delay:var(--px-delay,0ms)}',
-    '@keyframes fp-levelup-delta{0%{opacity:0;transform:translateY(10px) scale(.55)}18%{opacity:1;transform:translateY(0) scale(1.12)}34%{transform:translateY(-4px) scale(1)}72%{opacity:1;transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-26px) scale(1.02)}}',
+    '.fp-levelup-pix{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:currentColor;border-radius:1px;opacity:0;pointer-events:none;animation:fp-levelup-pix var(--px-ms,900ms) ease-out both;animation-delay:var(--px-delay,0ms)}',
+    '@keyframes fp-levelup-delta{0%{opacity:0;transform:translateY(14px) scale(.5)}16%{opacity:1;transform:translateY(0) scale(1.14)}32%{transform:translateY(-6px) scale(1)}80%{opacity:1;transform:translateY(-18px) scale(1)}100%{opacity:0;transform:translateY(-42px) scale(1.03)}}',
     '@keyframes fp-levelup-pix{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:.95}100%{opacity:0;transform:translate(var(--px-x,0),var(--px-y,0)) scale(.5)}}',
-    '.poker-hand-base.is-chip-up .base-hand-chips,.poker-hand-base.is-chip-up .base-hand-mult{animation:bo-chip-up .9s ease-out both}',
+    '.poker-hand-base.is-chip-up .base-hand-chips,.poker-hand-base.is-chip-up .base-hand-mult{animation:bo-chip-up var(--bo-flash-ms,900ms) ease-out both}',
     '@keyframes bo-chip-up{0%{color:#f6f1e2}22%{color:#8ef7a8;text-shadow:0 0 12px rgba(90,240,150,.8)}70%{color:#8ef7a8}100%{color:inherit;text-shadow:none}}',
     '.fp-levelup-vignette{position:fixed;inset:0;z-index:59;pointer-events:none;background:radial-gradient(circle at 50% 46%,transparent 46%,hsl(var(--bo-hue,146) 92% 58% / .34) 100%);opacity:0;animation:fp-levelup-vignette var(--bo-ms,1600ms) ease-out both}',
     '@keyframes fp-levelup-wave{0%{opacity:.8;transform:scale(.18)}62%{opacity:.34}100%{opacity:0;transform:scale(1.65)}}',
-    '@keyframes fp-levelup-word{0%{opacity:0;transform:scale(.42)}22%{opacity:1;transform:scale(1.07)}40%{transform:scale(1)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}',
+    '@keyframes fp-levelup-word{0%{opacity:0;transform:scale(.38)}20%{opacity:1;transform:scale(1.08)}36%{transform:scale(1)}84%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}',
     '@keyframes fp-levelup-word-shake{0%{opacity:0;transform:scale(.42)}22%{opacity:1;transform:scale(1.07) rotate(-1.4deg)}30%{transform:scale(1) rotate(1.3deg)}38%{transform:scale(1) rotate(-1deg)}46%{transform:scale(1) rotate(.8deg)}54%{transform:scale(1) rotate(0)}78%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.02)}}',
     '@keyframes fp-levelup-plus{0%{opacity:0;transform:translateY(6px)}16%{opacity:1;transform:none}76%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-6px)}}',
     '@keyframes fp-levelup-vignette{0%{opacity:0}22%{opacity:.95}100%{opacity:0}}',
@@ -5874,6 +5884,31 @@ if(tableDidRender){
   /* Presentation only: a floating burst plus a badge pulse. Fixed position, no
    * inert, no scroll lock, no state, removed after 1.1 s. Tapping anything
    * during the animation still reaches the app. */
+  function levelStagePhase() {
+    try { var r = window.BOApp && window.BOApp.getRun && window.BOApp.getRun(); return r ? String(r.phase || '') : ''; } catch (_) { return ''; }
+  }
+  function clearLevelStage() {
+    var stale = document.querySelectorAll('.fp-levelup-burst,.fp-levelup-vignette');
+    for (var i = 0; i < stale.length; i++) if (stale[i].parentNode) stale[i].parentNode.removeChild(stale[i]);
+    try { if (window.BOLevelAnim && typeof window.BOLevelAnim.stop === 'function') window.BOLevelAnim.stop(); } catch (_) { }
+  }
+  /* The tail must never float over the next screen. When the round advances, the
+     shop opens or a pack is used, the phase changes and the overlay goes at once. */
+  function armLevelStageGuard() {
+    var App = window.BOApp;
+    if (!App || typeof App.render !== 'function' || App.__boStageGuard) return;
+    var original = App.render;
+    App.__boStageGuard = true;
+    App.render = function () {
+      var watch = window.__boStageWatch;
+      if (watch) {
+        var now = levelStagePhase();
+        /* An empty read means the run is not up yet, not that the screen changed. */
+        if (watch.phase !== null && now !== '' && now !== watch.phase) { window.__boStageWatch = null; clearLevelStage(); }
+      }
+      return original.apply(this, arguments);
+    };
+  }
   function levelUpBurst(detail) {
     try {
       style();
@@ -5897,10 +5932,12 @@ if(tableDidRender){
       node.setAttribute('aria-hidden', 'true');
       node.style.setProperty('--bo-hue', String(hue));
       node.style.setProperty('--bo-ms', ms + 'ms');
+      node.style.setProperty('--delta-ms', Math.round(ms * 0.86) + 'ms');
+      node.style.setProperty('--px-ms', Math.round(ms * 0.5) + 'ms');
       /* The ring wave travels outward across the felt: two at the base, one more
          per milestone, four past 100. Transform and opacity only. */
       var waveCount = tier <= 0 ? 2 : (tier >= 6 ? 4 : 3);
-      var waveMs = Math.max(620, 980 - Math.max(0, tier - 4) * 90);
+      var waveMs = Math.max(760, Math.round(ms * 0.7));
       for (var w = 0; w < waveCount; w++) {
         var wave = document.createElement('span');
         wave.className = 'fp-levelup-wave';
@@ -5926,7 +5963,7 @@ if(tableDidRender){
           if (!kinds[k][1]) continue;
           var delta = document.createElement('span');
           delta.className = 'fp-levelup-delta fp-levelup-delta-' + kinds[k][0];
-          delta.style.setProperty('--delta-delay', (k * 90) + 'ms');
+          delta.style.setProperty('--delta-delay', (k * 110) + 'ms');
           var value = document.createElement('b');
           value.textContent = '+' + kinds[k][1];
           delta.appendChild(value);
@@ -5936,10 +5973,10 @@ if(tableDidRender){
             var bit = document.createElement('i');
             bit.className = 'fp-levelup-pix';
             var ang = (Math.PI * 2 * px) / 16 + (k ? 0.4 : 0);
-            var dist = 34 + (px % 4) * 16;
+            var dist = 58 + (px % 4) * 26;
             bit.style.setProperty('--px-x', (Math.cos(ang) * dist).toFixed(1) + 'px');
             bit.style.setProperty('--px-y', (Math.sin(ang) * dist - 26).toFixed(1) + 'px');
-            bit.style.setProperty('--px-delay', ((k * 90) + 260 + (px % 5) * 26) + 'ms');
+            bit.style.setProperty('--px-delay', ((k * 110) + 340 + (px % 5) * 34) + 'ms');
             delta.appendChild(bit);
           }
           row.appendChild(delta);
@@ -5950,7 +5987,7 @@ if(tableDidRender){
       var word = document.createElement('span');
       word.className = 'fp-levelup-word';
       word.textContent = (handName(d.hand) + ' · LVL ' + (d.level || '')).toUpperCase();
-      word.style.setProperty('--word-ms', Math.round(ms * 0.78) + 'ms');
+      word.style.setProperty('--word-ms', Math.round(ms * 0.84) + 'ms');
       stage.appendChild(word);
       var plus = document.createElement('span');
       plus.className = 'fp-levelup-plus';
@@ -5961,6 +5998,7 @@ if(tableDidRender){
       node.classList.toggle('fp-levelup-strong', tier >= 1);
       if (tier >= 6) node.classList.add('fp-levelup-shake');
       (document.body || document.documentElement).appendChild(node);
+      try { armLevelStageGuard(); window.__boStageWatch = { phase: levelStagePhase() || null }; } catch (_) { }
       /* A short coloured pulse at the screen edge for the milestones: a static
        * gradient whose opacity animates, so it never costs a blur. */
       if (tier >= 1) {

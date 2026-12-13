@@ -1058,17 +1058,19 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
    visible flash and pop (never a no-op), with no travel, no rotation and no
    particles; the rolling number overlay is shared by both variants. */
 .poker-hand-level{position:relative;display:inline-block}
-.poker-hand-level.is-level-up{animation:bo-level-pop .52s cubic-bezier(.2,.9,.2,1) both}
-.poker-hand-level.is-level-up:after{content:'';position:absolute;inset:-5px;border-radius:999px;border:2px solid hsl(146 70% 62%);opacity:0;pointer-events:none;animation:bo-level-ring .52s ease-out both}
+.poker-hand-level.is-level-up{animation:bo-level-pop var(--bo-pop-ms,520ms) cubic-bezier(.2,.9,.2,1) both}
+.poker-hand-level.is-level-up:after{content:'';position:absolute;inset:-5px;border-radius:999px;border:2px solid hsl(146 70% 62%);opacity:0;pointer-events:none;animation:bo-level-ring var(--bo-pop-ms,520ms) ease-out both}
 .poker-hand-level.is-rolling{color:transparent}
 .poker-hand-level.is-rolling>*{color:transparent}
 .bo-level-roll{position:absolute;inset:0;display:grid;place-items:center;color:var(--gold);font-weight:700;font-variant-numeric:tabular-nums;pointer-events:none;text-shadow:0 0 8px hsl(48 90% 60% / .8)}
 /* The sparkle takes the hand's own colour, so two hands never celebrate the
    same way. Transform and opacity only; the glow is a static shadow. */
-.bo-level-spark{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:hsl(var(--bo-hue,48) 95% 68%);box-shadow:0 0 6px hsl(var(--bo-hue,48) 95% 68% / .9);pointer-events:none;animation:bo-level-spark .46s ease-out both;animation-delay:var(--delay,0ms)}
-.poker-hand-level.is-level-up-strong{animation:bo-level-pop .58s cubic-bezier(.2,.9,.2,1) both}
-.poker-hand-level.is-level-up-strong:after{border-color:hsl(var(--bo-hue,146) 92% 72%);animation-duration:.62s}
+.bo-level-spark{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px 0 0 -2px;border-radius:50%;background:hsl(var(--bo-hue,48) 95% 68%);box-shadow:0 0 6px hsl(var(--bo-hue,48) 95% 68% / .9);pointer-events:none;animation:bo-level-spark var(--bo-spark-ms,460ms) ease-out both;animation-delay:var(--delay,0ms)}
+.poker-hand-level.is-level-up-strong{animation:bo-level-pop var(--bo-pop-ms,580ms) cubic-bezier(.2,.9,.2,1) both}
+.poker-hand-level.is-level-up-strong:after{border-color:hsl(var(--bo-hue,146) 92% 72%);animation-duration:var(--bo-ring-ms,680ms)}
 .bo-level-ring{position:absolute;inset:-5px;border-radius:999px;border:2px solid hsl(var(--bo-hue,146) 82% 66%);opacity:0;pointer-events:none;animation:bo-level-ring-expand var(--bo-ring-ms,680ms) ease-out both;animation-delay:var(--ring-delay,0ms)}
+.poker-hand-level.is-level-glow:after{content:'';position:absolute;inset:-7px;border-radius:999px;border:2px solid hsl(var(--bo-hue,146) 92% 74%);opacity:0;pointer-events:none;animation:bo-level-glow var(--bo-glow-ms,1100ms) ease-out both}
+@keyframes bo-level-glow{0%{opacity:.72;transform:scale(1.02)}55%{opacity:.3}100%{opacity:0;transform:scale(1.55)}}
 @keyframes bo-level-ring-expand{0%{opacity:.9;transform:scale(.7)}100%{opacity:0;transform:scale(2.1)}}
 @keyframes bo-level-pop{0%{transform:scale(1);text-shadow:0 0 0 #ffe9a300}28%{transform:scale(1.22);text-shadow:0 0 10px #ffe9a3cc,0 0 22px #ffd76a80}100%{transform:scale(1);text-shadow:0 0 0 #ffe9a300}}
 @keyframes bo-level-ring{0%{opacity:.95;transform:scale(.82)}100%{opacity:0;transform:scale(1.4)}}
