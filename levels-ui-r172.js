@@ -441,7 +441,8 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     [9,'super-crit-bonus','Super Crit chance doubled: 0.2% per copy'],[9,'discard-bonus','+1 more discard per round'],
     [9,'consumable-slot-bonus','+1 more consumable slot'],[9,'boss-reward-bonus','+$3 Boss Blind reward'],
     [9,'joker-sell-bonus','Jokers sell for 25% more'],[9,'golden-profile-frame','Golden profile frame'],
-    [10,'round-hand','+1 more hand in every round'],[10,'consumable-slot-bonus-2','Another +1 consumable slot'],[11,'start-hand','+3 levels on the hand you choose, every new run'],[11,'hand-size-bonus','+1 more card in your hand'],[12,'interest-cap','+$5 more Interest cap'],[12,'discard-bonus-2','Another +1 discard per round'],[12,'starting-chips-bonus','+2 more permanent Chips per starting card, every new run'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[13,'free-reroll-bonus','2 more free rerolls per shop'],[14,'boss-skip','Play one Boss Blind per run without its effect'],[16,'booster-slot','+1 Booster slot per shop']
+    [10,'round-hand','+1 more hand in every round'],[10,'consumable-slot-bonus-2','Another +1 consumable slot'],[11,'start-hand','+3 levels on the hand you choose, every new run'],[11,'hand-size-bonus','+1 more card in your hand'],
+    [11,'joker-slot-11','+1 Joker slot'],[11,'start-money-bonus','+$3 starting money in every run'],[11,'free-reroll-11','+1 free reroll per shop'],[12,'interest-cap','+$5 more Interest cap'],[12,'discard-bonus-2','Another +1 discard per round'],[12,'starting-chips-bonus','+2 more permanent Chips per starting card, every new run'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[13,'free-reroll-bonus','2 more free rerolls per shop'],[14,'boss-skip','Play one Boss Blind per run without its effect'],[16,'booster-slot','+1 Booster slot per shop']
    ];
    function earnedRankRows(view){return view?rankRewards.filter(([tier,,,receipt])=>tier<=view.tier&&(!receipt||view.hasGrant)):[];}
    function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
@@ -449,9 +450,9 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    // chips at level 9 read as four short blocks. Grouping is presentation only:
    // the row table, the tiers, the texts and the ids are untouched.
    const rankRewardGroups=Object.freeze([
-    ['hands',['discard','hand-size','discard-bonus','discard-bonus-2','hand-size-bonus','round-hand']],
-    ['slots',['joker-slot','consumable-slot','consumable-slot-bonus','consumable-slot-bonus-2','booster-slot']],
-    ['money',['start-money','interest-cap','boss-reward-bonus','joker-sell-bonus','unlock-coins']],
+    ['hands',['discard','hand-size','discard-bonus','discard-bonus-2','hand-size-bonus','round-hand','free-reroll','free-reroll-11']],
+    ['slots',['joker-slot','joker-slot-11','consumable-slot','consumable-slot-bonus','consumable-slot-bonus-2','booster-slot']],
+    ['money',['start-money','start-money-bonus','interest-cap','boss-reward-bonus','joker-sell-bonus','unlock-coins']],
     ['special',[]]
    ]);
    const rankRewardGroupLabels=Object.freeze({hands:'Hands, discards & hand size',slots:'Slots',money:'Money',special:'Special'});
@@ -539,6 +540,10 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     const el=document.documentElement,want=view&&view.tier>=10?'on':null;
     if(want){if(el.getAttribute('data-rank-radiant')!==want)el.setAttribute('data-rank-radiant',want);}
     else if(el.hasAttribute('data-rank-radiant'))el.removeAttribute('data-rank-radiant');
+    // Tier 11 keeps the Radiant bar and swaps the gold accent for the spectrum.
+    const prism=view&&view.tier>=11?'on':null;
+    if(prism){if(el.getAttribute('data-rank-prism')!==prism)el.setAttribute('data-rank-prism',prism);}
+    else if(el.hasAttribute('data-rank-prism'))el.removeAttribute('data-rank-prism');
    }catch(_){}
   }
   const rankHelpTitle=()=>_aux('uiC.ranks.help.title','How ranks work');

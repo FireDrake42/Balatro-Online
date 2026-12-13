@@ -1000,6 +1000,40 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
 @media (prefers-reduced-motion:reduce){
   html[data-rank-radiant="on"] .level-rank-track::before{animation:none;background-image:none}
 }
+/* B1.16 · tier 11 prism skin. A spectrum on the SAME 6px bar: one gradient, one
+   background-position drift, no new nodes, no per-frame JS, no filters over the
+   HUD. The 25/50/75 ticks (::after) and the percentage keep painting above the
+   fill; the percentage gets a stronger shadow because the fill is now light.
+   Motion-off and reduced-motion freeze the drift but keep the spectrum. */
+html[data-rank-prism="on"] .level-rank-meter progress{
+  --rank-fill:linear-gradient(90deg,#ff3ea5,#a855f7,#5b6cff,#22d3ee,#34d399,#fde047,#fb923c,#ff3ea5);
+  box-shadow:0 0 9px #a855f759;
+}
+html[data-rank-prism="on"] .level-rank-meter progress::-webkit-progress-value{
+  background-image:var(--rank-fill);background-size:200% 100%;
+}
+html[data-rank-prism="on"] .level-rank-meter progress::-moz-progress-bar{
+  background-image:var(--rank-fill);background-size:200% 100%;
+}
+html[data-rank-prism="on"] .level-rank-track::before{animation:none;background-image:none}
+html[data-rank-prism="on"] .level-rank-track>.level-rank-percent{
+  text-shadow:0 1px 2px rgba(0,0,0,.95),0 0 9px rgba(0,0,0,.92),0 0 2px #000;
+}
+html[data-rank-prism="on"] :is(#dialog-body,#rank-hud) > .levels-ranks[data-rank-frame="gold"] > .level-rank-value{
+  border-color:#c084fc;color:#f9f0ff;background-color:#12061f;
+  background-image:linear-gradient(135deg,#2a0a3d,#0b1a3a 70%);
+  box-shadow:0 0 0 1px #6d28d9,0 0 10px #a855f780,0 0 22px #22d3ee3d;
+}
+html[data-rank-prism="on"] .level-rank-badge{background:#f9f0ff;box-shadow:0 0 0 1px #c084fc,0 0 10px #a855f799}
+@media(prefers-reduced-motion:no-preference){
+  html[data-rank-prism="on"] body:not(.reduced-motion,.motion-off) .level-rank-meter progress::-webkit-progress-value{animation:bo-prism-drift 12s linear infinite}
+  html[data-rank-prism="on"] body:not(.reduced-motion,.motion-off) .level-rank-meter progress::-moz-progress-bar{animation:bo-prism-drift 12s linear infinite}
+}
+@keyframes bo-prism-drift{from{background-position:0 0}to{background-position:-200% 0}}
+@media (prefers-reduced-motion:reduce){
+  html[data-rank-prism="on"] .level-rank-meter progress::-webkit-progress-value,
+  html[data-rank-prism="on"] .level-rank-meter progress::-moz-progress-bar{animation:none}
+}
 
 /* Live counter strip on a scaling Joker. Absolutely positioned so it can never
    resize the card, move the name or reflow the tray: the card box, padding and

@@ -2556,7 +2556,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7j';
+const BUILD_STAMP='v19-26\u00b7k';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -4630,7 +4630,7 @@ function assertAbandonSource(input,inside=false){
   assertAbandonReady(inside?{nativeTransaction:true}:undefined);
  }
  function abandonCurrentRun(){const context=pendingAbandonRun,staged=nativeCoreProjection?.abandon;let completed=false;const saved=act(()=>{assertAbandonReady();if(!context||(staged?staged.pending!==context:context.run!==run)||context.market!==JSON.stringify(profile.stockMarket?.active||null))throw new Error('The run or prediction changed. Reopen Abandon run to confirm the current state.');const next=staged?run:JSON.parse(JSON.stringify(run));if(staged&&next.phase==='cashout')foldNativePassiveMoney(nativeCoreProjection,true);E.abandon(next);forfeitMarketForReplacement('Confirmed abandonment of origin run: stake and possible return forfeited.');nativeCoreUI(()=>{market?.reset();abandonedReview=null;});run=next;selected=[];page='home';if(playerLevel()>=8)tab='decks';closeModal();completed=true},'',{action:'abandon'});if(completed)nativeCoreUI(()=>toast(saved?'Run abandoned. Earned XP and unlocks are saved.':'Run ended in this tab, but saving failed. Reload may restore the earlier run.'));return saved}
-const rankHandCopy='Flawless reward: choose one hand to start 3 levels higher.',rankHandBlank='Choose a poker hand…';
+const rankHandCopy='Prismatic reward: choose one hand to start 3 levels higher.',rankHandBlank='Choose a poker hand…';
 function rankStartChoiceRequired(){return !tutorialActive()&&CS.playerRank.read(profile).tier>=11}
 function rankStartRequired(){return rankStartChoiceRequired()||deckId==='colourful'}
 function freshSetup(mode,p=profile){return {mode,deck:deckId,stake:chosenStake().id,seed:prefs.seed||null,rank:CS.playerRank.read(p).tier,level:p.progression.level,market:JSON.stringify(p.stockMarket?.active||null)}}

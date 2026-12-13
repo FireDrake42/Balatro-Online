@@ -206,7 +206,7 @@
     check(!rankStartClaimed,'The native rank start constructor is already bound.');rankStartClaimed=true;
     return (deck,seed,options,source)=>newRun(deck,seed,options,source,rankStartAuthority);
   }
-  const RANK_VETERAN=6,RANK_COLOURFUL=9,RANK_START_HAND=11,RANK_MAX_TIER=20;
+  const RANK_VETERAN=6,RANK_COLOURFUL=9,RANK_START_HAND=11,RANK_ELEVEN=11,RANK_MAX_TIER=20;
   const RANK_EXPERT=8,RANK_PHENOMENAL=12,RANK_LEGENDARY=14,RANK_GREATEST=16,RANK_INTEREST_BONUS=5,RANK_BOOSTER_SLOT=2;
   function setRankRewardSource(s,tier,refreshLimits) {
     check(Number.isInteger(tier)&&tier>=0&&tier<=RANK_MAX_TIER,'Invalid Player Rank reward source.');
@@ -1660,7 +1660,7 @@
   function availableHandKeys(s) {return handKeysForLimit(selectionLimit(s));}
   function startingHandKeys(actual){return handKeysForLimit(selectionLimit(null,actual));}
   function metaBaseSlots(s) {return s.progressionEnabled===true?(s.playerLevel>=35?6:s.playerLevel<4?3:s.playerLevel===4?4:5):5;}
-  function nonnegativeSlots(s) {if(practiceRuns.has(s))return 10;var stats=erraticStats(s);return (stats?stats.jokerSlots:metaBaseSlots(s))+(s.deckId==='black'?(enhancedDeck(s)?2:1):0)-(s.deckId==='painted'?1:0)+(owned(s,'antimatter')?1:0)+(rankRewardTier(s)>=4?1:0)+curseSlot(s);}
+  function nonnegativeSlots(s) {if(practiceRuns.has(s))return 10;var stats=erraticStats(s);return (stats?stats.jokerSlots:metaBaseSlots(s))+(s.deckId==='black'?(enhancedDeck(s)?2:1):0)-(s.deckId==='painted'?1:0)+(owned(s,'antimatter')?1:0)+(rankRewardTier(s)>=4?1:0)+(rankRewardTier(s)>=RANK_ELEVEN?1:0)+curseSlot(s);}
   function normalizeProgression(s) {
     if(s.progressionEnabled!==true)return;
     validPlayerLevel(s.playerLevel);
@@ -2429,6 +2429,7 @@
     if(rush){check(Frenzy,'Load the native Frenzy model before Boss Rush.');s.version=2;s.runMode={version:1,id:'boss-rush',cleared:0,history:[]};s.blindIndex=2;s.frenzy=Frenzy.create();}
     if(meta&&options.playerLevel>=6)s.money+=1;
     if(meta&&rank>=RANK_COLOURFUL)s.money+=2;
+    if(meta&&rank>=RANK_ELEVEN)s.money+=3;
     if(meta&&options.playerLevel>=59)s.money=10; // normal start; special45+ deck overrides below remain authoritative.
     if(enhanced){s.deckProfile={version:1,startingLevel:options.playerLevel,deckId:deckId};if(deckId==='yellow')s.money=25;if(deckId==='erratic'){var statsDice={rng:hash(seed+'|deck45:erratic')},stats={};ERRATIC_KEYS.forEach(function(k){stats[k]=int(statsDice,10)+1;});s.deckProfile.stats=stats;s.money=stats.money;}}
     if(colourful)s.colourfulDeck={version:1};
@@ -3752,7 +3753,7 @@
     // is ordinary paid stock, with the same vouchers/Food/offer quote as its peers.
     const extra=tier>=RANK_GREATEST?clone(packItem(s)):null;
     if(extra){extra.price=price(s,extra.price);packs.splice(RANK_BOOSTER_SLOT,0,extra);}
-    s.shop={items:items,packs:packs,voucher:voucher,voucherQueue:voucherQueue,rerolls:0,baseRerollCost:d6?0:5,freeRerolls:count(s,'chaos_the_clown')+(rankBenefitRun(s)&&rankRewardTier(s)>=13?2:0)+(levelBenefit(s,47)?1:0),rerollCost:0};if(encore)s.shop.cinemaVoucher=encore;
+    s.shop={items:items,packs:packs,voucher:voucher,voucherQueue:voucherQueue,rerolls:0,baseRerollCost:d6?0:5,freeRerolls:count(s,'chaos_the_clown')+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_ELEVEN?1:0)+(rankBenefitRun(s)&&rankRewardTier(s)>=13?2:0)+(levelBenefit(s,47)?1:0),rerollCost:0};if(encore)s.shop.cinemaVoucher=encore;
     if(tier>=RANK_EXPERT)s.rankShop={version:1,visit:s.shopsVisited,round:s.round,tier,free:true,booster:extra?.id??null};else delete s.rankShop;
     if(Foods)Foods.enterShop(s);refreshPrices(s);
     items.concat(packs).forEach(function(i){markNewOffer(s,i);});addCinemaRepeats(s,items,items.slice());

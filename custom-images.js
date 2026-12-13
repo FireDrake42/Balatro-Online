@@ -135,7 +135,21 @@
     }
     return bytes;
   }
+  // v19-26·k: the same stored payload is re-decoded on every render. The check is
+  // a pure function of (payload, kind), so remember the verdict for the handful of
+  // images a save can hold; identical bytes still get the identical answer.
+  const validateCache = new Map();
   function validateDataUrl(value, kind = 'background') {
+    if (typeof value !== 'string') return false;
+    const key = kind + '|' + value;
+    const hit = validateCache.get(key);
+    if (hit !== undefined) return hit;
+    const verdict = validateDataUrlUncached(value, kind);
+    if (validateCache.size >= 8) validateCache.delete(validateCache.keys().next().value);
+    validateCache.set(key, verdict);
+    return verdict;
+  }
+  function validateDataUrlUncached(value, kind = 'background') {
     try {
       if (!kinds.includes(kind) || typeof value !== 'string' || value.length > constants.MAX_DATA_URL_CHARS) return false;
       const match = /^data:(image\/(?:jpeg|png|webp));base64,/.exec(value);
