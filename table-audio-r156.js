@@ -1990,27 +1990,80 @@
      second one at 12, and a slightly longer tail. Layers are paid for by
      scaling the base notes down, so the summed peak stays inside the original
      ceiling instead of stacking on top of it. Pure numbers, no state. */
+  /* Poker level-up cue. Levels 1-29 are the original twenty-step ramp and stay
+     bit-identical: same notes, same layers, same gains. From level 30 the cue
+     climbs a five-rung ladder inside the same A-major figure (30/50/70/90/100),
+     each rung adding a texture layer instead of volume, and above 100 the whole
+     figure is transposed by 2^((level-100)/48) semitones, capped at +24. */
+  const POKER_LEVEL_UP_NOTES=[[0,57,.38,.055],[.095,64,.38,.05],[.19,69,.42,.05],[.285,73,.43,.043],[.38,76,.58,.04]];
+  const POKER_LEVEL_UP_TIERS=Object.freeze([
+    {at:30,semitones:10,layers:3,tail:1.4,lift:false},
+    {at:50,semitones:12,layers:3,tail:1.5,lift:false},
+    {at:70,semitones:14,layers:4,tail:1.55,lift:true},
+    {at:90,semitones:16,layers:4,tail:1.6,lift:true},
+    {at:100,semitones:18,layers:4,tail:1.6,lift:true}
+  ]);
+  const POKER_LEVEL_UP_CAP=24, POKER_LEVEL_UP_SPREAD=48;
   function pokerLevelUpProfile(level) {
-    const lvl=Math.max(1,Math.min(20,Math.floor(Number(level)||1)));
-    const layers=lvl>=12?2:lvl>=6?1:0;
-    return {level:lvl,semitones:Math.floor((lvl-1)/2),layers,tail:1+(lvl-1)*.02,
-      scale:layers===0?1:layers===1?.78:.62,harmonicGain:layers?1:.0};
+    const raw=Math.max(1,Math.floor(Number(level)||1));
+    if(raw<=29){
+      const lvl=Math.max(1,Math.min(20,raw));
+      const layers=lvl>=12?2:lvl>=6?1:0;
+      return {level:lvl,semitones:Math.floor((lvl-1)/2),layers,tail:1+(lvl-1)*.02,
+        scale:layers===0?1:layers===1?.78:.62,harmonicGain:layers?1:.0,legacy:true};
+    }
+    let tier=POKER_LEVEL_UP_TIERS[0];
+    for(const rung of POKER_LEVEL_UP_TIERS)if(raw>=rung.at)tier=rung;
+    const climb=raw>100?Math.min(POKER_LEVEL_UP_CAP,12*(raw-100)/POKER_LEVEL_UP_SPREAD):0;
+    const layers=tier.layers;
+    /* One peak, more voices: the base gain is divided by the layer sum so the
+       loudest sample never rises above the twenty-step ramp's. */
+    const voices=1+.34*(layers>=1?1:0)+.022*(layers>=2?1:0)+.16*(layers>=3?1:0)+.12*(layers>=4?1:0);
+    return {level:raw,semitones:tier.semitones+climb,layers,tail:tier.tail,lift:tier.lift===true,
+      scale:.62*1.34/voices,harmonicGain:1,legacy:false};
+  }
+  /* The exact scheduled voices for one level, so QA can render the shipped cue
+     offline instead of trusting a description of it. */
+  function pokerLevelUpPlan(level) {
+    const up=pokerLevelUpProfile(level),out=[],semis=up.semitones,stretch=up.tail,scale=up.scale;
+    /* Levels 1-29 keep the fixed 2100 Hz filter. Higher rungs open it with the
+       pitch, otherwise the +24 semitone cap would sit above the filter and the
+       lead note would vanish instead of rising. */
+    const open=up.legacy?2100:Math.max(2100,Math.round(440*Math.pow(2,(57+semis-69)/12)*2.6));
+    for(const[offset,note,length,gain]of POKER_LEVEL_UP_NOTES)
+      out.push({start:offset,midi:note+semis,dur:length*stretch,gain:gain*scale,shape:'sine',cutoff:open,attack:.009,sustain:.4});
+    if(up.layers>=1)
+      for(const[offset,note,length,gain]of POKER_LEVEL_UP_NOTES)
+        out.push({start:offset,midi:note+semis-12,dur:length*stretch,gain:gain*.34*scale,shape:'sine',cutoff:1400,attack:.012,sustain:.45});
+    if(up.layers>=2)
+      for(const[offset,note,length]of POKER_LEVEL_UP_NOTES)
+        out.push({start:offset,midi:note+semis+12,dur:length*.8,gain:.022*scale,shape:'triangle',cutoff:3200,attack:.008,sustain:.35});
+    if(up.layers>=3)
+      for(const[offset,note,length,gain]of POKER_LEVEL_UP_NOTES)
+        out.push({start:offset,midi:note+semis+7,dur:length*stretch*.9,gain:gain*.16*scale,shape:'sine',cutoff:2600,attack:.01,sustain:.4});
+    /* Rungs from 70 end on a short lift so the phrase, not just the pitch,
+       tells the player they crossed into a higher band. */
+    if(up.lift)
+      out.push({start:.475,midi:81+semis,dur:.5*stretch,gain:.036*scale,shape:'sine',cutoff:3000,attack:.008,sustain:.35});
+    if(up.layers>=4)
+      for(const[offset,note,length,gain]of POKER_LEVEL_UP_NOTES)
+        out.push({start:offset,midi:note+semis+19,dur:length*.7,gain:gain*.12*scale,shape:'triangle',cutoff:4200,attack:.007,sustain:.3});
+    return out;
   }
   function pokerSound(target,name,at,options) {
     const v=voice(target,'fx',at,0,.1),intensity=unit(options&&options.intensity,1);
     const notes=name==='poker_select'?[[0,73,.095,.06],[.035,76,.12,.035]]:
       name==='poker_unselect'?[[0,71,.085,.05],[.04,69,.13,.035]]:
       [[0,57,.38,.055],[.095,64,.38,.05],[.19,69,.42,.05],[.285,73,.43,.043],[.38,76,.58,.04]];
-    const up=name==='poker_level_up'?pokerLevelUpProfile(options&&options.level):null,
-      semis=up?up.semitones:0,stretch=up?up.tail:1,scale=up?up.scale:1;
+    if(name==='poker_level_up'){
+      /* One source of truth: the shipped cue is the plan, so an offline render
+         of the plan is an offline render of what the player hears. */
+      for(const voice of pokerLevelUpPlan(options&&options.level))
+        tone(target,v,at+voice.start,voice.midi,voice.dur,voice.gain*intensity,voice.shape,voice.cutoff,voice.attack,voice.sustain);
+      return v;
+    }
     for(const [offset,note,length,gain]of notes)
-      tone(target,v,at+offset,note+semis,length*stretch,gain*scale*intensity,'sine',2100,.009,.4);
-    if(up&&up.layers>=1)
-      for(const [offset,note,length,gain]of notes)
-        tone(target,v,at+offset,note+semis-12,length*stretch,gain*.34*scale*intensity,'sine',1400,.012,.45);
-    if(up&&up.layers>=2)
-      for(const [offset,note,length]of notes)
-        tone(target,v,at+offset,note+semis+12,length*.8,.022*scale*intensity,'triangle',3200,.008,.35);
+      tone(target,v,at+offset,note,length,gain*intensity,'sine',2100,.009,.4);
     return v;
   }
   // Data-authored original per-game voices share every ordinary SFX bus guard:
@@ -2177,6 +2230,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, pokerLevelUpProfile, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, pokerSelect, pokerUnselect, pokerLevelUp, pokerLevelUpProfile, pokerLevelUpPlan, pokerLevelUpTiers:POKER_LEVEL_UP_TIERS, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

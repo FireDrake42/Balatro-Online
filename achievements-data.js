@@ -245,7 +245,7 @@
       description: 'Discover every Tarot card',
       metadataOnly: true,
       predicate: {
-        category: 'discovery', scope: 'profile', collection: 'tarots', operator: 'gte', threshold: 22,
+        category: 'discovery', scope: 'profile', collection: 'tarots', operator: 'gte', threshold: 23,
         allRequired: true, notes: 'Distinct required vanilla cards, not number of purchases or uses.'
       }
     },

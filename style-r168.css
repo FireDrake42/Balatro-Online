@@ -1004,17 +1004,17 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
 /* Live counter strip on a scaling Joker. Absolutely positioned so it can never
    resize the card, move the name or reflow the tray: the card box, padding and
    children keep their exact geometry whether the line exists or not. */
-.joker-card .joker-current{position:absolute;left:3px;right:3px;bottom:15px;z-index:2;display:block;padding:1px 2px;border-radius:5px;background:#0b1b1ee6;color:#f6f1e2;font-size:7.5px;line-height:1.18;letter-spacing:.1px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none;box-shadow:0 1px 3px #0006}
+.joker-card .joker-current{position:absolute;left:3px;right:3px;bottom:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:calc(100% - 6px);z-index:2;display:block;padding:1px 2px;border-radius:5px;background:#0b1b1ee6;color:#f6f1e2;font-size:7.5px;line-height:1.18;letter-spacing:.1px;font-weight:600;font-variant-numeric:tabular-nums;text-align:center;pointer-events:none;box-shadow:0 1px 3px #0006}
 .inspect-art .joker-card .joker-current{left:4px;right:4px;bottom:19px;font-size:9px;padding:2px 3px;background:#0b1b1ef2}
 @media(max-width:700px){.joker-card .joker-current{bottom:13px;font-size:7px}}
-.collection-entry .joker-current{display:block;margin:6px 0 0;padding:2px 6px;border-radius:6px;background:#0b1b1ee6;color:#f6f1e2;font-size:11px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
+.collection-entry .joker-current{display:block;margin:6px 0 0;padding:2px 6px;border-radius:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%;background:#0b1b1ee6;color:#f6f1e2;font-size:11px;line-height:1.25;font-weight:600;font-variant-numeric:tabular-nums;text-align:center}
 /* The counter owns a band of its own inside the card: rarity, art, line, name.
    Nothing overlaps, the name stays last and fully readable, and the card box
    keeps its row height so nothing shifts when the line appears. */
 .joker-card.has-counter{justify-content:flex-start;padding:6px 4px 4px;gap:0}
 .joker-card.has-counter .joker-rarity{order:1;flex:0 0 auto;line-height:1.1}
 .joker-card.has-counter .joker-emblem{order:2;flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;font-size:22px;line-height:1}
-.joker-card.has-counter .joker-current{order:3;position:static;left:auto;right:auto;bottom:auto;width:100%;margin:0;flex:0 0 auto;font-size:7px;line-height:1.15;padding:1px 2px;letter-spacing:0;overflow-wrap:anywhere}
+.joker-card.has-counter .joker-current{order:3;position:static;left:auto;right:auto;bottom:auto;width:100%;max-width:100%;margin:0;flex:0 0 auto;font-size:7px;line-height:1.15;padding:1px 2px;letter-spacing:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .joker-card.has-counter .joker-name{order:4;flex:0 0 auto;position:relative;z-index:1;font-size:9px;line-height:1.1}
 .inspect-art .joker-card.has-counter{padding:10px 8px 8px}
 .inspect-art .joker-card.has-counter .joker-emblem{font-size:34px}
@@ -1074,3 +1074,9 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
 }
 @keyframes bo-level-flash{0%{opacity:.45;transform:scale(.98);background:#ffe9a3}55%{opacity:1;transform:scale(1.09);background:#ffd76a}100%{opacity:1;transform:scale(1);background:#f6f1e2}}
 @keyframes bo-level-flash-ring{0%{opacity:.85;transform:scale(1)}100%{opacity:0;transform:scale(1.18)}}
+/* Amber Acorn: the Jokers are shuffled and hidden for one Blind. The tile keeps
+   its size and hit area; only the face is covered. Scoring is untouched. */
+.joker-card.face-down{position:relative;overflow:hidden}
+.joker-card.face-down .joker-emblem,.joker-card.face-down .joker-name,.joker-card.face-down .joker-rarity,.joker-card.face-down .joker-stickers,.joker-card.face-down .joker-current{visibility:hidden}
+.joker-card.face-down{background-image:repeating-linear-gradient(45deg,#0e2a33 0 7px,#143743 7px 14px)}
+.joker-card.face-down .joker-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.1rem;font-weight:800;color:#f0d98c;text-shadow:0 2px 8px #000;pointer-events:none}
