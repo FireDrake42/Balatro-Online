@@ -1,20 +1,7 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. native-feature-transaction.js
- 2. manual-recovery.html
- 3. originalgames/circuit-weaver.html
- 4. originalgames/dodge-slimes.html
- 5. originalgames/dragon-drill.html
- 6. originalgames/emerald-clicker.html
- 7. originalgames/idle-dice.html
- 8. originalgames/lantern-guard.html
- 9. originalgames/money-idle-maker.html
-10. originalgames/mossbound-critters.html
-11. originalgames/prism-stack.html
-12. originalgames/rocket-hit.html
-13. originalgames/snake.html
-14. originalgames/star-harbor.html
-15. version.json
-16. index.html   <-- LAST, ALWAYS
+ 1. table-app-r172.js
+ 2. version.json
+ 3. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.
