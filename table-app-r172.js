@@ -1224,7 +1224,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   if(!viewProtectionActive()||!storageOK||!writerGuard||!slotStore||slotBusy||customImageBusy||cloudBusy||cloudPending||animating||movingPanels?.viewBusy()||surveyViewActive()||expansionHost?.gameViewBusy?.()||powerBoundary||nativeFeatureBusy||nativeFeaturePermit||passivePolling||nativePassiveMoneyPolling||nativeGSFaucetBusy||nativeGSKnowledgeBusy||nativeGSMoneyDepth>0||nativeActPreludePending!==null||nativeRewardLockScope!==null||nativeCoreProjection!==null||nativePendingPresentations.size>0||faucetSkillBusy()||window.BOLevelUI?.faucetViewBusy?.()||interest?.isPending()||progressTransferContext)return true;
   const power=backgroundPower?.status(),speech=nativeSpeechActions?.status(),faucet=faucetAuthority?.status();
   // Use only in-memory pending flags, including the already published authority phase.
-  return !!(cloudClient?.viewBusy()||surveys?.viewBusy()||dailyTasks?.viewBusy()||dailyStreak?.viewBusy()||power?.busy||power?.uncertain||passiveMoneyController?.viewBusy()||nativeRewardHost?.viewBusy()||window.BONativePlayerXP?.viewBusy()||speech?.paused||speech?.active||speech?.queued||faucet?.uncertain||faucet?.pendingCleanup||Object.hasOwn(profile,'faucetChatAuthority')&&profile.faucetChatAuthority?.phase!=='closed');
+  return !!(cloudClient?.viewBusy()||surveys?.viewBusy()||dailyTasks?.viewBusy()||dailyStreak?.viewBusy()||power?.busy||power?.uncertain||passiveMoneyController?.viewBusy()||nativeRewardHost?.viewBusy()||window.BONativePlayerXP?.viewBusy()||speech?.paused||speech?.active||speech?.queued||faucet?.uncertain||faucet?.pendingCleanup||authorityPending());
  }
  function viewOptionsHTML(){const available=VIEW_CONTROLS.filter(key=>key!=='interestGraphs'||!!window.BOInterestGraphs).filter(key=>key!=='fpsCounter'||!!window.__boBrowserFPSCounter).filter(key=>key!=='arcade'||!!(expansionHost&&window.BOGameOffersUI));return VO.html(displayOptions(),playerLevel(),available,!storageOK||writerGuard?.status().writable!==true);}
  function bindViewOptions(){
@@ -1237,7 +1237,10 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   }catch(error){const feedback=root.querySelector('#view-options-feedback');if(feedback)feedback.textContent=error.message;root.querySelectorAll('input').forEach(control=>{control.disabled=true;});}
  }
  function readViewFence(read){try{return read();}catch(error){throw Object.assign(new Error(error?.message||'The Settings save fence could not be read.'),{viewFenceUncertain:true});}}
-  function assertViewControl(binding,control,key){
+  /* Every #view-options control writes display prefs only: the write path below
+   proves profile and run bytes are unchanged. Busy-ness must not gate them. */
+function displayOnlyToggle(key){return VIEW_CONTROLS.includes(key);}
+function assertViewControl(binding,control,key){
   if(!binding||binding!==viewSettingsBinding||binding.owner!==writerGuard||binding.level!==playerLevel()||!VO.unlocked(binding.level)||binding.root!==$('#view-options')||binding.body!==$('#dialog-body')||binding.sheet!==$('.sheet')||binding.overlay!==$('#overlay')||binding.overlay.hidden!==false||!binding.sheet.contains(binding.body)||!binding.body.contains(binding.root)||!binding.root.contains(control)||binding.controls.get(control)!==key||control.dataset.viewOption!==key||control.ownerDocument!==document||control.isConnected!==true||control.type!=='checkbox'||control.matches(':disabled')||control.closest('[inert],[hidden]')||control.getClientRects().length===0||document.hidden||document.visibilityState!=='visible'||!document.hasFocus())throw Error('Open the current display switches in a writable Settings sheet.');
  }
  function captureViewGesture(event){
@@ -1260,7 +1263,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
   let result;
   try{
    if(gesture?.control!==control||gesture.key!==key||gesture.checked!==control.checked||!(event instanceof window.Event)||event.isTrusted!==true||Object.getOwnPropertyDescriptor(window.Event.prototype,'type').get.call(event)!=='change'||window.Event.prototype.composedPath.call(event)[0]!==control||!(control instanceof window.HTMLInputElement))throw Error('Use the actual Settings checkbox to change this switch.');
-   assertViewControl(binding,control,key);if(key==='arcade'&&page==='home'&&tab==='games')throw Error('Leave ARCADE before changing the Arcade offers switch.');if(viewBusy()){paintAuthorityNotice();if(authorityPending())throw Error('A chat payout was interrupted and is still blocking settings. Tap “Finish it” at the bottom of the screen, then try this switch again.');throw Error('Finish the current save or action first. No display setting was changed.');}
+   assertViewControl(binding,control,key);if(key==='arcade'&&page==='home'&&tab==='games')throw Error('Leave ARCADE before changing the Arcade offers switch.');if(viewBusy()&&!displayOnlyToggle(key)){paintAuthorityNotice();if(authorityPending())throw Error('A chat payout was interrupted and is still blocking settings. Tap “Finish it” at the bottom of the screen, then try this switch again.');throw Error('Finish the current save or action first. No display setting was changed.');}
    const context={profile,run,prefs,witness:nativeSettingsWitness,p:lastProfileWriteRaw===null?initialProfileRaw:lastProfileWriteRaw,r:lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw,checked:control.checked};
    if(typeof context.p!=='string'||context.witness===undefined)throw Error('A confirmed whole save is required before changing display settings.');
    // Honor the same checked presentation drift as native reward admission; never write it back here.
@@ -1268,7 +1271,7 @@ let prefs=defaultPreferences(),profile=null; // No profile models are created be
    const liveProfile=JSON.stringify(profile),liveRun=JSON.stringify(run),liveSettings=JSON.stringify(prefs);
    const assert=(expected,after)=>{
     assertViewControl(binding,control,key);
-    if(viewBusy()||profile!==context.profile||run!==context.run||prefs!==context.prefs||control.checked!==context.checked||nativeSettingsWitness!==context.witness||binding.raw!==context.witness)throw Error('The Settings save owner changed. Reopen the current sheet.');
+    if(viewBusy()&&!displayOnlyToggle(key)||profile!==context.profile||run!==context.run||prefs!==context.prefs||control.checked!==context.checked||nativeSettingsWitness!==context.witness||binding.raw!==context.witness)throw Error('The Settings save owner changed. Reopen the current sheet.');
     // Confirm the same owner and whole bytes on both sides. Keep the existing
     // economy write guard on the write path, never in a pending witness.
     readViewFence(()=>writerGuard.assert());
@@ -5088,18 +5091,21 @@ const REPAIR_LOG='danis-table.repair-journal.v1';
 function logRepair(entry){try{const raw=localStorage.getItem(REPAIR_LOG),list=raw?JSON.parse(raw):[],next=(Array.isArray(list)?list.slice(-19):[]);next.push({at:new Date().toISOString(),...entry});localStorage.setItem(REPAIR_LOG,JSON.stringify(next));}catch(_){}}
 function activeSlotRef(){try{const meta=slotStore?.read?.(),slot=meta?.slots?.[meta.active-1];return slot?{id:slot.id,generation:slot.generation}:null;}catch(_){return null;}}
 function authorityForeign(record,slot){if(!record||!slot)return false;return record.slot?.id!==slot.id||record.slot?.generation!==slot.generation;}
+/* A reservation can only be recovered when its slot AND its native epoch still
+   match. Anything else can never complete here, so it must not gate the app. */
+function authorityUnreachable(record,slot){if(!record)return false;if(authorityForeign(record,slot))return true;try{return record.epoch!==nativeRewardEpoch();}catch(_){return false;}}
 function closedAuthorityRecord(record){const base={version:2,revision:(Number.isSafeInteger(record?.revision)?record.revision:0)+1,slot:record.slot,epoch:record.epoch,nonce:record.nonce,phase:'closed'};if(record.phase==='chat')return{...base,closedKind:'chat'};return{...base,closedKind:'claim',path:['native-faucet','legacy-faucet'].includes(record.path)?record.path:'legacy-faucet',ordinalBefore:Number.isSafeInteger(record.ordinalBefore)?record.ordinalBefore:0,outcome:'no-commit'};}
 /* A reservation whose slot/generation is not the active one can never complete
    here: recovery cannot own it, so it would block every settings control forever.
    Close it locally (journaled) and mirror it into the run so the pair stays equal. */
-function closeOrphanFaucetAuthority(){
+function closeOrphanFaucetAuthority(force=false){
  /* Sanctioned repair: mutate AND persist in one step, or leave the profile
     exactly as it was. A live PROFILE that differs from its stored image trips
     the native-image guard, so a half-applied repair is never allowed. */
  let record=null,slot=null,next=null,runBefore=null;
  try{
   record=profile?.faucetChatAuthority;slot=activeSlotRef();
-  if(!record||record.phase==='closed'||!authorityForeign(record,slot))return {closed:false};
+  if(!record||record.phase==='closed'||(!force&&!authorityUnreachable(record,slot)))return {closed:false};
   next=closedAuthorityRecord(record);
   const AX=window.BOFaucetChatAuthority;
   if(typeof AX?.validate==='function')AX.validate(next);
@@ -5123,7 +5129,7 @@ function queueOrphanRepair(){
  const runRepair=()=>{orphanRepairQueued=false;try{closeOrphanFaucetAuthority();}catch(_){}};
  try{setTimeout(runRepair,0);}catch(_){try{queueMicrotask(runRepair);}catch(__){}}
 }
-function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityForeign(record,activeSlotRef())){queueOrphanRepair();return false;}return true;}let authorityFinish=null;
+function authorityPending(){const record=profile?.faucetChatAuthority;if(!record||record.phase==='closed')return false;if(authorityUnreachable(record,activeSlotRef())){queueOrphanRepair();return false;}return true;}let authorityFinish=null;
 async function finishInterruptedChat(){
   if(authorityFinish)return authorityFinish;
   const text=$('#bo-authority-notice-text'),button=$('#bo-authority-finish');
@@ -5140,14 +5146,16 @@ async function finishInterruptedChat(){
     }catch(error){
       /* A reservation bound to another slot/generation can never be recovered
          here; close it locally instead of leaving every control dead. */
-      const orphan=closeOrphanFaucetAuthority();
+      const message=String(error?.message||error);
+      const transient=/network|offline|busy|timed out|timeout|quota|storage|cloud|unavailable|try again/i.test(message);
+      const orphan=transient?{closed:false}:closeOrphanFaucetAuthority(true);
       if(orphan&&orphan.closed){
         if(text)text.textContent='Closed a chat reservation that belonged to another slot.';
         setTimeout(paintAuthorityNotice,1500);
         try{syncDisplayViews(true);}catch(_){}
         return true;
       }
-      if(text)text.textContent='Could not finish it yet: '+companionSystemText(playerMessage(String(error?.message||error)))+'. Nothing was changed.';
+      if(text)text.textContent='Could not finish it yet: '+companionSystemText(playerMessage(message))+'. Nothing was changed.';
       return false;
     }finally{if(button)button.disabled=false;authorityFinish=null;}
   })();
@@ -5474,6 +5482,7 @@ tableBoot('story');
  /*R3:I:A1998_ENTER*/;__boR4App("A1998_ENTER");/*R3:E:A1998_ENTER*/const tableDidRender=render(tableBoot)===true;/*R3:I:A1998_DONE*/;__boR4App("A1998_DONE");/*R3:E:A1998_DONE*/
  refreshSaveOwnership();
  paintAuthorityNotice();
+ try{queueOrphanRepair();}catch(_){}
  levelArtThrough=playerLevel();
  xpAudioReady=true;
 if(!storyEndingActive())interest?.start();
