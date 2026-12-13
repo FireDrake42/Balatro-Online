@@ -2873,6 +2873,19 @@ function materialsOwner(){
 // HUD and build affordability read the same authoritative ledger, with no
 // cached balance to survive a spend, refund, recovery or a foreign write.
 function materialsRead(){return materialsOwner()?.safeRead()??null;}
+// Progress files carry a copy of the balances beside the snapshot. A read that
+// throws (corrupt record) means "no block", never a guess at the numbers.
+function transferMaterialsBlock(){
+ try{
+  const held=materialsOwner()?.read();
+  return held?{gems:held.gems,stones:held.stones,clusters:held.clusters}:null;
+ }catch(_){return null}
+}
+function withTransferMaterials(snapshot){
+ const held=transferMaterialsBlock(),model=window.BOBankrollMaterials;
+ return held&&model&&typeof model.transferAttach==='function'?model.transferAttach(snapshot,held):snapshot;
+}
+function progressTransferExportPayload(){return withTransferMaterials(validateProgressTransfer(CS.capture(localStorage)));}
 window.addEventListener('storage',event=>{
   const paidJournal=event.key===NFT?.JOURNAL_KEY&&[event.oldValue,event.newValue].some(raw=>raw?.startsWith('{"version":3,'));
   if(paidJournal||event.key===bankrollPayment?.KEY||event.key===bankrollPayment?.PAID_KEY||event.key===null){paintMaterials();bankrollUI?.render();}
@@ -4102,9 +4115,23 @@ function assertProgressTransferContext(context,deferHiddenPicker=false){
  if(context.localWriteRefused||!cloudRestoring&&(localStorage.getItem(SU.RESET_KEY)!==context.reset||CS.KEYS.some(key=>localStorage.getItem(key)!==context.raw[key])))throw new Error('Saved progress changed since this preview. Open Import Progress again.');
  if(animating||customImageBusy||slotBusy||passivePolling||movingPanels?.status().editing||surveyViewActive()||surveys?.status().pending||surveys?.status().screenPhase||dailyTasks?.status().pending||dailyStreak?.status().pending||interest?.status().pending||cloudPending||cloudClient?.status().pending||cloudClient?.status().recovery?.active)throw new Error('Finish the current save, survey, image or cloud action, then open Import Progress again.');
 }
+// Gems, Stones and Clusters travel beside the snapshot, never inside it: the
+// cloud-save format keeps its strict allowlist and old files stay valid. A file
+// without a materials block is not an error, it simply carries no balances.
+function progressTransferMaterials(value){
+ const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+ if(!value||typeof value!=='object'||Array.isArray(value)||!has(value,'materials'))return null;
+ const model=window.BOBankrollMaterials;
+ if(!model||typeof model.transfer!=='function')throw new Error('Materials support is unavailable in this build. Nothing was changed.');
+ return model.transfer(value.materials);
+}
 function validateProgressTransfer(value){
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k),record=o=>!!o&&typeof o==='object'&&!Array.isArray(o),check=(ok,message)=>{if(!ok)throw new Error('Invalid or incompatible progress: '+message)};
- let snapshot=value;
+  // Strip the optional materials block first: the snapshot below keeps exactly
+ // the three fields the cloud-save validator allows.
+ const materialsModel=window.BOBankrollMaterials;
+ if(materialsModel&&typeof materialsModel.transferStrip==='function')value=materialsModel.transferStrip(value);
+let snapshot=value;
  if(record(value)&&own(value,'profile')){
   check(['profile','run','prefs'].every(key=>own(value,key))&&Object.keys(value).every(key=>['profile','run','prefs','surveySessions'].includes(key)),'unsupported legacy backup fields.');
   check(record(value.profile)&&record(value.prefs)&&(value.run===null||record(value.run)),'incomplete legacy backup.');
@@ -4147,8 +4174,8 @@ function validateProgressTransfer(value){
 function exportProgress(){
  if(storyEndingActive())return exportNativeStoryProgress();
  try{
-  assertProgressTransferReady();const slot=slotStore.read().active,snapshot=validateProgressTransfer(CS.capture(localStorage));
-  modal('Export Progress',`<section id="progress-export"><p>Selected Slot ${slot} · review the saved copy below. Download JSON confirms the current save first and includes its latest progress. No account or upload is used.</p><div id="progress-export-preview">${progressSnapshotSummaryHTML(snapshot)}</div><p>Custom photos are included in the file. Keep it private. Your other slots and cloud account are not included.</p><div class="sheet-actions">${btn('Download JSON','download-progress','primary')}${btn('Cancel','close-modal','ghost')}</div><p id="progress-export-message" role="status" aria-live="polite">Nothing has been downloaded yet.</p></section>`);return true;
+  assertProgressTransferReady();const slot=slotStore.read().active,snapshot=progressTransferExportPayload();
+  modal('Export Progress',`<section id="progress-export"><p>Selected Slot ${slot} · review the saved copy below. Download JSON confirms the current save first and includes its latest progress plus your Gems and Stones. No account or upload is used.</p><div id="progress-export-preview">${progressSnapshotSummaryHTML(snapshot)}</div><p>Custom photos are included in the file. Keep it private. Your other slots and cloud account are not included.</p><div class="sheet-actions">${btn('Download JSON','download-progress','primary')}${btn('Cancel','close-modal','ghost')}</div><p id="progress-export-message" role="status" aria-live="polite">Nothing has been downloaded yet.</p></section>`);return true;
  }catch(error){toast(error.message||'Progress could not be exported.');return false}
 }
 function progressSnapshotSummaryHTML(snapshot){
@@ -4165,8 +4192,8 @@ function downloadProgress(){
   assertProgressTransferReady();const stamp=runSlotStamp(),owner=writerGuard,slot=slotStore.read().active;
   flushVisibleTime();if(!persist()||!storageOK)throw new Error('The current save could not be confirmed. Keep this page open and reload safely before exporting.');
   assertProgressTransferReady();if(owner!==writerGuard||stamp!==runSlotStamp())throw new Error('The selected slot changed. Export Progress again.');
-  const snapshot=validateProgressTransfer(CS.capture(localStorage));requestProgressDownload(snapshot,'danis-table-slot-'+slot+'-progress.json');
-  $('#progress-export-preview').innerHTML=progressSnapshotSummaryHTML(snapshot);$('#progress-export-message').textContent='Download requested. Check your browser’s Downloads and save the JSON file; this page cannot confirm that it reached disk. Custom photos are included.';return true;
+  const snapshot=progressTransferExportPayload();requestProgressDownload(snapshot,'danis-table-slot-'+slot+'-progress.json');
+  $('#progress-export-preview').innerHTML=progressSnapshotSummaryHTML(snapshot);$('#progress-export-message').textContent='Download requested. Check your browser’s Downloads and save the JSON file; this page cannot confirm that it reached disk. Custom photos are included.'+(snapshot.materials?'':' Gems and Stones could not be read, so they are not in this file.');return true;
  }catch(error){const message=$('#progress-export-message');if(message)message.textContent='Download failed: '+(companionSystemText(error.message)||'Progress could not be exported.');else toast(error.message||'Progress could not be exported.');return false}
 }
 function downloadImportBackup(){
@@ -4175,7 +4202,7 @@ function downloadImportBackup(){
   if(context?.phase!=='preview'||!context.snapshot)throw new Error('Choose and review a valid progress file first.');
   assertProgressTransferReady();assertProgressTransferContext(context);
   // Do NOT persist here: that would change the strict preview raw witness.
-  const backup=validateProgressTransfer(CS.capture(localStorage));assertProgressTransferContext(context);requestProgressDownload(backup,'danis-table-slot-'+context.slot+'-pre-import-backup.json');
+  const backup=progressTransferExportPayload();assertProgressTransferContext(context);requestProgressDownload(backup,'danis-table-slot-'+context.slot+'-pre-import-backup.json');
   context.backupRequested=true;
   $('#progress-transfer-backup-message').textContent='Backup download requested, not verified. Check Downloads and keep the JSON safely. This optional file is a point-in-time copy; replacement still requires a latest durable local backup. If checking the file changes progress, reopen Import and review again; no second download is required.';return true;
  }catch(error){if(context&&progressTransferContext===context){context.backupRequested=false;const message=$('#progress-transfer-backup-message');if(message)message.textContent='Backup download failed: '+(companionSystemText(error.message)||'No download was requested.')+' No file download is confirmed. Replacement still requires its durable local backup.';}return false}
@@ -4184,12 +4211,12 @@ function openImportProgress(){
  try{
   assertProgressTransferReady();modal('Import Progress',`<section id="progress-transfer"><p>Choose a JSON progress file (maximum 4 MB). Nothing is saved until you review it and separately confirm replacement. No upload or account is used.</p><label for="progress-transfer-file">Progress JSON file</label><input id="progress-transfer-file" type="file" accept=".json,application/json"><p id="progress-transfer-message" role="status" aria-live="polite">Only the selected slot will be replaced, never merged. Custom photos in the file are included. Finish pending surveys on the source device first.</p><div id="progress-transfer-preview"></div><div class="sheet-actions">${btn('Cancel','cancel-import-progress','ghost')}</div></section>`);
   const root=$('#progress-transfer');if(!root||$('#overlay').hidden)return false;
-  progressTransferContext={...progressTransferWitness(),root,serial:progressTransferSerial,phase:'choose',snapshot:null};return true;
+  progressTransferContext={...progressTransferWitness(),root,serial:progressTransferSerial,phase:'choose',snapshot:null,materials:null};return true;
  }catch(error){toast(error.message||'Progress import is unavailable.');return false}
 }
 function progressTransferFailure(context,error){
  if(!context||progressTransferContext!==context||!context.root.isConnected)return;
- context.snapshot=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
+ context.snapshot=null;context.materials=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
 }
 // Some native file pickers deliver change before foreground visibility. Hold
 // only the File, under the existing pre-file witness. It grants no write/read
@@ -4222,22 +4249,43 @@ async function readProgressTransferFile(input,pickerContext=null){
   const raw=await file.text();assertProgressTransferContext(context);assertProgressTransferReady();
   if(typeof raw!=='string'||new TextEncoder().encode(raw).length>CS.MAX_BYTES)throw new Error('File exceeds the 4 MB limit.');
   let value;try{value=JSON.parse(raw)}catch(_){throw new Error('Invalid JSON. Choose a progress JSON file, not HTML.');}
-  const snapshot=validateProgressTransfer(value);assertProgressTransferContext(context);const imported=JSON.parse(snapshot.keys[PROFILE]);
-  context.snapshot=snapshot;context.phase='preview';context.backupRequested=false;$('#progress-transfer-message').textContent='Validated locally. Review this replacement before confirming. The file name is not used to identify your progress.';
-  $('#progress-transfer-preview').innerHTML=`<h3>Incoming save</h3>${progressSnapshotSummaryHTML(snapshot)}<p>Replace only Slot ${context.slot} (currently Player Level ${playerLevel()}) with this complete copy${snapshot.keys[SAVE]!==null?', including its saved run':''}. This is not a merge. Your other slots, account and local conduct restriction are unchanged.</p><p>Custom photos are included. Local timers keep their saved timestamps under the existing restore rules; no offline cash or XP is invented.</p><h3>Back up this device</h3><div class="sheet-actions">${btn('Download pre-import backup','download-import-backup','primary')}</div><p id="progress-transfer-backup-message" role="status" aria-live="polite">Recommended, optional: keep a backup JSON before replacing this slot. Nothing downloaded yet. Replacement always requires a latest durable local backup, even if you skip this download. If you leave the game to check a file and progress changes, reopen Import and review again; you do not need to download twice.</p><div class="sheet-actions">${btn('Replace Slot '+context.slot,'confirm-import-progress','danger')}</div>`;
+  const materials=progressTransferMaterials(value),snapshot=validateProgressTransfer(value);assertProgressTransferContext(context);const imported=JSON.parse(snapshot.keys[PROFILE]);
+  context.snapshot=snapshot;context.materials=materials;context.phase='preview';context.backupRequested=false;$('#progress-transfer-message').textContent='Validated locally. Review this replacement before confirming. The file name is not used to identify your progress.';
+  $('#progress-transfer-preview').innerHTML=`<h3>Incoming save</h3>${progressSnapshotSummaryHTML(snapshot)}<p>Replace only Slot ${context.slot} (currently Player Level ${playerLevel()}) with this complete copy${snapshot.keys[SAVE]!==null?', including its saved run':''}. This is not a merge. Your other slots, account and local conduct restriction are unchanged.</p>${materials?`<p>This file also carries Gems ${esc(materials.gems)}, Stones ${esc(materials.stones)} and Clusters ${esc(materials.clusters)}. Confirming replaces yours with those numbers.</p>`:'<p>This file carries no Gems or Stones, so yours stay exactly as they are.</p>'}<p>Custom photos are included. Local timers keep their saved timestamps under the existing restore rules; no offline cash or XP is invented.</p><h3>Back up this device</h3><div class="sheet-actions">${btn('Download pre-import backup','download-import-backup','primary')}</div><p id="progress-transfer-backup-message" role="status" aria-live="polite">Recommended, optional: keep a backup JSON before replacing this slot. Nothing downloaded yet. Replacement always requires a latest durable local backup, even if you skip this download. If you leave the game to check a file and progress changes, reopen Import and review again; you do not need to download twice.</p><div class="sheet-actions">${btn('Replace Slot '+context.slot,'confirm-import-progress','danger')}</div>`;
  }catch(error){progressTransferFailure(context,error)}
 }
 async function confirmImportProgress(){
  const context=progressTransferContext;if(context?.phase==='committing')return;
+ let adopted=false;
  try{
   if(context?.phase!=='preview'||!context.snapshot)throw new Error('Choose and review a valid progress file first.');
   assertProgressTransferReady();assertProgressTransferContext(context);const snapshot=validateProgressTransfer(context.snapshot);SS.assertNoPendingSurvey(SS.snapshot(localStorage));
+  // Gems and Stones are written first, through the one sanctioned ledger writer
+  // (backup, journal, readback). If that refuses, nothing at all has changed. The
+  // profile transaction runs second; if it refuses, the balances it had already
+  // accepted are undone, so a failed import never leaves half a save behind.
+  const materials=context.materials||null,store=materials?materialsOwner():null;
+  if(materials&&!store)throw new Error('Your Gems and Stones could not be opened, so this file was not imported. Nothing was changed.');
+  let prior=null;
+  if(materials){try{prior=store.read()}catch(_){prior=null}}
   context.phase='committing';for(const control of context.root.querySelectorAll('input,button'))control.disabled=true;
+  if(materials){
+   const written=await store.adopt(materials);
+   if(!written.ok)throw new Error('Your Gems and Stones could not be saved, so this file was not imported. Nothing was changed. '+(written.message||''));
+   adopted=!prior||prior.gems!==written.state.gems||prior.stones!==written.state.stones||prior.clusters!==written.state.clusters;
+  }
+  assertProgressTransferContext(context);
   // The survey gate is shared with slot exchanges and new survey tabs. Inside
   // it, cloudReplace takes the existing profile/daily locks, validates again,
   // durably backs up, quiesces, journals/restores, readbacks and safely reloads.
   await cloudReplace(snapshot,()=>assertProgressTransferContext(context));
- }catch(error){progressTransferFailure(context,error);if(cloudRestoring){const message=$('#progress-transfer-message');if(message)message.textContent+=' Saving is paused. Reload to check the saved backup before retrying.';}}
+ }catch(error){
+  if(adopted){
+   let undone=false;
+   try{const back=await materialsOwner()?.revert();undone=!!back?.ok}catch(_){undone=false}
+   error=new Error((error.message||'The import failed.')+(undone?' Your Gems and Stones were put back as they were.':' Your Gems and Stones were changed but the save was not replaced; reload and check them before trying again.'));
+  }
+  progressTransferFailure(context,error);if(cloudRestoring){const message=$('#progress-transfer-message');if(message)message.textContent+=' Saving is paused. Reload to check the saved backup before retrying.';}}
 }
 function textAppearanceBusy(){return !slotChosen||slotBusy||customImageBusy||cloudRestoring||cloudBusy||!!cloudPending||!!cloudClient?.status().pending||!!cloudClient?.status().recovery?.active||animating||!!movingPanels?.status().editing||surveyViewActive()||!!surveys?.status().screenPhase||!!surveys?.status().pending||!!dailyStreak?.status().pending||!!dailyTasks?.status().pending}
 function textAppearanceDisabled(){return !TC?.unlocked(playerLevel())||saveReadBlocked||writerGuard?.status().writable===false}

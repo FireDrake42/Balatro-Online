@@ -66,5 +66,32 @@
   const b=read(balance);
   return Object.freeze({gems:b.gems,stones:b.stones,clusters:b.clusters});
  }
- return Object.freeze({VERSION,MATERIALS,MAX_UNITS,empty,read,same,earn,canAfford,spend,depositCluster,view});
+ // Transfer blocks ride in a progress file, so they are shaped differently from
+ // the stored record: no version field, exactly three balances, and a much lower
+ // ceiling than the ledger allows. One rule set here keeps the export, the import
+ // and the QA suite from disagreeing about what a usable file looks like.
+ const TRANSFER_MAX=1000000000;
+ function transfer(value){
+  const out=fields(value,MATERIALS);
+  for(const key of MATERIALS)check(unit(out[key])&&out[key]<=TRANSFER_MAX,'invalid '+key+' balance in the transfer block');
+  return Object.freeze({gems:out.gems,stones:out.stones,clusters:out.clusters});
+ }
+ // A file without materials is a normal file: drop nothing, add nothing.
+ function transferStrip(value){
+  if(!plain(value)||!own(value,'materials'))return value;
+  const out={};for(const key of Reflect.ownKeys(value))if(key!=='materials')out[key]=value[key];
+  return out;
+ }
+ // The snapshot is copied, never mutated: callers keep using the strict snapshot.
+ // The balance may be the stored record or the bare three numbers the app reads;
+ // either way a backup is never silently clipped, so the ledger ceiling applies
+ // here and the tighter transfer ceiling only to what an imported file may claim.
+ function transferAttach(snapshot,balance){
+  const held=plain(balance)?balance:{},block={};
+  for(const key of MATERIALS){check(unit(held[key]),'invalid '+key+' balance');block[key]=held[key]}
+  const out={...snapshot};
+  out.materials=Object.freeze(block);
+  return out;
+ }
+ return Object.freeze({VERSION,MATERIALS,MAX_UNITS,TRANSFER_MAX,empty,read,same,earn,canAfford,spend,depositCluster,view,transfer,transferStrip,transferAttach});
 });

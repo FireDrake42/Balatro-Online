@@ -158,6 +158,17 @@
   function depositCluster(value,meta){
    return attempt('cluster',()=>{const before=read();const next=model.depositCluster(before,value);return write(next,{at:meta?.at??null,kind:'cluster',before})});
   }
+  // Adopting a balance from an imported progress file is a whole-record
+  // replacement, so it goes through the same backup, journal and readback as any
+  // other change. A balance identical to the current one is not a write at all.
+  function adopt(balance,meta){
+   return attempt('transfer-import',()=>{
+    const before=read();
+    const next=model.read({version:before.version,gems:balance?.gems,stones:balance?.stones,clusters:balance?.clusters});
+    if(model.same(before,next))return before;
+    return write(next,{at:meta?.at??null,kind:'transfer-import',before});
+   });
+  }
   function history(){
    try{const parsed=parse(env.getItem(JOURNAL_KEY),'materials journal');return Array.isArray(parsed)?parsed.slice():[]}catch(_){return []}
   }
@@ -181,7 +192,33 @@
     error=>({ok:false,code:error?.code||'materials',message:error?.message||'The backup could not be restored.',state:safeRead().state})
    );
   }
-  return Object.freeze({KEY,BACKUP_KEY,JOURNAL_KEY,read,safeRead,earn,spend,depositCluster,history,restoreBackup});
+  // Automatic undo for a change that a later step refused. Unlike restoreBackup
+  // (a deliberate player action that needs a real backup) this one also undoes a
+  // first-ever write: an empty backup means there was no record at all.
+  function revert(){
+   let pending;
+   try{
+    pending=locked(()=>{
+     assertWritable();
+     const raw=env.getItem(BACKUP_KEY);
+     if(raw===null)throw tagged('no-backup','There is nothing to undo.');
+     if(raw===''){
+      env.removeItem(KEY);
+      journal({at:null,kind:'transfer-rollback',before:null,after:null});
+      return model.empty();
+     }
+     const value=model.read(parse(raw,BACKUP_KEY));
+     env.setItem(KEY,JSON.stringify(value));
+     journal({at:null,kind:'transfer-rollback',before:null,after:JSON.stringify(value)});
+     return value;
+    });
+   }catch(error){pending=Promise.reject(error)}
+   return Promise.resolve(pending).then(
+    state=>({ok:true,state}),
+    error=>({ok:false,code:error?.code||'materials',message:error?.message||'The change could not be undone.',state:safeRead().state})
+   );
+  }
+  return Object.freeze({KEY,BACKUP_KEY,JOURNAL_KEY,read,safeRead,earn,spend,depositCluster,adopt,revert,history,restoreBackup});
  }
  return Object.freeze({create,KEY,BACKUP_KEY,JOURNAL_KEY,RECOVERY_KEY,JOURNAL_LIMIT,PAID_KEY,BUILD_KEYS,projectBuild,validateBuildTransition,refundFor,half});
 });

@@ -1,7 +1,10 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. table-app-r172.js
- 2. version.json
- 3. index.html   <-- LAST, ALWAYS
+ 1. app.js
+ 2. bankroll-materials-store.js
+ 3. bankroll-materials.js
+ 4. table-app-r172.js
+ 5. version.json
+ 6. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

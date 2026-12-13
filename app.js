@@ -1743,8 +1743,22 @@ function assertProgressTransferContext(context,flushed=false){
  if(context.localWriteRefused||!cloudRestoring&&(localStorage.getItem(SU.RESET_KEY)!==context.reset||!flushed&&CS.KEYS.some(key=>localStorage.getItem(key)!==context.raw[key])))throw new Error('Saved progress changed since this preview. Open Import Progress again.');
  if(animating||customImageBusy||slotBusy||passivePolling||movingPanels?.status().editing||surveyViewActive()||surveys?.status().pending||surveys?.status().screenPhase||dailyTasks?.status().pending||dailyStreak?.status().pending||interest?.status().pending||cloudPending||cloudClient?.status().pending||cloudClient?.status().recovery?.active)throw new Error('Finish the current save, survey, image or cloud action, then open Import Progress again.');
 }
+// Gems, Stones and Clusters travel beside the snapshot, never inside it: the
+// cloud-save format keeps its strict allowlist and old files stay valid. A file
+// without a materials block is not an error, it simply carries no balances.
+function progressTransferMaterials(value){
+ const has=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k);
+ if(!value||typeof value!=='object'||Array.isArray(value)||!has(value,'materials'))return null;
+ const model=window.BOBankrollMaterials;
+ if(!model||typeof model.transfer!=='function')throw new Error('Materials support is unavailable in this build. Nothing was changed.');
+ return model.transfer(value.materials);
+}
 function validateProgressTransfer(value){
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o||{},k),record=o=>!!o&&typeof o==='object'&&!Array.isArray(o),check=(ok,message)=>{if(!ok)throw new Error('Invalid or incompatible progress: '+message)};
+ // Strip the optional materials block first: the snapshot below keeps exactly
+ // the three fields the cloud-save validator allows.
+ const materialsModel=window.BOBankrollMaterials;
+ if(materialsModel&&typeof materialsModel.transferStrip==='function')value=materialsModel.transferStrip(value);
  let snapshot=value;
  if(record(value)&&own(value,'profile')){
   check(['profile','run','prefs'].every(key=>own(value,key))&&Object.keys(value).every(key=>['profile','run','prefs','surveySessions'].includes(key)),'unsupported legacy backup fields.');
