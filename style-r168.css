@@ -1123,3 +1123,42 @@ html[data-rank-prism="on"] .level-rank-badge{background:#f9f0ff;box-shadow:0 0 0
 .joker-card.face-down .joker-emblem,.joker-card.face-down .joker-name,.joker-card.face-down .joker-rarity,.joker-card.face-down .joker-stickers,.joker-card.face-down .joker-current{visibility:hidden}
 .joker-card.face-down{background-image:repeating-linear-gradient(45deg,#0e2a33 0 7px,#143743 7px 14px)}
 .joker-card.face-down .joker-back{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:2.1rem;font-weight:800;color:#f0d98c;text-shadow:0 2px 8px #000;pointer-events:none}
+
+/* ── Booster pack sequence ────────────────────────────────────────────────────
+   The pack is a sequence, not a shelf: the cards come out one by one, face down
+   and turning over, and the tap that chooses one sends it where it really goes.
+   Transform and opacity only, and nothing here reads layout, so the paint cost
+   stays flat. `.pack-stage` is set by renderPack() on the pack panel only. */
+.pack-stage .shop-item{position:relative;animation:pack-card-flip .44s cubic-bezier(.2,.9,.25,1.1) backwards;transition:transform .18s ease,box-shadow .18s ease}
+.pack-stage .shop-item:nth-child(2){animation-delay:.07s}
+.pack-stage .shop-item:nth-child(3){animation-delay:.14s}
+.pack-stage .shop-item:nth-child(4){animation-delay:.21s}
+.pack-stage .shop-item:nth-child(5){animation-delay:.28s}
+.pack-stage .shop-item:nth-child(6){animation-delay:.35s}
+/* The back must END invisible. With `backwards` it fell back to its base
+   opacity when the animation finished and painted a flat blue rectangle
+   over the title and the description for the rest of the pack. `both` keeps
+   the back up during the stagger delay and leaves it hidden afterwards; the
+   base opacity is 0 as well, so a browser that never runs the animation
+   still shows the face. */
+.pack-stage .shop-item::before{content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;background:linear-gradient(160deg,#2a4a6f,#132c3c 55%,#0b1c26);border:1px solid #f5d67a59;box-shadow:inset 0 0 22px #f5d67a26;animation:pack-card-back .44s ease-out both;animation-delay:inherit}
+.pack-stage .shop-item.is-flying{opacity:0}
+.pack-stage .shop-item .btn{min-height:44px}
+.pack-stage .shop-item h3{font-size:15px}
+.pack-stage .shop-item .effect-description{font-size:13.5px;line-height:1.42}
+.pack-ghost{position:fixed;z-index:70;margin:0;pointer-events:none;will-change:transform,opacity;box-shadow:0 18px 34px #00000080}
+@keyframes pack-card-flip{0%{opacity:0;transform:perspective(820px) rotateY(-92deg) translateY(12px) scale(.94)}55%{opacity:1}100%{opacity:1;transform:none}}
+@keyframes pack-card-back{0%{opacity:1;visibility:visible}52%{opacity:1}74%{opacity:0;visibility:visible}100%{opacity:0;visibility:hidden}}
+@keyframes pack-card-fade{0%{opacity:0}100%{opacity:1}}
+@media (hover:hover){.pack-stage .shop-item:hover{transform:translateY(-6px);box-shadow:0 14px 26px #00000073}}
+/* The system preference keeps a short fade (a cross-fade is not motion); the
+   player's own switch stays supreme and still gets the instant path. */
+@media (prefers-reduced-motion:reduce){body:not(.reduced-motion) .pack-stage .shop-item{animation:pack-card-fade .16s ease-out backwards!important}.pack-stage .shop-item::before{display:none}.pack-stage .shop-item:hover{transform:none;box-shadow:none}}
+/* The consumable slots are drawn even when empty: a planet card needs a place
+   to land, not a number floating on its own in the corner. */
+.consumable.consumable-empty{background:none;border:1px dashed #ffffff2e;box-shadow:none;display:flex;align-items:center;justify-content:center;color:#ffffff3d;font-size:18px;pointer-events:none;min-height:44px}
+body #app .clean-table [data-move-panel="consumables"] .tray-head{font-size:11px;letter-spacing:.09em;color:var(--text)}
+body #app .clean-table [data-move-panel="consumables"] .tray-head>span:last-child{color:var(--muted);font-variant-numeric:tabular-nums}
+.consumable-quick{margin-top:8px}
+.consumable-quick .btn{width:100%;min-height:44px}
+body.clean-game-ui #app .clean-table [data-move-panel="consumables"] .consumable-quick .btn{min-height:44px;font-size:12px;letter-spacing:.02em}

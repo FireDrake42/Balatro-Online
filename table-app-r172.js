@@ -2576,7 +2576,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7u';
+const BUILD_STAMP='v19-26\u00b7w2';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3131,7 +3131,48 @@ function paintRoundScore(){
  const card=(inShop?`<div class="blind-symbol" aria-hidden="true">♠</div><h2 class="shop-sidebar-title">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'FREE BOOSTER':'FREE PACK'):'SHOP'}</h2><p class="shop-sidebar-subtitle">${run.phase==='pack'&&(run.pack?.source==='tag'||run.pack?.source==='booster')?(run.pack?.source==='booster'?'After every Blind · no purchase needed':'Tag reward · no purchase needed'):'Improve your run!!!'}</p>${window.BOFunpackOdds?.html?.(run)||''}`:`<div class="tiny-label">${run.blindIndex===2?'BOSS BLIND':run.blindIndex===1?'BIG BLIND':'SMALL BLIND'} · ${esc((run.stake||'white').toUpperCase())}</div><div class="blind-symbol">${run.blindIndex===2?'✦':run.blindIndex===1?'◆':'♣'}</div><h2>${viewNameHTML(b.name)}</h2><p class="effect-description">${descriptionHTML(b.description||'Reach the target to advance.',run.blindIndex===2?run.bossId:'')}</p><div class="tiny-label">Score at least</div><div class="target">${fmt(target)}</div><div class="tiny-label" style="margin-top:12px">Round score</div><div class="score-total"${showScore?'':' data-round-score-masked'}>${showScore?fmt(displayScore):'???'}</div><div class="progress"><span style="width:${Math.min(100,100*(displayScore||0)/(target||1))}%"></span></div>`)+momentumMeter();
  return `<aside class="sidebar"><section data-move-panel="blind" class="panel blind-panel ${inShop?'shop-summary':''}"${inShop?'':' data-blind-kind="'+(['small','big','boss'][run.blindIndex]||'small')+'"'}>${card}</section><div class="resource-grid"><div data-move-panel="hands" class="resource"${viewSurface('hands')}><div class="tiny-label">Hands</div><strong style="color:var(--blue)">${fmt(run.hands??4)}</strong></div><div data-move-panel="discards" class="resource"${viewSurface('discards')}><div class="tiny-label">Discards</div><strong style="color:var(--red)">${fmt(run.discards??3)}</strong></div>${bankrollResource()}<div data-move-panel="materials" class="resource materials" title="Gems, Stones and Clusters"><div class="tiny-label">Materials</div><strong data-materials-counter>${materialsCounterHTML()}</strong></div>${stageBCurrencyHTML()}</div>${renderRedeemedVouchers()}<div data-move-panel="round" class="round-meta"><span${viewSurface('antes')}>${E.isBossRush(run)?rushLabel():E.kartLive(run)?'LAP <b>'+fmt(run.ante)+' / '+fmt(run.kart.winAnte)+'</b>':'ANTE <b>'+fmt(run.ante)+' / 8</b>'}</span><span${viewSurface('rounds')}>ROUND <b>${fmt(run.round)}</b></span><span data-stake-xp-factor>${esc(stakeXpLabel(stakeList().find(s=>s.id===run.stake)))}</span></div></aside>`}
 function jokerTray(){noteKartPixelate();const slots=run.jokerSlots||5;return `<section data-move-panel="jokers" class="tray-wrap"><div class="tray-head"><span>Your Jokers</span><span>${fmt(run.jokers.length)} / ${fmt(slots)} · tap to inspect & move</span></div><div class="tray${run.jokers.some(j=>j.id==='mothim')?' has-mothim':''}">${run.jokers.map((j,i)=>jokerHTML(j,i)).join('')}${Array.from({length:Math.max(0,slots-run.jokers.length)},()=>'<div class="empty-slot" aria-hidden="true">+</div>').join('')}</div>${run.jokerReserve?.length?btn('Saved Jokers · '+fmt(run.jokerReserve.length),'view-reserve','ghost small'):''}</section>`}
-function consumables(){return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${run.consumables.length} / ${run.consumableSlots??2}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')||'<div class="empty-message" style="padding:10px">Your next useful trick belongs here.</div>'}</div></div>`}
+/* Use every planet card in the tray, one at a time, through the same action a
+ * tap uses: same act() gate, same validation, same write, same level-up burst.
+ * Nothing here writes run state by hand. A card that will not be used is
+ * reported and the rest carry on; a second tap while the batch runs is ignored,
+ * so the queue can never be doubled. */
+let planetBatch=null;
+function planetCards(){return run.consumables.map((c,i)=>({card:c,index:i})).filter(x=>x.card&&String(x.card.type||'')==='planet');}
+function useAllPlanets(){
+  if(planetBatch)return;
+  const ready=planetCards();
+  if(!ready.length)return;
+  planetBatch={total:ready.length,used:0,failed:[],skip:Object.create(null),tries:Object.create(null),waitUntil:0};
+  render();
+  setTimeout(planetStep,140);
+}
+function planetStep(){
+  const batch=planetBatch;if(!batch)return;
+  if(Date.now()<batch.waitUntil){setTimeout(planetStep,120);return;}
+  const next=planetCards().filter(x=>!batch.skip[String(x.card.id||x.index)])[0];
+  if(!next){planetDone();return;}
+  const key=String(next.card.id||next.index),name=viewName(next.card.name),before=run.consumables.length;
+  try{
+    /* The very handler a tap runs, with the index a tap would carry. */
+    const handler=handlers['use-consumable'];
+    if(typeof handler!=='function')throw Error('The consumable action is unavailable.');
+    handler({dataset:{index:String(next.index)}});
+  }catch(error){batch.reason=String(error&&error.message||error);}
+  if(run.consumables.length<before){batch.used++;batch.waitUntil=Date.now()+680;setTimeout(planetStep,120);return;}
+  /* Not consumed: a guard may be busy (a burst, a lock), so the same card gets a
+     few more tries before it is called unusable and the queue moves on. */
+  batch.tries[key]=(batch.tries[key]||0)+1;
+  if(batch.tries[key]<8){setTimeout(planetStep,170);return;}
+  batch.skip[key]=true;
+  batch.failed.push(name);
+  setTimeout(planetStep,80);
+}
+function planetDone(){
+  const batch=planetBatch;planetBatch=null;render();
+  if(batch&&batch.failed.length)toast(viewScalarText('uiC.consumables.useAllFailed','Could not use {name}.',{name:batch.failed[0]}));
+}
+function consumables(){const slots=Math.max(0,Number(run.consumableSlots??2)||0),held=run.consumables.length,free=Math.max(0,slots-held);const holes=Array.from({length:free},(_,i)=>`<span class="consumable consumable-empty" data-empty-consumable="${i+1}" aria-hidden="true">${i===0&&!held?'✦':'☽'}</span>`).join('');
+ const planets=planetCards().length;return `<div data-move-panel="consumables"><div class="tray-head"><span>Consumables</span><span>${held} / ${slots}</span></div><div class="consumable-bar">${run.consumables.map((c,i)=>`<button class="consumable ${esc(c.type||'planet')}" data-consumable="${i}" title="${esc(descriptionText(c.description,c))}" aria-label="Inspect ${esc(viewName(c.name))}: ${esc(descriptionText(c.description,c))}">${viewNameHTML(c.name)}<small>Tap to inspect / use</small></button>`).join('')}${holes}</div><div class="consumable-quick">${btn(viewCopy('uiC.consumables.useAll','Use All Planet Cards!!!'),'use-all-planets','primary small',!planets||!!planetBatch,'data-quick="planets"')}</div></div>`}
 // Orbital Tag names the hand it will level. The engine hands the preview over
 // with the same call that resolves it, so the text can never disagree with the
 // level that happens.
@@ -3797,7 +3838,7 @@ function renderShop(){if(isFoodBarOpen())return window.BOFoodBar.html(foodHost()
    return btn(offer.sold&&sold!==null?sold:verb+' · '+shopPriceHTML(quote,percent),action,style+(percent===null?'':' bankroll-real-discount'),offer.sold||!quote.affordable,extra);
   };
   return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Improve your next hand</div><h2 style="margin-top:8px">The shop.</h2></div><div class="actions">${playerLevel()>=60?btn(foodTicketsHTML(window.BOFoods.info(run).tickets),'food-bar-open','small'):''}${btn(rerollLabel,'reroll','ghost small',!freeReroll&&!canAfford(sh.rerollCost),rerollHeatAttr(sh.rerollCost,freeReroll))}${goldButton('reroll',undefined,'gold-reroll','Reroll',goldObservation)}${btn('Next blind →','leave-shop','primary small')}</div></div><div class="shop-grid">${sh.items.map((item,i)=>{const q=E.shopOfferQuote(run,'item',i);return `<article class="shop-item ${item.sold?'sold':''}">${item.type==='joker'?jokerHTML(item,i,'shop'):item.type==='card'&&item.card?cardHTML(item.card,'shop',i):`<div class="pack-glyph">${item.type==='planet'?'☀':item.type==='tarot'?'☽':'✦'}</div><h3>${viewNameHTML(item.name)}</h3>`}<p class="effect-description">${descriptionHTML(item.card?E.describeCard(item.card):item.description||'Inspect to learn more.',item)}</p>${['tarot','planet'].includes(item.type)?'<div class="actions shop-use-actions">':''}${offerButton(item,q,'Sold','Buy','buy','primary small',`data-index="${i}"`)}${item.sold?'':goldButton('item',i,'gold-buy','Buy',goldObservation)}${['tarot','planet'].includes(item.type)?offerButton(item,q,null,'Use','buy-use','small',`data-index="${i}" title="Pay this price and use immediately. For targeted Tarots, select cards in Deck first."`)+(!item.sold?goldButton('item-use',i,'gold-buy-use','Use',goldObservation):'')+'</div>':''}</article>`;}).join('')}</div><div class="shop-lower">${voucherRows.some(Boolean)?`<div class="shop-grid">${voucherRows.map((v,i)=>{if(!v)return '';const q=E.shopOfferQuote(run,'voucher',i);return `<article class="shop-item voucher ${v.sold?'sold':''}"${i?' data-cinema-encore="true"':''}><div class="pack-glyph">▤</div><h3>${viewNameHTML(v.name)}</h3>${i?'<div class="tiny-label">Cinema Night encore</div>':''}<p class="effect-description">${descriptionHTML(v.description,v)}</p>${offerButton(v,q,'Redeemed','Redeem','buy-voucher','small',`data-index="${i}"`)}${v.sold?'':goldButton('voucher',i,'gold-buy-voucher','Redeem',goldObservation)}</article>`;}).join('')}</div>`:'<div class="shop-item"><p>No voucher available.</p></div>'}<div class="shop-grid">${sh.packs.map((p,i)=>{const q=E.shopOfferQuote(run,'pack',i);return `<article class="shop-item ${p.sold?'sold':''}"><div class="pack-glyph">${p.type==='celestial'||p.name?.includes('Celestial')?'☀':p.type==='arcana'||p.name?.includes('Arcana')?'☽':p.type==='bug'||p.name?.includes('Bug')?'⬢':'▣'}</div><h3>${viewNameHTML(p.name)}</h3><p class="effect-description">${descriptionHTML(p.description||'Open and choose cards.',p)}</p>${offerButton(p,q,'Opened','Open','open-pack','small',`data-index="${i}"`)}${p.sold?'':goldButton('pack',i,'gold-open-pack','Open',goldObservation)}</article>`;}).join('')}</div></div><p class="hint">Rerolls replace shelf cards only—not packs or vouchers. Tap a Joker to inspect its exact effect.</p></section>`}
-function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost small')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
+function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface pack-stage${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item" data-pack-kind="${esc(c.type||'')}">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
 function renderRushEnd(){const won=run.phase==='boss-rush-won',n=run.runMode.cleared;return `<section class="panel end-screen bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="end-icon">${won?'♛':'♠'}</div><div class="eyebrow">${rushLabel()}</div><h1 data-i18n="${won?'rush.won':'rush.ended'}">${won?'Boss Rush complete!':'Boss Rush ended'}</h1><p data-i18n="rush.result" data-i18n-params="${esc(JSON.stringify({n}))}">${n} / 5 Bosses cleared. This result is not a classic game win or loss.</p>${run.lastResult?`<p class="final-scored-hand">Last hand: ${scoredHandNameHTML(run.lastResult)} ${pokerHandLevelHTML(run.lastResult.handLevel,run.lastResult.name)}</p>`:''}<div class="stat-grid"><div class="stat-box"><small>Best hand</small><strong>${fmt(run.stats?.bestHand||run.lastResult?.total||0)}</strong></div><div class="stat-box"><small>Hands played</small><strong>${run.stats?.handsPlayed||0}</strong></div><div class="stat-box"><small>Final bank</small><strong>$${fmtBank(run.money)}</strong></div></div><div class="hero-buttons">${btn('Choose a new deck','menu','primary')}</div></section>`}
  function renderKartFinish(b){
   // This is a durable result view, not a payment, timer or celebration trigger.
@@ -4755,7 +4796,7 @@ const handlers={
 'gold-buy':requestGoldPurchase,'gold-buy-use':requestGoldPurchase,'gold-buy-voucher':requestGoldPurchase,'gold-open-pack':requestGoldPurchase,'gold-reroll':requestGoldPurchase,
  'reroll-boss':()=>requestRunPurchase('boss'),'choose-pack':el=>act(()=>E.choosePack(run,Number(el.dataset.index)),'purchase'),'skip-pack':()=>act(()=>E.choosePack(run,-1)),
 'mothim-attack':attackMothim,'move-joker':el=>act(()=>{const index=ownedJokerIndex(el),direction=Number(el.dataset.dir);E.moveJoker(run,index,direction);inspectJoker(index+direction,'owned')}),'sell-joker':openJokerSale,'confirm-sell-joker':el=>act(()=>{E.sellJoker(run,ownedJokerIndex(el));closeModal()},'',{action:'sell-joker'}),'sell-honey':sellHoneyFromControl,'retire-kart':openKartRetire,'confirm-retire-kart':finishKartRetire,
-'use-consumable':el=>act(()=>{E.useConsumable(run,Number(el.dataset.index),nativeIds(),{actualLevel:playerLevel()});closeModal()},'use',{action:'use-consumable'}),'sell-consumable':el=>act(()=>{E.sellConsumable(run,Number(el.dataset.index));closeModal()},'',{action:'sell-consumable'}),'endless':()=>act(()=>E.continueRun(run)),
+'use-consumable':el=>act(()=>{E.useConsumable(run,Number(el.dataset.index),nativeIds(),{actualLevel:playerLevel()});closeModal()},'use',{action:'use-consumable'}),'use-all-planets':useAllPlanets,'sell-consumable':el=>act(()=>{E.sellConsumable(run,Number(el.dataset.index));closeModal()},'',{action:'sell-consumable'}),'endless':()=>act(()=>E.continueRun(run)),
 'sort-rank':()=>act(()=>{E.setHandSort(run,'rank');prefs.handSortMode='rank'}),'sort-suit':()=>act(()=>{E.setHandSort(run,'suit');prefs.handSortMode='suit'}),'toggle-level10-deal':toggleLevel10Deal,'moving-mode':startMovingMode,
 'move-card':el=>act(()=>{if(el.dataset.runId!==run._uiId)throw Error('The run changed. Inspect the card again.');const i=run.hand.findIndex(c=>String(c.id)===el.dataset.id),dir=Number(el.dataset.dir);if(dir!==-1&&dir!==1)throw Error('Choose a card movement direction.');E.moveHandCard(run,i,i+dir);closeModal()}),'toggle-inspected':el=>{if(el.dataset.runId===run?._uiId)toggleCard(el.dataset.id);closeModal()},
 'view-reserve':()=>modal('Saved Jokers',`<p>These Jokers from your previous save are safe, but inactive while your player-level slot limit is lower. They return automatically as slots become available—nothing was sold or deleted.</p><div class="collection-grid">${(run.jokerReserve||[]).map(j=>`<article class="collection-entry"><h3>${esc(jokerDef(j).name)}</h3><p class="effect-description">${descriptionHTML(jokerDef(j).description,j)}</p><small>Inactive reserve · original card preserved</small></article>`).join('')}</div>`),
@@ -5955,13 +5996,15 @@ if(tableDidRender){
     '.fp-levelup-strong .fp-levelup-word{color:hsl(var(--bo-hue,146) 96% 82%)}',
     '.fp-levelup-shake .fp-levelup-word{animation-name:fp-levelup-word-shake}',
     '.fp-levelup-deltas{display:flex;gap:clamp(14px,3vmin,34px);align-items:flex-end;margin-bottom:6px}',
-    '.fp-levelup-delta{position:relative;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:clamp(44px,11vmin,104px);line-height:1;letter-spacing:.04em;color:#8ef7a8;text-shadow:0 0 18px rgba(90,240,150,.55),0 3px 0 rgba(0,0,0,.55);animation:fp-levelup-delta var(--delta-ms,1500ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--delta-delay,0ms)}',
-    '.fp-levelup-delta-mult{color:#b8f7c6;font-size:clamp(38px,9vmin,84px)}',
+    '.fp-levelup-delta{position:relative;display:inline-block;font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-weight:800;font-size:clamp(44px,11vmin,104px);line-height:1;letter-spacing:.04em;color:#68b9e0;text-shadow:0 0 18px rgba(104,185,224,.6),0 2px 0 rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9);animation:fp-levelup-delta var(--delta-ms,1500ms) cubic-bezier(.2,.9,.2,1) both;animation-delay:var(--delta-delay,0ms)}',
+    '.fp-levelup-delta-mult{color:#ec8a83;text-shadow:0 0 18px rgba(236,138,131,.6),0 2px 0 rgba(0,0,0,.85),0 0 3px rgba(0,0,0,.9);font-size:clamp(38px,9vmin,84px)}',
     '.fp-levelup-pix{position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:currentColor;border-radius:1px;opacity:0;pointer-events:none;animation:fp-levelup-pix var(--px-ms,900ms) ease-out both;animation-delay:var(--px-delay,0ms)}',
     '@keyframes fp-levelup-delta{0%{opacity:0;transform:translateY(14px) scale(.5)}16%{opacity:1;transform:translateY(0) scale(1.14)}32%{transform:translateY(-6px) scale(1)}80%{opacity:1;transform:translateY(-18px) scale(1)}100%{opacity:0;transform:translateY(-42px) scale(1.03)}}',
     '@keyframes fp-levelup-pix{0%{opacity:0;transform:translate(0,0) scale(.6)}18%{opacity:.95}100%{opacity:0;transform:translate(var(--px-x,0),var(--px-y,0)) scale(.5)}}',
-    '.poker-hand-base.is-chip-up .base-hand-chips,.poker-hand-base.is-chip-up .base-hand-mult{animation:bo-chip-up var(--bo-flash-ms,900ms) ease-out both}',
-    '@keyframes bo-chip-up{0%{color:#f6f1e2}22%{color:#8ef7a8;text-shadow:0 0 12px rgba(90,240,150,.8)}70%{color:#8ef7a8}100%{color:inherit;text-shadow:none}}',
+    '.poker-hand-base.is-chip-up .base-hand-chips{animation:bo-chips-up var(--bo-flash-ms,900ms) ease-out both}',
+    '.poker-hand-base.is-chip-up .base-hand-mult{animation:bo-mult-up var(--bo-flash-ms,900ms) ease-out both}',
+    '@keyframes bo-chips-up{0%{color:#f6f1e2}22%{color:#8ed6ff;text-shadow:0 0 12px rgba(104,185,224,.85)}70%{color:#8ed6ff}100%{color:inherit;text-shadow:none}}',
+    '@keyframes bo-mult-up{0%{color:#f6f1e2}22%{color:#ffb0a8;text-shadow:0 0 12px rgba(236,138,131,.85)}70%{color:#ffb0a8}100%{color:inherit;text-shadow:none}}',
     '.fp-levelup-vignette{position:fixed;inset:0;z-index:59;pointer-events:none;background:radial-gradient(circle at 50% 46%,transparent 46%,hsl(var(--bo-hue,146) 92% 58% / .34) 100%);opacity:0;animation:fp-levelup-vignette var(--bo-ms,1600ms) ease-out both}',
     '@keyframes fp-levelup-wave{0%{opacity:.8;transform:scale(.18)}62%{opacity:.34}100%{opacity:0;transform:scale(1.65)}}',
     '@keyframes fp-levelup-word{0%{opacity:0;transform:scale(.38)}20%{opacity:1;transform:scale(1.08)}36%{transform:scale(1)}84%{opacity:1;transform:scale(1)}100%{opacity:0;transform:scale(1.03)}}',
@@ -6289,3 +6332,124 @@ try{
     try{if(window.BOLevelAnim&&typeof window.BOLevelAnim.queue==='function')window.BOLevelAnim.queue(detail);}catch(_){}
   });
 }catch(_){}
+
+/* ── Booster pack sequence: the tap sends the card where it really goes ───────
+ * The pack is a sequence, not a shelf. The cards come out one by one (the CSS
+ * deal in style-r168.css), and the tap that chooses one sends a ghost of it to
+ * the surface it lands on — Jokers tray, consumable slots, the deck — while the
+ * cards that were not chosen sink back into the pack. Rules that must hold:
+ *  · The click is never cancelled. The ghosts are pointer-events:none and the
+ *    real button keeps bubbling to the app, so a tap always lands even if this
+ *    block never runs (v19-05: a capture listener that matched <body> ate every
+ *    tap in #app). Nothing here reads or writes run state, storage or the engine.
+ *  · transform and opacity only, and the rectangles are read once per tap —
+ *    never per card per frame — so the paint budget does not move.
+ *  · prefers-reduced-motion, or the app's own reduced-motion switch, drops the
+ *    flights; the stylesheet leaves a short fade instead.
+ */
+(function () {
+  'use strict';
+  var DEST = {
+    joker: '[data-move-panel="jokers"]',
+    tarot: '[data-move-panel="consumables"] .consumable-bar',
+    planet: '[data-move-panel="consumables"] .consumable-bar',
+    spectral: '[data-move-panel="consumables"] .consumable-bar',
+    card: '.table-controls',
+    playing: '.table-controls'
+  };
+  function reduced() {
+    try { if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return true; } catch (_) { }
+    return !!(document.body && document.body.classList.contains('reduced-motion'));
+  }
+  function rectOf(el) { try { return el.getBoundingClientRect(); } catch (_) { return null; } }
+  function strip(node) {
+    var marked = node.querySelectorAll('[data-action],[data-index],[id]');
+    for (var i = 0; i < marked.length; i++) { marked[i].removeAttribute('data-action'); marked[i].removeAttribute('data-index'); marked[i].removeAttribute('id'); }
+    node.removeAttribute('data-action'); node.removeAttribute('data-index'); node.removeAttribute('id');
+  }
+  function ghost(source, rect) {
+    var node = source.cloneNode(true);
+    strip(node);
+    node.classList.add('pack-ghost');
+    node.setAttribute('aria-hidden', 'true');
+    node.style.left = rect.left + 'px';
+    node.style.top = rect.top + 'px';
+    node.style.width = rect.width + 'px';
+    node.style.height = rect.height + 'px';
+    (document.body || document.documentElement).appendChild(node);
+    return node;
+  }
+  function kill(node) { if (node && node.parentNode) node.parentNode.removeChild(node); }
+  function play(node, frames, ms) {
+    var done = false;
+    function end() { if (done) return; done = true; kill(node); }
+    try {
+      var anim = node.animate(frames, { duration: ms, easing: 'cubic-bezier(.2,.85,.2,1)', fill: 'forwards' });
+      if (anim && anim.finished && typeof anim.finished.then === 'function') anim.finished.then(end, end);
+    } catch (_) { }
+    setTimeout(end, ms + 260);
+  }
+  function fly(node, from, to) {
+    var dx = (to.left + to.width / 2) - (from.left + from.width / 2);
+    var dy = (to.top + to.height / 2) - (from.top + from.height / 2);
+    var shrink = to.width > 8 && from.width > 8 ? Math.max(.28, Math.min(.62, to.width / from.width)) : .42;
+    play(node, [
+      { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
+      { transform: 'translate3d(' + (dx * .22).toFixed(1) + 'px,' + (dy * .22 - 18).toFixed(1) + 'px,0) scale(1.07)', opacity: 1, offset: .24 },
+      { transform: 'translate3d(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px,0) scale(' + shrink.toFixed(2) + ')', opacity: .12 }
+    ], 430);
+  }
+  function sink(node) {
+    play(node, [
+      { transform: 'translate3d(0,0,0) scale(1)', opacity: 1 },
+      { transform: 'translate3d(0,40px,0) scale(.84)', opacity: 0 }
+    ], 330);
+  }
+  function onTap(event) {
+    try {
+      if (!event || event.button > 0 || event.defaultPrevented || document.hidden) return;
+      var node = event.target;
+      if (!node || typeof node.closest !== 'function') return;
+      /* The attribute is only ever on the two pack buttons, so this can never
+         match <body> or any ancestor of the app. */
+      var button = node.closest('[data-action="choose-pack"],[data-action="skip-pack"]');
+      if (!button) return;
+      var panel = button.closest('.pack-stage');
+      if (!panel || reduced()) return;
+      var cards = panel.querySelectorAll('.shop-item');
+      if (!cards.length) return;
+      var skip = button.getAttribute('data-action') === 'skip-pack';
+      var index = skip ? -1 : Number(button.getAttribute('data-index'));
+      var chosen = null, i, card, other;
+      for (i = 0; i < cards.length; i++) {
+        card = cards[i];
+        other = card.querySelector('[data-action="choose-pack"]');
+        if (!skip && other && Number(other.getAttribute('data-index')) === index) { chosen = card; break; }
+      }
+      /* Every ghost is built and started before the app replaces the panel, so
+         the animation never depends on the next screen being up. */
+      if (chosen) {
+        var from = rectOf(chosen);
+        if (from && from.width > 8) {
+          var kind = String(chosen.getAttribute('data-pack-kind') || '');
+          var to = null;
+          try { to = document.querySelector(DEST[kind] || '.table-column'); } catch (_) { }
+          var target = to ? rectOf(to) : null;
+          var card_ghost = ghost(chosen, from);
+          chosen.classList.add('is-flying');
+          setTimeout(function () { chosen.classList.remove('is-flying'); }, 700);
+          if (target && target.width > 8) fly(card_ghost, from, target); else sink(card_ghost);
+        }
+      }
+      for (i = 0; i < cards.length; i++) {
+        card = cards[i];
+        if (card === chosen) continue;
+        var box = rectOf(card);
+        if (!box || box.width < 8) continue;
+        sink(ghost(card, box));
+      }
+    } catch (_) { }
+  }
+  try { window.addEventListener('click', onTap, true); } catch (_) { }
+  try { window.BOPackStage = Object.freeze({ version: 1, reduced: reduced, destinations: DEST, tap: onTap }); } catch (_) { }
+})();
