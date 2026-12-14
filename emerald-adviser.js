@@ -1152,14 +1152,15 @@
   const varied=[];for(let i=0;varied.length<out.length;i++)for(const key of keys){const entry=families.get(key)[i];if(entry)varied.push(entry)}return varied;
  }
  function speech49Support(s){return s.language==='es'?' Estoy de tu lado: tómate tu tiempo.':s.language==='fr'?' Je suis de ton côté : prends ton temps.':' I’m on your side — take your time.'}
-function mixedCatalog(out,s,t){const extra=speech49Entries(s,t);if(!extra.length)return out;const mixed=[];for(let i=0;i<Math.max(out.length,extra.length);i++){if(out[i])mixed.push(out[i]);if(extra[i])mixed.push(extra[i])}return mixed}
+function say(key,canonical,params){const g=typeof globalThis!=='undefined'?globalThis:null,en=g&&g.BOI18nCatalogs&&g.BOI18nCatalogs['en-US'],full='uiC.emerald.tip.'+key;if(!en||en[full]!==canonical)return canonical;const t=g.BOTranslation&&g.BOTranslation.t,text=typeof t==='function'?t(full,params||{}):canonical;return typeof text==='string'&&text!==full?text:canonical}
+ function mixedCatalog(out,s,t){const extra=speech49Entries(s,t);if(!extra.length)return out;const mixed=[];for(let i=0;i<Math.max(out.length,extra.length);i++){if(out[i])mixed.push(out[i]);if(extra[i])mixed.push(extra[i])}return mixed}
  function catalog(E,s,preference){if(s?.looker===true){const r=looker(E,s);return r?[{id:'looker:'+r.ids.map(String).join(','),source:'looker',message:r.message}]:[]}if(!presentationVisible(s)||scoringFrenzyVisible(s))return [];const t=tips(preference===undefined?s.tips:preference),out=[];
   if(!visible(s)){
    // Home/collection/settings share page='home'. Never inspect a parked run,
    // readiness, money, Frenzy or selected cards while outside its game context.
    const add=(source,id,message)=>out.push({id:source+':menu:'+id,source,message});
-   if(t.first){add('first','explore','Take your time exploring the game menus — I’ll keep you company.');add('first','score','Balatro tip: Chips × Mult makes your score. Read each effect before choosing.');add('first','fictional','Everything here uses fictional game currency. Nothing can be cashed out.');}
-   if(t.second){add('second','hello','I’m right here with you!');add('second','team','Your Level is Level '+s.level+', and I’m level '+ownLevel(s)+'! We make a great team!');add('second','pace','One thing at a time. You’ve got this!');}
+   if(t.first){add('first','explore',say('explore','Take your time exploring the game menus — I’ll keep you company.'));add('first','score',say('score','Balatro tip: Chips × Mult makes your score. Read each effect before choosing.'));add('first','fictional',say('fictional','Everything here uses fictional game currency. Nothing can be cashed out.'));}
+   if(t.second){add('second','hello',say('hello','I’m right here with you!'));add('second','team',say('team','Your Level is Level {level}, and I’m level {own}! We make a great team!',{level:String(s.level),own:String(ownLevel(s))}));add('second','pace',say('pace','One thing at a time. You’ve got this!'));}
    return kinder(mixedCatalog(out,s,t),s);
   }
   if(t.first)advice(E,s).messages.forEach(message=>out.push({id:'first:'+message,source:'first',message}));

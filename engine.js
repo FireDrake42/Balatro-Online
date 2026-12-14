@@ -1121,7 +1121,7 @@
     ['deja_vu','Deja Vu','Add a Red Seal to 1 selected card.'],['hex','Hex','Give a random uneditioned Joker Polychrome and destroy all other Jokers.'],
     ['trance','Trance','Add a Blue Seal to 1 selected card.'],['medium','Medium','Add a Purple Seal to 1 selected card.'],
     ['cryptid','Cryptid','Add 2 permanent copies of 1 selected card.'],['soul','The Soul','Create a random Legendary Joker, if there is room.'],
-    ['black_hole','Black Hole','Level up all 12 poker hands once.']
+    ['black_hole','Black Hole','Level up all poker hands once.']
   ].map(function (t) { return {id:t[0], name:t[1], description:t[2], type:'spectral', price:4}; });
   var consumableById={}; planets.concat(tarots,spectrals).forEach(function (x) { consumableById[x.id]=x; });
   var vouchers = [
@@ -1263,6 +1263,17 @@
   var CURSE_BY_ID={}; CURSES.forEach(function (c) {CURSE_BY_ID[c.id]=c;});
   var CURSE_REWARD=0.5;
   function curseOf(s) {return s&&typeof s.curse==='object'&&s.curse&&CURSE_BY_ID[s.curse.id]?CURSE_BY_ID[s.curse.id]:null;}
+  // Sealed Discards owns the discard count for the whole run. One clamp is the
+  // rule: every grant, refund and restore passes through sealDiscards (from
+  // refresh and on load), so no later path can hand a discard back, and
+  // summary() reports the same zero so derived reads agree with the field.
+  function sealedDiscards(s) {return curseOf(s)?.id==='no_discards';}
+  function sealDiscards(s) {
+    if(!sealedDiscards(s))return false;
+    s.discards=0;
+    if(s.metaBossStart)s.metaBossStart.discardPenalty=0;
+    return true;
+  }
   // v2 curses pay in Joker slots, not coins: a run-level count the shop cannot sell.
   function curseSlot(s) {return curseOf(s)&&(Number(s.curse.version)|0)>=2?1:0;}
   function offerBooster(s) {
@@ -1723,7 +1734,7 @@
     return {handSize:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n,
       consumableSlots:Math.max(0,(stats?stats.consumableSlots:2)-(s.deckId==='nebula'&&!enhanced?1:0)+(s.deckId==='twilight'?(enhanced?2:1):0)+(owned(s,'crystal_ball')?1:0)+s.consumables.filter(function(c){return c.edition==='negative';}).length-2*count(s,'cons_mult_joker')+(tier>=6?1:0)+(tier>=9?1:0)+(tier>=10?1:0)),
       handsPerRound:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')),
-      discardsPerRound:Math.max(0,(stats?stats.discards:3)-runStake(s).discardPenalty+(s.deckId==='red'?(enhanced?2:1):0)+(s.discardsBonus||0)+(owned(s,'wasteful')?1:0)+(owned(s,'recyclomancy')?1:0)+count(s,'drunkard')+3*count(s,'merry_andy')+(tier>=9?1:0)+(tier>=12?1:0)),
+      discardsPerRound:sealedDiscards(s)?0:Math.max(0,(stats?stats.discards:3)-runStake(s).discardPenalty+(s.deckId==='red'?(enhanced?2:1):0)+(s.discardsBonus||0)+(owned(s,'wasteful')?1:0)+(owned(s,'recyclomancy')?1:0)+count(s,'drunkard')+3*count(s,'merry_andy')+(tier>=9?1:0)+(tier>=12?1:0)),
       sellValues:s.jokers.map(function(j){return rankSellValue(s,j);}),consumableSellValues:s.consumables.map(sellValue),endless:!!s.endless};
   }
   function stageACounter(s,key) {return s.stats&&s.stats[key]!==undefined?s.stats[key]:0;}
@@ -1949,8 +1960,8 @@
     return Number.isFinite(total)?total/1000000:nums.reduce(function(n,x){return n+Number(x||0)/1000000;},0);
   }
   function refreshCapacities(s) {var v=summary(s);s.handSize=v.handSize;s.jokerSlots=v.jokerSlots;s.consumableSlots=v.consumableSlots;}
-  function refresh(s) {rebalanceJokers(s);if(!hasFairy(s))resetEternalCampfire(s);refreshCapacities(s);}
-  function hydrate(s) {validateFoods(s);if(s.level10Deal===undefined)s.level10Deal=false;normalizeProgression(s);if(s.potions){check(Potions,'Load the potion model before the engine.');s.potions=Potions.recover(s.potions,null);}rebalanceJokers(s);if(s.stake===undefined)s.stake='white';if(s.stakeIndex===undefined)s.stakeIndex=runStake(s).index;var map={};s.cards.forEach(function(c){map[c.id]=c;});['hand','drawPile','discardPile'].forEach(function(k){s[k]=(s[k]||[]).map(function(c){check(map[c.id],'Save contains an unknown playing card.');return map[c.id];});});if(rankRewardTier(s)>=2)refreshCapacities(s);refreshPrices(s);}
+  function refresh(s) {sealDiscards(s);rebalanceJokers(s);if(!hasFairy(s))resetEternalCampfire(s);refreshCapacities(s);}
+  function hydrate(s) {validateFoods(s);if(s.level10Deal===undefined)s.level10Deal=false;normalizeProgression(s);if(s.potions){check(Potions,'Load the potion model before the engine.');s.potions=Potions.recover(s.potions,null);}rebalanceJokers(s);if(s.stake===undefined)s.stake='white';if(s.stakeIndex===undefined)s.stakeIndex=runStake(s).index;var map={};s.cards.forEach(function(c){map[c.id]=c;});['hand','drawPile','discardPile'].forEach(function(k){s[k]=(s[k]||[]).map(function(c){check(map[c.id],'Save contains an unknown playing card.');return map[c.id];});});if(rankRewardTier(s)>=2)refreshCapacities(s);refreshPrices(s);sealDiscards(s);}
   function yanmaAtomicPlay(){
     const run=arguments[0],binding=ownedPlayRuns.get(run);
     if(binding){
@@ -2599,7 +2610,7 @@
     return marked;
   }
   function applyMetaBossBonus(s) {
-    if(s.progressionEnabled===true&&s.playerLevel>=20&&s.phase==='play'&&s.blindIndex===2&&s.metaBossBonusRound!==s.round){s.hands++;s.discards++;s.metaBossBonusRound=s.round;}
+    if(s.progressionEnabled===true&&s.playerLevel>=20&&s.phase==='play'&&s.blindIndex===2&&s.metaBossBonusRound!==s.round){s.hands++;if(!sealedDiscards(s))s.discards++;s.metaBossBonusRound=s.round;}
   }
   function rememberLegacyBossStart(s) {
     if(s.phase!=='play'||s.blindIndex!==2||s.metaBossStart&&s.metaBossStart.round===s.round)return;
@@ -2657,7 +2668,7 @@
   function disableBossAndRestore(s) {
     rememberLegacyBossStart(s);s.bossDisabled=true;
     if(s.bossId==='needle')s.hands+=s.metaBossStart.handPenalty;
-    if(s.bossId==='water')s.discards+=s.metaBossStart.discardPenalty;
+    if(s.bossId==='water'&&!sealedDiscards(s))s.discards+=s.metaBossStart.discardPenalty;
     s.forcedCardId=null;s.jokers.concat(s.jokerReserve||[]).forEach(function(j){j.disabled=false;});
     s.cards.forEach(function(c){c.faceDown=false;});s.target=blindInfo(s).target;refresh(s);applyDebuffs(s);
     if(s.bossId==='manacle')draw(s,Math.max(0,s.handSize-s.hand.length),false);

@@ -292,13 +292,19 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
    updateLevel(s);updateReactions(s);observe(s,at);if(!force)automatic(s,at);cycleAuto(s,at,!force);
    paint(s,at);
   }
+  /* A paint from the app's render path only has to repaint the panel when the
+   * panel's own 100 ms tick is not already going to: that tick repaints strictly
+   * more (it also runs the automatic-speech pass), so a live timer means the
+   * render-time call is pure duplication. Without a timer the call still paints
+   * immediately, exactly as before. */
+  function updateOnRender(){if(destroyed)return;if(timer!==null)return;update()}
   function resized(){update()}
    function playingAttention(event){const target=event.target?.closest?.('[data-playing-portrait="true"]');if(!target||target.contains(event.relatedTarget))return;reactToPortrait(event.type==='focusin'?'portrait-focus':'portrait');}
   
   function visibilityChanged(){lastObserved=now();if(document.hidden){autoWasEligible=false;cancelReaction();}if(!panelAllowed()){update();return;}try{const s=state();wasEligible=!destroyed&&gameContext(s)&&speakingAllowed(s);}catch(_){wasEligible=false;}}
   function pagehide(event){cancelReaction();stopAuto(now());lastObserved=null;wasEligible=false;away=true;stopTimer();syncListeners(false)}
   root.addEventListener('pagehide',pagehide);const pageshow=()=>{away=false;update();};root.addEventListener('pageshow',pageshow);update();
-  return Object.freeze({update,updateProtected,admitNativeSpeech,destroy(){destroyed=true;fskPanel.clear();syncListeners(false);stopAuto(now());stopTimer();root.removeEventListener('pageshow',pageshow);root.removeEventListener('pagehide',pagehide);remove();releaseNotice();meter?.remove();document.body.classList.remove('frenzy-active','frenzy-motion-off')},status(){return {visible:!!stage?.isConnected,messages:entries.map(e=>e.message),compact,lookerMode,nextAt,lastSpeechAt,turnSource,automaticOpportunityDone:autoDone,tips:latestState?preferences(latestState):root.BOEmerald.tips(),chatOpen,autoSpeak:{active:autoUntil!==null,until:autoUntil,nextAt:autoNextAt,cooldownUntil:autoCooldownUntil,paused:autoUntil!==null&&(!latestState||!speakingAllowed(latestState))}}}});
+  return Object.freeze({update,updateOnRender,updateProtected,admitNativeSpeech,destroy(){destroyed=true;fskPanel.clear();syncListeners(false);stopAuto(now());stopTimer();root.removeEventListener('pageshow',pageshow);root.removeEventListener('pagehide',pagehide);remove();releaseNotice();meter?.remove();document.body.classList.remove('frenzy-active','frenzy-motion-off')},status(){return {visible:!!stage?.isConnected,messages:entries.map(e=>e.message),compact,lookerMode,nextAt,lastSpeechAt,turnSource,automaticOpportunityDone:autoDone,tips:latestState?preferences(latestState):root.BOEmerald.tips(),chatOpen,autoSpeak:{active:autoUntil!==null,until:autoUntil,nextAt:autoNextAt,cooldownUntil:autoCooldownUntil,paused:autoUntil!==null&&(!latestState||!speakingAllowed(latestState))}}}});
  }
  root.BOEmeraldUI=Object.freeze({mount});
 })(window);

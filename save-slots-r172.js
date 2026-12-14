@@ -1,7 +1,11 @@
 /* Three local save slots. The active slot remains the canonical working set:
  * existing modules keep their native Storage keys, quota checks and events.
  * Only an explicit allowlist is archived; account credentials/leases are NEVER
- * read into an archive. No Storage monkeypatch, automatic cloud or transfers.
+ * read into an archive. No automatic cloud or transfers. The one Storage touch
+ * is a counter wrapped around the host's own setItem/removeItem (v19-26·q): it
+ * calls the original immediately and writes nothing itself. If that wrapper
+ * cannot be installed on this host, the paint scope is not exposed at all and
+ * the cache is never used: the host runs exactly the pre-v19-26·q path.
  *
  * Host contract: hold the existing exclusive game writer permit AND Web Locks
  * (SURVEY_LOCK, PROFILE, streak, tasks) across initialize recovery/exchanges;
@@ -14,6 +18,40 @@
  const KEYS=Object.freeze([PROFILE,'danis-table.run.v1','danis-table.settings.v1','danis-table.daily-streak.v1','danis-table.daily-tasks.v1',RESET_KEY,'danis-table.cloud-local-backup.v1']);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),record=o=>!!o&&typeof o==='object'&&!Array.isArray(o),clone=o=>JSON.parse(JSON.stringify(o));
  function check(ok,message){if(!ok)throw new Error('Save slots: '+message)}
+/* v19-26·q: one synchronous paint cannot change what it verified, but a paint
+ * ran the whole slot verification dozens of times (measured: 42 per render,
+ * 640 Storage reads). Paints now open a scope; inside it a positive verdict is
+ * reused only while the storage generation has not moved and no native staged
+ * preflight is open. Every write bumps the generation (put() here, store() and
+ * the settings fence in the table), so a write in the middle of a paint forces
+ * the next check to revalidate from Storage. Outside a paint the cache is never
+ * consulted, so each write path keeps its own fresh reads and the integrity
+ * gates keep their exact behaviour. The reads that decide a verdict are still
+ * the original ones; the counter only decides when to read again. */
+ let paintDepth=0,paintGeneration=0,paintVerdict=null;
+ const storageGeneration={get value(){return paintGeneration},bump(){paintGeneration++;paintVerdict=null}};
+ const paintScope={get depth(){return paintDepth},begin(){paintDepth++;paintVerdict=null},end(){paintDepth--;if(paintDepth<=0){paintDepth=0;paintVerdict=null}}};
+ /* A write that does not pass through put() or store() - a listener, another
+  * module, a direct setItem - must still invalidate the paint verdict, so the
+  * host's own setItem/removeItem get a counter that calls the original at once:
+  * storage behaviour, errors, quota and events are unchanged and the original
+  * stays the only writer. A reference captured before this script ran, or a
+  * write from another tab, cannot be seen synchronously; those land on the next
+  * paint's first check, which always reads Storage. */
+ /* Fails closed: if this host will not take the counter (a frozen localStorage,
+  * an engine that refuses own properties on the instance), the paint scope is
+  * NOT exposed and the cache is never consulted, so that host behaves exactly
+  * like the build without this change. Half a guard is worse than none. */
+ const counterInstalled=(function counter(host){
+   try{
+     if(!host||typeof host.setItem!=='function'||typeof host.removeItem!=='function')return false;
+     const setItem=host.setItem,removeItem=host.removeItem;
+     Object.defineProperty(host,'setItem',{configurable:true,writable:true,value:function(k,v){storageGeneration.bump();return setItem.call(this,k,v)}});
+     Object.defineProperty(host,'removeItem',{configurable:true,writable:true,value:function(k){storageGeneration.bump();return removeItem.call(this,k)}});
+     return host.setItem!==setItem&&host.removeItem!==removeItem;
+   }catch(_){return false;}
+ })(root&&root.localStorage);
+ if(root&&typeof root==='object'){try{root.BOStorageGeneration=storageGeneration;if(counterInstalled)root.BOSlotPaint=paintScope;else root.BOSlotPaint=null;}catch(_){/* A frozen host keeps the original path. */}}
  function fields(o,list,label){check(record(o)&&Object.keys(o).length===list.length&&list.every(k=>own(o,k)),label+' is malformed. Stored data has not been overwritten.');}
  function sessionKey(k){return typeof k==='string'&&k.startsWith(SESSION_PREFIX)&&/^[a-zA-Z0-9_-]{1,128}$/.test(k.slice(SESSION_PREFIX.length))}
  function sessionKeys(storage){const out=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(sessionKey(k))out.push(k)}return out.sort()}
@@ -76,7 +114,7 @@
    const storage=options?.storage;check(storage&&typeof options.assertOwner==='function','a guarded storage host is required.');let bound=null,paused=false;
    const assertOwner=()=>options.assertOwner(),token=()=>{const t=options.token?options.token():root?.crypto?.randomUUID?.()||'slot-'+Date.now().toString(36)+'-'+Math.random().toString(36).slice(2);check(typeof t==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(t),'invalid generated identity.');return t};
    function assertNoMarker(){check(storage.getItem('danis-table.tutorial-journal.commit-marker.v6')===null,'the paired save marker needs main-game recovery first.');}
-   function put(key,raw){assertOwner();assertNoMarker();if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);check(storage.getItem(key)===raw,'browser storage did not confirm the complete write. Keep this tab and reload to recover.');assertOwner();assertNoMarker();}
+  function put(key,raw){assertOwner();assertNoMarker();if(raw===null)storage.removeItem(key);else storage.setItem(key,raw);storageGeneration.bump();check(storage.getItem(key)===raw,'browser storage did not confirm the complete write. Keep this tab and reload to recover.');assertOwner();assertNoMarker();}
   function assertBound(){check(!paused,'profile presence could not be confirmed. Keep this tab and reload before saving again.');check(bound!==null,'choose a local slot before saving.');check(storage.getItem(JOURNAL_KEY)===null,'an interrupted exchange needs recovery. Reload before saving.');check(storage.getItem(META_KEY)===bound,'the selected slot changed in another tab. Close other game tabs and reload before saving.');}
   let nativeRunPreflight=null,knownRun=null;
   function clearRunPreflight(){knownRun=null;runVerdicts=[];}
@@ -89,9 +127,12 @@
    if(preflightVerdict(raw)===true&&options.reuseRunPreflight?.(raw)===true)knownRun={meta:bound,raw};
   }
   function assertCurrent(){
+   // Inside one paint nothing writes, so a verdict already reached in this same
+   // paint still holds. A write bumps the generation and drops this verdict.
+   if(paintDepth>0&&nativeRunPreflight===null&&paintVerdict!==null&&paintVerdict.generation===paintGeneration)return true;
    try{assertBound();}catch(error){clearRunPreflight();throw error;}
    const raw=storage.getItem(KEYS[1]),s=nativeRunPreflight;
-   if(!s){preflightCurrent(raw);return true;}
+   if(!s){preflightCurrent(raw);if(paintDepth>0&&nativeRunPreflight===null)paintVerdict={generation:paintGeneration};return true;}
    check(bound===s.meta,'the selected slot changed during native RUN preflight.');
    const codec=runCodec();check(codec===s.codec&&codec?.validateBank===s.validator,'the native RUN validator changed. Reload before saving.');
    check(raw===s.before||s.staged&&raw===s.after,'the native RUN changed outside the preflighted image. Reload before saving.');return true;
