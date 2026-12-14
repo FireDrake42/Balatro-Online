@@ -980,7 +980,7 @@
   // v19-13 Bug set. One themed Joker per native hook: held cards, Flush,
   // round growth, money and full-deck size. No existing Joker is renamed or
   // retuned; every new id starts at the same rarity base price as its peers.
-  var BUG_JOKER_IDS=['stag_beetle','dragonfly','caterpillar','firefly','queen_ant','hive_weaver','hercules_beetle','locust','chitin_grub','chitin_weevil','chitin_beetle','chitin_mantis','chitin_colossus','chitin_aphid','chitin_stink','chitin_hornet','swarmlord','swarm_ant','swarm_wasp','swarm_hornet','swarm_cicada','locust_king','colony_ant','colony_termite','colony_moth','hive_mind','grub','maggot','nymph','pupa','imago','wiggler_angry','coin_grub','coin_weevil','coin_scarab','midas_beetle','six_pip','eight_pip','nine_pip','ten_pip','ace_pip','four_bug','straight_flush_bug','five_bug','flush_house_bug','six_bug','chitin_weaver','chitin_moth','chitin_ant','chitin_wasp','chitin_queen'];
+  var BUG_JOKER_IDS=['stag_beetle','dragonfly','caterpillar','firefly','queen_ant','hive_weaver','hercules_beetle','locust','chitin_grub','chitin_weevil','chitin_beetle','chitin_mantis','chitin_colossus','chitin_aphid','chitin_stink','chitin_hornet','swarmlord','swarm_ant','swarm_wasp','swarm_hornet','swarm_cicada','locust_king','colony_ant','colony_termite','colony_moth','hive_mind','grub','maggot','nymph','pupa','imago','wiggler_angry','coin_grub','coin_weevil','coin_scarab','midas_beetle','six_pip','eight_pip','nine_pip','ten_pip','ace_pip','four_bug','straight_flush_bug','five_bug','flush_house_bug','six_bug','chitin_weaver','chitin_moth','chitin_ant','chitin_wasp','chitin_queen','brood_comb','six_borer','hexa_moth','six_swarm','hive_nursery'];
   // One predicate for the whole set: the packs are the only legal source.
   function isBugJoker(id){return BUG_JOKER_IDS.indexOf(id)>=0;}
   J('stag_beetle','Stag Beetle','uncommon',6,'Each Steel card held in hand gives +30 Chips and +2 Mult. Red Seals and Mime retrigger it.');
@@ -1034,6 +1034,20 @@
   J('chitin_ant','Chitin Ant','uncommon',6,'+15 Chips for each Chitin card scored this hand.');
   J('chitin_wasp','Chitin Wasp','uncommon',7,'+25 Chips for each Chitin card scored this hand.');
   J('chitin_queen','Chitin Queen','rare',9,'X1.5 Mult if a Chitin card scores.');
+  // v19-26·x: three levers and one race. Brood Comb and Hive Nursery put more
+  // cards in the hand, Six Swarm and Hive Nursery add a hand per round, and Six
+  // Borer / Hexa Moth change which physical cards ARE sixes. None of them counts
+  // a card twice: the Emerald GBedXP grant stays one per physical rank-6 card in
+  // a genuine play selection, so a retrigger, a copy or a held six still pays
+  // nothing extra.
+  J('brood_comb','Brood Comb','uncommon',7,'+2 hand size. A fuller hand holds more sixes.');
+  J('six_borer','Six Borer','uncommon',6,'After each won round, the lowest card in your deck becomes a 6. Up to 3 cards.');
+  J('hexa_moth','Hexa Moth','rare',9,'After each won round, the two lowest cards in your deck become 6s. Up to 6 cards.');
+  J('six_swarm','Six Swarm','rare',9,'+1 hand each round. Every extra hand is another chance to play a 6.');
+  J('hive_nursery','Hive Nursery','rare',10,'+1 hand size and +1 hand each round.');
+  // Not a bug Joker: it is the Mario Kart World rubber band. It pays inside the
+  // hand loop through jokerScaling, so a copy (Blueprint, Brainstorm) pays too.
+  J('mkw_rubber_band','MKW Rubber Band','rare',8,'You race 7 rivals: +1 Mult, plus +1 for each rival still ahead. Rivals gain every hand, so a weak hand drops you back.');
   function isTutorialRun(s){return tutorialContexts.has(s)||typeof s.seed==='string'&&s.seed.startsWith('BO-TUTORIAL-');}
   // Themed variants share one table-driven handler, so a family cannot drift
   // apart from its text. Headline eight keep bespoke cases.
@@ -1733,7 +1747,7 @@
     const surge=s.phase==='play'&&s.momentum?.nextHand===true&&momentumRun(s)?1:0;
     return {handSize:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n,
       consumableSlots:Math.max(0,(stats?stats.consumableSlots:2)-(s.deckId==='nebula'&&!enhanced?1:0)+(s.deckId==='twilight'?(enhanced?2:1):0)+(owned(s,'crystal_ball')?1:0)+s.consumables.filter(function(c){return c.edition==='negative';}).length-2*count(s,'cons_mult_joker')+(tier>=6?1:0)+(tier>=9?1:0)+(tier>=10?1:0)),
-      handsPerRound:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')),
+      handsPerRound:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')+count(s,'six_swarm')+count(s,'hive_nursery')),
       discardsPerRound:sealedDiscards(s)?0:Math.max(0,(stats?stats.discards:3)-runStake(s).discardPenalty+(s.deckId==='red'?(enhanced?2:1):0)+(s.discardsBonus||0)+(owned(s,'wasteful')?1:0)+(owned(s,'recyclomancy')?1:0)+count(s,'drunkard')+3*count(s,'merry_andy')+(tier>=9?1:0)+(tier>=12?1:0)),
       sellValues:s.jokers.map(function(j){return rankSellValue(s,j);}),consumableSellValues:s.consumables.map(sellValue),endless:!!s.endless};
   }
@@ -2193,7 +2207,9 @@
     caterpillar:{pick:function(j){return j.counter>=3?{xmult:2}:{mult:1+(j.counter||0)};}},
     rocket:{money:function(j){return j.counter;}},
     turtle_bean:{handsize:function(j){return j.counter;}},
-    koopa_troopa_joker:{handsize:function(j){return j.counter;}}
+    koopa_troopa_joker:{handsize:function(j){return j.counter;}},
+    brood_comb:{handsize:function(){return 2;}},
+    hive_nursery:{handsize:function(){return 1;}}
   };
   // Jokers whose scaling source is a count on the RUN, not a field on the card.
   // Display only: scoring keeps its own switch, so nothing here can double-count.
@@ -2212,9 +2228,54 @@
       default:return null;
     }
   }
+  // v19-26·x: the rank-6 farm, with no stored state beyond the Joker's own
+  // counter. Six Borer and Hexa Moth rewrite the RANK of a physical card in the
+  // full deck; the piles share those objects (startBlind slices s.cards), so the
+  // next deal already carries the new sixes.
+  var SIX_CONVERT={six_borer:[1,3],hexa_moth:[2,6]};
+  function sixConvert(s,limit) {
+    var made=0;
+    for(var n=0;n<limit;n++){
+      var lowest=null;
+      for(var i=0;i<s.cards.length;i++){
+        var c=s.cards[i];
+        if(!c||c.rank===6||c.enhancement==='stone')continue;
+        if(!lowest||c.rank<lowest.rank)lowest=c;
+      }
+      if(!lowest)break;
+      lowest.rank=6;made++;
+    }
+    return made;
+  }
+  // v19-26·x: the Mario Kart World rubber band. Seven rivals hold a pace derived
+  // from the seed, the round and their own index; the player's place is the
+  // number of rivals still ahead of the round score. Nothing is written to the
+  // run: the place is recomputed from fields the save already has, so the race
+  // state and its schema stay untouched.
+  function mkwMix(seed,round,salt) {
+    var text=String(seed===undefined||seed===null?'':seed)+'|'+String(round||0)+'|'+String(salt||0),h=2166136261;
+    for(var i=0;i<text.length;i++){h^=text.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    return h;
+  }
+  function mkwPlace(s) {
+    var target=s&&Number.isFinite(s.target)&&s.target>0?s.target:1;
+    var score=s&&Number.isFinite(s.score)&&s.score>0?s.score:0;
+    var hands=s&&Number.isInteger(s.roundHands)&&s.roundHands>0?s.roundHands:0;
+    var ahead=0;
+    for(var r=1;r<=7;r++){
+      var base=10+mkwMix(s&&s.seed,s&&s.round,r)%25;
+      var step=9+mkwMix(s&&s.seed,(s&&s.round||0)*97+r,r*7)%7;
+      if(Math.round(target*Math.min(100,base+step*hands)/100)>score)ahead++;
+    }
+    return {place:ahead+1,field:8,mult:ahead+1};
+  }
   function jokerScaling(s,j) {
     if(!j||!j.id)return null;
     var out=null,base=(j.counter||0)+1;
+    // The rubber band reads the race on every paint and every score, so the tile
+    // and the Mult can never disagree.
+    if(j.id==='mkw_rubber_band'){var race=mkwPlace(s);return {mult:race.mult,note:'P'+race.place+'/'+race.field};}
+    if(SIX_CONVERT[j.id])return {note:Math.min(SIX_CONVERT[j.id][1],j.counter||0)+'/'+SIX_CONVERT[j.id][1]};
     if(isBugJoker(j.id)){
       if(BUG_GROWTH[j.id]){out=out||{};out.chips=BUG_GROWTH[j.id]*base;}
       if(BUG_WIGGLER[j.id]){var wg=BUG_WIGGLER[j.id]*base;out=out||{};if((j.counter||0)>=4){out.mult=wg*2;out.label='Wiggler (angry)';}else{out.mult=wg;out.label='Wiggler';}}
@@ -3345,6 +3406,7 @@
     if(blueRestricted)note(s,'The Siding: held Blue Seals made no Planets.');
     s.jokers.slice().forEach(function(j){if(!isJokerActive(j))return;var label=jokerById[j.id].name;
       if(BUG_GROWTH[j.id]||BUG_WIGGLER[j.id])j.counter=(j.counter||0)+1;
+      if(SIX_CONVERT[j.id]&&activeAtCashout(j)){var sixLeft=Math.max(0,SIX_CONVERT[j.id][1]-(j.counter||0)),sixMade=sixLeft>0?sixConvert(s,Math.min(sixLeft,SIX_CONVERT[j.id][0])):0;if(sixMade){j.counter=(j.counter||0)+sixMade;note(s,label+' turned '+sixMade+(sixMade===1?' card':' cards')+' into sixes.');}}
       if(BUG_COIN[j.id]&&activeAtCashout(j)){var bugCoinChitin=bugChitinCount(s);if(bugCoinChitin)pay(label,Math.min(BUG_COIN[j.id][1],BUG_COIN[j.id][0]*bugCoinChitin));}
       switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,jokerScaling(s,j).money);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
     s.jokers.forEach(function(j){if(j.perishable){j.perishTally=Math.max(0,(j.perishTally===undefined?5:j.perishTally)-1);if(j.perishTally===0)j.permanentDisabled=true;}});

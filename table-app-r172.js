@@ -2576,7 +2576,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7w2';
+const BUILD_STAMP='v19-26\u00b7x';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3532,6 +3532,30 @@ function abandonedReviewHTML(){const r=abandonedReview;if(playerLevel()<31||!run
  function kartGridHTML(){return '<section class="panel kart-grid" data-kart-grid data-i18n-skip aria-labelledby="kart-grid-title"><div class="eyebrow">Lap '+fmt(run.ante)+'</div><h2 id="kart-grid-title">Mario Kart World</h2><p id="kart-countdown" role="status" aria-live="polite">3</p><p>Get ready! Your race begins after GO is saved.</p>'+kartRetireButton()+abandonRunButton()+'</section>';}
  function kartGoHTML(){const p=kartGoPresentation;return p&&E.kartLive(run)&&p.controller===run.kart.controller&&p.goAt===run.kart.goAt&&performance.now()<p.until?'<div class="kart-go" data-kart-go data-i18n-skip role="status">GO!!!</div>':'';}
  function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
+/* A pack replaces the shop in the same flow, so the page keeps the shop's scroll
+ * and the shorter panel is clamped to the top — where the full-width level HUD
+ * covers its header (the title and `Skip remaining`) and the fixed rank panel
+ * covers the first card. Neither is a pack bug: the panel is parked under fixed
+ * chrome. Push it below whatever HUD is actually painted, and only when it is
+ * covered, so a scroll the player made is never undone. Measured at 1080x810 and
+ * 820x1180 by qa/fp-55-pack-clearance.cjs. */
+function settlePackView(){
+  if(!run||run.phase!=='pack')return;
+  const panel=document.querySelector('#app .pack-stage');
+  if(!panel||!panel.getClientRects().length)return;
+  let clear=0;
+  for(const sel of ['#level-hud','#rank-hud']){
+    const el=document.querySelector(sel);
+    if(!el||el.hidden===true)continue;
+    const s=getComputedStyle(el);
+    if(s.display==='none'||s.visibility==='hidden'||s.opacity==='0')continue;
+    const r=el.getBoundingClientRect();
+    if(r.height>0&&r.bottom>clear&&r.bottom<window.innerHeight)clear=r.bottom;
+  }
+  const top=panel.getBoundingClientRect().top,want=clear+8;
+  if(top>=want-0.5)return;
+  window.scrollTo(0,Math.max(0,Math.round(window.scrollY+top-want)));
+}
 function movingPhaseHTML(){return renderPhase().replace('<section ','<section data-move-panel="phase-'+esc(run.phase==='boss-rush-won'?'won':run.phase)+'" ')}
 function renderPhase(){if(run.phase==='select')return renderBlinds();if(run.phase==='play')return renderPlay();if(run.phase==='cashout')return renderCashout();if(run.phase==='shop')return renderShop();if(run.phase==='pack')return renderPack();if(['won','lost','boss-rush-won'].includes(run.phase))return renderEnd();return '<div class="panel">Unknown phase. Return to menu and start a new run.</div>'}
 /* Legendary rank (tier 14): one explicit, pre-deal Boss choice per run. The
@@ -3940,7 +3964,7 @@ function projectTableMarkup(html){
  grid.classList.toggle('clean-table',nextGrid.classList.contains('clean-table'));
  paintBankrollBalance(bank.querySelector('[data-bankroll-counter]'));
 }
-function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();if(tableBootProbe===tableBoot)return true;}
+function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();if(tableBootProbe===tableBoot)return true;}
  function bindPlayingEmeraldRoadmap(){
   const level=playerLevel(),portrait=window.BOEmeraldPortrait;if(level<10||!portrait||page!=='home')return;
   const photos=document.querySelectorAll('#app [data-playing-portrait="true"] .emerald-framed-portrait,#app .strict-portrait .emerald-framed-portrait,#app .darts-portrait .emerald-framed-portrait'),slotsPhoto=$('#app .slots-companion-photo');
@@ -4041,6 +4065,10 @@ function jokerScaleLine(j,context){
   if(finite(view.chips))parts.push('+'+num(view.chips)+' Chips');
   if(finite(view.money))parts.push('$'+num(view.money));
   if(finite(view.handsize))parts.push('+'+num(view.handsize)+' hand size');
+  /* A live badge the effect needs on the card (the Mario Kart place, a rank-6
+     conversion count). Language-neutral on purpose: P6/8 reads the same in all
+     three catalogs and no new English sentence is added here. */
+  if(typeof view.note==='string'&&view.note)parts.unshift(view.note);
   if(!parts.length)return null;
   const condition=jokerSummaryCondition(j);
   return parts.join(' · ')+(condition?' ('+condition+')':'');
