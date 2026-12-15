@@ -15,7 +15,7 @@
    let host=d.querySelector('#bo-fps-settings');if(host)return host;
    // Anchor to the real Settings form, not a translated title or another modal.
    const save=d.querySelector('#dialog-body [data-action="save-settings"]'),body=save?.closest('#dialog-body');
-   if(!body)return null;body.insertAdjacentHTML('afterbegin',settingsHTML());return d.querySelector('#bo-fps-settings');
+   if(!body)return null;/* Themes lead the sheet (v19-26·z): the Performance block follows it, never covers it. */const themes=body.querySelector('.settings-themes');if(themes)themes.insertAdjacentHTML('afterend',settingsHTML());else body.insertAdjacentHTML('afterbegin',settingsHTML());return d.querySelector('#bo-fps-settings');
   }
   function paintCounter(paused=false){
    if(!counterEnabled||dead)return;

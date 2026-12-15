@@ -761,6 +761,11 @@
     } else if (event.kind === 'joker-buy') {
       if (!identifier(event.jokerId)) throw new TypeError('Joker-purchase XP requires the acquired shop Joker ID.');
       expected = 3;
+    } else if (event.kind === 'study-answer') {
+      // One paid receipt per correct Study answer; the streak it was paid at is
+      // the whole source, and it is capped at 15 exactly like the engine says.
+      if (!integer(event.studyStreak, 1, 1000000)) throw new TypeError('Study XP requires the actual consecutive-correct streak.');
+      expected = Math.min(15, 4 + event.studyStreak);
     } else throw new TypeError('Unknown progression event kind; a validated gameplay XP source is required.');
     if (!Number.isFinite(expected) || expected !== event.baseXp) throw new RangeError('Progression event base XP does not match its actual source.');
     return event;

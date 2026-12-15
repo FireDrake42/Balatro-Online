@@ -30,7 +30,7 @@ const xpAwardsSeen=new WeakSet(),XP_GAIN_LIFETIME=1400;
 const critReward='Permanent +1% CRIT per actual scoring card trigger';
 const $=s=>document.querySelector(s),P=()=>root.BOProgress,progress=()=>api.getProgress();
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const themes=[{id:'classic',name:'Classic Poker Table'},{id:'mothim',name:"Mothim's Backboard"},{id:'casino',name:'Fancy Casino Slots'},{id:'sea',name:'Sea Breeze'},{id:'amethyst',name:'Shiny Amethyst'}];
+const themes=[{id:'classic',name:'Classic Poker Table',unlockLevel:10},{id:'mothim',name:"Mothim's Backboard",unlockLevel:10},{id:'casino',name:'Fancy Casino Slots',unlockLevel:10},{id:'sea',name:'Sea Breeze',unlockLevel:10},{id:'amethyst',name:'Shiny Amethyst',unlockLevel:10},{id:'retro',name:'Retro Balatro',unlockLevel:49}];
 const quiz=[
  ['What are Jokers mainly used for?',['Changing scoring and adding bonuses','Replacing every Ace','Skipping every Boss automatically','Deleting the shop'],0],
  ['What does a Planet card normally upgrade?',['A poker hand type','The graphics resolution','Your device volume','Only the next discard'],0],
@@ -435,8 +435,45 @@ function originalRewards(level,render=_aux){if(level===6)return render('uiC.rewa
   const text=rewardText(max?_aux("aux.levels.ui.8a0a44eccad0","Max level"):_aux("aux.levels.ui.6fec95a016d6","Next {value1}: {value2}",{value1:(number(next)),value2:(compact[next]||(!_auxNewReward(next)?'No new bonus':rewards(next)))}));hint.dataset.nextLevel=max?'':String(next);if(hint.textContent!==text)hint.textContent=text;
   hint.title=full;hint.setAttribute('aria-label',_aux("aux.levels.ui.7010d9137036","{value1} · View Player Levels for full details",{value1:(full)}));api.decorateMoney?.(hint);
  }
-function applyTheme(preferences){const id=P().buffs(progress().level).themes&&themes.some(t=>t.id===preferences.theme)?preferences.theme:'classic';document.body.dataset.theme=id;return id}
-function themeOptions(preferences){const unlocked=P().buffs(progress().level).themes;return ("<label for=\"theme-select\">"+_auxInline("settings.theme","Table theme")+" ")+(!unlocked?_auxInline("aux.levels.ui.ffc617bf38f0","· unlocks at level 10"):'')+'</label><select id="theme-select" '+(!unlocked?'disabled':'')+'>'+themes.map(t=>{const key=_auxKeys[t.name];return '<option value="'+t.id+'" '+((unlocked?preferences.theme||'classic':'classic')===t.id?'selected':'')+(key?' data-i18n="'+_auxEsc(key)+'"':'')+'>'+escape(key?_aux(key,t.name):t.name)+'</option>'}).join('')+'</select>'}
+/* A theme unlocks at its own level; the stored preference is never rewritten, so a
+   retro save opened below 49 falls back to classic and keeps 'retro' in storage. */
+function themeUnlocked(theme,level){return !!(P().buffs(level).themes&&level>=(theme.unlockLevel||10))}
+function themeFor(preferences){const stored=themes.find(t=>t.id===preferences.theme);return stored||themes[0]}
+function applyTheme(preferences){const level=progress().level,chosen=themeFor(preferences),id=themeUnlocked(chosen,level)?chosen.id:'classic';document.body.dataset.theme=id;return id}
+function themeLockedLabel(theme){return _aux('aux.levels.ui.cb97acc44c3a','Unlocks at level')+' '+String(theme.unlockLevel||10)}
+function themeLabel(theme){const key=_auxKeys[theme.name];return key?_aux(key,theme.name):theme.name}
+function themesPanelHTML(preferences){
+  const level=progress().level,active=applyTheme(preferences),stored=themeFor(preferences).id;
+  const on=_aux('settings.themes.on','On'),off=_aux('settings.themes.off','Off');
+  const rows=themes.map(theme=>{const unlocked=themeUnlocked(theme,level),isOn=theme.id===active;
+    return '<li class="theme-row'+(isOn?' is-on':'')+(unlocked?'':' is-locked')+'" data-theme-row="'+theme.id+'">'
+      +'<span class="theme-row-name">'+escape(themeLabel(theme))+'</span>'
+      +'<button type="button" class="theme-toggle" data-theme-toggle="'+theme.id+'" role="switch" aria-checked="'+(isOn?'true':'false')+'"'+(unlocked?'':' disabled')+'>'
+      +escape(unlocked?(isOn?on:off):themeLockedLabel(theme))+'</button></li>'}).join('');
+  const options=themes.map(theme=>'<option value="'+theme.id+'"'+(theme.id===stored?' selected':'')+'>'+escape(themeLabel(theme))+'</option>').join('');
+  return '<section class="settings-themes" aria-labelledby="settings-themes-title"><h3 id="settings-themes-title">'+escape(_aux('settings.themes.title','Themes'))+'</h3>'
+    +'<ul class="theme-rows">'+rows+'</ul>'
+    +'<select id="theme-select" class="theme-select-hidden" tabindex="-1" aria-hidden="true">'+options+'</select></section>';
+}
+function themeOptions(preferences){return themesPanelHTML(preferences||{})}
+/* One switch at a time. Pressing the active theme turns it off, which is Classic.
+   The hidden select is the value the settings sheet already saves, so nothing else
+   in the app has to learn a new field. */
+function bindThemeRows(){
+  if(typeof document==='undefined'||bindThemeRows.done)return;bindThemeRows.done=true;
+  document.addEventListener('click',event=>{
+    const button=event.target&&event.target.closest?event.target.closest('[data-theme-toggle]'):null;
+    if(!button||button.disabled)return;
+    const theme=themes.find(t=>t.id===button.dataset.themeToggle);
+    if(!theme||!themeUnlocked(theme,progress().level))return;
+    const section=button.closest('.settings-themes'),select=document.getElementById('theme-select');
+    const next=(select&&select.value===theme.id)||theme.id==='classic'?'classic':theme.id;
+    if(select)select.value=next;
+    applyTheme({theme:next});
+    if(section){const holder=document.createElement('div');holder.innerHTML=themesPanelHTML({theme:next});const fresh=holder.firstElementChild;if(fresh)section.replaceWith(fresh);}
+  },true);
+}
+if(typeof document!=='undefined'){if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',bindThemeRows,{once:true});else bindThemeRows();}
 function graphButton(label=_aux("aux.levels.ui.801a7d03ec92","View separate faucet graph")){if(!faucetShown())return '';const locked=progress().level<25;return '<button class="btn ghost small" data-level-action="faucet-graph"'+(locked?' disabled title="Unlocks at Player Level 25"':'')+'>'+escape(label)+(locked?_auxInline("aux.levels.ui.afbdbe7765f6"," · Level 25"):'')+'</button>'}
 function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P().cost(35,c),f=api.faucetConfig?.().claimRequirements||{},entries=Object.keys(c.costOverrides||{}).map(level=>Number(level)+1).sort((a,b)=>a-b);return ("<p class=\"inline-note\"><b"+" data-i18n=\"aux.levels.ui.c7a86c2c0ce1\""+">"+_auxEsc(_aux("aux.levels.ui.c7a86c2c0ce1","Configured XP requirements:"))+"</b> "+_auxInline("aux.levels.ui.9a7f29b03a8b","player level 25 → 26 currently needs")+" ")+(cost25===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost25))+_auxInline("aux.levels.ui.30e0c68a2ce9"," XP; level 35 → 36 currently needs ")+(cost35===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost35))+_auxInline("aux.levels.ui.810fce653994"," XP, including permanent reductions and any active Discount Potion. ")+(entries.length?_auxInline("aux.levels.ui.35c4d275bf62","Final normal entry-cost overrides apply to Levels {value1}, after permanent reductions. Discount Potion still takes another 10% off those normal requirements (rounded up). ",{value1:(entries.map(number).join(', '))}):'')+_auxInline("aux.levels.ui.0f11114f22aa","For other configured transitions from Level 35 onward, growth is ×")+(c.exponentialFactor||'?')+_auxInline("aux.levels.ui.d21bdcf685fc"," per level before integer rounding and permanent reductions; overridden entries do not use this formula. Faucet levels 3 / 14 use ")+(f[3]?number(f[3]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' / '+(f[14]?number(f[14]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' claims. '+_auxInline('interest.costNeutral','Interest rate and its actual cap never increase these XP requirements. These balancing defaults can be adjusted in a later update.')+'</p>'}
   // Both surfaces use the selected committed PROFILE. No polling, game-grid

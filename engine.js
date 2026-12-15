@@ -156,7 +156,7 @@
     }catch(_){return false;}
   }
   function validateRunVersion(s) {
-    try{if('world' in s&&!worldRecord(s.world))return false;if(!validateRunMode(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
+    try{if('world' in s&&!worldRecord(s.world))return false;if(!validateRunMode(s)||!validStudyRun(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
   }
   // Optional classic-RUN data only. An absent field is exactly zero charge;
   // 100 is a trigger, not a stored meter state. No migration or external receipt.
@@ -696,11 +696,12 @@
     stone: 'Stone: +50 Chips; no rank or suit; always scores when played.',
     gold: 'Gold: $3 if held at the end of a winning round.',
     lucky: 'Lucky: independent 1 in 5 chance for +20 Mult and 1 in 15 chance for $20 each scoring trigger.',
-    chitin: 'Chitin: +40 Chips when scored and never cut by a Boss; keeps rank and suit; cannot be debuffed; +1 Mult while held in hand.'
+    chitin: 'Chitin: +40 Chips when scored and never cut by a Boss; keeps rank and suit; cannot be debuffed; +1 Mult while held in hand.',
+    anyrank: 'Any rank: counts as every rank when the hand is classified; keeps its printed rank for Chips and rank effects.'
   };
   // Bug Pack only: Chitin never enters the native random enhancement rolls, so
   // standard packs, Illusion and the Hanged-Man style Tarots keep their pools.
-  var ROLL_ENHANCEMENTS=['bonus','mult','wild','glass','steel','stone','gold','lucky'];
+  var ROLL_ENHANCEMENTS=['bonus','mult','wild','glass','steel','stone','gold','lucky','anyrank'];
   var EDITIONS = {foil: 'Foil: +50 Chips when scored.', holo: 'Holographic: +10 Mult when scored.', poly: 'Polychrome: X1.5 Mult when scored.', negative: 'Negative: +1 inventory slot for this item.'};
   var SEALS = {red: 'Red Seal: retriggers this card once, including held-in-hand effects.', blue: 'Blue Seal: creates the Planet for the last played hand when held at round end, if there is room.', gold: 'Gold Seal: earns $3 each time this card scores.', purple: 'Purple Seal: creates a random Tarot when discarded, if there is room.'};
   // Vanilla cumulative stakes / Ante 1-8 tables:
@@ -739,9 +740,13 @@
     ['twilight','Twilight Deck','#a18bd5','+1 hand size and +1 consumable slot.'],
     ['prism','Prism Deck','#76cfc6','All 52 starting cards are Wild: they count as every suit.'],
     ['sprout','Sprout Deck','#86b66c','All starting ranks 2–5 are Bonus cards: +30 Chips when scored.'],
-    ['bugs','Bug Deck','#8f9d3a','Start with 4 Chitin cards. Their ranks and suits come from the seed.']
+    ['bugs','Bug Deck','#8f9d3a','Start with 4 Chitin cards. Their ranks and suits come from the seed.'],
+    ['study','Study Deck','#c8b04a','+3 hand size. Every card asks a Spanish History question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.']
   ].map(function (d) { return {id: d[0], name: d[1], colour: d[2], description: d[3]}; });
   decks.slice(15).forEach(function(d){d.unlockLevel=29;});
+   // The Study Deck is new in v19-26·z, so it belongs to the level-45 set: the
+   // level-29 patch note is history and still lists the six decks it shipped.
+   decks.forEach(function(d){if(d.id==='study')d.unlockLevel=45;});
   // Only selection/presentation expands; the original catalog remains the
   // fixed Completionist deck set and the previous-deck unlock chain.
   const COLOURFUL=Object.freeze({id:'colourful',name:'Colourful Deck',colour:'#bb83d4',unlockRank:RANK_COLOURFUL,description:'Each new playing card has a 1 in 3 chance of a colour. Red + green, blue + orange and yellow + purple each multiply base Mult by 1.5 per scored pair.'});
@@ -750,7 +755,7 @@
   function deckDefinition(id){return playableDecks.find(function(d){return d.id===id;});}
   // Enhanced decks are a NEW-run contract. Missing snapshot always means the
   // historical deck, even after the live player-level sync passes Level 45.
-  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.'};
+  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.',study:'+3 hand size. Every card asks a Spanish History question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.'};
   var ERRATIC_KEYS=['hands','discards','handSize','jokerSlots','consumableSlots','money'];
   function dataFields(value,keys){if(!value||typeof value!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(value)))return false;var names=Reflect.ownKeys(value);return names.length===keys.length&&names.every(function(k){var d=Object.getOwnPropertyDescriptor(value,k);return keys.indexOf(k)>=0&&d&&d.enumerable&&Object.prototype.hasOwnProperty.call(d,'value');});}
   function validateDeckProfile(s){try{if(!s||!('deckProfile' in s))return true;var d=Object.getOwnPropertyDescriptor(s,'deckProfile');if(!d||!d.enumerable||!Object.prototype.hasOwnProperty.call(d,'value'))return false;var p=d.value,erratic=s.deckId==='erratic';return dataFields(p,['version','startingLevel','deckId'].concat(erratic?['stats']:[]))&&p.version===1&&Number.isInteger(p.startingLevel)&&p.startingLevel>=45&&p.startingLevel<=100&&p.deckId===s.deckId&&Object.prototype.hasOwnProperty.call(DECK45_DESCRIPTIONS,p.deckId)&&(!erratic||dataFields(p.stats,ERRATIC_KEYS)&&ERRATIC_KEYS.every(function(k){return Number.isInteger(p.stats[k])&&p.stats[k]>=1&&p.stats[k]<=10;}));}catch(_){return false;}}
@@ -1118,7 +1123,7 @@
     ['strength','Strength','Increase rank of 1 or 2 selected cards by 1; Ace wraps to 2.'],['hanged_man','The Hanged Man','Destroy 1 or 2 selected playing cards.'],
     ['death','Death','Select exactly 2 cards. Transform the leftmost card into a copy of the rightmost; the leftmost keeps its stable ID. Hand order decides left/right; collection order is used outside play.'],
     ['temperance','Temperance','Gain the total sell value of your Jokers, up to $50.'],['devil','The Devil','Enhance 1 selected card to Gold.'],
-    ['tower','The Tower','Enhance 1 selected card to Stone.'],['chrysalis','The Chrysalis','Enhance 1 to 2 selected cards to Chitin.'],['star','The Star','Convert 1 to 3 selected cards to Diamonds.'],
+    ['tower','The Tower','Enhance 1 selected card to Stone.'],['chrysalis','The Chrysalis','Enhance 1 to 2 selected cards to Chitin.'],['chameleon','The Chameleon','Enhance 1 to 2 selected cards to Chameleon.'],['star','The Star','Convert 1 to 3 selected cards to Diamonds.'],
     ['moon','The Moon','Convert 1 to 3 selected cards to Clubs.'],['sun','The Sun','Convert 1 to 3 selected cards to Hearts.'],
     ['judgement','Judgement','Create a random non-Legendary Joker, if there is room.'],['world','The World','Convert 1 to 3 selected cards to Spades.']
   ].map(function (t) { return {id:t[0], name:t[1], description:t[2], type:'tarot', price:t[0]==='chrysalis'?4:3}; });
@@ -1735,9 +1740,120 @@
     s.jokers=order.filter(function(id){return keep[id];}).map(function(id){return byUid[id];});
     s.jokerReserve=order.filter(function(id){return !keep[id];}).map(function(id){return byUid[id];});s.jokerReserveOrder=order;
   }
+  /* ---- Study Deck ---------------------------------------------------------
+     Every playing card carries one permanent Spanish-History question from the
+     252-question bank, a colour tier (0 = none) and permanent bonus Chips. All
+     of it is optional data: a run without these fields is a run without the
+     deck, and every older save keeps loading untouched. */
+  var STUDY_BANK_SIZE=252,STUDY_TIER_MULT=[0,1,2,3,4,5,6,7,8],STUDY_TIER_NAMES=['','Red','Orange','Yellow','Green','Blue','Purple','Pink','Black'];
+  var studyBankCache=null,studyOrders=Object.create(null),studyOrderKeys=[];
+  function studyQuestions() {
+    if(studyBankCache)return studyBankCache;
+    var bank=typeof globalThis!=='undefined'?globalThis.BOStudyQuestions:null;
+    if(!Array.isArray(bank)&&typeof require==='function'){try{bank=require('./study-questions-es.js');}catch(_){bank=null;}}
+    check(Array.isArray(bank)&&bank.length===STUDY_BANK_SIZE,'Load the Study question bank before the engine.');
+    studyBankCache=bank;return bank;
+  }
+  // The seed fixes one order for the whole bank: the starting deck gets distinct
+  // questions and every card added later continues the same sequence.
+  function studyOrder(s) {
+    var key=String(s&&s.seed!==undefined?s.seed:''),cached=studyOrders[key];
+    if(cached)return cached;
+    var arr=[],i=0,dice={rng:hash(key+'|study-deck')};
+    for(i=0;i<STUDY_BANK_SIZE;i++)arr.push(i);
+    for(i=STUDY_BANK_SIZE-1;i>0;i--){var j=int(dice,i+1),swap=arr[i];arr[i]=arr[j];arr[j]=swap;}
+    if(studyOrderKeys.length>=6){studyOrderKeys.forEach(function(k){delete studyOrders[k];});studyOrderKeys.length=0;}
+    studyOrderKeys.push(key);studyOrders[key]=arr;return arr;
+  }
+  function isStudyRun(s) {return !!s&&s.deckId==='study';}
+  function studyWrongCount(s) {return s&&Number.isInteger(s.studyWrong)&&s.studyWrong>0?s.studyWrong:0;}
+  function studyAssign(s,c) {
+    if(!isStudyRun(s))return c;
+    var seq=s.studySeq||0;
+    c.studyQ=studyOrder(s)[seq%STUDY_BANK_SIZE];s.studySeq=seq+1;c.studyTier=0;c.studyChips=0;return c;
+  }
+  function studyChoice(s,c,choice) {
+    var index=c.studyQ;
+    check(Number.isInteger(index)&&index>=0&&index<STUDY_BANK_SIZE,'This Study card has no question.');
+    check(Number.isInteger(choice)&&choice>=0&&choice<4,'Answer every Study card with one of its four options.');
+    return choice===studyQuestions()[index].a;
+  }
+  // Pure preview of one answer: the table paints it, the play path commits it.
+  function studyEffect(s,c,correct) {
+    var tier=Number.isInteger(c.studyTier)?c.studyTier:0,chips=Number.isInteger(c.studyChips)?c.studyChips:0;
+    if(!correct)return {correct:false,xp:0,tier:tier,tierAfter:tier,mult:STUDY_TIER_MULT[tier],multAfter:STUDY_TIER_MULT[tier],chips:chips,streak:0};
+    var streak=(Number.isInteger(s.studyStreak)?s.studyStreak:0)+1;
+    var after=tier%8+1;return {correct:true,xp:Math.min(15,4+streak),tier:tier,tierAfter:after,mult:STUDY_TIER_MULT[tier],multAfter:STUDY_TIER_MULT[after],chips:chips+5,streak:streak};
+  }
+  function studyQuiz(s,ids) {
+    if(!isStudyRun(s))return [];
+    var bank=studyQuestions();
+    return selected(s,ids,s.hand,selectionLimit(s),1).map(function(c){
+      var q=bank[c.studyQ];
+      return {id:c.id,rank:c.rank,suit:c.suit,stone:c.enhancement==='stone',tier:Number.isInteger(c.studyTier)?c.studyTier:0,question:{id:q.id,q:q.q,o:q.o.slice()}};
+    });
+  }
+  function studyCheck(s,id,choice) {
+    check(isStudyRun(s),'This run has no Study questions.');
+    var c=s.hand.find(function(x){return x.id===id;});
+    check(c,'A Study card is not in hand.');
+    var correct=studyChoice(s,c,choice);
+    return Object.assign(studyEffect(s,c,correct),{id:c.id,choice:choice});
+  }
+  // Authoritative grading. The table only ever submits card ids and option indices.
+  function studyGrade(s,cards,answers) {
+    if(!isStudyRun(s))return;
+    check(answers!==null&&typeof answers==='object'&&!Array.isArray(answers),'Study answers are required for this deck.');
+    var keys=Reflect.ownKeys(answers).filter(function(k){return typeof k==='string';});
+    check(keys.length===cards.length,'Answer every played card exactly once.');
+    var marks=typeof s.studyMarks==='string'?s.studyMarks:'';
+    cards.forEach(function(c){
+      check(Object.prototype.hasOwnProperty.call(answers,c.id),'Every played card must be answered.');
+      var effect=studyEffect(s,c,studyChoice(s,c,answers[c.id]));
+      marks+=effect.correct?'C':'W';
+      if(effect.correct){
+        c.studyChips=effect.chips;c.studyTier=effect.tierAfter;s.studyStreak=effect.streak;
+        progressEvent(s,'study-answer',effect.xp,{studyStreak:effect.streak});
+      }else{
+        s.studyStreak=0;s.studyWrong=studyWrongCount(s)+1;c.studyDown=true;c.debuffed=true;
+      }
+    });
+    s.studyMarks=marks;
+  }
+  function validStudyRun(s) {
+    var study=isStudyRun(s),names=['studyQ','studyTier','studyChips','studyDown'],runNames=['studyWrong','studyStreak','studySeq','studyMarks'];
+    function clean(c){return !c||typeof c!=='object'||!names.some(function(k){return Object.prototype.hasOwnProperty.call(c,k);});}
+    if(!study){
+      if(runNames.some(function(k){return k in s;}))return false;
+      var loose=[].concat(Array.isArray(s.cards)?s.cards:[],Array.isArray(s.hand)?s.hand:[],Array.isArray(s.drawPile)?s.drawPile:[],Array.isArray(s.discardPile)?s.discardPile:[],(s.shop?.items||[]).map(function(r){return r&&r.card;}),(s.pack?.choices||[]).map(function(r){return r&&r.card;}));
+      return loose.every(clean);
+    }
+    if(!runNames.every(function(k){return modeField(s,k);}))return false;
+    if(!Number.isInteger(s.studySeq)||s.studySeq<0||s.studySeq>10000000)return false;
+    if(!Number.isInteger(s.studyWrong)||s.studyWrong<0||s.studyWrong>1000000)return false;
+    if(!Number.isInteger(s.studyStreak)||s.studyStreak<0||s.studyStreak>1000000)return false;
+    if(typeof s.studyMarks!=='string'||s.studyMarks.length>1000000||/[^CW]/.test(s.studyMarks))return false;
+    // The answer log must reproduce the counters the run carries.
+    var wrong=0,streak=0,i=0;
+    for(i=0;i<s.studyMarks.length;i++){if(s.studyMarks.charAt(i)==='W'){wrong++;streak=0;}else streak++;}
+    if(wrong!==s.studyWrong||streak!==s.studyStreak)return false;
+    // Every paid correct answer must be the streak it was actually paid at.
+    var events=Array.isArray(s.progressEvents)?s.progressEvents.filter(function(e){return e&&e.kind==='study-answer';}):[];
+    if(events.length){
+      var cursor=0,paid=0;
+      for(i=0;i<s.studyMarks.length&&cursor<events.length;i++){
+        if(s.studyMarks.charAt(i)==='W'){paid=0;continue;}
+        var e=events[cursor++];paid++;
+        if(!modeField(e,'studyStreak')||e.studyStreak!==paid)return false;
+        if(e.baseXp!==Math.min(15,4+paid))return false;
+      }
+      if(cursor!==events.length)return false;
+    }
+    return true;
+  }
   function summary(s,ignoreManacle) {
     var n=s.jokers.filter(function(j){return j.edition==='negative';}).length,enhanced=enhancedDeck(s),stats=erraticStats(s),tier=rankRewardTier(s);
-    var hand=(stats?stats.handSize:8+(s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=43&&s.playerLevel<=100?1:0))+potionEffects(s).handSizeBonus+(level10DealActive(s)?1:0)+(s.deckId==='painted'?(enhanced?3:2):0)+(s.deckId==='twilight'?(enhanced?2:1):0)-(enhanced&&s.deckId==='black'?1:0)+(s.handSizeBonus||0)+(owned(s,'paint_brush')?1:0)+(owned(s,'palette')?1:0)+count(s,'juggler')+2*count(s,'troubadour')-count(s,'merry_andy')-2*count(s,'stuntman')+2*count(s,'dry_bones');
+    var hand=(stats?stats.handSize:8+(s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=43&&s.playerLevel<=100?1:0))+potionEffects(s).handSizeBonus+(level10DealActive(s)?1:0)+(s.deckId==='painted'?(enhanced?3:2):0)+(s.deckId==='twilight'?(enhanced?2:1):0)+(s.deckId==='study'?3:0)-(enhanced&&s.deckId==='black'?1:0)+(s.handSizeBonus||0)+(owned(s,'paint_brush')?1:0)+(owned(s,'palette')?1:0)+count(s,'juggler')+2*count(s,'troubadour')-count(s,'merry_andy')-2*count(s,'stuntman')+2*count(s,'dry_bones');
     s.jokers.forEach(function(j){var hs=jokerScaling(s,j);if(hs&&hs.handsize!==undefined&&isJokerActive(j))hand+=hs.handsize;});
     if(tier>=2)hand++;
     if(tier>=11)hand++;
@@ -1812,12 +1928,18 @@
   }
   function validRunCardLayers(s){try{inspectRunCardLayers(s);return true;}catch(_){return false;}}
   function inspectRunCardLayers(s){
-    var colourful=s.deckId===COLOURFUL.id;
+    var colourful=s.deckId===COLOURFUL.id,study=s.deckId==='study';
     check(!['rankStartHand','colourfulHue','colourfulPairs'].some(function(k){return k in s;}),'Rank starting choices and card colours are not top-level RUN fields.');
     check(colourful===('colourfulDeck' in s)&&(!colourful||modeField(s,'deckId')&&modeField(s,'colourfulDeck')&&dataFields(s.colourfulDeck,['version'])&&s.colourfulDeck.version===1&&rankBenefitRun(s)&&!['challenge','challengeId','challengeMode','dailyChallenge','_challenge'].some(function(k){return k in s;})),'Invalid Colourful Deck run.');
     function zap(c){if(!c||typeof c!=='object'||!('zapped' in c))return false;check(modeField(c,'zapped')&&c.zapped===true,'Invalid saved Zap mark.');return true;}
     function hue(c){var ix=colourfulHueIndex(c);check(colourful||ix<0,'Playing-card colour requires the Colourful Deck.');return ix;}
-    function marks(c){return (zap(c)?8:0)+cardLayerBits(c)+16*(hue(c)+1)+256*sagaCardBits(c);}
+    function studyKey(c){
+      if(!study||!c||typeof c!=='object')return '';
+      check(Number.isInteger(c.studyQ)&&c.studyQ>=0&&c.studyQ<STUDY_BANK_SIZE&&Number.isInteger(c.studyTier)&&c.studyTier>=0&&c.studyTier<=8&&Number.isInteger(c.studyChips)&&c.studyChips>=0&&c.studyChips%5===0,'Invalid saved Study question, colour or bonus Chips.');
+      check(!('studyDown' in c)||c.studyDown===true,'Invalid saved Study debuff.');
+      return c.studyQ+'.'+c.studyTier+'.'+c.studyChips+(c.studyDown===true?'d':'');
+    }
+    function marks(c){var bits=(zap(c)?8:0)+cardLayerBits(c)+16*(hue(c)+1)+256*sagaCardBits(c);return study?bits+'|'+studyKey(c):bits;}
     var marked=colourful?new Map():null,used=colourful?new Set():null;
     if(Array.isArray(s.cards))for(var c of s.cards){var bits=marks(c);if(colourful||bits){var id=String(c.id);if(!marked)marked=new Map();check(!colourful||!marked.has(id),'Duplicate canonical Colourful Deck card.');marked.set(id,bits);}}
     for(var pile of [s.hand,s.drawPile,s.discardPile])if(Array.isArray(pile))for(var c of pile)if(c){var id=String(c.id);if(colourful){check(marked.has(id)&&!used.has(id),'Unknown or duplicate Colourful Deck pile card.');used.add(id);}check(marks(c)===(marked?.get(id)||0),'Mismatched Zap, colour or modifier layers across RUN card piles.');}
@@ -2120,9 +2242,9 @@
   function newCard(s,rank,whichSuit) {
     var c={id:uid(s,'c'),rank:rank,suit:whichSuit,enhancement:null,edition:null,seal:null};
     if(s.colourfulDeck?.version===1){var dice={rng:hash('colourful-card-v1|'+c.id+'|'+s.seed)};if(int(dice,3)===0)c.colourfulHue=COLOURFUL_HUES[int(dice,6)];}
-    return c;
+    return studyAssign(s,c);
   }
-  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;return d;}
+  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;delete d.studyDown;return d;}
   function addCard(s,c,where) {s.cards.push(c);if(where==='hand')s.hand.push(c);else s.drawPile.push(c);s.jokers.forEach(function(j){if(j.id==='hologram'&&isJokerActive(j))j.counter+=0.25;});}
   function destroyCards(s,cards) {var ids={};cards.forEach(function(c){ids[c.id]=true;s.jokers.forEach(function(j){if(!isJokerActive(j))return;if(j.id==='glass_joker'&&c.enhancement==='glass')j.counter+=0.75;if(j.id==='canio'&&face(s,c))j.counter+=1;});});['cards','hand','drawPile','discardPile'].forEach(function(k){s[k]=s[k].filter(function(c){return !ids[c.id];});});pruneSagaLinks(s);}
   function retargetIdol(s,j) {var candidates=s.cards.filter(function(c){return c.enhancement!=='stone';}),target=candidates.length?pick(s,candidates):{rank:14,suit:'S'};j.targetRank=target.rank;j.targetSuit=target.suit;}
@@ -2378,8 +2500,55 @@
     if(best.key==='straight_flush'&&containsRoyalFlush(opts.state,cards))best.name='Royal Flush';
     return best;
   }
+  // v19-26·y: one enhancement counts as ANY rank.  The printed rank never
+  // changes (Chips, rank jokers and the GBedXP rule keep reading it); only the
+  // classification is re-run over a bounded, deterministic set of assignments.
+  var WILD_RANK_ENH='anyrank';
+  function wildRankIndices(cards) {
+    var out=[];
+    for(var i=0;i<cards.length;i++){var c=cards[i];if(c&&c.enhancement===WILD_RANK_ENH&&!c.debuffed)out.push(i);}
+    return out;
+  }
+  // At most 18 plans, whatever the hand: one per printed rank (pairs, trips,
+  // quads, full houses), one per five-rank straight window (straights, straight
+  // flushes, royal flushes), the identity plan (keeps every printed rank) and
+  // one all-aces plan (so wilds can group among themselves).  Six wilds cost the
+  // same as one: the plan count depends on the hand, never on 14^wilds.
+  function wildRankPlans(cards,wild) {
+    var printed=[],plans=[];
+    for(var i=0;i<cards.length;i++){var c=cards[i];if(wild.indexOf(i)<0&&c.enhancement!=='stone'&&printed.indexOf(c.rank)<0)printed.push(c.rank);}
+    printed.sort(function(a,b){return b-a;});
+    plans.push(wild.map(function(i){return cards[i].rank;}));
+    printed.forEach(function(rank){plans.push(wild.map(function(){return rank;}));});
+    plans.push(wild.map(function(){return 14;}));
+    for(var low=1;low<=10;low++){
+      var window=low===1?[2,3,4,5,14]:[low,low+1,low+2,low+3,low+4],missing=[];
+      window.forEach(function(rank){if(printed.indexOf(rank)<0)missing.push(rank);});
+      if(!missing.length)continue;
+      var top=window[window.length-1];
+      plans.push(wild.map(function(_,k){return missing[k]!==undefined?missing[k]:top;}));
+    }
+    return plans;
+  }
+  function evaluateWithWildRanks(cards,opts,wild,run) {
+    var plans=wildRankPlans(cards,wild),order=Object.keys(HANDS),best=null,bestRank=-1,bestKept=-1,bestSum=-1;
+    for(var p=0;p<plans.length;p++){
+      var plan=plans[p],assigned={},kept=0,sum=0;
+      wild.forEach(function(i,k){var rank=plan[k];assigned[i]=rank;sum+=rank;if(rank===cards[i].rank)kept++;});
+      var clone=cards.map(function(c,i){return assigned[i]===undefined?c:Object.assign({},c,{rank:assigned[i]});});
+      var result=run(clone,Object.assign({},opts,{plainWild:true})),rank=order.indexOf(result.key);
+      // Deterministic tie-break: strongest hand, then the assignment that keeps
+      // the most printed ranks, then the highest ranks, then the earliest plan.
+      if(rank>bestRank||(rank===bestRank&&(kept>bestKept||(kept===bestKept&&sum>bestSum)))){
+        best=result;bestRank=rank;bestKept=kept;bestSum=sum;
+        best.wild={cards:wild.slice(),ranks:plan.slice(),plans:plans.length,plan:p};
+      }
+    }
+    return best;
+  }
   function evaluate(cards,opts) {
     opts=opts||{};check(Array.isArray(cards)&&cards.length>0&&cards.length<=6,'A poker hand must contain 1 to 6 cards.');
+    if(!opts.plainWild){var wildRanked=wildRankIndices(cards);if(wildRanked.length)return evaluateWithWildRanks(cards,opts,wildRanked,evaluate);}
     var ranked=[],groups={};cards.forEach(function(c,i){check(c&&Number.isInteger(c.rank)&&c.rank>=2&&c.rank<=14&&SUITS.indexOf(c.suit)>=0,'Invalid playing card.');if(c.enhancement!=='stone'){ranked.push(i);(groups[c.rank]||(groups[c.rank]=[])).push(i);}});
     var gs=Object.keys(groups).map(function(k){return groups[k];}).sort(function(a,b){return b.length-a.length||cards[b[0]].rank-cards[a[0]].rank;});
     if(cards.length===6)return evaluateSix(cards,opts,ranked,gs);
@@ -2409,6 +2578,7 @@
     });});
   }
   function evaluateSeven(cards,opts){
+    if(!opts.plainWild){var wildSeven=wildRankIndices(cards);if(wildSeven.length)return evaluateWithWildRanks(cards,opts,wildSeven,evaluateSeven);}
     // Same native hand ordering/rank tie-break as evaluateSix. In a true tie
     // honor first physical subset, preferring the one that omits the latest card.
     const order=Object.keys(HANDS),contains={pair:false,two_pair:false,three:false,four:false,straight:false,flush:false};
@@ -2425,7 +2595,9 @@
     }
     best.contains=contains;return best;
   }
-  function evaluateRun(s,cards) {var opts={fourFingers:has(s,'four_fingers'),shortcut:has(s,'shortcut'),state:s},r=cards.length===7?evaluateSeven(cards,opts):evaluate(cards,opts);r.royalFlush=containsRoyalFlush(s,cards);if(cards.length===7&&r.key==='straight_flush'&&r.royalFlush)r.name='Royal Flush';return r;}
+  function evaluateRun(s,cards) {var opts={fourFingers:has(s,'four_fingers'),shortcut:has(s,'shortcut'),state:s},r=cards.length===7?evaluateSeven(cards,opts):evaluate(cards,opts);var royals=cards;
+    if(r.wild)royals=cards.map(function(c,i){var k=r.wild.cards.indexOf(i);return k<0?c:Object.assign({},c,{rank:r.wild.ranks[k]});});
+    r.royalFlush=containsRoyalFlush(s,royals);if(cards.length===7&&r.key==='straight_flush'&&r.royalFlush)r.name='Royal Flush';return r;}
   function sagaScoringCards(s,cards,r){
     if(has(s,'fish_bone'))return s.hand.filter(c=>cards.includes(c)).slice(0,Math.ceil(cards.length/2));
     return has(s,'splash')||has(s,'cheep_cheep')||has(s,'dolphin')?cards.slice():r.indices.map(i=>cards[i]);
@@ -2468,6 +2640,12 @@
     // Boss targets round up so the global difficulty never loses a fraction.
     var curseTarget=curseOf(s)?.id==='double_target'?2:1;var raw=base*factor*(s.deckId==='plasma'&&!enhancedDeck(s)?2:1),levelFactor=roundBlindFactor(s),rounded=levelFactor===1?(isBoss?Math.ceil(raw):Math.floor(raw)):Math.ceil(raw*levelFactor),target=finite(Math.ceil(rounded*foodFactor*curseTarget));
     if(has(s,'locust'))target=Math.max(1,Math.floor(target*0.8));
+    // Study Deck: every wrong answer raises the requirement for the rest of the
+    // run. One multiplication from the base keeps the exact figure (300, 303,
+    // 306.03, 309.09) with no accumulated drift, and the requirement really is
+    // fractional: the HUD shows it trimmed and the score is compared to it as is.
+    var studyWrong=studyWrongCount(s);
+    if(studyWrong){var studyScaled=target*Math.pow(1.01,Math.min(studyWrong,2000));target=isFinite(studyScaled)?Math.max(1,Math.round(studyScaled*100)/100):Number.MAX_SAFE_INTEGER;}
     var info={name:s.blindIndex===0?'Small Blind':s.blindIndex===1?'Big Blind':boss.name,description:isBoss?(disabled?'Boss ability disabled. Defeat this Blind and cash out as usual.':boss.description):'Score enough Chips before your hands run out.',target:target,reward:s.blindIndex===0?stake.smallBlindReward:s.blindIndex===1?4:5+(rankBenefitRun(s)&&rankRewardTier(s)>=RANK_COLOURFUL?3:0)+(levelBenefit(s,49)?3:0),canSkip:s.phase==='select'&&s.blindIndex<2,tag:clone(tagById[s.blindTags[s.blindIndex]||'handy'])};if(info.tag&&info.tag.id==='orbital'){var ot=orbitalTarget(s);if(ot)info.tag.target={hand:ot,name:HANDS[ot][0],levels:ORBITAL_LEVELS};}return info;
   }
   function nextBlind(s) { clearJokerFaceDown(s);if(s.blindIndex===2){if(s.rankBossSkip&&s.rankBossSkip.spent!==true)delete s.rankBossSkip;s.ante++;s.blindIndex=0;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];s.antePlayed=[];s.bossRerolled=false;}else s.blindIndex++;s.stats.highestAnte=Math.max(s.stats.highestAnte,s.ante);}
@@ -2510,6 +2688,8 @@
     setHandSort(s,Object.prototype.hasOwnProperty.call(options,'handSortMode')?options.handSortMode:'rank');
     setLevel10Deal(s,Object.prototype.hasOwnProperty.call(options,'level10Deal')?options.level10Deal:false);s.handDrawOrder=[];
     if(coinUnlocks!==null)s.coinUnlocks=coinUnlocks;
+    // A Study run always carries its own counters; every other deck never does.
+    if(deckId==='study'){s.studyWrong=0;s.studyStreak=0;s.studySeq=0;s.studyMarks='';}
     if(deckId==='magic'){s.vouchers.crystal_ball=true;if(enhanced)s.vouchers.omen_globe=true;}if(deckId==='nebula'){s.vouchers.telescope=true;if(enhanced)s.vouchers.observatory=true;}if(deckId==='zodiac'){s.vouchers.tarot_merchant=true;s.vouchers.planet_merchant=true;s.vouchers.overstock=true;if(enhanced)['tarot_tycoon','planet_tycoon','overstock_plus','reroll_surplus','reroll_glut'].forEach(function(id){s.vouchers[id]=true;});}
     SUITS.forEach(function(whichSuit){for(var rank=2;rank<=14;rank++){if(deckId==='abandoned'&&rank>=11&&rank<=13)continue;var c=newCard(s,deckId==='erratic'?int(s,13)+2:rank,deckId==='erratic'?pick(s,SUITS):deckId==='checkered'?(whichSuit==='C'?'S':whichSuit==='D'?'H':whichSuit):whichSuit);if(deckId==='prism')c.enhancement='wild';if(deckId==='sprout'&&rank<=(enhanced?10:5))c.enhancement='bonus';s.cards.push(c);}});
     // Bug Deck: Chitin cards whose ranks and suits come from the seed. The
@@ -2525,7 +2705,7 @@
     s.startingDeckSize=s.cards.length;s.bossId=pickBoss(s);s.blindTags=[pick(s,tags).id,pick(s,tags).id];refresh(s);
     if(deckId==='magic'){addConsumable(s,'fool');addConsumable(s,'fool');}if(deckId==='ghost'){addConsumable(s,'hex');if(enhanced)addConsumable(s,'ankh');}note(s,'Started '+deck.name+'. Seed: '+seed);if(rush){s.phase='shop';if(sourceProfile===undefined)generateShop(s);else withBankrollSource(s,sourceProfile,function(){generateShop(s);});check(validateRunVersion(s),'Boss Rush constructor needs attention.');note(s,'Boss Rush: opening shop, then five distinct Bosses.');}return s;
   }
-  function applyDebuffs(s,reward) {var newlyDebuffed=false;s.cards.forEach(function(c){var before=!!c.debuffed;c.debuffed=false;if(c.enhancement!=='chitin'&&(activeBoss(s,'club')&&suit(c,'C',s)||activeBoss(s,'goad')&&suit(c,'S',s)||activeBoss(s,'window')&&suit(c,'D',s)||activeBoss(s,'head')&&suit(c,'H',s)||activeBoss(s,'plant')&&face(s,c)||activeBoss(s,'pillar')&&s.antePlayed.indexOf(c.id)>=0||activeBoss(s,'earwig')&&c.rank>=2&&c.rank<=5||activeBoss(s,'verdant_leaf')))c.debuffed=true;if(c.debuffed&&!before)newlyDebuffed=true;});if(reward&&newlyDebuffed)recordBossEffect(s,s.bossId,'debuff-application');}
+  function applyDebuffs(s,reward) {var newlyDebuffed=false;s.cards.forEach(function(c){var before=!!c.debuffed;c.debuffed=false;if(c.studyDown)c.debuffed=true;if(c.enhancement!=='chitin'&&(activeBoss(s,'club')&&suit(c,'C',s)||activeBoss(s,'goad')&&suit(c,'S',s)||activeBoss(s,'window')&&suit(c,'D',s)||activeBoss(s,'head')&&suit(c,'H',s)||activeBoss(s,'plant')&&face(s,c)||activeBoss(s,'pillar')&&s.antePlayed.indexOf(c.id)>=0||activeBoss(s,'earwig')&&c.rank>=2&&c.rank<=5||activeBoss(s,'verdant_leaf')))c.debuffed=true;if(c.debuffed&&!before&&!c.studyDown)newlyDebuffed=true;});if(reward&&newlyDebuffed)recordBossEffect(s,s.bossId,'debuff-application');}
   function draw(s,n,afterPlay) {var concealed=false;for(var i=0;i<n&&s.drawPile.length;i++){var c=s.drawPile.pop(),before=!!c.faceDown;c.faceDown=!!(activeBoss(s,'house')&&s.roundHands===0&&s.roundDiscards===0||activeBoss(s,'fish')&&afterPlay||activeBoss(s,'wheel')&&chance(s,7)||activeBoss(s,'mark')&&face(s,c));if(c.faceDown&&!before)concealed=true;s.hand.push(c);}if(concealed)recordBossEffect(s,s.bossId,'face-down-draw');applyDebuffs(s,true);if(activeBoss(s,'cerulean_bell')&&s.hand.length){s.forcedCardId=pick(s,handInDrawOrder(s)).id;recordBossEffect(s,'cerulean_bell','forced-selection');}else s.forcedCardId=null;sortHand(s);}
   function refill(s,afterPlay,playedMomentumDelta) {
     refresh(s);
@@ -2629,7 +2809,7 @@
     if(curseOf(s)?.id==='no_discards'){s.discards=0;v.discardsPerRound=0;}
     if(tier>=10){s.hands=++v.handsPerRound;s.rankRoundBudget={version:1,round:s.round,extraHand:1};}
     if(s.blindIndex===2)tryPotionBossDisable(s);
-    s.cards.forEach(function(c){delete c.faceDown;delete c.debuffed;});s.drawPile=shuffle(s,s.cards.slice());if(tutorial)s.drawPile=TutorialPolicy.order(s.cards,tutorial);s.hand=[];s.handDrawOrder=[];s.discardPile=[];
+    s.cards.forEach(function(c){delete c.faceDown;delete c.debuffed;delete c.studyDown;});s.drawPile=shuffle(s,s.cards.slice());if(tutorial)s.drawPile=TutorialPolicy.order(s.cards,tutorial);s.hand=[];s.handDrawOrder=[];s.discardPile=[];
     if(s.progressionEnabled===true||has(s,'mothim'))s.metaBossStart={round:s.round,handPenalty:activeBoss(s,'needle')?Math.max(0,v.handsPerRound-1):0,discardPenalty:activeBoss(s,'water')?v.discardsPerRound:0};
     if(activeBoss(s,'water')){if(s.discards>0)recordBossEffect(s,'water','discard-limit');s.discards=0;}
     if(activeBoss(s,'needle')){if(s.hands>1)recordBossEffect(s,'needle','hand-limit');s.hands=1;}
@@ -2947,6 +3127,8 @@
           if(c.sagaIce)C([5,10,30][c.sagaIce.stage-1],['Ice','Packed Ice','Frozen'][c.sagaIce.stage-1]);
          if(roundBoss==='carbon_plate'&&t>0&&c.bonusChips)bossScore('permanent-chip-limit','no permanent bonus Chips on '+label);
          else C(c.bonusChips||0,'Permanent bonus');
+        if(c.studyChips){if(roundBoss==='carbon_plate'&&t>0){if(!c.bonusChips)bossScore('permanent-chip-limit','no permanent bonus Chips on '+label);}else C(c.studyChips,'Study');}
+        if(c.studyTier)M(STUDY_TIER_MULT[c.studyTier]||0,'Study '+STUDY_TIER_NAMES[c.studyTier]);
         if(c.enhancement==='bonus'){if(newBoss==='ribbon_press')bossScore('bonus-chip-loss','Bonus gives +18 Chips');C(newBoss==='ribbon_press'?18:30,'Bonus');}
         if(c.enhancement==='chitin')C(40,'Chitin');
          if(c.enhancement==='mult'){if(newBoss==='chalk_mill')bossScore('card-mult-loss','Mult card gives +2 Mult');M(newBoss==='chalk_mill'?2:4,'Mult card');}if(c.enhancement==='glass'){if(roundBoss==='faultline'&&mult>0)bossScore('glass-mult-loss','Glass gives ×1.65 Mult');X(roundBoss==='faultline'?1.65:2,'Glass');}
@@ -3464,11 +3646,13 @@
     if(s.jokers.length>=summary(s).jokerSlots||s.jokerReserve?.length){explain('Para-BiddyBud: no free Joker slot. No $33 was charged.');return;}
     var reward=randomJoker(s,'legendary');addJoker(s,reward.id);addMoney(s,-33);explain('Para-BiddyBud created '+reward.name+' · −$33.');
   }
-  function play(s,ids,options,battery,adderHidden) {yanmaNativeEngine.begin(s,practiceRuns.has(s));let yanmaCompleted=false;try{const result=(function(){
+  function play(s,ids,options,battery,adderHidden,answers) {yanmaNativeEngine.begin(s,practiceRuns.has(s));let yanmaCompleted=false;try{const result=(function(){
     // Legacy two-argument callers never gain Frenzy scoring authority from a
     // cached run level. The app supplies the actual profile level and one clock.
     var context=null,actualLevel;if(options!==undefined){check(Frenzy,'Load the Frenzy model before the engine.');context=Frenzy.context(options);actualLevel=context.actualLevel;if(context.actualLevel<33&&!physicalJoker(s,'eelecktrik_joker')&&!s.chargeFrenzy&&!s.dialgaBurst)context=null;}
     phase(s,['play']);check(s.hands>0,'No hands remain.');var cards=selected(s,ids,s.hand,selectionLimit(s,actualLevel),1);checkSagaSelection(s,cards);yanmaNativeEngine.selection(s,cards);
+    // Study Deck: every played card answers its question before anything scores.
+    if(isStudyRun(s)){var studyWrongBefore=studyWrongCount(s);studyGrade(s,cards,answers);if(studyWrongCount(s)!==studyWrongBefore)s.target=Math.max(s.target,blindInfo(s).target);}
      // lastResult remains on the table between blinds. Only compare within this one.
      const tracksMomentum=momentumRun(s),previous=tracksMomentum&&s.roundHands>0?s.lastResult?.total:undefined;
      // Snapshot the distinct submitted physical cards, not the scoring subset
@@ -4014,7 +4198,7 @@
     phase(s,['select','play','shop']);ids=ids||[];check(!activeBoss(s,'silverfish'),'The Silverfish: consumables cannot be used during this Blind.');check(Number.isInteger(index)&&s.consumables[index],'Choose an owned consumable.');var c=s.consumables[index],def=consumableById[c.id];check(def,'Unknown consumable.');s.consumables.splice(index,1);refresh(s);var targets,pool=s.phase==='play'?s.hand:s.cards;
     if(def.type==='planet'){level(s,def.hand,1+potionEffects(s).planetBonusLevels);s.planetTypes[def.id]=true;s.jokers.forEach(function(j){if(j.id==='constellation'&&isJokerActive(j))j.counter+=0.1;});}
     else {
-      var enhance={magician:['lucky',2],empress:['mult',2],hierophant:['bonus',2],lovers:['wild',1],chariot:['steel',1],justice:['glass',1],devil:['gold',1],tower:['stone',1],chrysalis:['chitin',2]},seals={talisman:'gold',deja_vu:'red',trance:'blue',medium:'purple'},suits={star:'D',moon:'C',sun:'H',world:'S'};
+      var enhance={magician:['lucky',2],empress:['mult',2],hierophant:['bonus',2],lovers:['wild',1],chariot:['steel',1],justice:['glass',1],devil:['gold',1],tower:['stone',1],chrysalis:['chitin',2],chameleon:['anyrank',2]},seals={talisman:'gold',deja_vu:'red',trance:'blue',medium:'purple'},suits={star:'D',moon:'C',sun:'H',world:'S'};
       if(enhance[c.id]){targets=targetCards(s,ids,1,enhance[c.id][1]);check(targets.every(function(x){return canSetNativeCardModifier(x,'enhancement',cap);}), 'A selected card already meets or exceeds the card modifier limit.');targets.forEach(function(x){x.enhancement=enhance[c.id][0];});}
       else if(seals[c.id]){targets=targetCards(s,ids,1,1);targets[0].seal=seals[c.id];}
       else if(suits[c.id]){targets=targetCards(s,ids,1,3);targets.forEach(function(x){x.suit=suits[c.id];});}
@@ -4081,13 +4265,17 @@
     check(c&&SUIT_NAMES[c.suit],'Unknown playing card.');if(c.faceDown)return 'Face-down card. Rank, suit and modifiers are hidden.';
     var lines=[c.enhancement==='stone'?'Stone card':(RANK_NAMES[c.rank]||c.rank)+' of '+SUIT_NAMES[c.suit]];if(c.enhancement)lines.push(ENHANCEMENTS[c.enhancement]||'Unknown enhancement.');else lines.push('Base card: +'+rankChips(c)+' Chips when scored.');if(c.paper)lines.push('Paper: +20 Chips, −3 Mult per scoring trigger.');if(c.edition)lines.push(EDITIONS[c.edition]||'Unknown edition.');if(c.emeraldLayers)lines.push('Emerald ×'+c.emeraldLayers+': ×5 Mult per layer per scoring trigger; 1 in 10 chance to break per scored hand.');if(c.seal)lines.push(SEALS[c.seal]||'Unknown Seal.');if(c.zapped===true)lines.push('Zapped: with Eelecktrik active, half this card’s base Chips become Charge.');if(c.bonusChips)lines.push('Permanent bonus: +'+c.bonusChips+' Chips when scored.');if(c.debuffed)lines.push('Debuffed: no Chips, card effects, edition, Seal or card-triggered Joker effects.');
     const layers=sagaCardLayers(c);if(c.sagaIce)lines.push(layers[0]+': +'+[5,10,30][c.sagaIce.stage-1]+' Chips per score. '+(c.sagaIce.stage===3?'×1.10 Mult while held. ':'')+'Blocks manual movement.');
-    if(c.sagaThorn)lines.push('Thorny: when scored, destroys the immediate played card on each side after scoring.');return lines.join('\n');
+    if(c.sagaThorn)lines.push('Thorny: when scored, destroys the immediate played card on each side after scoring.');
+    if(c.studyChips)lines.push('Study: +'+c.studyChips+' permanent Chips when scored.');
+    if(c.studyTier)lines.push('Study colour '+STUDY_TIER_NAMES[c.studyTier]+': +'+STUDY_TIER_MULT[c.studyTier]+' Mult when scored.');
+    if(c.studyDown)lines.push('Study: answered wrong this round; it does not score until the next round.');
+    return lines.join('\n');
   }
   const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,vouchers:vouchers,shopEditionOdds:shopEditionOdds,editionRank:editionRank,editionRollTable:editionRollTable,editionRollPreview:editionRollPreview,applyEdition:applyEdition,edition:edition,editionWeights:editionWeights,bosses:bosses,packs:PACKS,curses:CURSES,booster:BOOSTER_DEF,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
-    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
+    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,studyQuiz:studyQuiz,studyCheck:studyCheck,studyTierMult:function(t){return STUDY_TIER_MULT[t]||0;},studyBank:studyQuestions,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,interestAtCap:interestAtCap,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},
