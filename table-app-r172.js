@@ -2590,7 +2590,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7z';
+const BUILD_STAMP='v19-26\u00b7z2';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3167,7 +3167,8 @@ function studyQuizPaint(){
   const item=state.items[state.index],feedback=state.feedback,last=state.index===state.items.length-1;
   const tier=feedback?(feedback.correct?feedback.tierAfter:feedback.tier):item.tier;
   const next=feedback?viewScalarText(last?'uiC.study.resolve':'uiC.study.next',last?'Score the hand':'Next card'):'';
-  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><h2 class="study-quiz-title" id="study-quiz-title">${esc(viewScalarText('uiC.study.title','Study question'))}</h2><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p><div class="study-quiz-options">${[0,1,2,3].map(choice=>studyQuizOptionHTML(item,choice,feedback)).join('')}</div>${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`:'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
+  const title=item.title||viewScalarText('uiC.study.title','Study question'),block=item.block||'';
+  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><div class="study-quiz-headings"><h2 class="study-quiz-title" id="study-quiz-title">${esc(title)}</h2>${block?`<span class="study-quiz-block">${esc(block)}</span>`:''}</div><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p><div class="study-quiz-options">${item.question.o.map((_,choice)=>studyQuizOptionHTML(item,choice,feedback)).join('')}</div>${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`:'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
 }
 function studyQuizClick(event){
   const state=studyQuizState;if(!state)return;
@@ -3179,7 +3180,7 @@ function studyQuizClick(event){
   if(el.hasAttribute('data-study-next')){studyQuizAdvance();return;}
   if(state.feedback)return;
   const choice=Number(el.dataset.studyChoice),item=state.items[state.index];
-  if(!Number.isInteger(choice)||choice<0||choice>3)return;
+  if(!Number.isInteger(choice)||choice<0||choice>=item.question.o.length)return;
   let feedback=null;
   try{feedback=E.studyCheck(run,item.id,choice)}catch(error){toast(String(error&&error.message||error));return;}
   state.answers[item.id]=choice;state.results.push(feedback);state.feedback=feedback;

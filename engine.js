@@ -1742,41 +1742,50 @@
   }
   /* ---- Study Deck ---------------------------------------------------------
      Every playing card carries one permanent Spanish-History question from the
-     252-question bank, a colour tier (0 = none) and permanent bonus Chips. All
-     of it is optional data: a run without these fields is a run without the
-     deck, and every older save keeps loading untouched. */
-  var STUDY_BANK_SIZE=252,STUDY_TIER_MULT=[0,1,2,3,4,5,6,7,8],STUDY_TIER_NAMES=['','Red','Orange','Yellow','Green','Blue','Purple','Pink','Black'];
+     80-question bank (the three school tests in one pool), a colour tier (0 =
+     none) and permanent bonus Chips. All of it is optional data: a run without
+     these fields is a run without the deck, and every older save keeps loading
+     untouched. */
+  var STUDY_SAVED_MAX=252,STUDY_TIER_MULT=[0,1,2,3,4,5,6,7,8],STUDY_TIER_NAMES=['','Red','Orange','Yellow','Green','Blue','Purple','Pink','Black'];
   var studyBankCache=null,studyOrders=Object.create(null),studyOrderKeys=[];
-  function studyQuestions() {
+  function studyBank() {
     if(studyBankCache)return studyBankCache;
     var bank=typeof globalThis!=='undefined'?globalThis.BOStudyQuestions:null;
-    if(!Array.isArray(bank)&&typeof require==='function'){try{bank=require('./study-questions-es.js');}catch(_){bank=null;}}
-    check(Array.isArray(bank)&&bank.length===STUDY_BANK_SIZE,'Load the Study question bank before the engine.');
+    if(!bank&&typeof require==='function'){try{bank=require('./study-questions-es.js');}catch(_){bank=null;}}
+    check(bank&&typeof bank==='object'&&typeof bank.title==='string'&&bank.title.length>0&&Array.isArray(bank.questions)&&bank.questions.length>0&&bank.questions.every(function(q){return q&&typeof q.id==='string'&&typeof q.q==='string'&&typeof q.b==='string'&&Array.isArray(q.o)&&q.o.length===3&&q.o.every(function(o){return typeof o==='string';})&&Number.isInteger(q.a)&&q.a>=0&&q.a<3;}),'Load the Study question bank before the engine.');
     studyBankCache=bank;return bank;
   }
-  // The seed fixes one order for the whole bank: the starting deck gets distinct
-  // questions and every card added later continues the same sequence.
+  function studyQuestions() {return studyBank().questions;}
+  function studyTitle() {return studyBank().title;}
+  // The seed fixes one order for the whole pool: the starting deck gets 52
+  // distinct questions and every card added later continues the same sequence.
   function studyOrder(s) {
-    var key=String(s&&s.seed!==undefined?s.seed:''),cached=studyOrders[key];
-    if(cached)return cached;
+    var bank=studyQuestions(),size=bank.length,key=String(s&&s.seed!==undefined?s.seed:''),cached=studyOrders[key];
+    if(cached&&cached.length===size)return cached;
     var arr=[],i=0,dice={rng:hash(key+'|study-deck')};
-    for(i=0;i<STUDY_BANK_SIZE;i++)arr.push(i);
-    for(i=STUDY_BANK_SIZE-1;i>0;i--){var j=int(dice,i+1),swap=arr[i];arr[i]=arr[j];arr[j]=swap;}
+    for(i=0;i<size;i++)arr.push(i);
+    for(i=size-1;i>0;i--){var j=int(dice,i+1),swap=arr[i];arr[i]=arr[j];arr[j]=swap;}
     if(studyOrderKeys.length>=6){studyOrderKeys.forEach(function(k){delete studyOrders[k];});studyOrderKeys.length=0;}
     studyOrderKeys.push(key);studyOrders[key]=arr;return arr;
   }
   function isStudyRun(s) {return !!s&&s.deckId==='study';}
   function studyWrongCount(s) {return s&&Number.isInteger(s.studyWrong)&&s.studyWrong>0?s.studyWrong:0;}
+  // Saved cards from the 252-question build keep their index; the new pool is
+  // read modulo its size so every old Study save still opens and plays.
+  function studyQuestion(c) {
+    var bank=studyQuestions(),index=c&&c.studyQ;
+    check(Number.isInteger(index)&&index>=0&&index<Math.max(STUDY_SAVED_MAX,bank.length),'This Study card has no question.');
+    return bank[index%bank.length];
+  }
   function studyAssign(s,c) {
     if(!isStudyRun(s))return c;
     var seq=s.studySeq||0;
-    c.studyQ=studyOrder(s)[seq%STUDY_BANK_SIZE];s.studySeq=seq+1;c.studyTier=0;c.studyChips=0;return c;
+    c.studyQ=studyOrder(s)[seq%studyQuestions().length];s.studySeq=seq+1;c.studyTier=0;c.studyChips=0;return c;
   }
   function studyChoice(s,c,choice) {
-    var index=c.studyQ;
-    check(Number.isInteger(index)&&index>=0&&index<STUDY_BANK_SIZE,'This Study card has no question.');
-    check(Number.isInteger(choice)&&choice>=0&&choice<4,'Answer every Study card with one of its four options.');
-    return choice===studyQuestions()[index].a;
+    var q=studyQuestion(c);
+    check(Number.isInteger(choice)&&choice>=0&&choice<q.o.length,'Answer every Study card with one of its three options.');
+    return choice===q.a;
   }
   // Pure preview of one answer: the table paints it, the play path commits it.
   function studyEffect(s,c,correct) {
@@ -1787,10 +1796,10 @@
   }
   function studyQuiz(s,ids) {
     if(!isStudyRun(s))return [];
-    var bank=studyQuestions();
+    var title=studyTitle();
     return selected(s,ids,s.hand,selectionLimit(s),1).map(function(c){
-      var q=bank[c.studyQ];
-      return {id:c.id,rank:c.rank,suit:c.suit,stone:c.enhancement==='stone',tier:Number.isInteger(c.studyTier)?c.studyTier:0,question:{id:q.id,q:q.q,o:q.o.slice()}};
+      var q=studyQuestion(c);
+      return {id:c.id,rank:c.rank,suit:c.suit,stone:c.enhancement==='stone',tier:Number.isInteger(c.studyTier)?c.studyTier:0,title:title,block:q.b,question:{id:q.id,q:q.q,o:q.o.slice()}};
     });
   }
   function studyCheck(s,id,choice) {
@@ -1935,7 +1944,7 @@
     function hue(c){var ix=colourfulHueIndex(c);check(colourful||ix<0,'Playing-card colour requires the Colourful Deck.');return ix;}
     function studyKey(c){
       if(!study||!c||typeof c!=='object')return '';
-      check(Number.isInteger(c.studyQ)&&c.studyQ>=0&&c.studyQ<STUDY_BANK_SIZE&&Number.isInteger(c.studyTier)&&c.studyTier>=0&&c.studyTier<=8&&Number.isInteger(c.studyChips)&&c.studyChips>=0&&c.studyChips%5===0,'Invalid saved Study question, colour or bonus Chips.');
+      check(Number.isInteger(c.studyQ)&&c.studyQ>=0&&c.studyQ<Math.max(STUDY_SAVED_MAX,studyQuestions().length)&&Number.isInteger(c.studyTier)&&c.studyTier>=0&&c.studyTier<=8&&Number.isInteger(c.studyChips)&&c.studyChips>=0&&c.studyChips%5===0,'Invalid saved Study question, colour or bonus Chips.');
       check(!('studyDown' in c)||c.studyDown===true,'Invalid saved Study debuff.');
       return c.studyQ+'.'+c.studyTier+'.'+c.studyChips+(c.studyDown===true?'d':'');
     }
@@ -4275,7 +4284,7 @@
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
-    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,studyQuiz:studyQuiz,studyCheck:studyCheck,studyTierMult:function(t){return STUDY_TIER_MULT[t]||0;},studyBank:studyQuestions,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
+    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,studyQuiz:studyQuiz,studyCheck:studyCheck,studyTierMult:function(t){return STUDY_TIER_MULT[t]||0;},studyBank:studyQuestions,studyTitle:studyTitle,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,interestAtCap:interestAtCap,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},

@@ -1226,7 +1226,9 @@ body.study-quiz-open{overflow:hidden}
 .study-quiz{position:fixed;inset:0;z-index:120;display:flex;align-items:center;justify-content:center;padding:calc(10px + env(safe-area-inset-top,0px)) 10px calc(10px + env(safe-area-inset-bottom,0px));background:#04121ae6;-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .study-quiz-sheet{width:min(560px,100%);max-height:100%;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:20px;border:1px solid var(--line);background:var(--panel);box-shadow:0 24px 60px #000a}
 .study-quiz-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
-.study-quiz-title{margin:0;font-size:11px;letter-spacing:1.6px;text-transform:uppercase;color:var(--muted);font-weight:800}
+.study-quiz-headings{display:flex;flex-direction:column;gap:3px;min-width:0}
+.study-quiz-title{margin:0;font-size:13px;letter-spacing:1.2px;text-transform:uppercase;color:var(--text);font-weight:800}
+.study-quiz-block{font-size:11px;letter-spacing:.8px;text-transform:uppercase;color:var(--gold);font-weight:800;line-height:1.3}
 .study-quiz-close{width:34px;height:34px;flex:0 0 auto;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--text);font-size:15px;line-height:1;cursor:pointer}
 .study-quiz-close:hover{border-color:var(--gold)}
 .study-quiz-card{display:flex;align-items:center;gap:14px}
