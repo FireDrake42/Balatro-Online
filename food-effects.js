@@ -1,7 +1,7 @@
 /* Run-owned Foods. No timers, storage, network, draws or gameplay random calls.
    The engine calls mutations ONLY inside its existing atomic RUN transaction. */
 (function(root,factory){'use strict';const node=typeof module==='object'&&module.exports,api=factory(node?require('./food-catalog'):root.BalatroFoodCatalog);if(node)module.exports=api;else root.BOFoods=api;})(typeof globalThis!=='undefined'?globalThis:this,function(C){'use strict';
-const TYPES=['high','pair','two_pair','three','straight','flush','full_house','four','straight_flush','five','flush_house','flush_five','double_triple','six'];
+const TYPES=['high','pair','two_pair','three','straight','flush','full_house','four','straight_flush','five','flush_house','flush_five','double_triple','six','three_pairs','quad_house','seven_straight','seven'];
 const STATE=['version','revision','completedAntes','lastCompletedAnte','ante','mask','ticketsEarned','ticketsSpent','pending','active','shopFoods','bar','memory'],MEM=['previousType','previousSize','types','rankMask','streak','oneCardDiscards','flags','figPlays'];
 const B={carrot:1,pair:2,mango:4,tortilla:8,tortillaUsed:16,chickpea:32,bean:64,edamame:128,hummus:256,hummusUsed:512,ginger:1024,oat:2048,radish:4096,empty:8192,zucchini:16384,mint:32768};
 const own=(v,k)=>Object.prototype.hasOwnProperty.call(v,k),int=n=>Number.isSafeInteger(n)&&n>=0;

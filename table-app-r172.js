@@ -583,7 +583,7 @@ const SAVE_READ_PREFIX='danis-table.save-seen.v1:',saveReadBaseMarker=saveReadEn
 const SLOT_RESUME_KEY=saveReadBaseMarker+':slot-resume';let slotStore=null,slotChosen=false,slotBusy=false,resumeSlotManager=false;
 let saveReadBlocked=false,saveReadExpected=false;
 const suits={S:'♠',H:'♥',D:'♦',C:'♣'}, ranks={11:'J',12:'Q',13:'K',14:'A'};
-const handNames={double_triple:'Double-Triple of a Kind',six:'Six of a Kind',high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five'};
+const handNames={double_triple:'Double-Triple of a Kind',six:'Six of a Kind',three_pairs:'Three Pairs',quad_house:'Quad House',seven_straight:'Seven-Card Straight',seven:'Seven of a Kind',high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five'};
 const emblems=['✦','☽','♜','✺','♧','♢','❖','⚑','✳','☀','♞','✶'];
 let run=null,selected=[],page='home',tab='decks',deckId='red',search='',petCatalogQuery='',collectionKind='jokers',lastFocus=null,longTimer=null,suppressClickUntil=0,suppressedCardId=null,toastTimer;
 let cloudSerial=0;
@@ -2611,7 +2611,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-27\u00b7a';
+const BUILD_STAMP='v19-27\u00b7b';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3744,7 +3744,15 @@ function legendaryBossControl(){
  if(state.spent)return `<div class="tag-info" data-rank-boss-skip="spent" data-i18n="uiC.ranks.bossSkip.spent">Legendary choice already used this run</div>`;
  return btn('Play without Boss effect','rank-boss-skip','ghost small');
 }
- function renderBlinds(){const rush=E.isBossRush(run),kart=E.kartLive(run);return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${rush?rushLabel():(kart?'Lap ':'Ante ')+fmt(run.ante)}</div><h2 style="margin-top:8px">Pick your next move.</h2></div><span class="pill">${esc(run.deckId)} deck</span></div><div class="blind-choice-grid">${(rush?[2]:[0,1,2]).map(i=>{const b=safeBlind({...run,blindIndex:i});const cur=i===run.blindIndex;return `<article class="blind-choice ${cur?'current':i<run.blindIndex?'done':''}" data-blind-kind="${['small','big','boss'][i]}"><div class="blind-symbol">${i===2?'✦':i===1?'◆':'♣'}</div><h3>${viewNameHTML(b.name)}</h3><p class="effect-description">${descriptionHTML(b.description||'Reach the target score.',i===2?run.bossId:'')}</p><div class="target">${fmt(b.target)}</div><div class="tiny-label" style="margin-top:8px">Reward ${kart?kartCoinText(2*(b.reward||0)):'$'+(b.reward||0)}</div>${cur?btn('Play blind','start-blind','primary'):btn(i<run.blindIndex?'Passed':'Upcoming','none','',true)}${cur&&i===2?legendaryBossControl():''}${cur&&i<2?`<div class="tag-info"${tagTargetTitle(b.tag)}>${viewNameHTML(b.tag?.name||'Skip for a tag')}${tagTargetHTML(b.tag)}</div>${btn('Skip → tag','skip-blind','ghost small')}`:''}</article>`}).join('')}</div>${rush?'<p class="hint" data-i18n="rush.note">Five Boss blinds only. Bosses cannot be skipped. Progress advances when you cash out.</p>':"<p class=\"hint\">Skipping trades this blind's payout and shop for its tag. Boss blinds cannot be skipped.</p>"}</section>`}
+ function bossRerollControl(){
+ const v=run.vouchers||{},hasCut=!!v.directors_cut,hasRetcon=!!v.retcon;
+ if(!hasCut&&!hasRetcon)return '';
+ const cost=E.bossRerollCost(run),used=!!run.bossRerolled&&!hasRetcon,poor=!canAfford(cost),disabled=used||poor;
+ const label=viewText('uiC.blinds.rerollBoss','Reroll Boss')+' · $'+fmt(cost);
+ const state=used?viewText('uiC.blinds.rerollBossUsed','Already rerolled this Ante'):poor?viewText('uiC.blinds.rerollBossPoor','Not enough money'):viewText('uiC.blinds.rerollBossHint','Change the Boss for this Ante');
+ return `<div class="boss-reroll-control" data-boss-reroll><div class="tag-info" data-boss-reroll-state="${used?'used':poor?'poor':'ready'}">${esc(state)}</div>${btn(esc(label),'reroll-boss','ghost small',disabled)}</div>`;
+}
+function renderBlinds(){const rush=E.isBossRush(run),kart=E.kartLive(run);return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${rush?rushLabel():(kart?'Lap ':'Ante ')+fmt(run.ante)}</div><h2 style="margin-top:8px">Pick your next move.</h2></div><span class="pill">${esc(run.deckId)} deck</span></div><div class="blind-choice-grid">${(rush?[2]:[0,1,2]).map(i=>{const b=safeBlind({...run,blindIndex:i});const cur=i===run.blindIndex;return `<article class="blind-choice ${cur?'current':i<run.blindIndex?'done':''}" data-blind-kind="${['small','big','boss'][i]}"><div class="blind-symbol">${i===2?'✦':i===1?'◆':'♣'}</div><h3>${viewNameHTML(b.name)}</h3><p class="effect-description">${descriptionHTML(b.description||'Reach the target score.',i===2?run.bossId:'')}</p><div class="target">${fmt(b.target)}</div><div class="tiny-label" style="margin-top:8px">Reward ${kart?kartCoinText(2*(b.reward||0)):'$'+(b.reward||0)}</div>${cur?btn('Play blind','start-blind','primary'):btn(i<run.blindIndex?'Passed':'Upcoming','none','',true)}${cur&&i===2?bossRerollControl():''}${cur&&i===2?legendaryBossControl():''}${cur&&i<2?`<div class="tag-info"${tagTargetTitle(b.tag)}>${viewNameHTML(b.tag?.name||'Skip for a tag')}${tagTargetHTML(b.tag)}</div>${btn('Skip → tag','skip-blind','ghost small')}`:''}</article>`}).join('')}</div>${rush?'<p class="hint" data-i18n="rush.note">Five Boss blinds only. Bosses cannot be skipped. Progress advances when you cash out.</p>':"<p class=\"hint\">Skipping trades this blind's payout and shop for its tag. Boss blinds cannot be skipped.</p>"}</section>`}
 let handSelectionView=null;
 function handSelectionPresentation(level=playerLevel()){
  const count=selected.length,limit=selectionLimit(level),discardLimit=selectionLimit(level,'discard'),unknown=run.hand.some(c=>c.faceDown&&selected.includes(String(c.id)));
@@ -6278,7 +6286,7 @@ if(tableDidRender){
     return true;
   }
 
-  var HAND_NAMES = { high_card: 'High Card', pair: 'Pair', two_pair: 'Two Pair', three: 'Three of a Kind', straight: 'Straight', flush: 'Flush', full_house: 'Full House', four: 'Four of a Kind', straight_flush: 'Straight Flush', five: 'Five of a Kind', flush_house: 'Flush House', flush_five: 'Flush Five', double_triple: 'Double Triple', six: 'Six of a Kind' };
+  var HAND_NAMES = { high_card: 'High Card', pair: 'Pair', two_pair: 'Two Pair', three: 'Three of a Kind', straight: 'Straight', flush: 'Flush', full_house: 'Full House', four: 'Four of a Kind', straight_flush: 'Straight Flush', five: 'Five of a Kind', flush_house: 'Flush House', flush_five: 'Flush Five', double_triple: 'Double Triple', six: 'Six of a Kind', three_pairs: 'Three Pairs', quad_house: 'Quad House', seven_straight: 'Seven-Card Straight', seven: 'Seven of a Kind' };
   function handName(key) {
     try { var BE = window.BO || window.BOEngine, T = BE && (BE.hands || BE.HANDS), t = T && T[key]; if (t && typeof t[0] === 'string') return t[0]; } catch (_) { }
     return HAND_NAMES[key] || String(key || 'Hand').replace(/_/g, ' ');

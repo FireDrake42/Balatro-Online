@@ -37,7 +37,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   var COUNT_MAPS = ['purchasesByType','consumablesUsedByType','consumablesSoldByType','handLevelsByType',
     'blindWinsByType','blindWinsByAnte','eventCursors','handCursors'];
   var SECTIONS = [['overview','Overview'],['run','Current run'],['economy','Economy'],['progression','Progression'],['collection','Collection'],['chances','Chances']];
-  var HANDS = {high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five',double_triple:'Double-Triple of a Kind',six:'Six of a Kind'};
+  var HANDS = {high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five',double_triple:'Double-Triple of a Kind',six:'Six of a Kind',three_pairs:'Three Pairs',quad_house:'Quad House',seven_straight:'Seven-Card Straight',seven:'Seven of a Kind'};
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
   var object = function (x) { return x !== null && typeof x === 'object' && !Array.isArray(x); };
   var finite = function (x) { return typeof x === 'number' && Number.isFinite(x); };

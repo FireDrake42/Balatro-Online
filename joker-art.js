@@ -285,6 +285,31 @@
   add('mantis_shrimp','Original mantis shrimp with club claws and a gold coin','bug-species','#c48e86','mantis_shrimp');
   add('dung_beetle','Original dung beetle rolling a dark ball over soil','bug-species','#a89274','dung_beetle');
   add('earwig','Original earwig with curved pincers and two small grubs','bug-species','#b7a2b6','earwig');
+  // v19-27·b: twelve more Bug Jokers and twelve new shop Jokers.
+  add('ember_cricket','Original ember cricket with glowing wings and warm sparks','bug-species','#d9875f','ember_cricket');
+  add('copper_moth','Original copper moth with coin-spotted wings','bug-species','#c9956e','copper_moth');
+  add('granite_hopper','Original granite hopper perched on broken stone','bug-species','#a9a58e','granite_hopper');
+  add('glass_mantis','Original glass mantis framed by two bright shards','bug-species','#9fc9cc','glass_mantis');
+  add('velvet_ant','Original velvet ant with a crown and soft crimson coat','bug-species','#c28292','velvet_ant');
+  add('saffron_spider','Original saffron spider beside two golden hearts','bug-species','#d5a24f','saffron_spider');
+  add('cinder_beetle','Original cinder beetle over a line of glowing embers','bug-species','#cf7b5f','cinder_beetle');
+  add('mire_snail','Original mire snail with a spiral shell and raised eyes','bug-species','#a8987b','mire_snail');
+  add('amber_aphid','Original amber aphid beside a large golden drop','bug-species','#d6a85e','amber_aphid');
+  add('iron_termite','Original iron termite standing on a steel anvil','bug-species','#9daeb4','iron_termite');
+  add('tide_tick','Original tide tick above a curling blue wave','bug-species','#7faec2','tide_tick');
+  add('frost_hornet','Original frost hornet ringed by ice crystals','bug-species','#9bbbd0','frost_hornet');
+  add('copper_kettle','Copper kettle with a curved spout and rising steam','copper-kettle','#c9916a');
+  add('velvet_rope','Coiled velvet rope with two gold tassels','velvet-rope','#b06d82');
+  add('prism_slipper','Glass slipper splitting a beam into rainbow shards','prism-slipper','#9fb9d4');
+  add('dusk_mask','Twilight mask with a crescent moon and small stars','dusk-mask','#b48aa6');
+  add('chalk_line','White chalk stick drawing a bright line across a slate','chalk-line','#b9b6a7');
+  add('brass_tack','Polished brass thumbtack pinning a tiny card','brass-tack','#c6a85c');
+  add('red_ribbon','Scarlet ribbon bow with a round gold medal','red-ribbon','#c86f73');
+  add('mirror_shard','Jagged mirror shard with a bright reflected sparkle','mirror-shard','#9bbfc9');
+  add('twin_compass','Two brass compasses set at an angle with a shared needle','twin-compass','#c2a36e');
+  add('house_bell','Small ivory house with a brass bell under its roof','house-bell','#d0a26d');
+  add('silk_needle','Silver needle trailing a loop of violet silk','silk-needle','#c3a9c9');
+  add('jack_dice','Pair of ivory dice beside a tiny Jack card','jack-dice','#b7a5c9');
   add('big_credit_card','Premium gold bank card with embossed metal chip','gold-credit-card','#ceb17b');
   add('exp_joker','Growing luminous crystal sprout in a brass experience vessel','experience','#a4bda0');
   var beforeDelivered=Object.keys(catalog).length;
@@ -681,6 +706,18 @@
     chitin_ant:function(a){return bugAnt(a,{plate:true});},
     chitin_wasp:function(a){return bugWasp(a,{span:28,band:a})+path('M56 96q8 6 16 0','none',a,2);},
     chitin_queen:function(a){return bCrown(64,40,a)+bugAnt(a,{cy:80,mark:'rings'});},
+    ember_cricket:function(a){return bugCicada(a,{cy:78})+path('M24 34q10-14 22-8q-8 6-10 16Z','url(#fire)',ink,1.8)+path('M96 34q12-10 18-2q-9 1-12 10Z','url(#fire)',ink,1.8)+circle(28,24,2.4,'url(#gold)')+circle(104,46,2,'url(#gold)');},
+    copper_moth:function(a){return bugMoth(a,{cy:74})+bCoin(28,98,12)+bCoin(100,98,11)+path('M18 58q46-20 92 0','none',a,1.8);},
+    granite_hopper:function(a){return bugLocust(a,{cy:78})+path('M18 106l12-14 12 8 10-12 12 16Z','url(#stone)',ink,1.8)+studs([[34,98,1.4],[60,100,1.4]],pale);},
+    glass_mantis:function(a){return bugMantis(a)+path('M22 26L46 18 38 40Z','url(#glass)',ink,1.8)+path('M98 30L116 22 108 46Z','url(#glass)',ink,1.8)+path('M26 28l12-5M102 32l10-6','none',pale,1.5);},
+    velvet_ant:function(a){return bCrown(64,38,a)+bugAnt(a,{cy:80,plate:true})+ellipse(64,112,30,5,'#d8a4b5');},
+    saffron_spider:function(a){return bugSpider(a,{cy:78})+pip('heart',28,92,.42,'#d98a4d')+pip('heart',100,92,.42,'#d98a4d')+path('M22 58q-8 10-2 20M106 58q8 10 2 20','none',a,1.8);},
+    cinder_beetle:function(a){return bugBeetle(a,{rx:26,ry:26,cy:78,mark:'spots'})+path('M18 104q12-18 24-4q8-14 18 2q8-12 18 4q8-12 16 2','none','#d96b4c',2.4)+circle(28,34,3,'url(#gold)')+circle(102,28,2.4,'url(#gold)');},
+    mire_snail:function(a){return path('M24 96Q30 78 54 80L84 80Q100 80 102 96Z','url(#clay)',ink,2.2)+circle(64,66,25,'url(#shell)',ink,2.4)+path('M64 45a21 21 0 1 1-17 34a14 14 0 1 0 21-21','none',ink,2)+path('M90 80q-2-14 4-20M94 60q-4-8-10-8M98 60q4-8 10-8','none',ink,2)+circle(86,56,2,ink)+circle(102,56,2,ink)+path('M24 98q-8 2-12 8q14 4 22-4','none',ink,2);},
+    amber_aphid:function(a){return bugAphid(a,{mark:'spots'})+path('M88 32q12 2 10 14q-2 12-14 10q-10-2-8-14q2-12 12-10Z','url(#gold)',ink,1.8)+circle(90,42,3,'#fff1af');},
+    iron_termite:function(a){return bugTermite(a,{cy:76})+rect(22,92,84,13,3,'url(#steel)',ink,2)+path('M30 99h68M40 86h48','none','#8ea2a8',1.6)+studs([[36,105,1.6],[92,105,1.6]],pale);},
+    tide_tick:function(a){return bugScarab(a,{cy:76})+path('M16 102q16-10 32 0t32 0 32 0','none','url(#blue)',3)+circle(26,34,2.4,'url(#blue)')+circle(102,40,2,'url(#blue)');},
+    frost_hornet:function(a){return bugWasp(a,{span:28,band:a})+path('M22 26l8-8 8 8-8 8ZM98 24l7-7 7 7-7 7ZM106 46l6-6 6 6-6 6Z','url(#glass)',ink,1.6)+path('M96 66l6-6 6 6-6 6Z','url(#glass)',ink,1.4);},
     // v19-26·x: five portraits for the rank-6 farm. Each one is its own
     // drawing on top of the shared primitives; none reuses another id's recipe.
     brood_comb:function(a){var s='',i,hx;for(i=0;i<3;i++){hx=32+i*32;s+=path('M'+hx+' 26l13 7v16l-13 7-13-7V33Z','url(#gold)',ink,2);}
@@ -1012,6 +1049,18 @@
       case 'lucky-clover':return circle(48,44,15,'url(#green)',ink,2)+circle(80,44,15,'url(#green)',ink,2)+circle(48,74,15,'url(#green)',ink,2)+circle(80,74,15,'url(#green)',ink,2)+path('M64 64Q65 86 58 108','none','#5b7a52',4)+star(64,60,8,'url(#gold)')+path('M48 44L64 60M80 44L64 60M48 74L64 60M80 74L64 60','none','#5b7a52',1.4)+shine(98,30);
       case 'brass-bell':return path('M64 22Q85 22 87 55L98 88H30L41 55Q43 22 64 22Z','url(#gold)',ink,2.5)+circle(64,24,5,'url(#gold)',ink,1.7)+path('M33 88Q64 100 95 88','none',ink,2.5)+circle(64,99,8,'url(#steel)',ink,1.8)+path('M52 40Q50 58 43 76','none','#fff1af',3)+shine(92,32);
       case 'glass-wing':return path('M36 88Q20 44 54 30Q84 18 96 46Q107 74 76 92Q57 101 36 88Z','url(#glass)',ink,2.4)+path('M38 86Q66 60 96 46M40 88Q70 70 76 92M56 72L52 44M70 68L86 64','none','#d9f1e2',2)+path('M34 90Q20 104 24 110Q38 108 44 94Z','url(#blue)',ink,1.5)+shine(92,38);
+      case 'copper-kettle':return path('M30 62Q32 40 64 38Q96 40 98 62L92 92H36Z','url(#clay)',ink,2.5)+path('M98 62q18-2 20 12q-2 14-18 12','none',ink,2.6)+path('M26 58q-12 2-12 16q2 12 14 12','none',ink,2.4)+path('M50 36q4-8 12-6m8 2q8 0 10 8','none','#e8cbb5',2.2)+path('M42 58q4-8 14-8','none','#f4dcc2',2)+rect(30,90,68,8,3,'url(#clay)',ink,2)+circle(64,32,5,'url(#gold)',ink,1.5)+shine(100,32);
+      case 'velvet-rope':return circle(52,64,30,'none',ink,8)+circle(52,64,30,'none','url(#red)',5)+circle(52,64,18,'none',ink,6)+circle(52,64,18,'none','#d68a95',3.5)+path('M78 72q16 2 22 18','none',ink,5)+path('M78 72q16 2 22 18','none','#b04f62',3)+path('M92 86l-8 14 12-4 8 8 2-18Z','url(#gold)',ink,1.8)+circle(96,82,7,'url(#gold)',ink,1.6)+shine(28,30);
+      case 'prism-slipper':return path('M24 78Q38 66 54 68L92 82Q108 86 106 98Q100 108 76 104L28 94Z','url(#glass)',ink,2.5)+path('M32 82q18-6 34 2l24 8','none','#f5f7e7',2)+path('M44 66L30 40 56 44 68 28 76 50','none','#d9a0b6',2.2)+path('M44 66l-8-18 16 8 12-14 6 12','none','#9bc8d0',2.2)+path('M30 40l-6-8m32 12 6-16m16 34 10-10','none','#e7d7a1',1.8)+shine(100,34);
+      case 'dusk-mask':return path('M30 44Q64 22 98 44L94 76Q86 100 64 104Q42 100 34 76Z','url(#violet)',ink,2.5)+path('M38 50Q52 42 64 46V94Q48 88 42 68Z','#ffffff55')+path('M44 62q8-8 16-2M68 60q8-6 16 2','none',ink,2.8)+path('M56 82q8 5 16 0','none',ink,2.2)+path('M84 26q8 2 6 10q-2 8-10 6q-6-2-4-8q2-8 8-8Z','url(#gold)',ink,1.6)+star(32,30,4,'url(#gold)')+star(102,54,3,pale)+shine(28,80);
+      case 'chalk-line':return rect(24,38,78,66,5,'url(#black)',ink,2.5)+path('M34 84q22-26 58-18','none','#f7f2df',4)+path('M34 92q28-8 56-2','none','#c6d8d0',1.5)+group(rect(0,0,46,12,5,'url(#paper)',ink,2)+path('M8 6h28','none','#d3cbb5',1.5),'translate(62 30) rotate(-24)')+circle(92,92,4,'#f7f2df')+shine(30,28);
+      case 'brass-tack':return circle(64,44,28,'url(#gold)',ink,2.5)+circle(64,44,18,'url(#tint)',ink,1.8)+circle(64,44,7,'url(#gold)',ink,1.6)+path('M64 72V104','none',ink,5)+path('M64 72V104','none','url(#steel)',2.8)+group(card(92,64,18,26,16,'club'),'translate(0 0)')+shine(30,30);
+      case 'red-ribbon':return circle(64,70,34,'url(#gold)',ink,2.5)+circle(64,70,25,'url(#tint)',ink,1.8)+star(64,70,13,'url(#gold)')+path('M64 44q-24-24-34-6q-4 18 18 18M64 44q24-24 34-6q4 18-18 18','url(#red)',ink,2.3)+path('M58 94l-10 18 14-5 8 8 2-20M70 94l10 18-14-5-8 8-2-20','url(#red)',ink,2)+shine(98,30);
+      case 'mirror-shard':return path('M36 22L78 34 102 66 84 104 42 96 24 62Z','url(#glass)',ink,2.6)+path('M38 28L74 38 94 66 80 98 46 90 30 62Z','none','#f7f7e8',1.8)+path('M48 44L70 52 62 78 42 68Z','#ffffff55',ink,1.4)+path('M70 52l24 14M48 44l-18 18M62 78l18 12','none',ink,1.8)+shine(96,34)+star(30,86,4,'#cfe7e4');
+      case 'twin-compass':return circle(44,66,30,'url(#gold)',ink,2.5)+circle(44,66,23,'url(#paper)',ink,1.6)+circle(86,56,26,'url(#gold)',ink,2.5)+circle(86,56,19,'url(#paper)',ink,1.6)+path('M44 46V86M24 66H64M86 39V73M69 56H103','none','#8c9d9d',1.4)+path('M44 66L56 54M86 56L76 44','none','url(#red)',3)+circle(44,66,4,'url(#gold)',ink,1.2)+circle(86,56,3.5,'url(#gold)',ink,1.2)+star(64,26,5,'url(#gold)')+shine(104,92);
+      case 'house-bell':return path('M26 102V56L64 26 102 56V102Z','url(#paper)',ink,2.5)+path('M22 58L64 22 106 58','none',ink,3)+path('M46 102V76H82V102','url(#wood)',ink,2)+path('M64 48Q76 48 77 66L84 82H44L51 66Q52 48 64 48Z','url(#gold)',ink,2.2)+circle(64,86,5,'url(#steel)',ink,1.6)+path('M64 44V38','none',ink,2)+circle(64,36,3,'url(#gold)',ink,1.3)+path('M92 102V86q0-6 6-6q6 0 6 6v16Z','url(#clay)',ink,1.8)+shine(28,30);
+      case 'silk-needle':return ellipse(46,72,26,32,'url(#violet)',ink,2.5)+ellipse(46,72,17,22,'url(#paper)',ink,1.8)+path('M46 52V92M28 68h36M28 76h36','none','#cbb7cf',1.8)+path('M62 60Q88 40 104 52Q120 66 92 84Q72 96 58 82','none',ink,2.5)+path('M62 60Q88 40 104 52Q120 66 92 84Q72 96 58 82','none','#d8b8dc',1.6)+path('M56 82L104 34','none',ink,4)+path('M56 82L104 34','none','url(#steel)',2)+circle(105,33,2.4,ink)+shine(32,34);
+      case 'jack-dice':return group(rect(-20,-20,40,40,6,'url(#paper)',ink,2.4)+circle(-8,-8,3,ink)+circle(8,-8,3,ink)+circle(0,0,3,ink)+circle(-8,8,3,ink)+circle(8,8,3,ink),'translate(42 64) rotate(-10)')+group(rect(-18,-18,36,36,5,'url(#tint)',ink,2.3)+circle(-7,-7,2.6,'url(#red)')+circle(7,7,2.6,'url(#red)')+circle(0,0,2.6,'url(#red)'),'translate(88 74) rotate(14)')+group(card(72,32,24,34,-12,'spade'),'translate(0 0)')+path('M62 28h20M62 34h12','none','#5b6d75',1.5)+star(28,28,4,'url(#gold)')+shine(108,30);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }
