@@ -1484,18 +1484,25 @@ function consumeSlotResume(){let raw;try{raw=sessionStorage.getItem(SLOT_RESUME_
    sessionStorage mark, written just before a slot switch reloads the page and
    taken back (and removed) on the next boot. */
 const STORY_SLOT_KEY=saveReadBaseMarker+':story-intro';
+const STORY_PENDING_KEY=saveReadBaseMarker+':story-pending';
+function storyPendingMark(){try{sessionStorage.setItem(STORY_PENDING_KEY,'1');return true}catch(_){return false}}
+function storyPendingClear(){try{sessionStorage.removeItem(STORY_PENDING_KEY)}catch(_){}}
+function storyPending(){try{return sessionStorage.getItem(STORY_PENDING_KEY)==='1'}catch(_){return false}}
 const STORY_LINES=[
 "You woke up...",
 "You got up from bed...",
 "Put on all your clothes and you check your bank balance.",
 "It's exactly $4...",
 "And you decide to investigate an abandoned casino that was working before in 1967 instead of working like a normal person.",
-"Road's 10mins to there; you realize that you can't go back.",
+"The road's 10 mins to there; you realize that you can't go back.",
 "All of your town fades into the background; then your car broke down.",
 "You decide to find a life and just walk there instead.",
-"Once you've arrived, windows were shattered; an old sign that wasn't broken since 1967 and it's all dusty and grey.",
+"Once you've arrived, windows were shattered; an old sign that hasn't broken since 1967, all dusty and grey.",
 "You decide to go in, touch the first table, grab a deck of cards and start gambling and never come back to touch grass..."
 ];
+let storyPlayedThisSession=false;
+function storyLineText(index){return viewText('story.intro.line'+(index+1),STORY_LINES[index]);}
+function storyProfileSeen(){if(storyPlayedThisSession)return true;if(storyPending())return false;try{const m=slotStore.read();return !slotFresh(m,m.active)}catch(_){return true}}
 const STORY_LINE_MS=1400,STORY_TEXT_OUT_MS=600,STORY_FADE_MS=7000,STORY_MARK_MS=60000;
 const storyWait=ms=>new Promise(resolve=>setTimeout(resolve,Math.max(0,ms)));
 const storyFrame=()=>new Promise(resolve=>{if(typeof requestAnimationFrame!=='function')return void setTimeout(resolve,16);requestAnimationFrame(()=>requestAnimationFrame(resolve))});
@@ -1510,8 +1517,9 @@ function storyLayer(){
 }
 async function playStoryIntro(){
  const {layer,text}=storyLayer(),fade=storyReduced()?0:240;
+ storyPlayedThisSession=true;
  try{
-  for(const line of STORY_LINES){text.style.opacity='0';await storyWait(fade);text.textContent=line;await storyFrame();text.style.opacity='1';await storyWait(STORY_LINE_MS-fade)}
+  for(let i=0;i<STORY_LINES.length;i++){const line=storyLineText(i);text.style.opacity='0';await storyWait(fade);text.textContent=line;await storyFrame();text.style.opacity='1';await storyWait(STORY_LINE_MS-fade)}
   text.style.opacity='0';await storyWait(STORY_TEXT_OUT_MS);text.textContent='';
  }catch(_){/* Presentation only: never block the game. */}
  return layer;
@@ -1539,7 +1547,7 @@ async function storySwitchSlot(id){
 }
 function switchSlotFromSettings(id){
  let fresh=false;try{fresh=slotFresh(slotStore.read(),id)}catch(_){fresh=false}
- if(fresh)void storySwitchSlot(id);else void changeSlot(id);
+ if(fresh)storyPendingMark();void changeSlot(id);
 }
 function resumeStoryFade(){
  const slot=storyTakeMark();
@@ -1621,7 +1629,7 @@ function confirmSlotDelete(id){try{const m=slotStore.read();if(![1,2,3].includes
 async function chooseStartupSlot(){
  const m=slotStore.read();bindSlotReadWitness(m);if(consumeSlotResume()){slotChosen=true;/*R3:I:A588_CHOICE_RESUME*/;__boR4App("A588_CHOICE_RESUME");/*R3:E:A588_CHOICE_RESUME*/resumeStoryFade();return true}
 /*R3:I:A588_CHOICE_PENDING*/;__boR4App("A588_CHOICE_PENDING");/*R3:E:A588_CHOICE_PENDING*/ document.body.classList.add('save-slot-pending');$('#app').innerHTML=`<section id="save-slot-chooser" class="save-slot-scope panel" aria-labelledby="slot-chooser-title" tabindex="-1"><h1 id="slot-chooser-title">Choose your save slot</h1><p>Your original local progress is preserved as Slot 1. Slots 2 and 3 start fresh. Nothing plays or earns rewards until you choose.</p><div class="save-slot-list">${m.slots.map(s=>`<button type="button" class="save-slot-card" data-slot-choose="${s.id}"><strong>${esc(PI?PI.slotLabel(s.id,s.name):'Slot '+s.id)}</strong><span>${esc(slotSummary(m,s.id))}</span><small>${s.id===m.active?'Current local slot':'Independent save'}</small></button>`).join('')}</div><p id="slot-startup-message" role="status" aria-live="polite">Choose a slot to continue. You can switch or delete one later in Settings.</p></section>`;$('#save-slot-chooser').focus({preventScroll:true});tableBoot('choose');
- return new Promise(resolve=>{for(const button of document.querySelectorAll('[data-slot-choose]'))button.onclick=()=>{if(slotBusy)/*R3:I:OPEN_A588_CHOICE_BUSY*/{;__boR4App("A588_CHOICE_BUSY");/*R3:E:OPEN_A588_CHOICE_BUSY*/return;/*R3:I:CLOSE_A588_CHOICE_BUSY*/}/*R3:E:CLOSE_A588_CHOICE_BUSY*/try{const id=Number(button.dataset.slotChoose),fresh=slotFresh(slotStore.read(),id);if(id===slotStore.read().active){if(fresh){void storyChooseActiveSlot(()=>{slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)});return}slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)}else /*R3:I:OPEN_CHOICE_SWITCH*/{;__boR4App("A588_CHOICE_SWITCH");/*R3:E:OPEN_CHOICE_SWITCH*/if(fresh)void storySwitchSlot(id);else void changeSlot(id);/*R3:I:CLOSE_CHOICE_SWITCH*/}/*R3:E:CLOSE_CHOICE_SWITCH*/}catch(error){/*R3:I:A588_CHOICE_CAUGHT*/;__boR4App("A588_CHOICE_CAUGHT");/*R3:E:A588_CHOICE_CAUGHT*/slotFailure(error);/*R3:I:A588_CHOICE_SETTLED_FALSE*/;__boR4App("A588_CHOICE_SETTLED_FALSE");/*R3:E:A588_CHOICE_SETTLED_FALSE*/resolve(false)}}});
+ return new Promise(resolve=>{for(const button of document.querySelectorAll('[data-slot-choose]'))button.onclick=()=>{if(slotBusy)/*R3:I:OPEN_A588_CHOICE_BUSY*/{;__boR4App("A588_CHOICE_BUSY");/*R3:E:OPEN_A588_CHOICE_BUSY*/return;/*R3:I:CLOSE_A588_CHOICE_BUSY*/}/*R3:E:CLOSE_A588_CHOICE_BUSY*/try{const id=Number(button.dataset.slotChoose),fresh=slotFresh(slotStore.read(),id);if(id===slotStore.read().active){if(fresh){storyPendingMark();slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true);return}slotChosen=true;document.body.classList.remove('save-slot-pending');/*R3:I:A588_CHOICE_SETTLED*/;__boR4App("A588_CHOICE_SETTLED");/*R3:E:A588_CHOICE_SETTLED*/resolve(true)}else /*R3:I:OPEN_CHOICE_SWITCH*/{;__boR4App("A588_CHOICE_SWITCH");/*R3:E:OPEN_CHOICE_SWITCH*/if(fresh)storyPendingMark();void changeSlot(id);/*R3:I:CLOSE_CHOICE_SWITCH*/}/*R3:E:CLOSE_CHOICE_SWITCH*/}catch(error){/*R3:I:A588_CHOICE_CAUGHT*/;__boR4App("A588_CHOICE_CAUGHT");/*R3:E:A588_CHOICE_CAUGHT*/slotFailure(error);/*R3:I:A588_CHOICE_SETTLED_FALSE*/;__boR4App("A588_CHOICE_SETTLED_FALSE");/*R3:E:A588_CHOICE_SETTLED_FALSE*/resolve(false)}}});
 }
 function validSurveyReturn(id){try{if(typeof id!=='string'||!/^[a-zA-Z0-9_-]{1,160}$/.test(id))return false;const s=window.BOSurveyRunner?.normalizeSession(JSON.parse(localStorage.getItem('danis-table.survey-session.'+id)),id);if(!s)return false;const url=new URL(s.returnUrl);return url.origin===location.origin&&url.pathname===location.pathname&&url.hash==='#survey-return='+id}catch(_){return false}}
 // A visible restore journal must be recovered before any PROFILE peek, even here.
@@ -2570,6 +2578,19 @@ function saveFunpackCosmetics(patch){
     assertEconomyWritable();prefs=next;return true;
   }catch(_){return false;}
 }
+/* v19-27·a: the theme rows write the choice at once (not only on Save), so a
+   theme survives the very next repaint, any action and a reload. Same guarded
+   writer as every other setting; a failed write leaves the old value. */
+function saveThemeChoice(theme){
+  try{
+    assertEconomyWritable();
+    if(!playerBuffs().themes||typeof theme!=='string'||!theme||theme.length>64)return false;
+    if(prefs.theme===theme)return true;
+    const next={...prefs,theme};
+    if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))return false;
+    assertEconomyWritable();prefs=next;return true;
+  }catch(_){return false;}
+}
 try{window.BOFunpackHost=Object.freeze({version:1,save:saveFunpackCosmetics,level:()=>playerLevel(),prefs:()=>prefs,render:()=>render(),run:()=>run});}catch(_){/* Cosmetics are optional; a missing host only hides the pickers. */}
 function saveMovingPanelLayout(layout){if(!movingPanelsReady()||window.BOMovingPanels?.validate(layout)!==true)return false;const next={...prefs,panelLayout:window.BOMovingPanels.normalize(layout)};try{assertEconomyWritable();if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))return false;assertEconomyWritable();prefs=next;return true}catch(_){return false}}
 function abandonRunButton(){return run&&['select','play','cashout','shop','pack'].includes(run.phase)?btn('Abandon run','abandon-run','danger small'):''}
@@ -2590,7 +2611,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-26\u00b7z2';
+const BUILD_STAMP='v19-27\u00b7a';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -2997,7 +3018,7 @@ function act(fn,effect='',statsMeta={}){if(nativeFeatureBusy||tutorialActive()||
   // A staged save is not durable: the host calls finish only after confirmed publication.
   // Direct actions use the RUN/PROFILE readback, not the unrelated SETTINGS write.
   const editionCues=(staged?saved:progressSaveCommitted)?acquiredEditionCues(editionBefore,editionRunId,run):[];
-  const finish=()=>{if(!saved){playEditionCues(editionCues);render();return false;}if(saved)emeraldActions?.queue(emeraldMessages);if(!staged)void dailyTasks?.retry();const gained=(profile.potions?.inventory||[]).filter(p=>!storedPotionUids.has(p.uid));if(saved&&gained.length)toast('Boss drop: '+gained.map(p=>PT.CATALOG.find(x=>x.id===p.potionId)?.name||'Potion').join(', ')+' · stored in Potions.');soundEffect(effect,speechFrame);playEditionCues(editionCues);if(effect==='play'&&!before&&['cashout','won'].includes(run.phase))window.BOAudio?.sfx('win');if(effect==='play'&&!before&&run.phase==='lost')window.BOAudio?.sfx('lose');if(effect==='play'&&before){if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();animating=true;document.body.classList.add('is-scoring');const epoch=++animationEpoch,scoredRun=run;motion.play({before,run,cardHTML,fmt,esc,handLevelHTML:level=>pokerHandLevelHTML(level,run?.lastResult?.name),formatLine:formatLogLine,effectTextHTML:moneyEffectTextHTML,prefs,jokerName:j=>jokerDef(j).name}).catch(e=>console.warn('Animation skipped:',e.message)).finally(()=>{if(epoch!==animationEpoch)return;if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();animating=false;document.body.classList.remove('is-scoring');if(run===scoredRun&&page==='game'){render();motion.entrance('play',before,run,prefs);decorateMotionMoney();presentBankrollBalance(speechFrame?.bankrollMoney);if(staged)offerNativeBalatroSpeech(speechFrame,effect)}})}else{render();if(before){motion.entrance(effect,before,run,prefs);decorateMotionMoney()}if(staged)offerNativeBalatroSpeech(speechFrame,effect)}return saved};if(staged){nativeCoreProjection.finish=finish;return saved;}return finish();}catch(e){toast(e.message||'That action is unavailable.');console.warn('Action rejected:',e.message);window.BOAudio?.sfx('error',{intensity:.4});return false}}
+  const finish=()=>{if(!saved){playEditionCues(editionCues);render();return false;}if(saved)emeraldActions?.queue(emeraldMessages);if(!staged)void dailyTasks?.retry();const gained=(profile.potions?.inventory||[]).filter(p=>!storedPotionUids.has(p.uid));if(saved&&gained.length)toast('Boss drop: '+gained.map(p=>PT.CATALOG.find(x=>x.id===p.potionId)?.name||'Potion').join(', ')+' · stored in Potions.');soundEffect(effect,speechFrame);playEditionCues(editionCues);if(effect==='play'&&!before&&['cashout','won'].includes(run.phase))window.BOAudio?.sfx('win');if(effect==='play'&&!before&&run.phase==='lost')window.BOAudio?.sfx('lose');if(effect==='play'&&before){if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();animating=true;document.body.classList.add('is-scoring');const epoch=++animationEpoch,scoredRun=run;motion.play({before,run,cardHTML,fmt,esc,handLevelHTML:level=>pokerHandLevelHTML(level,run?.lastResult?.name),formatLine:formatLogLine,effectTextHTML:moneyEffectTextHTML,prefs,jokerName:j=>jokerDef(j).name}).catch(e=>console.warn('Animation skipped:',e.message)).finally(()=>{if(epoch!==animationEpoch)return;if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();animating=false;document.body.classList.remove('is-scoring');if(run===scoredRun&&page==='game'){render();motion.entrance('play',before,run,prefs);decorateMotionMoney();presentBankrollBalance(speechFrame?.bankrollMoney);if(staged)offerNativeBalatroSpeech(speechFrame,effect)}})}else{if(effect==='play'&&run.lastResult)motion.soundOnly?.(run,prefs);render();if(before){motion.entrance(effect,before,run,prefs);decorateMotionMoney()}if(staged)offerNativeBalatroSpeech(speechFrame,effect)}return saved};if(staged){nativeCoreProjection.finish=finish;return saved;}return finish();}catch(e){toast(e.message||'That action is unavailable.');console.warn('Action rejected:',e.message);window.BOAudio?.sfx('error',{intensity:.4});return false}}
 function cancelMotion(){discardCardPresentation();chillActions?.resetObservation();if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();animationEpoch++;window.BOMotion?.skip();animating=false;document.body.classList.remove('is-scoring')}
 function btn(text,action,cls='',disabled=false,extra=''){return `<button class="btn ${cls}" data-action="${action}" ${disabled?'disabled':''} ${extra}>${text}</button>`}
 const colourfulMarks=Object.freeze({red:['●','#ff827d'],green:['■','#80e39d'],blue:['◆','#8dd3ff'],orange:['▲','#ffb26b'],yellow:['✦','#ffe37f'],purple:['✚','#d9a8ff']});
@@ -3048,6 +3069,54 @@ function originalStakeRecords(){if(!profile.originalDeckStakeWins||typeof profil
 function unlockedStakeIndex(id=deckId){const wins=originalStakeRecords()[id];return Math.min(7,Math.max(0,(Number.isInteger(wins)?wins:-1)+1))}
 function stakeUnlocked(s){return s.index>=8?playerLevel()>=29:s.index<=unlockedStakeIndex()}
 function chosenStake(){const all=stakeList(),s=all.find(x=>x.id===prefs.stake)||all[0];return stakeUnlocked(s)?s:all[0]}
+/* v19-27·a: the welcome splash is inserted once, right after the boot screen
+   hides, at the top of the home screen. The next render (any tab, any action)
+   rebuilds #app without it, so it never comes back in the same page load. */
+let welcomeSplashShown=false,welcomeSplashObserver=null;
+function welcomeSplashHTML(){
+  return '<div class="home-welcome-overlay" data-home-welcome role="dialog" aria-modal="true" aria-labelledby="home-welcome-title">'
+    +'<section class="home-welcome">'
+    +'<h1 id="home-welcome-title" class="home-welcome-title">'+viewCopy('home.welcome.title','WELCOME TO BALATRO ONLINE!!!')+'</h1>'
+    +'<p class="home-welcome-body">'+viewCopy('home.welcome.body',"We present to you a fan-made poker roguelike game where you can make poker hands, but this isn't normal poker or boring Balatro. This is Balatro with LEVELS, UI ENHANCEMENTS, BUG JOKERS (AND INVENTED ONES), CLASSIC STORYLINE (lvl 1: abandoned casino and it gets better trust me), And late-game rewards that make this adventure worth it. A memorable game that'll get you addicted lol, THE OCEAN, And the RANK (the last rank takes at least 1 year or smth), A faucet that'll always be ready for you (unlocks level ???), ??? Friendly Pets that'll help you decide what's next, months of grinding, and HAVE FUN!!! Even Interest XP and Interest $$$ are there!!! A wonderful Stock Market is calling your name!!! Built by a fan, for fans. Good luck out there! No real money. Just real chaos.\n\nLevel 50 changes the game entirely; Arcade is unlocked, fighting games, fun games etc. all built on Balatro Online. Plus, Game Speed and Other fantastic things are waiting for you. Map at level 70? Got it. Ranks that are worth it? Got it. All the ideas? I thought of them always and that's why I've been developing new ideas EVERY DAY!!! I sometimes stole ideas but most if it wasn't. I started on October 17th, 2026 when my friend made another balatro game but it was shut down so I MADE MY OWN!!! I started simple and then I got to the advanced stuff...")+'</p>'
+    +'<div class="home-welcome-actions"><button type="button" class="btn primary" id="welcome-start" data-welcome-start>'+viewCopy('home.welcome.start','START YOUR POKER ADVENTURE!!!')+'</button></div>'
+    +'</section></div>';
+}
+function welcomeSplashDismiss(){
+  const overlay=document.querySelector('[data-home-welcome]');
+  if(overlay)overlay.remove();
+  if(welcomeSplashObserver){welcomeSplashObserver.disconnect();welcomeSplashObserver=null;}
+  if(storyProfileSeen())return;
+  void(async()=>{
+    try{
+      const layer=await playStoryIntro();
+      storyPendingClear();
+      await storyFrame();await storyWait(250);
+      await fadeStoryIntro(layer);
+    }catch(_){/* Presentation only: never block the game. */}
+  })();
+}
+function showWelcomeSplash(){
+  if(welcomeSplashShown||page!=='home')return;
+  const attempt=()=>{
+    if(welcomeSplashShown)return true;
+    if(page!=='home')return false;
+    const app=$('#app'),boot=$('#table-boot');
+    if(!app||!app.querySelector('.hero')||(boot&&!boot.hidden))return false;
+    welcomeSplashShown=true;
+    document.body.insertAdjacentHTML('beforeend',welcomeSplashHTML());
+    const start=document.querySelector('[data-welcome-start]');
+    if(start)start.addEventListener('click',welcomeSplashDismiss);
+    return true;
+  };
+  if(attempt())return;
+  const boot=$('#table-boot');
+  if(typeof MutationObserver==='function'&&boot&&!welcomeSplashObserver){
+    welcomeSplashObserver=new MutationObserver(()=>{
+      if(attempt()&&welcomeSplashObserver){welcomeSplashObserver.disconnect();welcomeSplashObserver=null;}
+    });
+    welcomeSplashObserver.observe(boot,{attributes:true,attributeFilter:['hidden']});
+  }
+}
 function renderHome(){if(tab==='emerald-skin'||tab==='daily-streak'||tab==='stock-market'||tab==='potions'||tab==='surveys'||tab==='faucet'||tab==='blackjack'||tab==='baccarat'||tab==='high-low'||tab==='poker'||tab==='strict-poker'||tab==='slots'||tab==='games'||tab==='darts'||tab==='pet-shop')return `<section class="sm-home"><div class="sm-return">${run?btn(run.abandoned?'← View abandoned run':'← Continue run',run.abandoned?'view-abandoned-run':'resume','ghost small'):'<button class="btn ghost small" data-tab="decks">Choose a deck</button>'}</div>${baseTabs()}<div id="home-content">${renderHomeTab()}</div></section>`;return `<section class="hero"><div class="hero-copy"><div class="eyebrow">Poker Table · Foundation build</div><h1>One more hand.<br><span>One better run.</span></h1><p class="bo-copy-short">${viewCopy('uiC.hero.short','Play poker hands to beat eight Antes.')}</p><p class="bo-copy-full">${viewCopy('home.intro','Build a deck that breaks the odds. Play poker hands, collect game-changing Jokers and take on eight Antes. Your next ridiculous combo starts here.')}</p><div class="hero-buttons">${run?btn(run.abandoned?'↗ View abandoned run':'↗ Continue run',run.abandoned?'view-abandoned-run':'resume','primary'):btn('♠ Take a seat','focus-decks','primary')}<span${viewSurface('howToPlay')}>${btn('How to play','help','ghost')}</span><span${viewSurface('bossRush')}>${btn('Boss Rush','boss-rush','ghost',false,'data-i18n="rush.start"')}</span><a class="btn ghost" href="combo-lab.html" target="_blank" rel="noopener" data-combo-lab${viewSurface('comboLab')}>Combo Lab ↗</a></div>${!storageOK?'<p class="inline-note">Storage is unavailable. Progress may not survive closing this page.</p>':''}</div><div class="hero-art" aria-hidden="true"><div class="hero-ring"></div>${cardHTML({id:'hero1',rank:14,suit:'S'},'art')}${cardHTML({id:'hero2',rank:13,suit:'H',edition:'holo'},'art')}${cardHTML({id:'hero3',rank:14,suit:'C',edition:'poly'},'art')}</div></section>${baseTabs()}<div id="home-content">${renderHomeTab()}</div>`}
 function emeraldMotion(){return motionPreference()&&!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches}
 function cardFrameEligible(game=cardProjection?.game){return !document.hidden&&page==='home'&&tab===game&&(typeof attentiveFeatureEnabled!=='function'||attentiveFeatureEnabled('cardGames'))&&!conductPaused&&!saveReadBlocked&&!cloudRestoring&&!cloudBusy&&!slotBusy&&!customImageBusy&&!cloudPending&&!movingPanels?.status().editing&&$('#overlay').hidden&&writerGuard?.status().writable!==false}
@@ -3968,7 +4037,9 @@ function renderShop(){if(isFoodBarOpen())return window.BOFoodBar.html(foodHost()
    return btn(offer.sold&&sold!==null?sold:verb+' · '+shopPriceHTML(quote,percent),action,style+(percent===null?'':' bankroll-real-discount'),offer.sold||!quote.affordable,extra);
   };
   return `<section class="panel bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">Improve your next hand</div><h2 style="margin-top:8px">The shop.</h2></div><div class="actions">${playerLevel()>=60?btn(foodTicketsHTML(window.BOFoods.info(run).tickets),'food-bar-open','small'):''}${btn(rerollLabel,'reroll','ghost small',!freeReroll&&!canAfford(sh.rerollCost),rerollHeatAttr(sh.rerollCost,freeReroll))}${goldButton('reroll',undefined,'gold-reroll','Reroll',goldObservation)}${btn('Next blind →','leave-shop','primary small')}</div></div><div class="shop-grid">${sh.items.map((item,i)=>{const q=E.shopOfferQuote(run,'item',i);return `<article class="shop-item ${item.sold?'sold':''}">${item.type==='joker'?jokerHTML(item,i,'shop'):item.type==='card'&&item.card?cardHTML(item.card,'shop',i):`<div class="pack-glyph">${item.type==='planet'?'☀':item.type==='tarot'?'☽':'✦'}</div><h3>${viewNameHTML(item.name)}</h3>`}<p class="effect-description">${descriptionHTML(item.card?E.describeCard(item.card):item.description||'Inspect to learn more.',item)}</p>${['tarot','planet'].includes(item.type)?'<div class="actions shop-use-actions">':''}${offerButton(item,q,'Sold','Buy','buy','primary small',`data-index="${i}"`)}${item.sold?'':goldButton('item',i,'gold-buy','Buy',goldObservation)}${['tarot','planet'].includes(item.type)?offerButton(item,q,null,'Use','buy-use','small',`data-index="${i}" title="Pay this price and use immediately. For targeted Tarots, select cards in Deck first."`)+(!item.sold?goldButton('item-use',i,'gold-buy-use','Use',goldObservation):'')+'</div>':''}</article>`;}).join('')}</div><div class="shop-lower">${voucherRows.some(Boolean)?`<div class="shop-grid">${voucherRows.map((v,i)=>{if(!v)return '';const q=E.shopOfferQuote(run,'voucher',i);return `<article class="shop-item voucher ${v.sold?'sold':''}"${i?' data-cinema-encore="true"':''}><div class="pack-glyph">▤</div><h3>${viewNameHTML(v.name)}</h3>${i?'<div class="tiny-label">Cinema Night encore</div>':''}<p class="effect-description">${descriptionHTML(v.description,v)}</p>${offerButton(v,q,'Redeemed','Redeem','buy-voucher','small',`data-index="${i}"`)}${v.sold?'':goldButton('voucher',i,'gold-buy-voucher','Redeem',goldObservation)}</article>`;}).join('')}</div>`:'<div class="shop-item"><p>No voucher available.</p></div>'}<div class="shop-grid">${sh.packs.map((p,i)=>{const q=E.shopOfferQuote(run,'pack',i);return `<article class="shop-item ${p.sold?'sold':''}"><div class="pack-glyph">${p.type==='celestial'||p.name?.includes('Celestial')?'☀':p.type==='arcana'||p.name?.includes('Arcana')?'☽':p.type==='bug'||p.name?.includes('Bug')?'⬢':'▣'}</div><h3>${viewNameHTML(p.name)}</h3><p class="effect-description">${descriptionHTML(p.description||'Open and choose cards.',p)}</p>${offerButton(p,q,'Opened','Open','open-pack','small',`data-index="${i}"`)}${p.sold?'':goldButton('pack',i,'gold-open-pack','Open',goldObservation)}</article>`;}).join('')}</div></div><p class="hint">Rerolls replace shelf cards only—not packs or vouchers. Tap a Joker to inspect its exact effect.</p></section>`}
-function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';return `<section class="panel bo-casino-surface pack-stage${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost')}</div>${tagPackOriginHTML(p)}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item" data-pack-kind="${esc(c.type||'')}">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
+let animatedPackKey=null;
+function packOpeningKey(p){return [run?._uiId||'',run?.ante??'',run?.blindIndex??run?.blind??'',p.id,(p.choices||[]).map(c=>c.id||c.name||'').join('+'),run?.money??''].join('|');}
+function renderPack(){const p=run.pack;if(!p)return '<section class="panel">Pack unavailable.</section>';const packKey=packOpeningKey(p),opening=packKey!==animatedPackKey;if(opening)animatedPackKey=packKey;const ptype=E.packs?.find(x=>x.id===p.id)?.type||'mixed';const packGlyph={tarot:'✦',planet:'☄',card:'♠',joker:'♛',spectral:'✧',bug:'❦',mixed:'✷'}[ptype]||'✦';return `<section class="panel bo-casino-surface pack-stage${opening?' is-opening':''}${p.source==='booster'?' funpack-booster':''}"${p.source==='booster'?' data-funpack-booster="1"':''}><span class="bo-casino-sheen" aria-hidden="true"></span><div class="section-head"><div><div class="eyebrow">${p.source==='booster'?'FREE BOOSTER · ':''}Choose ${esc(p.remaining)}</div><h2 style="margin-top:8px">${viewNameHTML(p.name)}</h2></div>${btn('Skip remaining','skip-pack','ghost')}</div>${tagPackOriginHTML(p)}${opening?`<div class="pack-open" data-pack-open data-pack-type="${esc(ptype)}" aria-hidden="true"><div class="pack-open-foil"><span class="pack-open-glyph">${packGlyph}</span><span class="pack-open-name">${viewNameHTML(p.name)}</span></div><div class="pack-open-burst"></div></div>`:''}<div class="shop-grid">${p.choices.map((c,i)=>c.chosen||c.taken||c.sold?'':`<article class="shop-item" data-pack-kind="${esc(c.type||'')}">${c.type==='joker'?jokerHTML(c,i,'pack'):c.card?cardHTML(c.card,'pack',i):'<div class="pack-glyph">✦</div>'}<h3>${viewNameHTML(c.name||'Playing card')}</h3><p class="effect-description">${descriptionHTML(c.card?E.describeCard(c.card):c.description,c)}</p>${E.isJokerCoinLocked(run,c)?btn('Coin unlock required','choose-pack','primary small',true,`data-index="${i}"`):btn('Choose','choose-pack','primary small',false,`data-index="${i}"`)}</article>`).join('')}</div></section>`}
 function renderRushEnd(){const won=run.phase==='boss-rush-won',n=run.runMode.cleared;return `<section class="panel end-screen bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="end-icon">${won?'♛':'♠'}</div><div class="eyebrow">${rushLabel()}</div><h1 data-i18n="${won?'rush.won':'rush.ended'}">${won?'Boss Rush complete!':'Boss Rush ended'}</h1><p data-i18n="rush.result" data-i18n-params="${esc(JSON.stringify({n}))}">${n} / 5 Bosses cleared. This result is not a classic game win or loss.</p>${run.lastResult?`<p class="final-scored-hand">Last hand: ${scoredHandNameHTML(run.lastResult)} ${pokerHandLevelHTML(run.lastResult.handLevel,run.lastResult.name)}</p>`:''}<div class="stat-grid"><div class="stat-box"><small>Best hand</small><strong>${fmt(run.stats?.bestHand||run.lastResult?.total||0)}</strong></div><div class="stat-box"><small>Hands played</small><strong>${run.stats?.handsPlayed||0}</strong></div><div class="stat-box"><small>Final bank</small><strong>$${fmtBank(run.money)}</strong></div></div><div class="hero-buttons">${btn('Choose a new deck','menu','primary')}</div></section>`}
  function renderKartFinish(b){
   // This is a durable result view, not a payment, timer or celebration trigger.
@@ -5924,7 +5995,7 @@ emerald=window.BOEmeraldUI?.mount({speechEstimateEnabled:emeraldSpeechEstimates,
 ||null;
 
 window.addEventListener('resize',syncHudSpace);if(typeof ResizeObserver==='function'){const hudObserver=new ResizeObserver(syncHudSpace);const hud=$('#level-hud');if(hud)hudObserver.observe(hud)}
-if(window.BOLevelUI?.authorityVersion===2)window.BOLevelUI.init({displayAllowed:viewAllowed,motionEnabled:motionPreference,getPetRankTier:committedPetTier,rankHere:viewProtectionActive,rankRewardsHere:()=>page==='home'&&tab==='decks',verifyFaucetPublication:verifyFaucetButtonPublication,faucetAdmissionReady:()=>!!faucetAuthority&&nativeButtonPublicationHealthy&&!document.hidden&&['idle','closed'].includes(faucetAuthority.inspect().status),authorityAvailable:()=>!!faucetAuthority&&nativeRewardHost.authorityVersion===2&&window.BOLevelUI?.authorityVersion===2&&typeof navigator.locks?.request==='function',reserveFaucetClaim:path=>faucetAuthority.reserveClaim(path),checkFaucetTicket:(ticket,path)=>faucetAuthority.assertTicket(ticket,path),cancelFaucetClaim:ticket=>faucetAuthority.cancelBeforeProducer(ticket),settleLegacyFaucet:(ticket,proof)=>faucetAuthority.settleLegacy(ticket,proof),completeFaucetPublication:ticket=>faucetAuthority.completePublication(ticket),faucetPublicationFailed:error=>faucetAuthority.publicationFailed(error),onMaximumLevel:()=>queueMicrotask(()=>showMaximumLevel()),openFaucet,emeraldAssist:emeraldFaucetAssist,captureFaucetSkillIntent,startFaucetSkill,tickFaucetSkill,faucetSkillBusy,canNotify:()=>writerGuard?.status().writable!==false&&!cloudRestoring,decorateMoney,motionEnabled:motionPreference,faucetView:()=>viewAllowed('faucet'),faucetCountdown:()=>viewAllowed('faucetCooldown'),faucetPainting:viewProtectionActive,paintProtected:()=>emerald?.updateProtected(),paintFaucetShortcut,assertCurrent:assertEconomyWritableOnPaint,getProgress:()=>cardProgressSnapshot||profile.progression,getProfile:()=>profile,getSettings:()=>prefs,faucetUiOwner:()=>{if(!writerGuard||!slotChosen||playerLevel()<26||document.hidden||!conductAllowed()||cloudRestoring||saveReadBlocked)return null;writerGuard.assert();return JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])},playerXpConfig,onCoinUnlock:()=>render(),onFaucetClaim:result=>{queueLevelUp(result,true);syncProgression();render()},format:fmt,formatParameter:fmtParameter,save:saveLevelProgress,notify:toast,openModal:modal,closeModal,faucetConfig,coinCatalog:()=>LEVEL_RULES.coinUnlocks.map(item=>({...item,description:descriptionText(item.description,item)}))});
+if(window.BOLevelUI?.authorityVersion===2)window.BOLevelUI.init({displayAllowed:viewAllowed,saveTheme:saveThemeChoice,motionEnabled:motionPreference,getPetRankTier:committedPetTier,rankHere:viewProtectionActive,rankRewardsHere:()=>page==='home'&&tab==='decks',verifyFaucetPublication:verifyFaucetButtonPublication,faucetAdmissionReady:()=>!!faucetAuthority&&nativeButtonPublicationHealthy&&!document.hidden&&['idle','closed'].includes(faucetAuthority.inspect().status),authorityAvailable:()=>!!faucetAuthority&&nativeRewardHost.authorityVersion===2&&window.BOLevelUI?.authorityVersion===2&&typeof navigator.locks?.request==='function',reserveFaucetClaim:path=>faucetAuthority.reserveClaim(path),checkFaucetTicket:(ticket,path)=>faucetAuthority.assertTicket(ticket,path),cancelFaucetClaim:ticket=>faucetAuthority.cancelBeforeProducer(ticket),settleLegacyFaucet:(ticket,proof)=>faucetAuthority.settleLegacy(ticket,proof),completeFaucetPublication:ticket=>faucetAuthority.completePublication(ticket),faucetPublicationFailed:error=>faucetAuthority.publicationFailed(error),onMaximumLevel:()=>queueMicrotask(()=>showMaximumLevel()),openFaucet,emeraldAssist:emeraldFaucetAssist,captureFaucetSkillIntent,startFaucetSkill,tickFaucetSkill,faucetSkillBusy,canNotify:()=>writerGuard?.status().writable!==false&&!cloudRestoring,decorateMoney,motionEnabled:motionPreference,faucetView:()=>viewAllowed('faucet'),faucetCountdown:()=>viewAllowed('faucetCooldown'),faucetPainting:viewProtectionActive,paintProtected:()=>emerald?.updateProtected(),paintFaucetShortcut,assertCurrent:assertEconomyWritableOnPaint,getProgress:()=>cardProgressSnapshot||profile.progression,getProfile:()=>profile,getSettings:()=>prefs,faucetUiOwner:()=>{if(!writerGuard||!slotChosen||playerLevel()<26||document.hidden||!conductAllowed()||cloudRestoring||saveReadBlocked)return null;writerGuard.assert();return JSON.stringify([runSlotStamp(),cloudSerial,economyResetSignature])},playerXpConfig,onCoinUnlock:()=>render(),onFaucetClaim:result=>{queueLevelUp(result,true);syncProgression();render()},format:fmt,formatParameter:fmtParameter,save:saveLevelProgress,notify:toast,openModal:modal,closeModal,faucetConfig,coinCatalog:()=>LEVEL_RULES.coinUnlocks.map(item=>({...item,description:descriptionText(item.description,item)}))});
  if(PG){rebindAchievementHost(false);persist(false,true);}
  if(!(await backfillOwnedRankCoins()))return;
 if(attentiveIoEnabled('surveys'))void surveys?.refresh();
@@ -5961,6 +6032,7 @@ if(localSurveyRoute){let sessionId='';try{sessionId=decodeURIComponent(window.lo
 /*R3:I:A2007_DONE*/;__boR4App("A2007_DONE");/*R3:E:A2007_DONE*/
 if(tableDidRender){
   tableBoot('ready',$('.local-badge')?.dataset.saveState==='view-only');
+  showWelcomeSplash();
  }
  function fixedRecapSurface(){return page==='home'&&Object.hasOwn(FIXED_RECAP_SURFACES,tab)?FIXED_RECAP_SURFACES[tab]:null;}
  function companionRecapAllowed(element){

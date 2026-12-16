@@ -2,10 +2,10 @@
 (function(root){'use strict';
 let current=null;
 const reduced=()=>typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-function enabled(prefs){return !!prefs.motion&&!reduced()}
+function enabled(prefs){return prefs?.motion!==false&&!reduced()}
 function durationMultiplier(){return (root.BOApp?.getProgress?.().level>=22?.8:1)*(current?.scoringDurationMultiplier||1)/(root.BOGameSpeedPresentation?.multiplier?.()||1)}
  function animate(el,frames,options){options={...options,duration:options.duration*durationMultiplier(),...(options.delay?{delay:options.delay*durationMultiplier()}: {})};if(!el||typeof el.animate!=='function')return null;try{return el.animate(frames,{fill:'both',...options})}catch(e){return null}}
-function skip(){window.BOAudio?.cancelEffects();if(!current)return;current.skipped=true;clearCritBursts(current);for(const resolve of [...current.waiters])resolve();for(const a of current.animations){try{a.finish()}catch(e){a.cancel()}}}
+function skip(){window.BOAudio?.cancelEffects();clearSoundTimers();if(!current)return;current.skipped=true;clearCritBursts(current);for(const resolve of [...current.waiters])resolve();for(const a of current.animations){try{a.finish()}catch(e){a.cancel()}}}
 function wait(session,ms){if(session.skipped)return Promise.resolve();return new Promise(resolve=>{let timer;const done=()=>{clearTimeout(timer);session.waiters.delete(done);resolve()};session.waiters.add(done);timer=setTimeout(done,ms*durationMultiplier()/session.speed)})}
 const boosted=()=>document.documentElement?.classList?.contains?.('fps-boost')===true;
 function pop(el,colour){if(!el)return;animate(el,boosted()?[{transform:'scale(1)'},{transform:'scale(1.11)'},{transform:'scale(1)'}]:[{transform:'scale(1)',filter:'brightness(1)'},{transform:'scale(1.11)',filter:'brightness(1.4)',color:colour||'inherit'},{transform:'scale(1)',filter:'brightness(1)'}],{duration:270,fill:'none',easing:'ease-out'})}
@@ -61,6 +61,27 @@ function entrance(kind,before,run,prefs){if(!enabled(prefs))return;const speed=N
  if(['deal','discard','play'].includes(kind)){let i=0;for(const el of document.querySelectorAll('[data-context="hand"]'))if(kind==='deal'||!before.handIds.includes(el.dataset.card)){animate(el,[{transform:'translate(45px,-40px) rotate(12deg)',opacity:0},{transform:'translate(0,0) rotate(0)',opacity:1}],{duration:340/speed,delay:(kind==='discard'?100:0)+(i++*42)/speed,easing:'cubic-bezier(.15,.8,.25,1)',fill:'none'})}}
  if(['purchase','cashout','pack'].includes(kind)){pop(document.querySelector('.resource.cash'));const delta=(run.money||0)-before.money;if(delta)floating((delta>0?'+':'−')+'$'+Math.abs(delta),document.querySelector('.resource.cash'),delta>0?'#91d6ac':'#edc878');let i=0;for(const el of document.querySelectorAll('.shop-item,.cashout-line'))animate(el,[{transform:'translateY(15px)',opacity:0},{transform:'translateY(0)',opacity:1}],{duration:260/speed,delay:(i++*30)/speed,fill:'none'});for(const el of document.querySelectorAll('[data-context="owned"]')){const j=run.jokers[Number(el.dataset.joker)];if(j&&!before.jokerUids.includes(j.uid))animate(el,[{transform:'scale(.6) rotate(-9deg)',opacity:0},{transform:'scale(1.08) rotate(2deg)',opacity:1,offset:.7},{transform:'scale(1) rotate(0)',opacity:1}],{duration:450/speed,fill:'none'})}}
 }
+let soundTimers=new Set();
+function clearSoundTimers(){for(const t of soundTimers)clearTimeout(t);soundTimers.clear();}
+/* v19-27·a: scoring sounds follow the Sound setting, not Motion effects. When
+   the scoring animation is off (effects off or motion off) the same chip/mult/
+   xmult ticks are scheduled on their own, with the same line cadence. */
+function soundOnly(run,prefs){
+ clearSoundTimers();
+ if(!run||!run.lastResult||!window.BOAudio||prefs?.muted)return;
+ const lines=run.lastResult.lines||[],limit=40,step=Math.max(1,Math.ceil(lines.length/limit));
+ let delay=0;
+ for(let i=0;i<lines.length;i++){
+  const line=String(lines[i]);
+  const increment=line.match(/^(.*?) ([+X])([\d.e+\-]+) (Chips|Mult)$/);
+  if(i%step!==0&&i!==lines.length-1&&!/\bCRIT\b/.test(line))continue;
+  if(!increment)continue;
+  const name=increment[2]==='X'?'xmult':increment[4]==='Mult'?'mult':'chip',pitch=Math.min(i,24),at=delay;
+  const timer=setTimeout(()=>{soundTimers.delete(timer);window.BOAudio?.sfx(name,{pitch,intensity:.6});},at);
+  soundTimers.add(timer);
+  delay+=Math.max(38,Math.min(135,2100/Math.min(lines.length,limit)));
+ }
+}
 async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,prefs,jokerName}=ctx;if(!enabled(prefs))return;const session={skipped:false,waiters:new Set(),animations:[],speed:Number(prefs.speed)||1,prefs,scoringDurationMultiplier:root.BOApp?.potionInfo?.()?.effects?.scoringDurationMultiplier||1};current=session;const result=run.lastResult;if(!result)return;const surface=document.querySelector('.table-surface');if(!surface)return;
  const cards=before.cards.map(c=>({...c,faceDown:false}));
  surface.innerHTML=`<div class="fx-scoring" aria-live="polite"><div class="eyebrow">Scoring your hand</div><h2>${esc(result.name)} ${ctx.handLevelHTML?ctx.handLevelHTML(result.handLevel):''}</h2><div class="score-pair"><span class="chips-pill" id="fx-chips">0</span><span>×</span><span class="mult-pill" id="fx-mult">0</span></div><div class="hand-row fx-played-row">${cards.map((c,i)=>cardHTML(c,'scored',i)).join('')}</div><div class="fx-event" id="fx-event">Cards on the table.</div><div class="fx-hand-total" id="fx-total">0</div><button class="btn ghost small" data-action="skip-animation">Skip animation →</button></div>`;
@@ -85,7 +106,7 @@ async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,pr
     let hit=played.find((el,n)=>{const c=cards[n],rank={11:'Jack',12:'Queen',13:'King',14:'Ace'}[c.rank]||String(c.rank),suit={S:'Spades',H:'Hearts',D:'Diamonds',C:'Clubs'}[c.suit];return label.startsWith(rank+' '+suit)});if(hit)pop(hit);
    }
    if(isMult&&increment[2]==='X'&&(!boost||isCrit))floating((isCrit?'CRIT! ':'')+'×'+increment[3],multEl,'#edc878');
-   await wait(session,Math.max(38,Math.min(135,2100/Math.min(lines.length,limit))));
+   await wait(session,Math.max(38*session.speed/durationMultiplier(),Math.min(135,2100/Math.min(lines.length,limit))));
   }
   finishCrit(session,eventEl);chipsEl.textContent=fmt(result.chips);multEl.textContent=fmt(result.mult);eventEl.textContent='Hand scored';
   const duration=650*durationMultiplier()/session.speed,start=performance.now();let soundTick=-1;
@@ -93,5 +114,5 @@ async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,pr
   if(!session.skipped&&run.phase==='lost')window.BOAudio?.sfx('lose');if(!session.skipped)pop(totalEl);if(!session.skipped&&['cashout','won'].includes(run.phase)){window.BOAudio?.sfx('win');eventEl.textContent='BLIND DEFEATED!';surface.classList.add('fx-victory');confetti(surface);await wait(session,550)}else await wait(session,210);
  }finally{clearCritBursts(session);for(const a of session.animations){try{a.cancel()}catch(e){}}for(const resolve of [...session.waiters])resolve();if(current===session)current=null;}
 }
-root.BOMotion={enabled,capture,entrance,play,skip};
+root.BOMotion={enabled,capture,entrance,play,soundOnly,skip};
 })(window);

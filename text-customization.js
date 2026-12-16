@@ -9,6 +9,7 @@
   sans:Object.freeze({label:'Sans serif',family:'ui-sans-serif,system-ui,sans-serif'}),
   serif:Object.freeze({label:'Serif',family:'ui-serif,serif'}),
   monospace:Object.freeze({label:'Monospace',family:'ui-monospace,SFMono-Regular,Consolas,"Liberation Mono",monospace'}),
+  'pixelify-sans':Object.freeze({label:'Pixelify Sans',family:'"Pixelify Sans",ui-rounded,"Trebuchet MS",system-ui,sans-serif'}),
   arial:Object.freeze({label:'Arial',family:'Arial,Helvetica,sans-serif'}),
   georgia:Object.freeze({label:'Georgia',family:'Georgia,"Times New Roman",serif'}),
   verdana:Object.freeze({label:'Verdana',family:'Verdana,Geneva,sans-serif'}),

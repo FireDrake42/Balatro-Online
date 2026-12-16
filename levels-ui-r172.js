@@ -77,8 +77,8 @@ function paintXpFraction(p,v){const fraction=$('#player-xp-fraction');if(!fracti
      before it can wrap or spill: the readout must stay one legible line. */
   const xpLen=(numerator.textContent||'').length+(fraction.querySelector('.player-xp-denominator').textContent||'').length;
   fraction.style.fontSize=xpLen>30?'8.5px':xpLen>24?'9.5px':xpLen>18?'10.5px':'';}
-function remainingText(v){return (v.maxLevel?_aux("aux.levels.ui.5312b97d1304","No next level"):v.capped?_aux("aux.levels.ui.79401134418f","Level {value1} cap · all XP kept",{value1:(v.cap)}):v.configurationMissing?_aux("aux.levels.ui.8ba68de48ba7","XP to Level {value1} TBD",{value1:(v.level+1)}):_aux("aux.levels.ui.2ad74e9b9cf2","{value1} XP to Level {value2}",{value1:(exactXpParameter(v.remainingXp)),value2:(v.level+1)}))}
-function remainingHtml(v){return (v.maxLevel?_auxInline("aux.levels.ui.5312b97d1304","No next level"):v.capped?_auxInline("aux.levels.ui.79401134418f","Level {value1} cap · all XP kept",{value1:(v.cap)}):v.configurationMissing?_auxInline("aux.levels.ui.8ba68de48ba7","XP to Level {value1} TBD",{value1:(v.level+1)}):_auxInline("aux.levels.ui.2ad74e9b9cf2","{value1} XP to Level {value2}",{value1:(exactXpParameter(v.remainingXp)),value2:(v.level+1)}))}
+function remainingText(v){return (v.maxLevel?_aux("aux.levels.ui.5312b97d1304","No next level"):v.configurationMissing?_aux("aux.levels.ui.8ba68de48ba7","XP to Level {value1} TBD",{value1:(v.level+1)}):_aux("aux.levels.ui.2ad74e9b9cf2","{value1} XP to Level {value2}",{value1:(exactXpParameter(v.remainingXp)),value2:(v.level+1)}))}
+function remainingHtml(v){return (v.maxLevel?_auxInline("aux.levels.ui.5312b97d1304","No next level"):v.configurationMissing?_auxInline("aux.levels.ui.8ba68de48ba7","XP to Level {value1} TBD",{value1:(v.level+1)}):_auxInline("aux.levels.ui.2ad74e9b9cf2","{value1} XP to Level {value2}",{value1:(exactXpParameter(v.remainingXp)),value2:(v.level+1)}))}
 function paintFractionTitle(v){$('#player-xp-fraction').title=v.maxLevel||v.capped?_aux("aux.levels.ui.99df6a248942","All {value1} XP saved; the full bar does not spend the bank",{value1:(exactXpParameter(v.xp))}):v.configurationMissing?_aux("aux.levels.ui.06c902016bd1","{value1} XP banked; next cost not specified",{value1:(exactXpParameter(v.xp))}):_aux("aux.levels.ui.ba91a3dd336b","{value1} / {value2} XP",{value1:(exactXpParameter(v.shownXp)),value2:(exactXpParameter(v.required))})}
 // Project the live readouts, without touching actual XP, gates or rewards.
  const displayAllowed=key=>api.displayAllowed?.(key)!==false;
@@ -105,11 +105,7 @@ function paintFractionTitle(v){$('#player-xp-fraction').title=v.maxLevel||v.capp
   if(!api||!P()||!$('#player-xp-fill'))return;
   const p=progress(),v=P().progress(p,xpConfig());paintHudReadout(p,v);paintSummaryReadout(p,v);paintRanks();
  }
- function capGateHtml(g){
- if(!g?.active)return '';
- const label=_aux("aux.levels.ui.d61fa4e22175","Increase Cap {value1} to {value2} progress: {value3} / {value4} Antes",{value1:(g.cap),value2:(g.nextCap),value3:(g.clears),value4:(g.requiredClears)}),title=_aux("aux.levels.ui.298aaf6a33a2","After reaching Level {value1}: win Small, Big and Boss in order in the same run and Ante. Skipped Blinds never count. The next cap starts a fresh counter. All XP stays saved.",{value1:(g.cap)});
- return '<div class="cap-ante-caption"><span>'+label+("</span><span>"+_auxInline("aux.levels.ui.1257ac04471d","Cap")+" ")+g.nextCap+'</span></div><div class="xp-track cap-ante-track" role="progressbar" aria-label="Whole Antes after reaching Level '+g.cap+'" aria-valuemin="0" aria-valuemax="'+g.requiredClears+'" aria-valuenow="'+g.clears+'" aria-valuetext="'+escape(_aux("aux.levels.ui.12b50fb8ec34","{value1} to unlock cap {value2}",{value1:(label),value2:(g.nextCap)}))+'" title="'+escape(title)+'"><span style="width:'+g.percent+'%"></span></div>';
-}
+ function capGateHtml(g){return '';}
 function paintCapGate(v){
  let el=$('#player-ante-gate');
  if(!v.capGate?.active){el?.remove();return}
@@ -119,7 +115,7 @@ function paintCapGate(v){
 }
 function capRulesText(p){
  const g=P().progress(p,xpConfig()).capGate;
- return _aux("aux.levels.ui.cc419e152ce7","Current cap: {value1}. {value2} Each complete Ante requires Small, Big and Boss WIN receipts in order in the same run and Ante; skipped Blinds never count. Each cap starts fresh: 10 / 25 / 50 / 100 complete Antes after reaching Levels 10 / 20 / 30 / 35. Existing earned levels and caps stay unlocked; no historic whole-Ante credit is invented. All XP stays saved.",{value1:(number(g.cap)),value2:(g.nextCap===null?'All cap gates unlocked.':'After reaching Level '+number(g.cap)+', win '+number(g.requiredClears)+' complete Antes to unlock cap '+number(g.nextCap)+'. Current fresh count: '+number(g.clears)+' / '+number(g.requiredClears)+'.')});
+ return _aux("aux.levels.ui.cc419e152ce7","Levels run freely from 1 to 100 with no level caps. Every level costs its normal XP; all XP stays saved.",{value1:(number(g.cap)),value2:''});
 }
 function time(ms){const s=Math.max(0,Math.ceil(ms/1000));return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')}
 const xpConfig=()=>api.playerXpConfig?.()||{};
@@ -470,6 +466,10 @@ function bindThemeRows(){
     const next=(select&&select.value===theme.id)||theme.id==='classic'?'classic':theme.id;
     if(select)select.value=next;
     applyTheme({theme:next});
+    /* v19-27·a: the row used to repaint only the section, so the next
+       refreshProgressPresentation()/reload re-applied the old stored theme.
+       Persist the choice immediately through the app's guarded writer. */
+    api?.saveTheme?.(next);
     if(section){const holder=document.createElement('div');holder.innerHTML=themesPanelHTML({theme:next});const fresh=holder.firstElementChild;if(fresh)section.replaceWith(fresh);}
   },true);
 }
@@ -489,7 +489,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     [9,'consumable-slot-bonus','+1 more consumable slot'],[9,'boss-reward-bonus','+$3 Boss Blind reward'],
     [9,'joker-sell-bonus','Jokers sell for 25% more'],[9,'golden-profile-frame','Golden profile frame'],
     [10,'round-hand','+1 more hand in every round'],[10,'consumable-slot-bonus-2','Another +1 consumable slot'],[11,'start-hand','+3 levels on the hand you choose, every new run'],[11,'hand-size-bonus','+1 more card in your hand'],
-    [11,'joker-slot-11','+1 Joker slot'],[11,'start-money-bonus','+$3 starting money in every run'],[11,'free-reroll-11','+1 free reroll per shop'],[12,'interest-cap','+$5 more Interest cap'],[12,'discard-bonus-2','Another +1 discard per round'],[12,'starting-chips-bonus','+2 more permanent Chips per starting card, every new run'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[13,'free-reroll-bonus','2 more free rerolls per shop'],[14,'boss-skip','Play one Boss Blind per run without its effect'],[16,'booster-slot','+1 Booster slot per shop']
+    [11,'joker-slot-11','+1 Joker slot'],[11,'start-money-bonus','+$3 starting money in every run'],[11,'free-reroll-11','+1 free reroll per shop'],[12,'interest-cap','+$5 more Interest cap'],[12,'discard-bonus-2','Another +1 discard per round'],[12,'starting-chips-bonus','+2 more permanent Chips per starting card, every new run'],[13,'companion-evolution','Yanmega (3× typing) and SMARAGDOS, as soon as each companion is available'],[13,'free-reroll-bonus','2 more free rerolls per shop'],[14,'boss-skip','Play one Boss Blind per run without its effect'],[15,'greatest-rank','The Greatest rank title on your profile'],[16,'booster-slot','+1 Booster slot per shop'],[17,'very-best-rank','THE VERY BEST rank title on your profile'],[18,'balatrolord-rank','THE BALATROLORD rank title on your profile'],[19,'ultimate-rank','The Ultimate rank title on your profile'],[20,'creator-rank','THE CREATOR OF THE GAME — the final rank title']
    ];
    function earnedRankRows(view){return view?rankRewards.filter(([tier,,,receipt])=>tier<=view.tier&&(!receipt||view.hasGrant)):[];}
    function rankRewardsLabel(){return _aux('uiC.ranks.earned','Earned rank rewards');}
@@ -830,7 +830,7 @@ function summaryFractionHtml(p,v){
  }
  function levelsSummary(p){
   const v=P().progress(p,xpConfig()),level=escape(levelNumber(p)),show=displayAllowed('xpFraction');
- const note=remainingHtml(v)+' · '+(v.maxLevel?_auxInline('uiC.levels.noteMaximum','Maximum player level · {value1} XP saved',{value1:exactXpParameter(p.xp)}):v.configurationMissing?_auxInline('uiC.levels.notePending','Next XP cost awaiting confirmation · all {value1} XP saved',{value1:exactXpParameter(p.xp)}):v.capped?_auxInline('uiC.levels.noteCap','Level cap {value1} reached · {value2} XP saved; see cap requirements below',{value1:numberParameter(v.cap),value2:exactXpParameter(v.heldXp)}):_auxInline('uiC.levels.noteCurrent','Current cap {value1}',{value1:numberParameter(v.cap)}));
+ const note=remainingHtml(v)+' · '+(v.maxLevel?_auxInline('uiC.levels.noteMaximum','Maximum player level · {value1} XP saved',{value1:exactXpParameter(p.xp)}):v.configurationMissing?_auxInline('uiC.levels.notePending','Next XP cost awaiting confirmation · all {value1} XP saved',{value1:exactXpParameter(p.xp)}):_auxInline('uiC.levels.noteCurrent','Levels 1–{value1} · no level cap',{value1:numberParameter(playerMax())}));
  return '<div class="levels-summary-head"><div class="levels-emblem" data-summary-level aria-hidden="true">'+level+'</div><div><div class="levels-kicker">'+_auxInline('uiC.levels.yourLevel','Your player level')+'</div><h3>'+_auxInline('aux.levels.ui.1709305c9fa9','Level').replace('data-i18n-inline="true"','style="font:inherit;color:inherit" data-i18n-inline="true"')+' <b style="font:inherit" data-summary-level>'+level+'</b> <span>/ '+number(playerMax())+'</span></h3></div><span class="levels-saved">'+_auxInline('uiC.levels.saved','Saved across runs')+'</span></div><div class="levels-progress-caption"><strong data-view-part="xpFraction"'+(show?'':' hidden')+'>'+(show?summaryFractionHtml(p,v):'')+'</strong><span data-summary-percent>'+percentHtml(v.percentText)+'</span></div><div class="levels-progress" role="progressbar" aria-label="'+_auxAttribute('aria-label','"','aux.levels.ui.d29fee51b77b','Player level experience')+'" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+v.percent+'" aria-valuetext="'+escape(summaryProgressSpeech(p,v))+'"><span style="width:'+v.percent+'%"></span></div><p class="levels-progress-note">'+note+'</p>'+capGateHtml(v.capGate);
  }
 function enhancedDetails(page){

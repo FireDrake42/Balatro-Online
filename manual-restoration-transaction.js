@@ -10,7 +10,7 @@
   check(!own(p,'manualRestoration'),'this target already has a manual restoration.');
   check(COUNTERS.every(k=>p[k]===0)&&p.achievements.length===0&&['handCounts','deckWins','deckStakeWins','originalDeckStakeWins','jokerStakeWins','challengeWins'].every(k=>!p[k]||Object.values(p[k]).every(v=>v===0)),'nonempty target gameplay/history needs separate explicit authorization; choose a truly empty slot.');
   const g=PG.normalize(p.progression,CONFIG),f=g.faucet;
-  check(g.level===1&&g.xp===0&&g.totalXp===0&&g.coinsHalf===0&&g.cap===10&&f.level===1&&f.totalClaims===0&&f.claims===0&&!f.coinRemainderHundredths&&!f.lastClaimAt&&!f.nextClaimAt&&!f.earnedLifetimeHundredths,'nonempty progression conflicts with this empty-target recovery.');
+  check(g.level===1&&g.xp===0&&g.totalXp===0&&g.coinsHalf===0&&g.cap===100&&f.level===1&&f.totalClaims===0&&f.claims===0&&!f.coinRemainderHundredths&&!f.lastClaimAt&&!f.nextClaimAt&&!f.earnedLifetimeHundredths,'nonempty progression conflicts with this empty-target recovery.');
   if(p.emerald)check(EP.validate(p.emerald)&&p.emerald.winRunIds.length===0&&p.emerald.speech.sequence===0,'nonempty Emerald history conflicts with the baseline.');
   if(p.emeraldFriendship)check(EF.validate(p.emeraldFriendship)&&p.emeraldFriendship.revision===0&&EF.totals(p.emeraldFriendship).totalFP===0,'nonempty Friendship history conflicts with the baseline.');
   if(p.emeraldPoker)check(P.validate(p.emeraldPoker)&&p.emeraldPoker.phase==='idle'&&p.emeraldPoker.completedRounds===0,'nonempty or pending Poker table conflicts with the baseline.');
@@ -28,7 +28,7 @@
   g.level=d.playerLevel;g.xp=d.playerXp;g.cap=100;g.coinsHalf=d.coinsHalf;
   // Rebind only the validated empty target's existing ZERO-credit marker.
   // Keep legacy absence byte-exact for old journals; never invent Ante proof.
-  if(own(g,'capProgress')){check(g.capProgress.version===1&&g.capProgress.cap===10&&g.capProgress.clears===0&&Object.keys(g.capProgress.runs).length===0,'empty target whole-Ante ledger must have zero earned credit.');g.capProgress.cap=g.cap;}
+  if(own(g,'capProgress')){check(g.capProgress.version===1&&(g.capProgress.cap===10||g.capProgress.cap===100)&&g.capProgress.clears===0&&Object.keys(g.capProgress.runs).length===0,'empty target whole-Ante ledger must have zero earned credit.');g.capProgress.cap=g.cap;}
   f.level=d.faucetLevel;f.claims=d.faucetClaims;f.totalClaims=d.faucetClaims;
   delete f.earnedLifetimeHundredths;delete f.lifetimeEarningsKnown;
   p.progression=PG.normalize(g,CONFIG);

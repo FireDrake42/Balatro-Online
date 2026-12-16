@@ -982,10 +982,19 @@
   var STAGE_D_IDS=jokers.slice(-6).map(function(j){return j.id;});
   if(Kart)stageRarityCoinJoker(KART_JOKER,'Mario Kart World','rare',50,'Race from 24th towards 1st. Gain place-based Mult, item boxes at cleared Laps and faster moves as you collect coins. Starts with 5 Gold Coins (max 20). Clears the Ante 8 Boss or, in Endless, the Boss ten Antes after entry. Then self-destructs.');
   SAGA_A.concat(SAGA_B).forEach(function(row){stageRarityCoinJoker.apply(null,row);});
+  // v19-27·a: Yanma and six new shop Jokers. Descriptions are the en-US i18n
+  // source strings; the Pokermon Yanma wording is kept verbatim.
+  J('yanma','Yanma','common',4,'Each played 3 or 6 gives +6 Chips and +3 Mult when scored. 1 in 3 chance for +12 Chips and +6 Mult instead.');
+  J('pocket_mirror','Pocket Mirror','common',4,'+10 Mult if exactly 2 cards are played.');
+  J('odd_apple','Odd Apple','common',5,'Each scoring 7 gives +25 Chips and +1 Mult.');
+  J('sticky_tape','Sticky Tape','uncommon',6,'X1 Mult, plus X0.1 for each remaining discard.');
+  J('lucky_clover','Lucky Clover','uncommon',5,'Each scoring 4 or 9 has a 1 in 3 chance to give +15 Mult.');
+  J('brass_bell','Brass Bell','rare',8,'X1.5 Mult if played hand contains Straight.');
+  J('glass_wing','Glass Wing','rare',8,'Each scoring Spade gives +40 Chips and +3 Mult.');
   // v19-13 Bug set. One themed Joker per native hook: held cards, Flush,
   // round growth, money and full-deck size. No existing Joker is renamed or
   // retuned; every new id starts at the same rarity base price as its peers.
-  var BUG_JOKER_IDS=['stag_beetle','dragonfly','caterpillar','firefly','queen_ant','hive_weaver','hercules_beetle','locust','chitin_grub','chitin_weevil','chitin_beetle','chitin_mantis','chitin_colossus','chitin_aphid','chitin_stink','chitin_hornet','swarmlord','swarm_ant','swarm_wasp','swarm_hornet','swarm_cicada','locust_king','colony_ant','colony_termite','colony_moth','hive_mind','grub','maggot','nymph','pupa','imago','wiggler_angry','coin_grub','coin_weevil','coin_scarab','midas_beetle','six_pip','eight_pip','nine_pip','ten_pip','ace_pip','four_bug','straight_flush_bug','five_bug','flush_house_bug','six_bug','chitin_weaver','chitin_moth','chitin_ant','chitin_wasp','chitin_queen','brood_comb','six_borer','hexa_moth','six_swarm','hive_nursery'];
+  var BUG_JOKER_IDS=['stag_beetle','dragonfly','caterpillar','firefly','queen_ant','hive_weaver','hercules_beetle','locust','chitin_grub','chitin_weevil','chitin_beetle','chitin_mantis','chitin_colossus','chitin_aphid','chitin_stink','chitin_hornet','swarmlord','swarm_ant','swarm_wasp','swarm_hornet','swarm_cicada','locust_king','colony_ant','colony_termite','colony_moth','hive_mind','grub','maggot','nymph','pupa','imago','wiggler_angry','coin_grub','coin_weevil','coin_scarab','midas_beetle','six_pip','eight_pip','nine_pip','ten_pip','ace_pip','four_bug','straight_flush_bug','five_bug','flush_house_bug','six_bug','chitin_weaver','chitin_moth','chitin_ant','chitin_wasp','chitin_queen','brood_comb','six_borer','hexa_moth','six_swarm','hive_nursery','amber_weevil','honey_pot','silk_spinner','mantis_shrimp','dung_beetle','earwig'];
   // One predicate for the whole set: the packs are the only legal source.
   function isBugJoker(id){return BUG_JOKER_IDS.indexOf(id)>=0;}
   J('stag_beetle','Stag Beetle','uncommon',6,'Each Steel card held in hand gives +30 Chips and +2 Mult. Red Seals and Mime retrigger it.');
@@ -1050,6 +1059,12 @@
   J('hexa_moth','Hexa Moth','rare',9,'After each won round, the two lowest cards in your deck become 6s. Up to 6 cards.');
   J('six_swarm','Six Swarm','rare',9,'+1 hand each round. Every extra hand is another chance to play a 6.');
   J('hive_nursery','Hive Nursery','rare',10,'+1 hand size and +1 hand each round.');
+  J('amber_weevil','Amber Weevil','common',5,'Each scoring 3 or 6 gives +2 Mult.');
+  J('honey_pot','Honey Pot','common',4,'Earn $1 for each scoring Chitin card.');
+  J('silk_spinner','Silk Spinner','uncommon',6,'Each scoring Ace, 2 or 5 gives +20 Chips.');
+  J('mantis_shrimp','Mantis Shrimp','uncommon',6,'X1.25 Mult if played hand contains Pair.');
+  J('dung_beetle','Dung Beetle','common',4,'+40 Chips for each card in your full deck above 52 (max +120).');
+  J('earwig','Earwig','uncommon',6,'Each scoring face card gives +15 Chips and +2 Mult.');
   // Not a bug Joker: it is the Mario Kart World rubber band. It pays inside the
   // hand loop through jokerScaling, so a copy (Blueprint, Brainstorm) pays too.
   J('mkw_rubber_band','MKW Rubber Band','rare',8,'You race 7 rivals: +1 Mult, plus +1 for each rival still ahead. Rivals gain every hand, so a weak hand drops you back.');
@@ -2407,6 +2422,7 @@
     // and the Mult can never disagree.
     if(j.id==='mkw_rubber_band'){var race=mkwPlace(s);return {mult:race.mult,note:'P'+race.place+'/'+race.field};}
     if(SIX_CONVERT[j.id])return {note:Math.min(SIX_CONVERT[j.id][1],j.counter||0)+'/'+SIX_CONVERT[j.id][1]};
+    if(j.id==='yanma'){var ye=j.yanmaEvo||0;return {note:ye>=36?'Yanmega':ye+'/36',label:ye>=36?'Yanmega':'Yanma'};}
     if(isBugJoker(j.id)){
       if(BUG_GROWTH[j.id]){out=out||{};out.chips=BUG_GROWTH[j.id]*base;}
       if(BUG_WIGGLER[j.id]){var wg=BUG_WIGGLER[j.id]*base;out=out||{};if((j.counter||0)>=4){out.mult=wg*2;out.label='Wiggler (angry)';}else{out.mult=wg;out.label='Wiggler';}}
@@ -3181,6 +3197,19 @@
              }break;
             case 'critical_joker':if(favorableChance(s,25)){cardCrit=true;CRIT(c,label+' CRIT!');}break;
            case 'bullseye':if(c===bullseyeKing)M(3,label+' (King '+c.id+')');break;
+          case 'yanma':if(ranked&&(c.rank===3||c.rank===6)){
+            var yanmaName=(j.yanmaEvo||0)>=36?'Yanmega':label;
+            if(favorableChance(s,3)){C((j.yanmaEvo||0)>=36?24:12,yanmaName);M((j.yanmaEvo||0)>=36?12:6,yanmaName);}
+            else{C((j.yanmaEvo||0)>=36?12:6,yanmaName);M((j.yanmaEvo||0)>=36?6:3,yanmaName);}
+            if((j.yanmaEvo||0)<36){j.yanmaEvo=(j.yanmaEvo||0)+1;if(j.yanmaEvo===36)lines.push(label+' evolved into Yanmega!');}
+          }break;
+          case 'odd_apple':if(ranked&&c.rank===7){C(25,label);M(1,label);}break;
+          case 'lucky_clover':if(ranked&&(c.rank===4||c.rank===9)&&favorableChance(s,3))M(15,label);break;
+          case 'glass_wing':if(suit(c,'S',s)){C(40,label);M(3,label);}break;
+          case 'amber_weevil':if(ranked&&(c.rank===3||c.rank===6))M(2,label);break;
+          case 'honey_pot':if(c.enhancement==='chitin'){addMoney(s,1);lines.push(label+': +$1');}break;
+          case 'silk_spinner':if(ranked&&[14,2,5].indexOf(c.rank)>=0)C(20,label);break;
+          case 'earwig':if(face(s,c)){C(15,label);M(2,label);}break;
           case 'octo_joker':if(ranked&&c.rank===8)C(8,label);break;
         }});
         yanmaNativeEngine.trigger(s,c,suit(c,'C',s),practiceRuns.has(s));
@@ -3272,6 +3301,11 @@
         
         
         
+        case 'pocket_mirror':if(cards.length===2)M(10,label);break;
+        case 'sticky_tape':X(1+0.1*s.discards,label);break;
+        case 'brass_bell':if(r.contains.straight)X(1.5,label);break;
+        case 'mantis_shrimp':if(r.contains.pair)X(1.25,label);break;
+        case 'dung_beetle':C(Math.min(120,Math.max(0,s.cards.length-52)*40),label);break;
         case 'queen_ant':X(1+0.25*Math.floor(Math.max(0,s.cards.length-52)/4),label);break;
         case 'matador':payMatador(s,r,b,lines);break;
         case 'superposition':if(r.contains.straight&&scored.some(function(c){return !c.debuffed&&c.rank===14&&c.enhancement!=='stone';}))addConsumable(s,randomConsumable(s,'tarot').id);break;

@@ -6,10 +6,10 @@
 
   // Profile-only arithmetic. Callers provide ordered gameplay receipts and time.
   var MAX_PLAYER_LEVEL = 100, MAX_FAUCET_LEVEL = 50;
-  var CAP_THRESHOLDS = Object.freeze([
-    {clears: 0, cap: 10}, {clears: 10, cap: 20}, {clears: 25, cap: 30},
-    {clears: 50, cap: 35}, {clears: 100, cap: MAX_PLAYER_LEVEL}
-  ].map(function (entry) { return Object.freeze(entry); }));
+  // v19-27·a: all whole-Ante level caps removed. Player XP levels freely
+  // from 1 to MAX_PLAYER_LEVEL; the empty export stays for old readers.
+  var CAP_THRESHOLDS = Object.freeze([]);
+  var LEGACY_CAPS = [10, 20, 30, 35, MAX_PLAYER_LEVEL];
   var COSTS = [100, 150, 250, 375, 500, 750, 1000, 1300, 1700, 2500, 3000, 3500, 4000, 4500, 5000, 6200, 7500, 8900, 10000, 15000, 17500, 20000, 22500, 25000];
   var EXTENDED_COSTS = [30000, 35000, 40000, 45000, 60000, 80000, 87500, 90000, 95000];
   // Thresholds are TOTAL successful lifetime claims, never claims spent per tier.
@@ -236,7 +236,7 @@
   }
   function create() {
     return {
-      version: 1, level: 1, xp: 0, totalXp: 0, cap: 10,
+      version: 1, level: 1, xp: 0, totalXp: 0, cap: MAX_PLAYER_LEVEL,
       highestAnteDefeated: 0, bossesWon: 0, gateMode: null, cursors: {}, coinsHalf: 0,
       faucet: {level: 1, claims: 0, totalClaims: 0, nextClaimAt: 0, lastClaimAt: 0,
         earnedLifetimeHundredths: 0, lifetimeEarningsKnown: true},
@@ -244,18 +244,10 @@
     };
   }
   function capFor(p) {
-    // Preserve earned saved caps/levels, never manufacture fresh whole-Ante
-    // credit from old Boss totals, highest Ante, or the retained gate-mode tag.
-    var cap = CAP_THRESHOLDS.some(function (entry) { return entry.cap === p.cap; }) ? p.cap : 10;
-    for (var i = 1; i < CAP_THRESHOLDS.length; i++) {
-      if (p.level > CAP_THRESHOLDS[i - 1].cap) cap = Math.max(cap, CAP_THRESHOLDS[i].cap);
-    }
-    return cap;
+    // v19-27·a: no level cap; every profile can reach MAX_PLAYER_LEVEL.
+    return MAX_PLAYER_LEVEL;
   }
   function nextCapGate(cap) {
-    for (var i = 0; i < CAP_THRESHOLDS.length - 1; i++) {
-      if (CAP_THRESHOLDS[i].cap === cap) return CAP_THRESHOLDS[i + 1];
-    }
     return null;
   }
   function capDataKeys(value, allowed) {
@@ -271,9 +263,10 @@
   }
   function copyCapProgress(source, p) {
     capDataKeys(source, ['version', 'cap', 'clears', 'runs']);
-    var gate = nextCapGate(p.cap), runs = {}, keys = capDataKeys(source.runs);
-    if (source.version !== 1 || source.cap !== p.cap || !integer(source.clears, 0, gate ? gate.clears - 1 : 0) ||
-        (p.level < p.cap || !gate) && (source.clears !== 0 || keys.length !== 0)) {
+    var runs = {}, keys = capDataKeys(source.runs);
+    // Legacy cap ledgers are accepted and preserved read-only; the next commit
+    // migrates them to the uncapped marker. Old caps never gate XP.
+    if (source.version !== 1 || LEGACY_CAPS.indexOf(source.cap) === -1 || !integer(source.clears, 0, MAX_SAFE)) {
       throw new RangeError('Invalid saved whole-Ante cap progress.');
     }
     keys.forEach(function (id) {
@@ -288,41 +281,17 @@
     return {version: 1, cap: source.cap, clears: source.clears, runs: runs};
   }
   function capGateView(p) {
-    var gate = nextCapGate(p.cap), clears = p.capProgress ? p.capProgress.clears : 0;
-    return {policy: 'fresh-whole-ante', cap: p.cap, nextCap: gate ? gate.cap : null,
-      requiredClears: gate ? gate.clears : null, clears: clears, remainingClears: gate ? gate.clears - clears : 0,
-      active: !!gate && p.level >= p.cap, percent: gate ? clears / gate.clears * 100 : 100};
+    return {policy: 'uncapped', cap: MAX_PLAYER_LEVEL, nextCap: null,
+      requiredClears: null, clears: 0, remainingClears: 0, active: false, percent: 100};
   }
   function observeCapBlind(p, runId, event) {
-    // Ordered engine WIN/SKIP receipts are sufficient: do not infer wins from
-    // entered Antes, Boss-only receipts, stats, duplicate history or XP totals.
-    if (event.kind !== 'blind-win' && event.kind !== 'blind-skip' || p.cap === MAX_PLAYER_LEVEL || p.level < p.cap) return 0;
-    var state = p.capProgress;
-    if (event.kind === 'blind-win' && event.blindIndex === 0) {
-      if (!state) state = p.capProgress = {version: 1, cap: p.cap, clears: 0, runs: {}};
-      put(state.runs, runId, {ante: event.ante, nextBlind: 1, seq: event.seq});
-      return 0;
-    }
-    if (!state) return 0;
-    var pending = own(state.runs, runId) ? state.runs[runId] : null;
-    delete state.runs[runId];
-    if (event.kind === 'blind-skip' || !pending || pending.ante !== event.ante || pending.nextBlind !== event.blindIndex) return 0;
-    if (event.blindIndex === 1) {
-      put(state.runs, runId, {ante: event.ante, nextBlind: 2, seq: event.seq});
-      return 0;
-    }
-    var gate = nextCapGate(p.cap);
-    state.clears++;
-    if (state.clears === gate.clears) {
-      p.cap = gate.cap;
-      state.cap = gate.cap; state.clears = 0; state.runs = {};
-    }
-    return 1;
+    // v19-27·a: caps removed; whole-Ante receipts no longer open any gate.
+    return 0;
   }
   function settleXp(p, table, source, stake) {
     p.cap = capFor(p);
     if (source && !record(p.xpDiscountSavings) && p.level >= 60 && XP.activate(p, source.snapshot, source, source.legacyTransitions)) table.costActivated = true;
-    while (p.level < p.cap && p.level < MAX_PLAYER_LEVEL) {
+    while (p.level < MAX_PLAYER_LEVEL) {
       var required = currentCost(p, table).required;
       if (required === null || p.xp < required) break;
       var policy = record(p.xpDiscountSavings) ? p.xpDiscountSavings : null;
@@ -443,17 +412,7 @@
     // A legacy save lacking this ledger must remain unknown, even at zero claims.
     delete p.faucet.earnedLifetimeHundredths; delete p.faucet.lifetimeEarningsKnown;
     if (integer(existing.level, 1, MAX_PLAYER_LEVEL)) p.level = existing.level;
-    p.cap = capFor({level: p.level, cap: existing.cap});
-    if (!own(existing, 'capProgress')) {
-      // One-time earned-tier floor uses the ORIGINAL Boss policy (75, not 50).
-      // It retains a legacy effective cap even if its raw cached cap was stale;
-      // it never becomes new whole-Ante credit. The next commit marks migration.
-      var legacyMetric = existing.gateMode === 'single-run' ? existing.highestAnteDefeated : existing.gateMode === 'cumulative' ? existing.bossesWon : 0;
-      var legacyRequirements = [0, 10, 25, 75, 100];
-      if (integer(legacyMetric, 0, MAX_SAFE)) for (var tier = 1; tier < CAP_THRESHOLDS.length; tier++) {
-        if (legacyMetric >= legacyRequirements[tier]) p.cap = Math.max(p.cap, CAP_THRESHOLDS[tier].cap);
-      }
-    }
+    p.cap = MAX_PLAYER_LEVEL;
     if (nonnegative(existing.xp)) p.xp = existing.xp;
     if (nonnegative(existing.totalXp)) p.totalXp = existing.totalXp;
     var interest = Object.getOwnPropertyDescriptor(existing, 'levelInterest');
@@ -574,7 +533,7 @@
     }
     // Persist the zero-credit migration marker on a real model mutation, not a
     // read. Future Boss totals can then never re-activate the old cap policy.
-    if (!own(draft, 'capProgress')) draft.capProgress = {version: 1, cap: draft.cap, clears: 0, runs: {}};
+    draft.capProgress = {version: 1, cap: MAX_PLAYER_LEVEL, clears: 0, runs: {}};
     // Retain unrelated extension data; replace the model's nested data with clean copies.
     Object.keys(draft).forEach(function (key) { put(target, key, draft[key]); });
   }
@@ -603,6 +562,17 @@
     return {awardedXp: awardedXp, fromLevel: fromLevel, toLevel: p.level, levelsGained: p.level - fromLevel,
       cap: p.cap, banked: v.banked, heldXp: v.heldXp, maxLevel: v.maxLevel, configurationMissing: v.configurationMissing};
   }
+  // v19-27·a: old pending cost snapshots may still carry a legacy cap value.
+  // Lift it to MAX_PLAYER_LEVEL before validation so old saves keep loading
+  // without ever re-imposing a level gate.
+  function uncapBefore(before) {
+    if (!record(before) || !record(before.progression)) return before;
+    var bp = before.progression;
+    if (LEGACY_CAPS.indexOf(bp.cap) !== -1 && bp.cap !== MAX_PLAYER_LEVEL) {
+      before = Object.assign({}, before, {progression: Object.assign({}, bp, {cap: MAX_PLAYER_LEVEL})});
+    }
+    return before;
+  }
   function capturedCostContext(p, config, table, normalized) {
     var c = table.costContext;
     if (!record(c)) return null;
@@ -612,7 +582,7 @@
       XP.validate(p.xpDiscountSavings, p);
       if (own(c, 'snapshot') && c.snapshot !== null) throw new Error('Existing cost policy cannot reanchor a source snapshot.');
       if (!own(c, 'snapshot')) {
-        var typedBefore = c.beforeProfile;
+        var typedBefore = uncapBefore(c.beforeProfile);
         if (!record(typedBefore) || !record(typedBefore.progression)) throw new TypeError('Typed cost source needs its actual original whole PROFILE.');
         ['level','cap','xp','totalXp'].forEach(function(k){if(typedBefore.progression[k]!==p[k])throw new Error('Typed cost source Player beforeimage changed: '+k);});
         if (!XP.equal(typedBefore.progression.xpDiscountSavings,p.xpDiscountSavings)) throw new Error('Typed cost source original policy beforeimage changed.');
@@ -621,9 +591,13 @@
       return result;
     }
     if (own(c, 'snapshot')) {
-      XP.validateSnapshot(c.snapshot, p, table.baseCosts, normalized.totalXp); result.snapshot = XP.clone(c.snapshot); return result;
+      var snap = XP.clone(c.snapshot);
+      if (record(snap) && record(snap.player) && record(snap.player.before) && LEGACY_CAPS.indexOf(snap.player.before.cap) !== -1 && snap.player.before.cap !== MAX_PLAYER_LEVEL) {
+        snap.player = Object.assign({}, snap.player, {before: Object.assign({}, snap.player.before, {cap: MAX_PLAYER_LEVEL})});
+      }
+      XP.validateSnapshot(snap, p, table.baseCosts, normalized.totalXp); result.snapshot = snap; return result;
     }
-    var before = c.beforeProfile;
+    var before = uncapBefore(c.beforeProfile);
     if (!record(before) || !record(before.progression)) throw new TypeError('Cost activation needs the original whole pre-award PROFILE.');
     ['level','cap','xp'].forEach(function(k){if (before.progression[k] !== p[k]) throw new Error('Cost source Player beforeimage changed: '+k);});
     if (own(before, 'emeraldSlots') && !SL.validate(before.emeraldSlots)) throw new Error('Cost source has an invalid native Slots beforeimage.');

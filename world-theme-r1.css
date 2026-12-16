@@ -24,3 +24,114 @@ body.bo-planet #app > .hero,
 body.bo-planet #app > .game-grid,
 body.bo-planet .panel,
 body.bo-planet .bo-casino-surface{position:relative;z-index:1}
+
+/* v19-27·a — Retro Balatro: the complete Ciegas-felt skin.
+   world-theme-r1.css loads last, so these rules win over the base sheets; the
+   !important flags are only where a deeper clean-game-ui / level20 rule exists.
+   No images: gradients, borders and the embedded Pixelify Sans only. */
+.home-welcome-body{white-space:pre-line}
+body[data-theme=retro] .topbar,
+body[data-theme=retro] .site-footer,
+body[data-theme=retro] #level-hud,
+body[data-theme=retro] .level-hud,
+body[data-theme=retro] #rank-hud,
+body[data-theme=retro] .rank-hud{background:#12202bf5!important;border-color:#0a1016!important;color:#f6f1e2!important;box-shadow:0 3px 0 #00000080!important}
+body[data-theme=retro] .topbar{border-bottom:3px solid #0a1016!important}
+body[data-theme=retro] .site-footer{border-top:3px solid #0a1016!important}
+body[data-theme=retro] .tabbar{background:#f6f1e2!important;border:3px solid #0a1016!important;border-radius:14px!important;padding:8px!important;box-shadow:0 4px 0 #00000080!important}
+body[data-theme=retro] .tabbar .tab{background:#e9e2cf!important;color:#1d1a16!important;border:3px solid #0a1016!important;border-bottom-width:5px!important;border-radius:10px!important;font-weight:700!important}
+body[data-theme=retro] .tabbar .tab:hover{background:#fff!important;color:#1d1a16!important}
+body[data-theme=retro] .tabbar .tab.active{background:#f5b62e!important;color:#231a08!important}
+body[data-theme=retro] :is(.panel,.sheet,.stat-box,.resource,.round-meta,.tray-wrap,.table-column,.shop-item,.deck-tile,.deck-selected,.save-slot-card,.player-identity-settings,.settings-themes,#settings,.levels-detail--enhanced,.levels-summary,.levels-card,.levels-reward,.deck-overview,.emerald-panel,.em-panel,.passive-panel,.faucet-graph-table-wrap,.stock-panel,.market-panel,.combo-panel,.dialog){background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(160deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important;border-radius:12px!important;box-shadow:0 4px 0 #00000080!important;color:#f6f1e2!important}
+body[data-theme=retro] .sheet{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(160deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important;border-radius:16px!important;box-shadow:0 10px 0 #000000a0!important}
+body[data-theme=retro] .sheet-head h2{color:#f5b62e!important;text-shadow:0 2px 0 #050b10!important}
+body[data-theme=retro] .overlay{background:#031114e6!important}
+body[data-theme=retro] .table-surface{background:repeating-linear-gradient(0deg,#00000030 0 6px,transparent 6px 12px),radial-gradient(ellipse at 50% 40%,#1b2e3b,#12202b 78%)!important;border:3px solid #0a1016!important;border-radius:16px!important;box-shadow:inset 0 0 90px #000000a8,0 5px 0 #00000080!important;color:#f6f1e2!important}
+body[data-theme=retro] .table-title h2{color:#f5b62e!important;text-shadow:0 2px 0 #050b10!important}
+body[data-theme=retro] .table-title p{color:#b7c6d3!important}
+body[data-theme=retro] .blind-panel[data-blind-kind=small]{background:linear-gradient(160deg,#f6cf55,#d98a1e)!important;color:#231a08!important;border-color:#0a1016!important}
+body[data-theme=retro] .blind-panel[data-blind-kind=big]{background:linear-gradient(160deg,#f0a53a,#c96a1a)!important;color:#231a08!important;border-color:#0a1016!important}
+body[data-theme=retro] .blind-panel[data-blind-kind=boss]{background:linear-gradient(160deg,#e0574c,#a52420)!important;color:#fff3e6!important;border-color:#0a1016!important}
+body[data-theme=retro] .blind-panel[data-blind-kind] :is(h2,h3,.target,.blind-symbol){color:inherit!important}
+body[data-theme=retro] .blind-panel[data-blind-kind] p{color:inherit!important;opacity:.86}
+body[data-theme=retro] .blind-choice{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(160deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important;border-radius:12px!important;box-shadow:0 4px 0 #00000080!important;color:#f6f1e2!important}
+body[data-theme=retro] .blind-choice.current{border-color:#f5b62e!important;box-shadow:0 4px 0 #00000080,inset 0 0 0 2px #f5b62e!important}
+body[data-theme=retro] .blind-choice.done{opacity:.62}
+body[data-theme=retro] .btn,
+body[data-theme=retro] .icon-button,
+body[data-theme=retro] .sort-buttons>button,
+body[data-theme=retro] .theme-toggle,
+body[data-theme=retro] .passive-xp-button,
+body[data-theme=retro] #level-hud button,
+body[data-theme=retro] #rank-hud button{background:#1b2e3b!important;color:#f6f1e2!important;border:3px solid #0a1016!important;border-bottom-width:5px!important;border-radius:10px!important;box-shadow:0 3px 0 #00000080!important;font-weight:700!important}
+body[data-theme=retro] .btn:hover:not(:disabled),
+body[data-theme=retro] .icon-button:hover:not(:disabled),
+body[data-theme=retro] .sort-buttons>button:hover:not(:disabled){background:#27414f!important;color:#fff!important}
+body[data-theme=retro] .btn.primary,
+body[data-theme=retro] .btn.gold-tender,
+body[data-theme=retro] .btn.blue.primary{background:#f5b62e!important;color:#231a08!important;border-color:#0a1016!important;box-shadow:0 3px 0 #00000080!important}
+body[data-theme=retro] .btn.primary:hover:not(:disabled){background:#ffd35e!important;color:#231a08!important}
+body[data-theme=retro] .btn.blue{background:#3d7dd8!important;color:#fff!important;border-color:#0a1016!important}
+body[data-theme=retro] .btn.danger{background:#d3372f!important;color:#fff3e6!important;border-color:#0a1016!important}
+body[data-theme=retro] .btn[data-action=reroll]{background:#2fa35a!important;color:#10251a!important;border-color:#0a1016!important}
+body[data-theme=retro] .btn:disabled,
+body[data-theme=retro] .icon-button:disabled{background:#2a3a46!important;color:#7d8f9c!important;border-color:#0a1016!important;box-shadow:none!important}
+body[data-theme=retro] .btn.primary .money-amount,
+body[data-theme=retro] .btn.gold-tender .money-amount{color:#231a08!important}
+body[data-theme=retro] :is(input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=color]),select,textarea){background:#0e1a23!important;color:#f6f1e2!important;border:3px solid #0a1016!important;border-radius:8px!important;box-shadow:inset 0 2px 0 #00000066!important}
+body[data-theme=retro] select option{background:#12202b!important;color:#f6f1e2!important}
+body[data-theme=retro] .theme-row{border-width:3px!important;border-color:#0a1016!important;border-radius:12px!important;background:#0e1a23!important;box-shadow:0 4px 0 #0000005c!important}
+body[data-theme=retro] .theme-toggle{border-width:3px!important;border-bottom-width:5px!important;border-radius:10px!important}
+body[data-theme=retro] .theme-toggle[aria-checked=true]{background:#f5b62e!important;color:#231a08!important}
+body[data-theme=retro] .hero{background:radial-gradient(ellipse at 30% 20%,#1b2e3b,#12202b 72%)!important;border:3px solid #0a1016!important;border-radius:18px!important;box-shadow:0 5px 0 #00000080!important;margin-top:12px}
+body[data-theme=retro] .hero-copy h1{color:#f6f1e2!important;text-shadow:0 3px 0 #050b10!important}
+body[data-theme=retro] .hero-copy p{color:#b7c6d3!important}
+body[data-theme=retro] .deck-tile.active{border-color:#f5b62e!important;box-shadow:0 4px 0 #00000080,inset 0 0 0 2px #f5b62e!important}
+body[data-theme=retro] .deck-tile.locked{opacity:.58}
+body[data-theme=retro] .playing-card{background:linear-gradient(150deg,#fffdf4,#f0ead8)!important;color:#1d1a16!important;border:3px solid #0a1016!important;border-radius:10px!important;box-shadow:0 4px 0 #00000080!important}
+body[data-theme=retro] .playing-card.red{color:#c0392b!important}
+body[data-theme=retro] .playing-card.selected{border-color:#f5b62e!important;box-shadow:0 0 0 2px #f5b62e,0 4px 0 #00000080!important}
+body[data-theme=retro] .playing-card .mod-label{background:#0a1016d9!important;color:#f6f1e2!important}
+body[data-theme=retro] .playing-card.card-back{background:repeating-linear-gradient(45deg,#294a58,#294a58 4px,#1c3845 4px,#1c3845 8px)!important;color:#f5b62e!important;border-color:#0a1016!important}
+body[data-theme=retro] .playing-card.card-back.selected{border-color:#f5b62e!important}
+body[data-theme=retro] .joker-card{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(145deg,#1b2e3b,#12202b)!important;color:#f6f1e2!important;border:3px solid #0a1016!important;border-radius:12px!important;box-shadow:0 4px 0 #00000080!important}
+body[data-theme=retro] .joker-card[data-rarity=common]{border:3px solid #3d5a6b!important}
+body[data-theme=retro] .joker-card[data-rarity=uncommon]{border:3px solid #3d7dd8!important}
+body[data-theme=retro] .joker-card[data-rarity=rare]{border:3px solid #f5b62e!important}
+body[data-theme=retro] .joker-card[data-rarity=legendary]{border:3px solid #e056c8!important}
+body[data-theme=retro] .joker-card .joker-name{color:#f6f1e2!important}
+body[data-theme=retro] .joker-card .joker-rarity{color:#b7c6d3!important}
+body[data-theme=retro] .joker-card .joker-emblem{color:#f5b62e!important}
+body[data-theme=retro] .joker-card .joker-current{background:#0a1016e6!important;color:#f6f1e2!important}
+body[data-theme=retro] .consumable{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(145deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important;border-radius:10px!important;color:#f6f1e2!important;box-shadow:0 4px 0 #00000080!important}
+body[data-theme=retro] :is(.empty-slot,.consumable-empty,.deck-empty){background:#0e1a23cc!important;border:3px dashed #3d5a6b!important;border-radius:12px!important;color:#7d8f9c!important;box-shadow:none!important}
+body[data-theme=retro] .shop-item p,
+body[data-theme=retro] .shop-item .effect-description{color:#b7c6d3!important}
+body[data-theme=retro] .shop-item .effect-description{color:#f6f1e2!important}
+body[data-theme=retro] .pack-stage{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(160deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important}
+body[data-theme=retro] .pack-open{background:radial-gradient(circle at 50% 45%,#f5b62e38,#12202bf2 72%)!important}
+body[data-theme=retro] .pack-open-glyph,
+body[data-theme=retro] .pack-glyph{color:#f5b62e!important;text-shadow:0 3px 0 #050b10!important}
+body[data-theme=retro] .pack-open-name{color:#f6f1e2!important}
+body[data-theme=retro] .money-sign.interest-max{color:#4be08a!important;text-shadow:0 0 6px #4be08acc,0 0 14px #4be08a66!important}
+body[data-theme=retro] :is(.bankroll-interest,.bankroll-pet,.bankroll-safe,.bankroll-toggle,.bankroll-pet button,.bankroll-rail){background:#12202b!important;color:#f6f1e2!important;border-color:#0a1016!important}
+body[data-theme=retro] .bankroll-toggle,
+body[data-theme=retro] .bankroll-pet button{background:#1b2e3b!important;border:3px solid #0a1016!important;border-radius:10px!important;box-shadow:0 3px 0 #00000080!important}
+body[data-theme=retro] .bankroll-name{background:#0e1a23!important;color:#f5b62e!important;border-color:#0a1016!important}
+body[data-theme=retro] .bankroll-pet small,
+body[data-theme=retro] [data-bankroll-ticks]{color:#b7c6d3!important}
+body[data-theme=retro] .bankroll-rail>i{background:#0e1a23!important;border-color:#3d5a6b!important}
+body[data-theme=retro] .bankroll-rail>.filled{background:#f5b62e!important;border-color:#f5b62e!important}
+body[data-theme=retro] .level-rank-meter,
+body[data-theme=retro] .level-rank-track{background:#0e1a23!important;border:2px solid #0a1016!important}
+body[data-theme=retro] .level-rank-percent{color:#f5b62e!important}
+
+body[data-theme=retro] .emerald-dialog-slot .emerald-survey-companion{background:repeating-linear-gradient(0deg,#00000014 0 6px,transparent 6px 12px),linear-gradient(160deg,#1b2e3b,#12202b)!important;border:3px solid #0a1016!important;border-radius:14px!important;color:#f6f1e2!important;box-shadow:0 4px 0 #00000080!important}
+body[data-theme=retro] .emerald-dialog-slot .emerald-survey-companion :is(p,span,strong,b,small,label,div){color:#f6f1e2!important}
+body[data-theme=retro] .emerald-dialog-slot .emerald-survey-level{background:#0e1a23!important;color:#f6f1e2!important;border:2px solid #0a1016!important}
+body[data-theme=retro] .emerald-dialog-slot .emerald-survey-companion .emerald-level-bar{background:#102d1e!important;border-color:#3d5a6b!important;color:#f6f1e2!important}
+/* v19-27·a — welcome overlay: stays until the START button is pressed. */
+.home-welcome-overlay{position:fixed;inset:0;z-index:2147482000;display:flex;align-items:center;justify-content:center;padding:22px;overflow:auto;background:repeating-linear-gradient(0deg,#00000038 0 6px,transparent 6px 12px),radial-gradient(ellipse at 50% 35%,#1b2e3b,#0a141c 82%)}
+.home-welcome-overlay .home-welcome{width:min(980px,94vw);max-width:none;max-height:92vh;overflow:auto;margin:auto;flex:0 0 auto}
+.home-welcome-actions{margin-top:18px;display:flex;justify-content:center}
+.home-welcome-actions .btn{font-size:clamp(14px,1.8vw,18px);padding:12px 22px;min-height:48px}

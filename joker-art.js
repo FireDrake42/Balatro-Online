@@ -279,6 +279,12 @@
   add('hexa_moth','Original pale moth over a row of six honeycomb cells','bug-species','#bcc7a0','hexa_moth');
   add('six_swarm','Original ringed ant leading three smaller ants in a row','bug-species','#a5bd93','six_swarm');
   add('hive_nursery','Original honeycomb above three pale eggs in a nursery','bug-species','#cdb87e','hive_nursery');
+  add('amber_weevil','Original amber weevil with striped shell beside a coin','bug-species','#d8a95c','amber_weevil');
+  add('honey_pot','Original honey pot hive with a grub and a gold drop','bug-species','#d9b96a','honey_pot');
+  add('silk_spinner','Original silk spider spinning a web thread above its head','bug-species','#a8b8c4','silk_spinner');
+  add('mantis_shrimp','Original mantis shrimp with club claws and a gold coin','bug-species','#c48e86','mantis_shrimp');
+  add('dung_beetle','Original dung beetle rolling a dark ball over soil','bug-species','#a89274','dung_beetle');
+  add('earwig','Original earwig with curved pincers and two small grubs','bug-species','#b7a2b6','earwig');
   add('big_credit_card','Premium gold bank card with embossed metal chip','gold-credit-card','#ceb17b');
   add('exp_joker','Growing luminous crystal sprout in a brass experience vessel','experience','#a4bda0');
   var beforeDelivered=Object.keys(catalog).length;
@@ -322,6 +328,14 @@
   add('frenzy_joker','Gold lightning across a saturated amp dial','scarlet-voltage','#d8a67c');
   add('music_joker','Lilac cartridge with a square-wave label','chip-cartridge','#9fadd6');
   add('ad_watcher','Miniature teal CRT with a blinking pixel eye','broadcast-crt','#77b6b0');
+  // v19-27·a: Yanma and six new shop Jokers, each with its own illustration.
+  add('yanma','Original dragonfly with wide red compound eyes and a swift wing','yanma','#b9c98f');
+  add('pocket_mirror','Gold hand mirror reflecting a single card pip','pocket-mirror','#c7b08c');
+  add('odd_apple','Red apple with a golden seven carved into its skin','odd-apple','#c96b62');
+  add('sticky_tape','Roll of golden tape with a peeled strip across the corner','sticky-tape','#d0b26e');
+  add('lucky_clover','Four-leaf clover with a gold star at its heart','lucky-clover','#8fb37a');
+  add('brass_bell','Polished brass bell with a steel clapper and gold shine','brass-bell','#d9ae5e');
+  add('glass_wing','Translucent glass wing with bright veins and a blue base','glass-wing','#9fc9cc');
 
   // Mario Jokers: original hand-authored subjects for the Mario Kart World and
   // Mario Saga sets. Added after the delivered boundary so their previews only
@@ -681,7 +695,13 @@
     six_swarm:function(a){return bugAnt(a,{cy:58,mark:'rings'})+bSwarm(3,64,104,a);},
     hive_nursery:function(a){return bHive(64,40)+ellipse(38,92,9,13,'url(#paper)',ink,1.8)+ellipse(64,98,9,14,'url(#paper)',ink,1.8)
       +ellipse(90,92,9,13,'url(#paper)',ink,1.8)+path('M34 104q6 5 12 0M60 110q6 5 12 0M86 104q6 5 12 0','none',ink,1.4)
-      +circle(64,98,3,a)+studs([[24,72,1.4],[104,72,1.4]],pale);}
+      +circle(64,98,3,a)+studs([[24,72,1.4],[104,72,1.4]],pale);},
+    amber_weevil:function(a){return bugWeevil(a,{mark:'stripes'})+bCoin(94,96,12);},
+    honey_pot:function(a){return bHive(64,58)+bugLarva(a,{seg:3})+circle(64,97,9,'url(#gold)',ink,1.8);},
+    silk_spinner:function(a){return bugSpider(a,{cy:76})+path('M24 30Q64 16 104 30M24 38Q64 26 104 38','none',a,1.6);},
+    mantis_shrimp:function(a){return bugMantis(a)+bCoin(100,98,10);},
+    dung_beetle:function(a){return bugBeetle(a,{rx:30,ry:28,cy:76,mark:'spots'})+ellipse(64,108,27,6,'#3b2d20',ink,1.8);},
+    earwig:function(a){return bugTermite(a,{})+bSwarm(2,40,38,a);},
   });
 
   function bugSpecies(id,a){var r=BUG_RECIPES[id];return r?r(a||'#9cb98c'):bugBeetle(a||'#9cb98c',{});}
@@ -985,6 +1005,13 @@
       case 'dolphin':return pix('dolphin');
       case 'cataquack':return pix('cataquack');
       case 'swoop':return pix('swoop');
+      case 'yanma':return ellipse(64,102,28,7,'#10192199')+ellipse(30,48,27,9,'url(#glass)',ink,1.6,'transform="rotate(-16 30 48)"')+ellipse(98,48,27,9,'url(#glass)',ink,1.6,'transform="rotate(16 98 48)"')+ellipse(35,64,23,8,'url(#glass)',ink,1.5,'transform="rotate(14 35 64)"')+ellipse(93,64,23,8,'url(#glass)',ink,1.5,'transform="rotate(-14 93 64)"')+path('M64 50V96','none',a,1.8)+ellipse(64,62,11,15,'url(#green)',ink,2.2)+path('M64 76q-3 15 0 26q3-11 0-26','url(#green)',ink,2)+circle(64,42,12,'url(#green)',ink,2.2)+circle(56,40,7,'url(#red)',ink,1.6)+circle(72,40,7,'url(#red)',ink,1.6)+circle(56,40,3,pale)+circle(72,40,3,pale)+studs([[64,68,1.6],[64,82,1.4]],pale);
+      case 'pocket-mirror':return ellipse(64,56,33,41,'url(#gold)',ink,2.5)+ellipse(64,56,25,33,'url(#glass)',ink,1.6)+path('M42 50Q64 32 86 50','none','#fff8e0',3)+path('M64 95V108','none','url(#gold)',6)+group(card(66,58,17,25,-8,'diamond',false),'translate(0 0)')+shine(96,30);
+      case 'odd-apple':return path('M64 38Q39 29 34 57Q29 85 50 99Q63 109 78 99Q99 85 94 57Q89 29 64 38Z','url(#red)',ink,2.5)+path('M67 30Q74 14 90 18Q88 33 67 30Z','url(#green)',ink,1.6)+path('M46 55L74 51 58 74 70 72 52 92','none',pale,4)+path('M40 50Q44 40 54 36','none','#e9b2a0',2.5)+shine(96,32);
+      case 'sticky-tape':return circle(48,56,30,'url(#tint)',ink,2.5)+circle(48,56,17,'url(#paper)',ink,1.8)+circle(48,56,8,'#2b3b42',ink,1.4)+path('M72 66Q96 58 104 76L98 98 70 96 62 78Z','url(#gold)',ink,1.8)+path('M74 71Q92 66 98 79','none','#fff1af',1.4)+shine(30,28);
+      case 'lucky-clover':return circle(48,44,15,'url(#green)',ink,2)+circle(80,44,15,'url(#green)',ink,2)+circle(48,74,15,'url(#green)',ink,2)+circle(80,74,15,'url(#green)',ink,2)+path('M64 64Q65 86 58 108','none','#5b7a52',4)+star(64,60,8,'url(#gold)')+path('M48 44L64 60M80 44L64 60M48 74L64 60M80 74L64 60','none','#5b7a52',1.4)+shine(98,30);
+      case 'brass-bell':return path('M64 22Q85 22 87 55L98 88H30L41 55Q43 22 64 22Z','url(#gold)',ink,2.5)+circle(64,24,5,'url(#gold)',ink,1.7)+path('M33 88Q64 100 95 88','none',ink,2.5)+circle(64,99,8,'url(#steel)',ink,1.8)+path('M52 40Q50 58 43 76','none','#fff1af',3)+shine(92,32);
+      case 'glass-wing':return path('M36 88Q20 44 54 30Q84 18 96 46Q107 74 76 92Q57 101 36 88Z','url(#glass)',ink,2.4)+path('M38 86Q66 60 96 46M40 88Q70 70 76 92M56 72L52 44M70 68L86 64','none','#d9f1e2',2)+path('M34 90Q20 104 24 110Q38 108 44 94Z','url(#blue)',ink,1.5)+shine(92,38);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }

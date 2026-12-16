@@ -181,8 +181,10 @@
    }else{attr(mood,'data-mood','');txt(mood,'');}
   }
   function clearQuip(target){flag(n(target,'quip'),'hidden',true);}
+  // v19-27·a: the spoken line is part of the mounted Bankroll, not a tip, so
+  // it no longer depends on the automatic-tips setting.
   const quipAllowed=(target,d)=>!!target&&!target.hidden&&d.bankAllowed===true&&!!d.run&&d.ownerGood===true&&
-   d.visible===true&&d.tips===true&&!pending&&!uncertain&&!d.uncertain&&!fxSuspended;
+   d.visible===true&&!pending&&!uncertain&&!d.uncertain&&!fxSuspended;
   function paintQuip(target,d){
    // Banter is neither an estimate nor a perk. It uses the original foreground
    // pulse at every level, including Lv1, with no build or save authority.
