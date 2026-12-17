@@ -1,7 +1,7 @@
 /* Original Games: deterministic local gameplay. No DOM, storage, network or rewards.
  * The host can replay these exact actions. This is local integrity, NOT server anti-cheat. */
 (function(root,factory){'use strict';const api=factory();if(typeof module==='object'&&module.exports)module.exports=api;else root.BOOriginalGames=api;})(typeof globalThis!=='undefined'?globalThis:this,function(){'use strict';
-  const IDS=Object.freeze(['emerald-clicker','snake','prism-stack','money-idle-maker','rocket-hit','dodge-slimes','lantern-guard','idle-dice','mossbound-critters','dragon-drill','circuit-weaver','star-harbor']);
+  const IDS=Object.freeze(['emerald-clicker','snake','prism-stack','money-idle-maker','rocket-hit','dodge-slimes','lantern-guard','idle-dice','mossbound-critters','dragon-drill','circuit-weaver','star-harbor','honey-hop','crystal-catch']);
   const MAX=Number.MAX_SAFE_INTEGER, copy=x=>JSON.parse(JSON.stringify(x)), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
   function check(v,m){if(!v)throw Error(m)}
   function exact(o,keys){if(!o||typeof o!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(o)))return false;const ks=Reflect.ownKeys(o);return ks.length===keys.length&&ks.every(k=>typeof k==='string'&&keys.includes(k)&&Object.getOwnPropertyDescriptor(o,k)?.enumerable&&Object.prototype.hasOwnProperty.call(Object.getOwnPropertyDescriptor(o,k),'value'));}
@@ -26,6 +26,8 @@
       case 'mossbound-critters':return simple(['focus','guard','charm','flee','camp'])||type==='walk'&&exact(a,['type','direction'])&&Object.hasOwn(DIRS,a.direction);
       case 'dragon-drill':return simple(['recall'])||type==='move'&&exact(a,['type','direction'])&&Object.hasOwn(DIRS,a.direction)||type==='buy'&&exact(a,['type','item'])&&['drill','tank','cooler'].includes(a.item);
       case 'circuit-weaver':return simple(['next','hint'])||type==='rotate'&&exact(a,['type','cell'])&&Number.isInteger(a.cell)&&a.cell>=0&&a.cell<36;
+      case 'honey-hop':return simple(['restart'])||type==='move'&&exact(a,['type','direction'])&&Object.hasOwn(DIRS,a.direction);
+      case 'crystal-catch':return simple(['restart'])||type==='move'&&exact(a,['type','direction'])&&['left','right','up','down'].includes(a.direction);
       case 'star-harbor':return simple(['restart'])||type==='steer'&&exact(a,['type','x','y'])&&[-1,0,1].includes(a.x)&&[-1,0].includes(a.y);
     }return false;
   }
@@ -69,6 +71,8 @@
       case 'dragon-drill':s.world={drill:0,tank:0,cooler:0,credits:0,x:8,y:0,energy:60,heat:0,cargo:0,mined:[],message:''};drillStart(s);break;
       case 'circuit-weaver':circuitStart(s);break;
       case 'star-harbor':harborStart(s);break;
+      case 'honey-hop':s.world={x:0,y:0,honey:[[3,2],[5,1],[6,4]],got:[false,false,false],round:1,message:'Gather three honey pots, then reach the hive at the lower right.'};break;
+      case 'crystal-catch':s.world={col:4,items:[],spawnMs:0,caught:0,missed:0,message:'Slide the basket under falling starlight crystals.'};break;
     }return s;
   }
   const clickCosts=w=>({tap:Math.ceil(25*2.1**w.tap),drill:Math.ceil(50*2.2**w.drill),boost:Math.ceil(400*4**w.boost)});
@@ -89,6 +93,8 @@
     case 'mossbound-critters':if(a.type==='walk'&&!w.battle){const [dx,dy]=DIRS[a.direction];w.x=clamp(w.x+dx,0,19);w.y=clamp(w.y+dy,0,11);w.steps++;if((w.x>2||w.y>2)&&w.steps%4===0)encounter(s);else w.message='Moss valley · '+(w.x<7?'Meadow':w.x<14?'Crystal grove':'Twilight pool');}else if(a.type==='camp'&&!w.battle){w.x=1;w.y=1;w.stamina=30;w.message='Rested at camp. Stamina restored.';}else if(w.battle){const b=w.battle;if(a.type==='focus'){b.hp=Math.max(1,b.hp-5);b.temper=Math.max(0,b.temper-1);w.message='A gentle focus pulse calmed '+CRITTERS[b.species]+'.';monsterTurn(s);}else if(a.type==='guard'){w.stamina=Math.min(30,w.stamina+5);w.shield=true;b.temper=Math.max(0,b.temper-1);w.message='You guard and breathe. The critter feels safer.';monsterTurn(s);}else if(a.type==='charm'){const chance=.18+.62*(1-b.hp/b.maxHp)+.06*(3-b.temper);if(unit(s)<chance){w.collection[b.species]++;add(s,1);w.message=CRITTERS[b.species]+' joined your field journal!';w.battle=null;w.stamina=Math.min(30,w.stamina+6);}else{w.message='Not yet! Lower its focus and try again.';monsterTurn(s);}}else if(a.type==='flee'){w.battle=null;w.message='You left the encounter peacefully.';}}break;
     case 'dragon-drill':if(a.type==='recall'){w.credits+=w.cargo;drillStart(s);}else if(a.type==='buy'&&w.y===0){const cost={drill:40*2**w.drill,tank:30*2**w.tank,cooler:35*2**w.cooler}[a.item];if(w.credits>=cost&&w[a.item]<15){w.credits-=cost;w[a.item]++;w.energy=60+w.tank*35;}}else if(a.type==='move'){const [dx,dy]=DIRS[a.direction],x=clamp(w.x+dx,0,15),y=clamp(w.y+dy,0,100000),key=y*16+x,mined=w.mined.includes(key),ore=oreAt(x,y),cost=mined||y===0?0:Math.max(1,ore-Math.floor(w.drill/2));if(w.energy>=cost&&w.heat<100){w.x=x;w.y=y;if(!mined&&y>0){w.mined.push(key);w.energy-=cost;w.heat=Math.min(100,w.heat+Math.max(1,ore*2-w.cooler));w.cargo+=ore*(1+w.drill);add(s,1+w.drill);}if(w.y===0){w.credits+=w.cargo;w.cargo=0;w.energy=60+w.tank*35;}w.message=w.energy?'Cool down between bursts. Recall is always safe.':'Energy empty. Recall safely to sell your cargo.';}}break;
     case 'circuit-weaver':if(a.type==='next'&&w.solved)circuitStart(s);else if((a.type==='rotate'||a.type==='hint')&&!w.solved){let i=a.cell;if(a.type==='hint'){i=w.path.find(n=>w.tiles[n]!==w.solution[n]);if(i===undefined)return;w.hints++;}w.tiles[i]=rotateMask(w.tiles[i]);w.moves++;w.lit=circuitLit(w);if(w.lit.includes(w.end)&&(w.tiles[w.end]&2)){w.solved=true;add(s,1);}}break;
+    case 'honey-hop':if(a.type==='restart'){w.x=0;w.y=0;w.got=[false,false,false];w.honey=[[3,2],[5,1],[6,4]];w.message='Fresh meadow: gather three honey pots, then reach the hive.';}else if(a.type==='move'){const [dx,dy]=DIRS[a.direction];w.x=clamp(w.x+dx,0,7);w.y=clamp(w.y+dy,0,5);let ate=false;for(let i=0;i<3;i++)if(!w.got[i]&&w.honey[i][0]===w.x&&w.honey[i][1]===w.y){w.got[i]=true;ate=true;add(s,1);w.message='Honey pot collected! '+w.got.filter(Boolean).length+'/3.';}if(w.got.every(Boolean)&&w.x===7&&w.y===5){w.round++;w.got=[false,false,false];w.honey=[[3,2],[5,1],[6,4]].map(()=>[rnd(s,8),rnd(s,6)]);w.x=0;w.y=0;w.message='Hive stocked! Meadow '+w.round+' begins.';}else if(ate)w.message='Honey pot collected! '+w.got.filter(Boolean).length+'/3.';}break;
+    case 'crystal-catch':if(a.type==='restart'){w.col=4;w.items=[];w.spawnMs=0;w.message='Basket ready. Catch the falling starlight.';}else if(a.type==='move'){w.col=clamp(w.col+(a.direction==='right'?1:-1),0,8);w.message='Basket at column '+(w.col+1)+'.';}break;
     case 'star-harbor':if(a.type==='steer'){w.dx=a.x;w.dy=a.y;}else if(a.type==='restart'&&(!w.alive||w.landed))harborStart(s);break;
   }}
   function tick(s,ms){const w=s.world,dt=ms/1000;s.timeMs+=ms;check(Number.isSafeInteger(s.timeMs),'Gameplay clock is full.');switch(s.game){
@@ -102,6 +108,8 @@
     case 'idle-dice':if(w.automata){w.autoMs+=ms;if(w.autoMs>=2000){w.autoMs-=2000;const dice=Array.from({length:5},()=>1+rnd(s,6)),n=Math.floor(diceScore(dice)*2**w.multiplier*w.automata);w.points+=n;add(s,n);}}break;
     case 'dragon-drill':w.heat=Math.max(0,w.heat-ms*(.014+w.cooler*.007));break;
     case 'star-harbor':if(w.alive&&!w.landed){if(w.fuel>0&&(w.dx||w.dy)){w.vx+=w.dx*65*dt;w.vy+=w.dy*100*dt;w.fuel=Math.max(0,w.fuel-(Math.abs(w.dx)*3+Math.abs(w.dy)*5)*dt);}w.vx+=w.wind*dt;w.vy+=35*dt;w.x+=w.vx*dt;w.y+=w.vy*dt;w.trail.push([w.x,w.y]);if(w.trail.length>40)w.trail.shift();if(w.x<10||w.x>590||w.y<0){w.alive=false;}if(w.y>=315){if(w.x>=w.padX&&w.x<=w.padX+w.padWidth&&Math.abs(w.vx)<28&&Math.abs(w.vy)<35){w.landed=true;add(s,1);}else w.alive=false;w.y=315;}}break;
+    case 'honey-hop':break;
+    case 'crystal-catch':{w.spawnMs+=ms;if(w.spawnMs>=650){w.spawnMs-=650;w.items.push({col:rnd(s,9),y:0});}for(const it of w.items)it.y+=ms*0.13;const caught=w.items.filter(it=>it.y>=318&&it.y<352&&it.col===w.col);if(caught.length){add(s,caught.length);w.caught+=caught.length;w.message='Caught '+caught.length+' starlight!';}const missed=w.items.filter(it=>it.y>=352&&it.col!==w.col);w.missed+=missed.length;w.items=w.items.filter(it=>it.y<352&&!(it.y>=318&&it.col===w.col));break;}
   }}
   function reduce(state,action){check(state&&state.version===1&&IDS.includes(state.game)&&Number.isSafeInteger(state.metric)&&state.metric>=0,'Invalid original-game state.');check(validAction(state.game,action),'Invalid action for this original game.');const s=copy(state);if(action.type==='tick'){for(let n=0;n<action.ms;n+=50)tick(s,50);}else command(s,action);check(Number.isSafeInteger(s.metric)&&s.metric>=state.metric,'Gameplay progress must be monotonic.');return s;}
   function describe(s){const w=s.world;switch(s.game){
@@ -116,6 +124,8 @@
     case 'mossbound-critters':return {metric:s.metric,unit:'critters befriended',primary:'Stamina '+w.stamina+'/30 · '+w.collection.filter(Boolean).length+'/14 species',detail:w.message};
     case 'dragon-drill':return {metric:s.metric,unit:'meters drilled',primary:'Depth '+w.y+' · Energy '+w.energy+' · Ore '+w.cargo+' · Credits '+w.credits,detail:w.message,shop:{drill:40*2**w.drill,tank:30*2**w.tank,cooler:35*2**w.cooler}};
     case 'circuit-weaver':return {metric:s.metric,unit:'circuits restored',primary:w.solved?'Circuit restored! Next puzzle ready.':'Connect the left source to the right harbor',detail:w.moves+' rotations · '+w.hints+' hints'};
+    case 'honey-hop':return {metric:s.metric,unit:'honey pots',primary:'Honey '+w.got.filter(Boolean).length+'/3 · meadow '+w.round+' · tile '+(w.x+1)+','+(w.y+1),detail:w.message};
+    case 'crystal-catch':return {metric:s.metric,unit:'starlight crystals',primary:'Caught '+w.caught+' · basket column '+(w.col+1),detail:w.message};
     case 'star-harbor':return {metric:s.metric,unit:'cargo landings',primary:w.landed?'Cargo delivered! Launch again.':w.alive?'Fuel '+Math.round(w.fuel)+' · speed '+Math.round(Math.hypot(w.vx,w.vy)):'Ship lost — launch again',detail:'Land on the green pad · |horizontal speed| < 28 · |vertical speed| < 35'};
   }}
   return Object.freeze({IDS,create,reduce,validAction,describe,blocks,SHAPES,PATH,SITES,pointOnPath,diceScore,CRITTERS,oreAt,circuitLit,rotateMask,clickCosts,tapPower,clickRate,moneyCosts,moneyRate});
