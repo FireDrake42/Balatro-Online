@@ -2634,7 +2634,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-27\u00b7d';
+const BUILD_STAMP='v19-27\u00b7e';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3196,6 +3196,11 @@ function stopPetRental(){
  petClock=current.rental;
  if(!current.rental.active){toast(viewText('pet.rent.noActive','No pet rented. You can rent one at a time.'));return false;}
  const petName=current.rental.active.pet,stopped=P.stopRental(current.rental,now),cost=stopped.costHundredths;
+ /* Pay exactly what the live line shows. The ticker paints the live cost every
+  * 250 ms, so the last painted number can trail the true accrual by a few
+  * hundred milliseconds — worth up to one cent. Paint the amount we are about
+  * to charge, then charge that same number. */
+ try{const live=document.getElementById('pet-rental-live-cost');if(live)live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:P.formatCost(cost)});}catch(_){}
  profile.progression=P.chargeRental(profile.progression,cost);
  petClock=stopped.rental;petMirrorProfile();petClockWrite(true);
  const saved=persist();
@@ -3235,7 +3240,7 @@ function renderPetShop(){
   <p class="build-note">${esc(viewText('pet.shop.artNote','All 99 pets have original artwork and their own quirk sounds.'))}</p>
  </section>
  ${renderOwnedYanmega()}
- <section class="panel pet-map-preview"><h3>${esc(viewText('pet.shop.mapMeters','Map requirements · four separate meters'))}</h3><div class="pet-map-meters">${meters.map(([owner,label,value,required])=>`<p data-pet-map-meter="${owner}"><strong>${esc(label)}</strong> ${Number.isFinite(value)?esc(value):esc(viewText('pet.shop.notStarted','Not started'))} / ${required}<span>${value>=required?esc(viewText('pet.shop.met','Met')):esc(viewText('pet.shop.notMet','Not met'))}</span></p>`).join('')}</div><p>${mapReady?esc(viewText('pet.shop.mapReady','All four level requirements are met.')):esc(viewText('pet.shop.mapNotReady','All four requirements must be met together.'))} ${esc(viewText('pet.shop.mapTravel','Travel is on the World map.'))}</p><p><strong>Krillion World · The Ocean</strong> ${esc(viewText('pet.shop.ocean','Krillion World · The Ocean is the ocean destination. This catalogue does not change worlds, backgrounds, banks or interest rates.'))}</p></section>
+ <section class="panel pet-map-preview"><h3>${esc(viewText('pet.shop.mapMeters','Map requirements · four separate meters'))}</h3><div class="pet-map-meters">${meters.map(([owner,label,value,required])=>`<p data-pet-map-meter="${owner}"><strong>${esc(label)}</strong> ${Number.isFinite(value)?esc(value):esc(viewText('pet.shop.notStarted','Not started'))} / ${required}<span>${value>=required?esc(viewText('pet.shop.met','Met')):esc(viewText('pet.shop.notMet','Not met'))}</span></p>`).join('')}</div><p>${mapReady?esc(viewText('pet.shop.mapReady','All four level requirements are met.')):esc(viewText('pet.shop.mapNotReady','All four requirements must be met together.'))} ${esc(viewText('pet.shop.mapTravel','Travel is on the World map.'))}</p><p>${esc(viewText('pet.shop.ocean','Krillion World · The Ocean is the ocean destination. This catalogue does not change worlds, backgrounds, banks or interest rates.'))}</p></section>
  <div class="catalog-controls"><label for="pet-catalog-search">${esc(viewText('pet.shop.find','Find a companion'))}<input class="search" id="pet-catalog-search" type="search" placeholder="${esc(viewText('pet.shop.searchPlaceholder','Name, species or personality…'))}" value="${esc(petCatalogQuery)}" autocomplete="off"></label><span class="count" role="status" aria-live="polite">${esc(viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length}))}</span></div>
  <p class="build-note">${esc(viewText('pet.shop.ownedPermanent','Emerald is the permanent companion, not a rental. Earned progress stays exactly as saved.'))}</p>
  <div class="collection-grid pet-catalogue">${rows.map(p=>`<article class="collection-entry pet-card" data-pet-concept="${esc(p.name)}" data-pet-tone="${esc(p.tone||'curious')}" data-pet-search="${esc([p.name,p.species,p.personality].join(' ').toLowerCase())}"${query&&![p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)?' hidden':''}><div class="pet-art" aria-hidden="true">${P.artFor(p)}</div><h3>${esc(p.name)}</h3><p class="pet-card-meta"><strong>${esc(p.kind==='named'?viewText('pet.shop.named','Named pet'):(p.species||viewText('pet.shop.original','Original pet')))}</strong></p>${p.personality?`<p class="pet-card-personality">${esc(p.personality)}</p>`:''}<p class="pet-card-quirk">${esc(viewText('pet.shop.quirk','Quirk sound'))}</p><button type="button" class="btn ${active&&active.pet===p.name?'primary':'ghost'} small pet-rent-button" data-action="pet-rent" data-pet="${esc(p.name)}" ${closed||active?'disabled':''}>${esc(viewText('pet.rent.button','Rent {pet}',{pet:p.name}))}</button>${active&&active.pet===p.name?`<span class="pet-renting-badge">${esc(viewText('pet.shop.activeCard','Renting now'))}</span>`:''}</article>`).join('')||`<p class="empty-message">${esc(viewText('pet.shop.noMatch','No companion matches that search.'))}</p>`}</div></section>`;
@@ -3382,12 +3387,27 @@ function studyQuizNode(){return document.getElementById('study-quiz')}
 function studyQuizClose(){const node=studyQuizNode();if(node)node.remove();studyQuizState=null;document.body.classList.remove('study-quiz-open')}
 function studyQuizWrongSoFar(state){return state.results.filter(r=>!r.correct).length}
 function studyQuizTargetAfter(state){try{const base=Number.isSafeInteger(run?.studyWrong)?run.studyWrong:0,wrong=base+studyQuizWrongSoFar(state);return fmt(E.blindInfo(Object.assign({},run,{studyWrong:wrong})).target)}catch(_){return null}}
+function studyQuizSubmit(text){
+  const state=studyQuizState;if(!state||state.feedback)return;
+  const value=String(text===undefined||text===null?'':text);
+  if(!value.trim()){toast(viewScalarText('uiC.study.writeFirst','Type an answer first.'));return;}
+  const item=state.items[state.index];
+  let feedback=null;
+  try{feedback=E.studyCheck(run,item.id,value)}catch(error){toast(String(error&&error.message||error));return;}
+  state.text=value;state.answers[item.id]=value;state.results.push(feedback);state.feedback=feedback;
+  studyQuizPaint();
+}
+function studyQuizAnswerHTML(item,feedback){
+  if(!item.question.written)return `<div class="study-quiz-options">${item.question.o.map((_,choice)=>studyQuizOptionHTML(item,choice,feedback)).join('')}</div>`;
+  const value=studyQuizState&&typeof studyQuizState.text==='string'?studyQuizState.text:'',locked=!!feedback;
+  return `<div class="study-quiz-write"><input class="study-quiz-field" type="text" enterkeyhint="done" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="${esc(viewScalarText('uiC.study.writePlaceholder','Type your answer'))}" value="${esc(value)}"${locked?' disabled readonly':''}><button type="button" class="btn primary" data-study-check${locked?' disabled':''}>${esc(viewScalarText('uiC.study.check','Check'))}</button></div>`;
+}
 function studyQuizStart(){
   if(!run||run.deckId!=='study'||page!=='game'||run.phase!=='play')return false;
   let items=null;const ids=nativeIds();
   try{items=E.studyQuiz(run,ids)}catch(_){return false}
   if(!Array.isArray(items)||!items.length)return false;
-  studyQuizState={ids,items,index:0,answers:{},results:[],feedback:null};
+  studyQuizState={ids,items,index:0,answers:{},results:[],feedback:null,text:''};
   studyQuizPaint();
   return true;
 }
@@ -3408,8 +3428,15 @@ function studyQuizFeedbackHTML(state,item){
     return `<div class="study-quiz-feedback is-right" role="status"><strong>✓ ${esc(viewScalarText('uiC.study.correct','Correct'))}</strong>${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div>`;
   }
   const target=studyQuizTargetAfter(state),lines=[viewScalarText('uiC.study.down','It does not score until the next round.')];
+  const reveal=studyQuizRevealLine(feedback);if(reveal)lines.push(reveal);
   if(target!==null)lines.push(viewScalarText('uiC.study.target','The Blind target is now {target}.',{target}));
   return `<div class="study-quiz-feedback is-wrong" role="status"><strong>✕ ${esc(viewScalarText('uiC.study.wrong','Wrong'))}</strong>${lines.map(line=>`<span>${esc(line)}</span>`).join('')}</div>`;
+}
+// A wrong answer always shows the form he should have written (or the right
+// option of a tipo test), so the modal teaches instead of only scoring.
+function studyQuizRevealLine(feedback){
+  const reveal=typeof feedback.reveal==='string'?feedback.reveal.trim():'';
+  return reveal?viewScalarText('uiC.study.answer','The answer was: {answer}',{answer:reveal}):'';
 }
 function studyQuizPaint(){
   const state=studyQuizState;if(!state)return;
@@ -3420,6 +3447,10 @@ function studyQuizPaint(){
     node.id='study-quiz';node.className='study-quiz';
     node.setAttribute('role','dialog');node.setAttribute('aria-modal','true');node.setAttribute('aria-labelledby','study-quiz-title');
     node.addEventListener('click',studyQuizClick);
+    node.addEventListener('keydown',(event)=>{
+      if(event.key!=='Enter'||!(event.target instanceof HTMLInputElement))return;
+      event.preventDefault();studyQuizSubmit(event.target.value);
+    });
     document.body.appendChild(node);
     document.body.classList.add('study-quiz-open');
   }
@@ -3427,17 +3458,21 @@ function studyQuizPaint(){
   const tier=feedback?(feedback.correct?feedback.tierAfter:feedback.tier):item.tier;
   const next=feedback?viewScalarText(last?'uiC.study.resolve':'uiC.study.next',last?'Score the hand':'Next card'):'';
   const title=item.title||viewScalarText('uiC.study.title','Study question'),block=item.block||'';
-  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><div class="study-quiz-headings"><h2 class="study-quiz-title" id="study-quiz-title">${esc(title)}</h2>${block?`<span class="study-quiz-block">${esc(block)}</span>`:''}</div><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p><div class="study-quiz-options">${item.question.o.map((_,choice)=>studyQuizOptionHTML(item,choice,feedback)).join('')}</div>${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`:'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
+  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><div class="study-quiz-headings"><h2 class="study-quiz-title" id="study-quiz-title">${esc(title)}</h2>${block?`<span class="study-quiz-block">${esc(block)}</span>`:''}</div><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p>${studyQuizAnswerHTML(item,feedback)}${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`:'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
 }
 function studyQuizClick(event){
   const state=studyQuizState;if(!state)return;
   const target=event.target instanceof Element?event.target:null;
-  const el=target&&target.closest('[data-study-choice],[data-study-next],[data-study-cancel]');
+  const el=target&&target.closest('[data-study-choice],[data-study-check],[data-study-next],[data-study-cancel]');
   if(!el)return;
   event.preventDefault();
   if(el.hasAttribute('data-study-cancel')){studyQuizClose();return;}
   if(el.hasAttribute('data-study-next')){studyQuizAdvance();return;}
   if(state.feedback)return;
+  if(el.hasAttribute('data-study-check')){
+    const node=studyQuizNode(),field=node?node.querySelector('.study-quiz-field'):null;
+    studyQuizSubmit(field&&typeof field.value==='string'?field.value:state.text);return;
+  }
   const choice=Number(el.dataset.studyChoice),item=state.items[state.index];
   if(!Number.isInteger(choice)||choice<0||choice>=item.question.o.length)return;
   let feedback=null;

@@ -1,36 +1,35 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
  1. style-r168.css
- 2. app.js
- 3. audio.js
- 4. cloud-save-r172.js
- 5. game-speed-presentation.js
- 6. game-speed.js
- 7. i18n-en-US.js
- 8. i18n-es.js
- 9. i18n-fr.js
-10. levels-ui-r172.js
+ 2. arcade-cycle-data.js
+ 3. engine.js
+ 4. expansion-host-r168.js
+ 5. expansion-profile.js
+ 6. game-offers-ui-r168.js
+ 7. game-offers.js
+ 8. i18n-en-US.js
+ 9. i18n-es.js
+10. i18n-fr.js
 11. progression.js
-12. table-app-r172.js
-13. table-audio-r156.js
-14. text-customization.js
-15. world-map-r1.js
-16. manual-recovery.html
-17. originalgames/circuit-weaver.html
-18. originalgames/crystal-catch.html
-19. originalgames/dodge-slimes.html
-20. originalgames/dragon-drill.html
-21. originalgames/emerald-clicker.html
-22. originalgames/honey-hop.html
-23. originalgames/idle-dice.html
-24. originalgames/lantern-guard.html
-25. originalgames/money-idle-maker.html
-26. originalgames/mossbound-critters.html
-27. originalgames/prism-stack.html
-28. originalgames/rocket-hit.html
-29. originalgames/snake.html
-30. originalgames/star-harbor.html
-31. version.json
-32. index.html   <-- LAST, ALWAYS
+12. study-questions-es.js
+13. table-app-r172.js
+14. combo-lab.html
+15. manual-recovery.html
+16. originalgames/circuit-weaver.html
+17. originalgames/crystal-catch.html
+18. originalgames/dodge-slimes.html
+19. originalgames/dragon-drill.html
+20. originalgames/emerald-clicker.html
+21. originalgames/honey-hop.html
+22. originalgames/idle-dice.html
+23. originalgames/lantern-guard.html
+24. originalgames/money-idle-maker.html
+25. originalgames/mossbound-critters.html
+26. originalgames/prism-stack.html
+27. originalgames/rocket-hit.html
+28. originalgames/snake.html
+29. originalgames/star-harbor.html
+30. version.json
+31. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

@@ -751,7 +751,7 @@
     ['prism','Prism Deck','#76cfc6','All 52 starting cards are Wild: they count as every suit.'],
     ['sprout','Sprout Deck','#86b66c','All starting ranks 2–5 are Bonus cards: +30 Chips when scored.'],
     ['bugs','Bug Deck','#8f9d3a','Start with 4 Chitin cards. Their ranks and suits come from the seed.'],
-    ['study','Study Deck','#c8b04a','+3 hand size. Every card asks a Spanish History question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.'],
+    ['study','Study Deck','#c8b04a','+3 hand size. Every card asks a French Unit 7 question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.'],
     ['runic','Runic Deck','#6fc4a8','Start with a random Rune. The first shop always offers a Rune Pack.'],
     ['duet','Duet Deck','#e7a0c7','Start with a Joker and a Lusty Joker. Fused Jokers start at Level 3.'],
     ['xp','XP Deck','#59c7f2','Balatro XP ×3 from every XP award. All Blind requirements are 5× higher.'],
@@ -772,7 +772,7 @@
   function deckDefinition(id){return playableDecks.find(function(d){return d.id===id;});}
   // Enhanced decks are a NEW-run contract. Missing snapshot always means the
   // historical deck, even after the live player-level sync passes Level 45.
-  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.',study:'+3 hand size. Every card asks a Spanish History question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.',runic:'Start with two random Runes. The first shop always offers a Rune Pack.',duet:'Start with a Joker and a Lusty Joker. Fused Jokers start at Level 3.',xp:'Balatro XP ×3 from every XP award. All Blind requirements are 5× higher.',critical:'Every scoring card has a flat 10% crit chance. Interest is $1 per $10. Everything costs double. Jokers cannot be fused.',inflated:'Start with an Eternal Compound Interest ($$$) and $0. Money income is divided by 3. Jokers cost 1.4× and sell for 0.6×.',negative:'Every Joker and consumable obtained is Negative, and every playing card starts Negative (+1 hand size each). Only 1 hand and no discards each round. Each hand score is divided by 10.',yanma:'Start with 3 Yanma Jokers. Every card is a 3 or 6 with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots, 3 consumable slots, 3 shop card slots and 3 Booster Packs; packs offer 3 choices. Joker prices are $3 or $6 and all Joker values are 3 or 6. Poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.'};
+  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.',study:'+3 hand size. Every card asks a French Unit 7 question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.',runic:'Start with two random Runes. The first shop always offers a Rune Pack.',duet:'Start with a Joker and a Lusty Joker. Fused Jokers start at Level 3.',xp:'Balatro XP ×3 from every XP award. All Blind requirements are 5× higher.',critical:'Every scoring card has a flat 10% crit chance. Interest is $1 per $10. Everything costs double. Jokers cannot be fused.',inflated:'Start with an Eternal Compound Interest ($$$) and $0. Money income is divided by 3. Jokers cost 1.4× and sell for 0.6×.',negative:'Every Joker and consumable obtained is Negative, and every playing card starts Negative (+1 hand size each). Only 1 hand and no discards each round. Each hand score is divided by 10.',yanma:'Start with 3 Yanma Jokers. Every card is a 3 or 6 with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots, 3 consumable slots, 3 shop card slots and 3 Booster Packs; packs offer 3 choices. Joker prices are $3 or $6 and all Joker values are 3 or 6. Poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.'};
   var ERRATIC_KEYS=['hands','discards','handSize','jokerSlots','consumableSlots','money'];
   function dataFields(value,keys){if(!value||typeof value!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(value)))return false;var names=Reflect.ownKeys(value);return names.length===keys.length&&names.every(function(k){var d=Object.getOwnPropertyDescriptor(value,k);return keys.indexOf(k)>=0&&d&&d.enumerable&&Object.prototype.hasOwnProperty.call(d,'value');});}
   function validateDeckProfile(s){try{if(!s||!('deckProfile' in s))return true;var d=Object.getOwnPropertyDescriptor(s,'deckProfile');if(!d||!d.enumerable||!Object.prototype.hasOwnProperty.call(d,'value'))return false;var p=d.value,erratic=s.deckId==='erratic';return dataFields(p,['version','startingLevel','deckId'].concat(erratic?['stats']:[]))&&p.version===1&&Number.isInteger(p.startingLevel)&&p.startingLevel>=45&&p.startingLevel<=100&&p.deckId===s.deckId&&Object.prototype.hasOwnProperty.call(DECK45_DESCRIPTIONS,p.deckId)&&(!erratic||dataFields(p.stats,ERRATIC_KEYS)&&ERRATIC_KEYS.every(function(k){return Number.isInteger(p.stats[k])&&p.stats[k]>=1&&p.stats[k]<=10;}));}catch(_){return false;}}
@@ -1865,11 +1865,42 @@
      untouched. */
   var STUDY_SAVED_MAX=252,STUDY_TIER_MULT=[0,1,2,3,4,5,6,7,8],STUDY_TIER_NAMES=['','Red','Orange','Yellow','Green','Blue','Purple','Pink','Black'];
   var studyBankCache=null,studyOrders=Object.create(null),studyOrderKeys=[];
+  // Written answers are compared after this normalisation: case, accents, every
+  // sign that is not a letter, digit or apostrophe, repeated spaces and a single
+  // leading article. So «À», «à» and « a » agree, and «une veste» == «veste».
+  // The article is only cut when something is left, so «a» is never eaten.
+  function studyKey(text) {
+    var raw=String(text===undefined||text===null?'':text).toLowerCase()
+      .normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[\u2018\u2019`]/g,"'")
+      .replace(/[^a-z0-9' ]+/g,' ').replace(/\s+/g,' ').trim();
+    if(!raw)return '';
+    var cut=raw.replace(/^(le|la|les|l'|un|une|des|du|el|los|las|una|unos|unas|the|an)\s+/,'');
+    return cut.length?cut:raw;
+  }
+  // One entry is either a tipo-test question (three options and a key) or a
+  // written one (a list of accepted answers plus the form shown when he is
+  // wrong). The shown form must itself be one of the accepted answers.
+  function studyEntry(q) {
+    if(!q||typeof q!=='object'||typeof q.id!=='string'||typeof q.q!=='string'||typeof q.b!=='string')return false;
+    if(Array.isArray(q.w)){
+      if(!q.w.length||q.w.some(function(t){return typeof t!=='string'||!studyKey(t);})||typeof q.show!=='string')return false;
+      var key=studyKey(q.show);
+      return !!key&&q.w.some(function(t){return studyKey(t)===key;});
+    }
+    return Array.isArray(q.o)&&q.o.length===3&&q.o.every(function(o){return typeof o==='string';})&&Number.isInteger(q.a)&&q.a>=0&&q.a<3;
+  }
+  function studyWritten(q) {return Array.isArray(q.w);}
+  function studyReveal(q) {return studyWritten(q)?q.show:q.o[q.a];}
+  function studyAccepts(q,answer) {
+    if(typeof answer!=='string'||!studyWritten(q))return false;
+    var key=studyKey(answer);
+    return !!key&&q.w.some(function(t){return studyKey(t)===key;});
+  }
   function studyBank() {
     if(studyBankCache)return studyBankCache;
     var bank=typeof globalThis!=='undefined'?globalThis.BOStudyQuestions:null;
     if(!bank&&typeof require==='function'){try{bank=require('./study-questions-es.js');}catch(_){bank=null;}}
-    check(bank&&typeof bank==='object'&&typeof bank.title==='string'&&bank.title.length>0&&Array.isArray(bank.questions)&&bank.questions.length>0&&bank.questions.every(function(q){return q&&typeof q.id==='string'&&typeof q.q==='string'&&typeof q.b==='string'&&Array.isArray(q.o)&&q.o.length===3&&q.o.every(function(o){return typeof o==='string';})&&Number.isInteger(q.a)&&q.a>=0&&q.a<3;}),'Load the Study question bank before the engine.');
+    check(bank&&typeof bank==='object'&&typeof bank.title==='string'&&bank.title.length>0&&Array.isArray(bank.questions)&&bank.questions.length>0&&bank.questions.every(studyEntry),'Load the Study question bank before the engine.');
     studyBankCache=bank;return bank;
   }
   function studyQuestions() {return studyBank().questions;}
@@ -1901,6 +1932,7 @@
   }
   function studyChoice(s,c,choice) {
     var q=studyQuestion(c);
+    if(studyWritten(q))return studyAccepts(q,choice);
     check(Number.isInteger(choice)&&choice>=0&&choice<q.o.length,'Answer every Study card with one of its three options.');
     return choice===q.a;
   }
@@ -1916,7 +1948,7 @@
     var title=studyTitle();
     return selected(s,ids,s.hand,selectionLimit(s),1).map(function(c){
       var q=studyQuestion(c);
-      return {id:c.id,rank:c.rank,suit:c.suit,stone:c.enhancement==='stone',tier:Number.isInteger(c.studyTier)?c.studyTier:0,title:title,block:q.b,question:{id:q.id,q:q.q,o:q.o.slice()}};
+      return {id:c.id,rank:c.rank,suit:c.suit,stone:c.enhancement==='stone',tier:Number.isInteger(c.studyTier)?c.studyTier:0,title:title,block:q.b,question:{id:q.id,q:q.q,written:studyWritten(q),o:studyWritten(q)?[]:q.o.slice()}};
     });
   }
   function studyCheck(s,id,choice) {
@@ -1924,9 +1956,12 @@
     var c=s.hand.find(function(x){return x.id===id;});
     check(c,'A Study card is not in hand.');
     var correct=studyChoice(s,c,choice);
-    return Object.assign(studyEffect(s,c,correct),{id:c.id,choice:choice});
+    var q=studyQuestion(c);
+    return Object.assign(studyEffect(s,c,correct),{id:c.id,choice:choice,written:studyWritten(q),reveal:studyReveal(q)});
   }
-  // Authoritative grading. The table only ever submits card ids and option indices.
+  // Authoritative grading. The table only ever submits card ids and the answer
+  // the player gave: an option index for a tipo test, his own text for a written
+  // question. The engine is the only place that decides if it is right.
   function studyGrade(s,cards,answers) {
     if(!isStudyRun(s))return;
     check(answers!==null&&typeof answers==='object'&&!Array.isArray(answers),'Study answers are required for this deck.');

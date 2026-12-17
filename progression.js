@@ -1420,8 +1420,8 @@
       var s = normalizeAnswer(text);
       if (!s) return 'other';
       if (/\brank[\s-]*farm(?:ing)?\b|\brankfarm(?:ing)?\b|\brank farm(?:ing)? build\b/.test(s)) return 'rank-farming';
-      if (/\bflush\b/.test(s)) return 'flush';
-      if (/\bstraight\b/.test(s)) return 'straight';
+      if (/\bflush(?:es)?\b/.test(s)) return 'flush';
+      if (/\bstraight(?:s)?\b/.test(s)) return 'straight';
       if (/\blevel(?:l)?ing[\s-]*up\b|\blevel[\s-]*up\b|\bleveling\b|\blevelling\b|\bxp\b|\bexperience\b/.test(s)) return 'leveling-up';
       if (/\bhigh[\s-]*card\b/.test(s)) return 'high-card';
       if (/\beconomy\b|\bmoney\b|\binterest\b|\bcoins?\b|\bbank\b|\bdollars?\b/.test(s)) return 'economy';
