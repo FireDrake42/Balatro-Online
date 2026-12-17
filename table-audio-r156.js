@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   if (root.BOAudio) return;
-  const gameSpeed=()=>{const x=root.BOGameSpeedPresentation?.multiplier?.();return x===5||x===1.5?x:1;};
+  const gameSpeed=()=>{const x=root.BOGameSpeedPresentation?.multiplier?.();return x===5||x===1.5||x===1.6?x:1;};
   let musicGameSpeed=1;
 
   const LEGACY_TRACKS = Object.freeze([Object.freeze({
@@ -75,11 +75,11 @@
   const SFX_NAMES = new Set([...EDITION_SFX, 'select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain', 'money_loss',
     'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'interest_super_critical', 'interest_decay', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right',
-    'faucet_tick', 'faucet_ready', 'material_stone', 'material_gem', 'negative', ...Object.keys(GAME_AUDIO?.sounds || {})]);
+    'faucet_tick', 'faucet_ready', 'material_stone', 'material_gem', 'negative', 'pet_quirk', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1, money_loss: 0.1,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16, interest_super_critical: 0.24,
-    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, negative: 0.5 };
+    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, negative: 0.5, pet_quirk: 0.28 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const number = (n, fallback) => {
     try { const v = Number(n); return Number.isFinite(v) ? v : fallback; }
@@ -639,6 +639,22 @@
     return v;
   }
   function effect(graph, name, at, options) {
+  function petQuirkSound(graph, at, options) {
+    const v = voice(graph, 'fx', at, 0, 0.05);
+    const intensity = unit(options && options.intensity, 0.5);
+    const raw = options && options.variant;
+    const seed = typeof raw === 'number' ? Math.abs(Math.floor(raw)) : typeof raw === 'string' ? Array.from(raw).reduce((a, c) => a + c.charCodeAt(0), 0) : 0;
+    const note = (offset, midi, duration, level, shape, cutoff) => tone(graph, v, at + offset, midi, duration, level * intensity, shape || 'sine', cutoff || 2300, 0.006, 0.25);
+    const variant = seed % 6;
+    if (variant === 0) { note(0, 76, 0.075, 0.075, 'triangle', 2000); note(0.055, 83, 0.11, 0.065, 'triangle', 2200); }
+    else if (variant === 1) { note(0, 69, 0.055, 0.06, 'sine'); note(0.045, 72, 0.055, 0.055, 'sine'); note(0.09, 74, 0.09, 0.05, 'sine'); }
+    else if (variant === 2) { mallet(graph, v, at, 79, 0.085 * intensity, 0.32); note(0.07, 86, 0.16, 0.035, 'sine', 2800); }
+    else if (variant === 3) { noise(graph, v, at, 0.16, 0.055 * intensity, 720, 0.7, false); note(0, 52, 0.14, 0.055, 'sine', 1400); }
+    else if (variant === 4) { note(0, 72, 0.06, 0.055, 'triangle'); note(0.05, 76, 0.06, 0.052, 'triangle'); note(0.1, 79, 0.1, 0.05, 'triangle'); }
+    else { note(0, 81, 0.06, 0.06, 'sine', 2600); note(0.06, 74, 0.13, 0.05, 'sine', 1900); }
+    return v;
+  }
+    if(name==='pet_quirk')return petQuirkSound(graph,at,options);
     if(name==='negative')return negativeSound(graph,at,options);
     if(EDITION_SFX.includes(name))return editionSound(graph,name,at,options);
     if(GAME_AUDIO?.sounds[name])return gameSound(graph,GAME_AUDIO.sounds[name],at,options);

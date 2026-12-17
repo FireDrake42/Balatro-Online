@@ -160,7 +160,7 @@ async function nativeGameSpeedActivate(intent=window.BONativePlayerXP.current())
    const streak=raw[0]===null?null:JSON.parse(raw[0]),tasks=raw[1]===null?null:JSON.parse(raw[1]);
    prepared.profile=window.BOAchievementXP.prepareBaseline(before,prepared.profile,{...c,beforeRun:snapshot.run,beforeSources:{streakHalf:streak?.medalsHalf||0,tasksHalf:tasks?.earnedMedalsHalf||0}}).profile;
   }
-  prepared.profile.gameSpeed=window.BOGameSpeed.activate(before.gameSpeed,c.at,expected);return prepared;
+  prepared.profile.gameSpeed=window.BOGameSpeed.activate(before.gameSpeed,c.at,expected,before.progression.level);return prepared;
  },intent);
 }
 function awardNativeGameSpeedButton(intent){return intent.button?.dataset.action==='game-speed'?nativeGameSpeedActivate(intent):nativeRewardHost.button(intent);}

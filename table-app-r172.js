@@ -350,7 +350,7 @@ async function nativeGameSpeedActivate(intent=window.BONativePlayerXP.current())
    const streak=raw[0]===null?null:JSON.parse(raw[0]),tasks=raw[1]===null?null:JSON.parse(raw[1]);
    prepared.profile=window.BOAchievementXP.prepareBaseline(before,prepared.profile,{...c,beforeRun:snapshot.run,beforeSources:{streakHalf:streak?.medalsHalf||0,tasksHalf:tasks?.earnedMedalsHalf||0}}).profile;
   }
-  prepared.profile.gameSpeed=window.BOGameSpeed.activate(before.gameSpeed,c.at,expected);return prepared;
+  prepared.profile.gameSpeed=window.BOGameSpeed.activate(before.gameSpeed,c.at,expected,before.progression.level);return prepared;
  },intent);
 }
 function awardNativeGameSpeedButton(intent){return intent.button?.dataset.action==='game-speed'?nativeGameSpeedActivate(intent):nativeRewardHost.button(intent);}
@@ -2634,7 +2634,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-27\u00b7c';
+const BUILD_STAMP='v19-27\u00b7d';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3069,7 +3069,7 @@ function jokerHTML(j,i,context='owned'){
  const card=`<button class="joker-card${bugSkinClass(j.id)}${context==='inspect'||!jokerScaleLine(j,context)?'':' has-counter'} ${ed?'edition-'+esc(ed):''} ${inactive?'disabled-joker':''}${faceDown?' face-down':''}" data-rarity="${rarity}" data-joker="${i}" data-joker-id="${esc(j.id)}" data-joker-uid="${esc(j.uid||'')}"${context==='owned'?` data-run-id="${esc(run._uiId||'')}"`:''} data-context="${context}" title="${faceDown?'Face down · Amber Acorn shuffled your Jokers. They score normally.':esc(viewName(d.name)+'\n'+localizedDescriptionText(d.description||j.description,j)+health)}" aria-label="${faceDown?'Face-down Joker shuffled by Amber Acorn. It scores normally.':'Inspect '+esc(viewName(d.name))+': '+esc(localizedDescriptionText(d.description||j.description,j)+health)}">${faceDown?'<span class="joker-back" aria-hidden="true">?</span>':''}<span class="joker-rarity">${esc(d.rarity||'Joker')}</span><span class="joker-emblem" aria-hidden="true">${JA?.html(j.id)||glyph}</span><span class="joker-name">${viewNameHTML(d.name)}${context==='owned'&&E.validateJokerEvolution(j)&&E.evolutionInfo(j)?.evolved?' · Evolved':''}</span>${mothimOwned?'<span class="mothim-attack-hint">Attack Boss ↗</span>':''}<span class="joker-stickers">${j.eternal?'<span title="Eternal: cannot be sold or destroyed">E</span>':''}${j.perishable?`<span title="Perishable: ${esc(j.perishTally||0)} rounds remaining">P${esc(j.perishTally||0)}</span>`:''}${j.rental?'<span title="Rental: costs $3 every played round">$3</span>':''}${(j.jlevel||1)>1?`<span class="joker-level sticker-${(j.jlevel||1)>=5?'prism':(j.jlevel||1)>=4?'gold':(j.jlevel||1)>=3?'silver':'bronze'}" title="Joker Level ${esc(j.jlevel)}${(j.jlevel||1)>=5?' · Max level':' · '+esc(j.xp||0)+'/3 XP to next level'}">Lv${esc(j.jlevel)}</span>`:''}</span>${context==='inspect'?'':jokerScaleHTML(j,context)}</button>`;
  return mothimOwned?`<div class="mothim-owned" data-mothim-uid="${esc(j.uid)}">${mothimHealthHTML(j)}${card}</div>`:card;
 }
-const PET_CATALOGUE=Object.freeze([{"name":"Navi the Fairy","species":"","personality":"","kind":"named"},{"name":"Mothim","species":"","personality":"","kind":"named"},{"name":"Bee","species":"","personality":"","kind":"named"},{"name":"Mantis","species":"","personality":"","kind":"named"},{"name":"Dialga","species":"","personality":"","kind":"named"},{"name":"Krillion","species":"","personality":"","kind":"named"},{"name":"Rayquaza","species":"","personality":"","kind":"named"},{"name":"Jade the Dolphin","species":"","personality":"","kind":"named"},{"name":"Dratini","species":"","personality":"","kind":"named"},{"name":"Venipede","species":"","personality":"","kind":"named"},{"name":"Corphish","species":"","personality":"","kind":"named"},{"name":"Eelektrik","species":"","personality":"","kind":"named"},{"name":"Tatsugiri","species":"","personality":"","kind":"named"},{"name":"Ledyba","species":"","personality":"","kind":"named"},{"name":"Nimbus Nib","species":"Cloud-puff fox","personality":"Curious; celebrates small discoveries.","kind":"original"},{"name":"Tumblehalo","species":"Ribbon-tailed sky otter","personality":"Playful; turns mistakes into gentle jokes.","kind":"original"},{"name":"Puddlewing","species":"Kite-winged pufflet","personality":"Adventurous; loves sharing travel stories.","kind":"original"},{"name":"Wispwhistle","species":"Breeze-fluted alpaca","personality":"Patient; enjoys humming cheerful tunes.","kind":"original"},{"name":"Comet Crumb","species":"Pocket-comet tortoise","personality":"Steady; reminds friends to enjoy the journey.","kind":"original"},{"name":"Pip Orchard","species":"Acorn-crowned orchard pony","personality":"Helpful; loves making everyone feel included.","kind":"original"},{"name":"Peachpocket","species":"Peachpod dormouse","personality":"Thoughtful; remembers little acts of kindness.","kind":"original"},{"name":"Berrybutton","species":"Berry-flecked puffquail","personality":"Sociable; starts lighthearted conversations.","kind":"original"},{"name":"Pear Parasol","species":"Umbrella-pear capybara","personality":"Relaxed; always has a calm, friendly thought.","kind":"original"},{"name":"Apricot Antler","species":"Blossom-antlered cloud fawn","personality":"Gentle; notices beautiful everyday details.","kind":"original"},{"name":"Foldle","species":"Origami hedgehog","personality":"Inventive; enjoys simple craft ideas.","kind":"original"},{"name":"Ribbon Rook","species":"Silk-ribbon rook","personality":"Polite; loves giving sincere compliments.","kind":"original"},{"name":"Patch Patter","species":"Quilt-patch tapir","personality":"Comforting; enjoys cosy movie discussions.","kind":"original"},{"name":"Thimbletuff","species":"Thimble-hatted wool puff","personality":"Earnest; finds fun in learning new things.","kind":"original"},{"name":"Buttonboat","species":"Button-shelled pond skimmer","personality":"Easygoing; likes imaginary seaside outings.","kind":"original"},{"name":"Chime Cheeks","species":"Windchime chinchilla","personality":"Cheerful; makes up tiny friendly melodies.","kind":"original"},{"name":"Tempo Tuft","species":"Four-footed drum puff","personality":"Bouncy; loves finding rhythms in daily life.","kind":"original"},{"name":"Lullabell","species":"Bell-flower snail","personality":"Unhurried; offers kind, reassuring remarks.","kind":"original"},{"name":"Maraca Mango","species":"Maraca-tailed fruit lemur","personality":"Expressive; likes lighthearted dance stories.","kind":"original"},{"name":"Piccolo Pebble","species":"Pebble-bodied flute finch","personality":"Observant; shares curious, friendly questions.","kind":"original"},{"name":"Coral Cuddle","species":"Coral-crowned sea huglet","personality":"Affectionate; enjoys talking about friendship.","kind":"original"},{"name":"Bubblebrim","species":"Bubble-sailed sea skater","personality":"Optimistic; finds something fun in rainy days.","kind":"original"},{"name":"Pearl Pancake","species":"Pearl-spotted pancake ray","personality":"Mellow; enjoys silly breakfast debates.","kind":"original"},{"name":"Kelp Kettle","species":"Teapot-shaped kelp seal","personality":"Welcoming; loves imagining friendly tea parties.","kind":"original"},{"name":"Tidaltuft","species":"Star-foam shore pup","personality":"Loyal; cheers on friends without pressure.","kind":"original"},{"name":"Fern Fable","species":"Fern-frilled book badger","personality":"Imaginative; tells gentle woodland tales.","kind":"original"},{"name":"Mossmallow","species":"Moss-cushion wombat","personality":"Peaceful; appreciates quiet, happy moments.","kind":"original"},{"name":"Acorn Atlas","species":"Acorn-backed mini mammoth","personality":"Dependable; likes helping friends explore ideas.","kind":"original"},{"name":"Clover Caper","species":"Clover-eared hop rabbit","personality":"Sprightly; loves playful word puzzles.","kind":"original"},{"name":"Twiggle","species":"Twig-loop mini moose","personality":"Curious; asks thoughtful questions about nature.","kind":"original"},{"name":"Snow Souffle","species":"Snow-souffle ram","personality":"Cosy; enjoys stories about helping neighbours.","kind":"original"},{"name":"Frostfreckle","species":"Cotton-ice penguin","personality":"Witty; shares harmless little jokes.","kind":"original"},{"name":"Mittenmoon","species":"Mitten-foot snow paca","personality":"Considerate; likes finding comfort in simple things.","kind":"original"},{"name":"Flurryfloss","species":"Snowflake-maned cloud pony","personality":"Dreamy; invents cheerful make-believe journeys.","kind":"original"},{"name":"Icicle Ibis","species":"Ice-ribbon ibis","personality":"Graceful; loves discussing music and colours.","kind":"original"},{"name":"Biscuit Bloom","species":"Petal-winged biscuit puff","personality":"Sunny; celebrates everyone's different tastes.","kind":"original"},{"name":"Custard Skipper","species":"Pudding-cloud hop bean","personality":"Energetic; enjoys silly but kind observations.","kind":"original"},{"name":"Toffee Tangle","species":"Toffee-ribbon tumble puff","personality":"Good-humoured; sees new possibilities in mix-ups.","kind":"original"},{"name":"Sprinkle Sprout","species":"Seedpod cupcake chick","personality":"Enthusiastic; enjoys sharing new hobbies.","kind":"original"},{"name":"Marmalade Mallow","species":"Orange-jelly cushion sloth","personality":"Relaxed; finds delight in taking a gentle pace.","kind":"original"},{"name":"Orbit Oat","species":"Oat-shaped moon yak","personality":"Thoughtful; likes asking friendly space questions.","kind":"original"},{"name":"Starlace","species":"Lace-star lantern jelly","personality":"Gentle; makes up hopeful bedtime adventures.","kind":"original"},{"name":"Cosy Cosmos","species":"Pocket-planet panda","personality":"Friendly; loves hearing different points of view.","kind":"original"},{"name":"Moon Mochi","species":"Moon-dimpled mochi hare","personality":"Playful; invents cheerful names for constellations.","kind":"original"},{"name":"Aurora Aster","species":"Aurora-maned star ferret","personality":"Wonder-filled; spots beauty in ordinary places.","kind":"original"},{"name":"Tickletock","species":"Spring-tail toy duckling","personality":"Upbeat; makes gentle jokes about everyday routines.","kind":"original"},{"name":"Whirligig Walt","species":"Walnut-wheeled toy gecko","personality":"Inventive; loves imagining useful little gadgets.","kind":"original"},{"name":"Spool Sprinter","species":"Spool-backed windup stoat","personality":"Resourceful; celebrates practice rather than perfection.","kind":"original"},{"name":"Pocket Parade","species":"Accordion-legged toy terrier","personality":"Sociable; enjoys friendly celebrations of small wins.","kind":"original"},{"name":"Hinge Honey","species":"Wood-ribbon toy swallow","personality":"Patient; likes explaining how simple things work.","kind":"original"},{"name":"Doodle Dew","species":"Pencil-frilled pond doodle","personality":"Creative; enjoys making up colourful stories.","kind":"original"},{"name":"Petal Perch","species":"Flower-seat bud bouncer","personality":"Welcoming; always leaves room for another friend.","kind":"original"},{"name":"Sprig Sonata","species":"Violin-leaf meadow cricket","personality":"Musical; likes comparing cheerful film soundtracks.","kind":"original"},{"name":"Tulip Tumble","species":"Tulip-cup piglet","personality":"Good-natured; laughs kindly at its own silly ideas.","kind":"original"},{"name":"Dandelion Dimple","species":"Dandelion-puff dodo","personality":"Hopeful; loves sharing gentle wishes for tomorrow.","kind":"original"},{"name":"Opal Oolong","species":"Opal-teacup pangolin","personality":"Courteous; enjoys cosy chats about new interests.","kind":"original"},{"name":"Quartz Quibble","species":"Quartz-bubble quokka","personality":"Inquisitive; enjoys friendly, never-mean debates.","kind":"original"},{"name":"Amber Amble","species":"Amber-glow mini bison","personality":"Dependable; offers calm encouragement.","kind":"original"},{"name":"Pebble Praline","species":"Pebble-petal armadillo","personality":"Practical; likes turning big ideas into little steps.","kind":"original"},{"name":"Citrine Cuddle","species":"Citrine-cushion sky squirrel","personality":"Generous; loves sharing interesting discoveries.","kind":"original"},{"name":"Maple Mingle","species":"Maple-winged plush goose","personality":"Sociable; welcomes everyone's favourite stories.","kind":"original"},{"name":"Russet Ruffle","species":"Leaf-frilled mini ostrich","personality":"Lively; enjoys playful language and tongue twisters.","kind":"original"},{"name":"Conker Coo","species":"Conker-capped round pigeon","personality":"Modest; notices when somebody has been helpful.","kind":"original"},{"name":"Pumpkin Purl","species":"Pumpkin-knit turtle","personality":"Cosy; enjoys crafts and cheerful seasonal stories.","kind":"original"},{"name":"Harvest Hush","species":"Hay-cloud mini llama","personality":"Peaceful; enjoys appreciating a good day's effort.","kind":"original"},{"name":"Drizzle Dazzle","species":"Rainbow-bead platypus","personality":"Optimistic; finds fun plans for rainy afternoons.","kind":"original"},{"name":"Brolly Bean","species":"Umbrella-backed puddle chameleon","personality":"Adaptable; likes trying new, friendly ideas.","kind":"original"},{"name":"Mist Meringue","species":"Mist-curl sugar swan","personality":"Graceful; enjoys calm conversations about art.","kind":"original"},{"name":"Raindrop Rollo","species":"Rolling raindrop puff","personality":"Jolly; invents harmless little guessing games.","kind":"original"},{"name":"Rainbow Rusk","species":"Rainbow-toast puffin","personality":"Quirky; loves cheerful breakfast conversation.","kind":"original"},{"name":"Satchel Skim","species":"Story-satchel kangaroo","personality":"Adventurous; shares gentle imaginary travel tales.","kind":"original"},{"name":"Compass Cress","species":"Compass-petal garden roller","personality":"Helpful; enjoys finding kind ways forward.","kind":"original"},{"name":"Postcard Puff","species":"Postcard-winged plush grifflet","personality":"Expressive; loves hearing about happy memories.","kind":"original"},{"name":"Lantern Lilt","species":"Lantern-tailed sky fennec","personality":"Considerate; makes ordinary moments feel special.","kind":"original"},{"name":"Button Breeze","species":"Floating dandelion walrus","personality":"Good-humoured; enjoys funny but gentle observations.","kind":"original"},{"name":"Confetti Cormorant","species":"Confetti-plume mini cormorant","personality":"Festive; celebrates effort without boasting.","kind":"original"},{"name":"Festival Flump","species":"Ribbon-mallow plush boar","personality":"Warm; enjoys making every friend feel welcome.","kind":"original"},{"name":"Jingle Juniper","species":"Juniper-bell ribbon llama","personality":"Musical; likes inventing friendly celebration songs.","kind":"original"},{"name":"Streamer Squeak","species":"Streamer-maned carnival mouse","personality":"Playful; enjoys making up kind comedy scenes.","kind":"original"},{"name":"Tinsel Toot","species":"Tinsel-frilled trumpet newt","personality":"Enthusiastic; loves cheerful musical surprises.","kind":"original"},{"name":"Crayon Cobalt","species":"Crayon-crested colour salamander","personality":"Creative; enjoys imagining new colour combinations.","kind":"original"},{"name":"Puzzle Pippin","species":"Puzzle-poncho raccoon","personality":"Thoughtful; treats puzzles as fun, not a competition.","kind":"original"},{"name":"Velvet Vellum","species":"Velvet-backed storybook hippo","personality":"Imaginative; enjoys friendly stories about teamwork.","kind":"original"},{"name":"Glimmer Gnocchi","species":"Glowing dumpling albatross","personality":"Easygoing; likes sharing playful food ideas.","kind":"original"},{"name":"Wishwhorl","species":"Wish-ribbon spiral floof","personality":"Hopeful; enjoys talking about kind, achievable dreams.","kind":"original"}].map(p=>Object.freeze(p)));
+const PET_CATALOGUE=PG.Pets.CATALOGUE;
 // Read-only catalogue. No offers, rental clock, entitlement, reward or save schema.
 function renderOwnedYanmega(){
  if(!viewAllowed('yanma'))return '';
@@ -3078,12 +3078,167 @@ function renderOwnedYanmega(){
  const alt=i18n?.t?.('uiC.companion.plushPortrait',{name})||'Approved Yanmega plush portrait';
  return `<section class="panel yac-owned-pet" aria-label="Earned companion"><img class="yac-yanmega-art" src="./${portrait}" width="447" height="447" alt="${esc(alt)}" decoding="async"><div><h3>${name} · Lv${level}</h3><p>Your evolved Yanma companion. Not a rental.</p></div></section>`;
 }
+let petRuntimeProfile=null,petPersistAt=0,petBuildDraft='',petQuirkAt=0,petBanSignature='',petClock=null,petClockWriteAt=0;
+const PET_CLOCK_KEY='danis-table.pet-rental-clock.v1';
+function petPets(){return PG&&PG.Pets?PG.Pets:null;}
+/* Rendering never writes the profile: the live PROFILE object must stay
+ * byte-identical to the stored raw bytes, or every native reward write is
+ * refused with "The whole live PROFILE changed outside its confirmed native
+ * image". petSyncProfile only notices that the profile object was replaced. */
+function petSyncProfile(){
+ if(petRuntimeProfile!==profile){petRuntimeProfile=profile;petClock=null;}
+}
+/* The rental clock lives in its own bank, never in a native transaction path:
+ * the 250 ms ticker only touches this key, so the confirmed native PROFILE
+ * image stays byte-stable while a pet is being rented. profile.petRental is a
+ * mirror written at the player's own actions (rent, stop, the daily cap). */
+function petClockRead(){
+ const P=petPets();if(!P)return null;
+ let bank=null;try{const raw=localStorage.getItem(PET_CLOCK_KEY);bank=raw?JSON.parse(raw):null;}catch(_){bank=null;}
+ const saved=profile?.petRental||null;
+ const a=P.normalizeRental(bank,Date.now(),true),b=P.normalizeRental(saved,Date.now(),true);
+ if(!a.active&&!b.active)return b.daily.usedMs>=a.daily.usedMs?b:a;
+ if(!b.active)return a;
+ if(!a.active)return b;
+ if(a.active.pet===b.active.pet&&a.active.startedAt===b.active.startedAt)return a.active.accruedMs>=b.active.accruedMs?a:b;
+ return a.active.startedAt>=b.active.startedAt?a:b;
+}
+function petClockGet(){const P=petPets();if(!P)return null;if(!petClock)petClock=petClockRead();return petClock;}
+/* The clock bank is the meter's own ledger, and a lazy tick is never allowed to
+ * lose booked pet time: another tab (or an earlier tab still closing) may hold a
+ * bigger accrual or a rental we never loaded. Only a player action — rent, stop,
+ * or the 8-hour auto-payment — is authoritative enough to clear an active rental. */
+function petClockWrite(authoritative){
+ const P=petPets(),clock=petClock;if(!P||!clock)return;
+ const next={version:P.RENTAL_VERSION||1,active:clock.active?{pet:clock.active.pet,startedAt:clock.active.startedAt,accruedMs:clock.active.accruedMs,lastTickAt:null}:null,daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
+ let stored=null;
+ if(authoritative!==true){try{const raw=localStorage.getItem(PET_CLOCK_KEY);stored=raw?JSON.parse(raw):null;}catch(_){stored=null;}}
+ if(stored&&typeof stored==='object'&&!Array.isArray(stored)){
+  const sa=stored.active&&typeof stored.active==='object'&&!!P.petByName(stored.active.pet)&&Number.isSafeInteger(stored.active.startedAt)&&Number.isSafeInteger(stored.active.accruedMs)&&stored.active.accruedMs>=0?stored.active:null;
+  const ours=next.active;
+  if(sa){
+   const same=!!ours&&ours.pet===sa.pet&&ours.startedAt===sa.startedAt;
+   if(same&&sa.accruedMs>ours.accruedMs)ours.accruedMs=sa.accruedMs;
+   // A lazy tick never clears nor replaces a rental it does not own: the ledger wins.
+   next.active=same?ours:{pet:sa.pet,startedAt:sa.startedAt,accruedMs:sa.accruedMs,lastTickAt:ours&&same?ours.lastTickAt:null};
+  }else if(ours)next.active=null;
+  const sd=stored.daily&&typeof stored.daily==='object'?stored.daily:null;
+  if(sd&&sd.dayKey===next.daily.dayKey){
+   if(Number.isSafeInteger(sd.usedMs)&&sd.usedMs>next.daily.usedMs)next.daily.usedMs=Math.min(P.DAILY_LIMIT_MS||sd.usedMs,sd.usedMs);
+   if(sd.closed===true)next.daily.closed=true;
+  }
+ }
+ try{localStorage.setItem(PET_CLOCK_KEY,JSON.stringify(next));}catch(_){}
+ petClock=P.normalizeRental(next,Date.now(),true);
+}
+function petMirrorProfile(){
+ const P=petPets(),clock=petClock;if(!P||!profile||!clock)return;
+ profile.petRental={version:P.RENTAL_VERSION||1,active:clock.active?{pet:clock.active.pet,startedAt:clock.active.startedAt,accruedMs:clock.active.accruedMs,lastTickAt:null}:null,daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
+ petRuntimeProfile=profile;
+}
+function petBanActive(){const P=petPets();if(!P||!profile)return false;try{return P.banActive(profile.petConduct,Date.now())===true;}catch(_){return false;}}
+function petDurationText(ms){
+ let total=Math.max(0,Math.ceil(Number(ms||0)/1000));const d=Math.floor(total/86400);total-=d*86400;const h=Math.floor(total/3600);total-=h*3600;const m=Math.floor(total/60);const sec=total-m*60;const parts=[];
+ if(d)parts.push(viewText('pet.unit.days','{n} days',{n:d}));
+ if(h)parts.push(viewText('pet.unit.hours','{n} h',{n:h}));
+ if(m)parts.push(viewText('pet.unit.minutes','{n} min',{n:m}));
+ if(!parts.length||(!d&&!h&&sec))parts.push(viewText('pet.unit.seconds','{n} s',{n:sec}));
+ return parts.join(' ');
+}
+function petUsedText(ms){
+ const h=Math.floor(ms/3600000),m=Math.floor((ms%3600000)/60000);
+ return viewText('pet.unit.hours','{n} h',{n:h})+' '+viewText('pet.unit.minutes','{n} min',{n:String(m).padStart(2,'0')});
+}
+function petRentalSnapshot(now){
+ const P=petPets();if(!P||!profile)return null;
+ const rental=P.normalizeRental(petClockGet(),now,true),active=rental.active,cost=active?P.costHundredths(active.accruedMs):0;
+ return {rental,cost,active,daily:P.dailyInfo(rental,now),balance:P.formatBalance(profile.progression)};
+}
+function petPlayQuirk(name,intensity){
+ try{
+  const now=Date.now();if(now-petQuirkAt<1200)return;petQuirkAt=now;
+  const active=petRentalSnapshot(now)?.active,pet=name||active?.pet||'';
+  window.BOAudio?.sfx?.('pet_quirk',{variant:pet||'pet',intensity:Number.isFinite(intensity)?intensity:0.5});
+ }catch(_){}
+}
+function petActionCue(){const snap=petRentalSnapshot(Date.now());if(snap&&snap.active)petPlayQuirk(snap.active.pet,0.4);}
+function petRenderShopLive(){
+ const live=$('#pet-rental-live-cost');if(!live||!profile||!petPets())return;
+ const snap=petRentalSnapshot(Date.now());if(!snap)return;
+ live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:PG.Pets.formatCost(snap.cost)});
+ const bal=$('#pet-rental-balance');if(bal)bal.textContent=viewText('pet.shop.balance','Coin balance: {balance}',{balance:snap.balance});
+ const daily=$('#pet-rental-daily');if(daily)daily.textContent=viewText('pet.rent.daily','Today\'s pet time: {used} / 8 h',{used:petUsedText(snap.daily.usedMs)});
+ const left=$('#pet-rental-daily-left');if(left)left.textContent=viewText('pet.rent.dailyRemaining','Daily pet time left: {remaining}',{remaining:petDurationText(snap.daily.remainingMs)});
+}
+function rentPet(name){
+ if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
+ if(playerLevel()<50){toast(viewText('pet.shop.locked','Pet Shop unlocks at Player Level 50.'));return false;}
+ const P=petPets();if(!P||!profile)return false;
+ petSyncProfile();const now=Date.now();
+ const result=P.startRental(petClockGet(),name,now);
+ if(!result.ok){
+  toast(viewText(result.reason==='closed'?'pet.rent.closed':result.reason==='active'?'pet.rent.oneAtATime':result.reason==='unknown'?'pet.rent.unknown':'pet.rent.oneAtATime',
+   result.reason==='closed'?'Pet Shop closed for today':result.reason==='active'?'You can only rent 1 pet at a time.':result.reason==='unknown'?'That pet is not in the catalogue.':'You can only rent 1 pet at a time.'));
+  return false;
+ }
+ const started=P.tickRental(result.rental,now,!document.hidden);
+ petClock=started.rental;petMirrorProfile();petClockWrite(true);
+ const saved=persist();
+ petPlayQuirk(name,0.55);
+ render();
+ toast(viewText('pet.rent.started','Renting {pet}. 1 coin per 5 minutes.',{pet:name}));
+ return saved;
+}
+function stopPetRental(){
+ if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
+ const P=petPets();if(!P||!profile)return false;
+ const now=Date.now(),current=P.tickRental(petClockGet(),now,!document.hidden);
+ petClock=current.rental;
+ if(!current.rental.active){toast(viewText('pet.rent.noActive','No pet rented. You can rent one at a time.'));return false;}
+ const petName=current.rental.active.pet,stopped=P.stopRental(current.rental,now),cost=stopped.costHundredths;
+ profile.progression=P.chargeRental(profile.progression,cost);
+ petClock=stopped.rental;petMirrorProfile();petClockWrite(true);
+ const saved=persist();
+ petPlayQuirk(petName,0.45);
+ render();
+ toast(viewText('pet.rent.paid','Paid ${cost} for {pet}. They head home.',{cost:P.formatCost(cost),pet:petName}));
+ return saved;
+}
 function renderPetShop(){
-  if(!viewAllowed('pets'))return viewPausedHTML();
- if(playerLevel()<50)return '<section class="panel"><h2>Pet Shop unlocks at Player Level 50.</h2></section>';
- const query=petCatalogQuery.trim().toLowerCase(),rows=PET_CATALOGUE.filter(p=>[p.name,p.species,p.personality].join(' ').toLowerCase().includes(query));
- const level=playerLevel(),has=k=>Object.prototype.hasOwnProperty.call(profile,k),emerald=has('emerald')?ER.progress(profile,level):null,faucet=PG.faucetInfo(profile.progression,Date.now(),faucetConfig()),friend=has('emeraldFriendship')?EF.info(profile.emeraldFriendship):null,meters=[['player','Player',level,70],['emerald','Emerald',emerald?.level??null,10],['faucet','Faucet',faucet.level,10],['friendship','Friendship',friend?.level??null,10]],mapReady=meters.every(([, ,value,required])=>Number.isFinite(value)&&value>=required);
- return `<section id="pet-shop" aria-label="Pet Shop catalogue"><div class="section-head"><h2>Meet your future companions.</h2><p>Pet Shop · catalogue only</p></div><section class="panel"><h3>Permanent companion · design</h3><p><strong>Emerald</strong> is the planned permanent companion, not a rental. This catalogue does not unlock or grant a companion. Earned GBedXP and any existing level remain exactly as saved.</p><p><strong>Rentals are not available yet.</strong> Browsing never spends coins.</p>${viewOptionalHelp('Planned rentals',`<p>When rentals arrive: at most 3 companions including Emerald. Rental pets have no levels.</p><p>Starting prices: 1 hour · 1,000 coins; 6 hours · 5,000 coins; 24 hours · 20,000 coins. Cooler pets will cost more; their exact prices are not set.</p>`)}<p>No daily stock, countdowns, pet rewards or rental purchases are active in this catalogue. Existing companion photos and saved progress stay untouched.</p></section>${renderOwnedYanmega()}<section class="panel pet-map-preview"><h3>Map requirements · four separate meters</h3><div class="pet-map-meters">${meters.map(([owner,label,value,required])=>`<p data-pet-map-meter="${owner}"><strong>${label}</strong> ${Number.isFinite(value)?esc(value):'Not started'} / ${required}<span>${value>=required?'Met':'Not met'}</span></p>`).join('')}</div><p>${mapReady?'All four level requirements are met.':'All four requirements must be met together.'} Travel is on the World map.</p><p><strong>Krillion World · The Ocean</strong> is the ocean destination. This catalogue does not change worlds, backgrounds, banks or interest rates.</p></section><div class="catalog-controls"><label for="pet-catalog-search">Find a companion<input class="search" id="pet-catalog-search" type="search" placeholder="Name, species or personality…" value="${esc(petCatalogQuery)}" autocomplete="off"></label><span class="count" role="status" aria-live="polite">${rows.length} / ${PET_CATALOGUE.length} rental concepts</span></div><p class="build-note">14 named pets + 85 original concepts. This is not today's rental stock. Names and character briefs only; no missing artwork is replaced with fake finished images.</p><div class="collection-grid pet-catalogue">${rows.map(p=>`<article class="collection-entry" data-pet-concept="${esc(p.name)}"><h3>${esc(p.name)}</h3><p><strong>${p.kind==='named'?'Named pet':esc(p.species)}</strong></p>${p.personality?`<p>${esc(p.personality)}</p>`:''}</article>`).join('')||'<p class="empty-message">No companion matches that search.</p>'}</div></section>`;
+ if(!viewAllowed('pets'))return viewPausedHTML();
+ if(playerLevel()<50)return '<section class="panel"><h2>'+esc(viewText('pet.shop.locked','Pet Shop unlocks at Player Level 50.'))+'</h2></section>';
+ const P=petPets();if(!P)return '<section class="panel"><h2>'+esc(viewText('pet.shop.title','Meet your future companions.'))+'</h2></section>';
+ const now=Date.now();petSyncProfile();
+ const query=petCatalogQuery.trim().toLowerCase(),rows=PET_CATALOGUE,shown=rows.filter(p=>!query||[p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)).length;
+ const level=playerLevel(),has=k=>Object.prototype.hasOwnProperty.call(profile,k),emerald=has('emerald')?ER.progress(profile,level):null,faucet=PG.faucetInfo(profile.progression,now,faucetConfig()),friend=has('emeraldFriendship')?EF.info(profile.emeraldFriendship):null;
+ const meters=[['player',viewText('pet.shop.meter.player','Player'),level,50],['emerald',viewText('pet.shop.meter.emerald','Emerald'),emerald?.level??null,10],['faucet',viewText('pet.shop.meter.faucet','Faucet'),faucet.level,8],['friendship',viewText('pet.shop.meter.friendship','Friendship'),friend?.level??null,3]],mapReady=meters.every(([, ,value,required])=>Number.isFinite(value)&&value>=required);
+ const snap=petRentalSnapshot(now),active=snap.active,closed=snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS,activePet=active?P.petByName(active.pet):null;
+ const liveCost=P.formatCost(snap.cost),usedText=petUsedText(snap.daily.usedMs),balanceText=snap.balance,debt=String(balanceText).trim().startsWith('-');
+ const rentalBlock=closed
+  ?`<div class="pet-shop-closed" data-pet-shop-closed="true"><h3>${esc(viewText('pet.shop.closed','Pet Shop closed for today'))}</h3><p>${esc(viewText('pet.shop.resets','Resets in {remaining}',{remaining:petDurationText(Math.max(0,snap.daily.resetsAt-now))}))}</p></div>`
+  :active
+   ?`<div class="pet-rental-active" data-pet-rental-active="${esc(active.pet)}"><h3>${esc(viewText('pet.rent.active','Rented helper: {pet}',{pet:active.pet}))}</h3><p class="pet-rental-live" id="pet-rental-live-cost">${esc(viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:liveCost}))}</p><button type="button" class="btn primary pet-rent-stop" data-action="pet-stop">${esc(viewText('pet.rent.stop','Stop Renting, Pay Up'))}</button><p class="build-note">${esc(viewText('pet.rent.costNote','The live cost above Stop Renting, Pay Up is charged exactly, to 2 decimal places.'))}</p></div>`
+   :`<p data-pet-rental-none>${esc(viewText('pet.rent.noActive','No pet rented. You can rent one at a time.'))}</p>`;
+ return `<section id="pet-shop" aria-label="${esc(viewText('pet.shop.aria','Pet Shop catalogue'))}"><div class="section-head"><h2>${esc(viewText('pet.shop.title','Meet your future companions.'))}</h2><p>${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}</p></div>
+ <section class="panel pet-rental-panel" aria-label="${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}">
+  <h3>${esc(activePet?viewText('pet.rent.active','Rented helper: {pet}',{pet:activePet.name}):viewText('pet.shop.noActiveTitle','No pet rented'))}</h3>
+  <p>${esc(viewText('pet.shop.rentNote','Rent any pet for 1 coin per 5 minutes. You can only rent 1 pet at a time.'))}</p>
+  <p>${esc(viewText('pet.shop.dailyCap','Daily limit: 8 hours across all pets. At 8 hours the rental is paid in full, the Pet Shop closes and all pets go back. Resets daily.'))}</p>
+  <div class="pet-rental-status">
+   <p id="pet-rental-balance" class="${debt?'pet-debt':''}">${esc(viewText('pet.shop.balance','Coin balance: {balance}',{balance:balanceText}))}</p>
+   <p id="pet-rental-daily">${esc(viewText('pet.rent.daily','Today\'s pet time: {used} / 8 h',{used:usedText}))}</p>
+   <p id="pet-rental-daily-left">${esc(viewText('pet.rent.dailyRemaining','Daily pet time left: {remaining}',{remaining:petDurationText(snap.daily.remainingMs)}))}</p>
+  </div>
+  ${rentalBlock}
+  <p class="build-note">${esc(viewText('pet.rent.roster','Helpers: Emerald, Yanma and 1 rented pet (max 3).'))}</p>
+  <p class="build-note">${esc(viewText('pet.rent.debtNote','If your coins are insufficient, the balance goes into coin debt below $0.'))}</p>
+  <p class="build-note">${esc(viewText('pet.shop.artNote','All 99 pets have original artwork and their own quirk sounds.'))}</p>
+ </section>
+ ${renderOwnedYanmega()}
+ <section class="panel pet-map-preview"><h3>${esc(viewText('pet.shop.mapMeters','Map requirements · four separate meters'))}</h3><div class="pet-map-meters">${meters.map(([owner,label,value,required])=>`<p data-pet-map-meter="${owner}"><strong>${esc(label)}</strong> ${Number.isFinite(value)?esc(value):esc(viewText('pet.shop.notStarted','Not started'))} / ${required}<span>${value>=required?esc(viewText('pet.shop.met','Met')):esc(viewText('pet.shop.notMet','Not met'))}</span></p>`).join('')}</div><p>${mapReady?esc(viewText('pet.shop.mapReady','All four level requirements are met.')):esc(viewText('pet.shop.mapNotReady','All four requirements must be met together.'))} ${esc(viewText('pet.shop.mapTravel','Travel is on the World map.'))}</p><p><strong>Krillion World · The Ocean</strong> ${esc(viewText('pet.shop.ocean','Krillion World · The Ocean is the ocean destination. This catalogue does not change worlds, backgrounds, banks or interest rates.'))}</p></section>
+ <div class="catalog-controls"><label for="pet-catalog-search">${esc(viewText('pet.shop.find','Find a companion'))}<input class="search" id="pet-catalog-search" type="search" placeholder="${esc(viewText('pet.shop.searchPlaceholder','Name, species or personality…'))}" value="${esc(petCatalogQuery)}" autocomplete="off"></label><span class="count" role="status" aria-live="polite">${esc(viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length}))}</span></div>
+ <p class="build-note">${esc(viewText('pet.shop.ownedPermanent','Emerald is the permanent companion, not a rental. Earned progress stays exactly as saved.'))}</p>
+ <div class="collection-grid pet-catalogue">${rows.map(p=>`<article class="collection-entry pet-card" data-pet-concept="${esc(p.name)}" data-pet-tone="${esc(p.tone||'curious')}" data-pet-search="${esc([p.name,p.species,p.personality].join(' ').toLowerCase())}"${query&&![p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)?' hidden':''}><div class="pet-art" aria-hidden="true">${P.artFor(p)}</div><h3>${esc(p.name)}</h3><p class="pet-card-meta"><strong>${esc(p.kind==='named'?viewText('pet.shop.named','Named pet'):(p.species||viewText('pet.shop.original','Original pet')))}</strong></p>${p.personality?`<p class="pet-card-personality">${esc(p.personality)}</p>`:''}<p class="pet-card-quirk">${esc(viewText('pet.shop.quirk','Quirk sound'))}</p><button type="button" class="btn ${active&&active.pet===p.name?'primary':'ghost'} small pet-rent-button" data-action="pet-rent" data-pet="${esc(p.name)}" ${closed||active?'disabled':''}>${esc(viewText('pet.rent.button','Rent {pet}',{pet:p.name}))}</button>${active&&active.pet===p.name?`<span class="pet-renting-badge">${esc(viewText('pet.shop.activeCard','Renting now'))}</span>`:''}</article>`).join('')||`<p class="empty-message">${esc(viewText('pet.shop.noMatch','No companion matches that search.'))}</p>`}</div></section>`;
 }
 function baseTabs(){return `<nav class="tabbar${playerLevel()>=12?' market-tabs':''}" aria-label="Main sections">${[['decks','Choose a deck'],['emerald-skin',"Emerald's Skin"],['daily-streak','Daily Streak'],['surveys','Surveys'],['collection','Collection'],['stats','Statistics'],['achievements','Achievements'],...(playerLevel()>=12?[['potions','Potions']]:[]),...(playerLevel()>=21?[['stock-market','Stock Market']]:[]),...(playerLevel()>=25?[['faucet','Coin Faucet']]:[]),...(blackjackUnlocked()?[['blackjack','Blackjack']]:[]),...(chillUnlocked()?[['baccarat',window.BOEmeraldChillUI.label('tabBaccarat')],['high-low',window.BOEmeraldChillUI.label('tabHighLow')]]:[]),...(pokerUnlocked()?[['poker','Emerald Poker']]:[]),...(playerLevel()>=50?[['strict-poker','Strict Poker'],['slots','Slots'],['games','ARCADE'],['pet-shop','Pet Shop']]:[]),...(playerLevel()>=60?[['darts','Darts']]:[])].filter(([id])=>attentiveTabEnabled(id)).map(([id,t])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}"${viewSurface(tabView(id))}>${t}</button>`).join('')}</nav>`}
 function deckUnlocked(id){const extended=E.playableDecks.find(d=>d.id===id);if(extended?.unlockRank)return CS.playerRank.read(profile).tier>=extended.unlockRank&&!tutorialActive();const i=E.decks.findIndex(d=>d.id===id);return i>=0&&(i>=15?playerLevel()>=29:i<=1||(profile.deckWins[E.decks[i-1].id]||0)>0)}
@@ -3746,7 +3901,210 @@ function abandonedReviewHTML(){const r=abandonedReview;if(playerLevel()<31||!run
  }
  function kartGridHTML(){return '<section class="panel kart-grid" data-kart-grid data-i18n-skip aria-labelledby="kart-grid-title"><div class="eyebrow">Lap '+fmt(run.ante)+'</div><h2 id="kart-grid-title">Mario Kart World</h2><p id="kart-countdown" role="status" aria-live="polite">3</p><p>Get ready! Your race begins after GO is saved.</p>'+kartRetireButton()+abandonRunButton()+'</section>';}
  function kartGoHTML(){const p=kartGoPresentation;return p&&E.kartLive(run)&&p.controller===run.kart.controller&&p.goAt===run.kart.goAt&&performance.now()<p.until?'<div class="kart-go" data-kart-go data-i18n-skip role="status">GO!!!</div>':'';}
- function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
+ let petTimer=null;
+function petLocale(){try{return document.documentElement.lang||window.BOApp?.getLocale?.()||'en-US';}catch(_){return 'en-US';}}
+function petHandName(id){const Eref=typeof E!=='undefined'?E:null;const fallback=(Eref?.hands?.[id]?.[0])||(typeof handNames!=='undefined'?handNames[id]:'')||id;return viewText('catalog.hands.'+id+'.name',fallback);}
+function petHandLevel(run,id){const v=run?.levels?.[id];if(typeof v==='number'&&Number.isFinite(v))return v;if(v&&typeof v==='object'&&Number.isFinite(v.level))return v.level;return 1;}
+function petPlural(word){const w=String(word||'');if(/[^aeiou]y$/i.test(w))return w.slice(0,-1)+'ies';if(/(s|sh|ch|x|z)$/i.test(w))return w+'es';return w+'s';}
+function petBuildFor(run){
+ const P=petPets(),b=profile?.petBuild;if(!P||!b||!run||b.runId!==(run._uiId||''))return null;
+ try{return P.validateBuild(b)?b:null;}catch(_){return null;}
+}
+function petSynergyTip(run){
+ if(!run||!E)return null;
+ const jokers=(run.jokers||[]).filter(j=>j&&!j.faceDown);if(!jokers.length)return null;
+ const ids=Object.keys(typeof handNames!=='undefined'?handNames:{}).sort((a,b)=>((handNames[b]||'').length-(handNames[a]||'').length));
+ for(const j of jokers){
+  const desc=String(j.description||'').toLowerCase();if(!desc)continue;
+  const match=ids.find(id=>{const name=String(handNames[id]||'').toLowerCase();return name&&new RegExp('\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(desc);});
+  if(!match)continue;
+  const hand=petHandName(match),level=petHandLevel(run,match);
+  const otherEntry=ids.filter(id=>id!==match).map(id=>[id,petHandLevel(run,id)]).sort((a,b)=>b[1]-a[1])[0];
+  const other=otherEntry?petHandName(otherEntry[0]):hand,otherLevel=otherEntry?otherEntry[1]:level;
+  return {tip:viewText('pet.helper.tip.synergy','Oh! {hand} is level {level} and {other} is level {otherLevel}, so play {handPlural} as you have {joker}.',{hand,level,other,otherLevel,handPlural:petPlural(hand),joker:j.name}),kind:'synergy',target:'[data-move-panel="jokers"]'};
+ }
+ return null;
+}
+function petPlanetTip(run){
+ if(!run||!E||!Array.isArray(E.planets))return null;
+ const counts=run.stats?.handCounts||{};let best=null;
+ for(const [id,count] of Object.entries(counts)){const n=Number(count);if(Number.isFinite(n)&&n>0&&(!best||n>best.count))best={id,count:n};}
+ if(!best){
+  let top=null;for(const id of Object.keys(typeof handNames!=='undefined'?handNames:{})){const lvl=petHandLevel(run,id);if(!top||lvl>top.level)top={id,level:lvl};}
+  if(top)best={id:top.id,count:0};
+ }
+ if(!best)return null;
+ const planet=E.planets.find(p=>p&&p.hand===best.id);if(!planet)return null;
+ return {tip:viewText('pet.helper.tip.planet','This levels up {hand}, a fluent hand I\'ve seen you play a total of {count} times.',{hand:petHandName(best.id),count:best.count}),kind:'planet',target:'[data-move-panel="consumables"]'};
+}
+function petInterestTip(run){
+ const money=Number(run?.money);if(!Number.isFinite(money))return null;
+ const amount=Number.isInteger(money)?String(money):money.toFixed(2);
+ return {tip:money<25?viewText('pet.helper.tip.interestNow','You have ${amount}. Keep $25 and you\'ll get interest every time.',{amount}):viewText('pet.helper.tip.interest','Keep ${amount} and you\'ll get interest every time.',{amount:25}),kind:'interest',target:'[data-bankroll-bank]'};
+}
+function petHelperIcon(id){
+ if(id==='emerald')return '<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#143c31" stroke="#69e0a8" stroke-width="3"/><path d="M32 13c9 8 13 15 13 22a13 13 0 0 1-26 0c0-7 4-14 13-22z" fill="#7bf0b9"/><path d="M32 20v29M22 37h20" stroke="#0d2b23" stroke-width="3" stroke-linecap="round"/></svg>';
+ return '<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#203858" stroke="#8bc8ff" stroke-width="3"/><path d="M16 34 32 17l16 17-8 15H24z" fill="#8bc8ff"/><circle cx="26" cy="35" r="3" fill="#10233b"/><circle cx="38" cy="35" r="3" fill="#10233b"/><path d="M27 43h10" stroke="#10233b" stroke-width="2.6" stroke-linecap="round"/></svg>';
+}
+function petHelperList(run){
+ const P=petPets();if(!P||!run)return [];
+ const level=playerLevel(),list=[];
+ if(level>=5)list.push({id:'emerald',name:viewText('pet.helper.emerald','Emerald'),tone:'gentle'});
+ if(level>=9)list.push({id:'yanma',name:viewText('pet.helper.yanma','Yanma'),tone:'calm'});
+ const snap=petRentalSnapshot(Date.now()),pet=snap?.active?P.petByName(snap.active.pet):null;
+ if(pet)list.push({id:'rental',name:pet.name,tone:pet.tone||'curious',pet});
+ return list;
+}
+function petYanmaTip(){
+ if(!profile||!window.BOYanmaAnorithUI)return null;
+ try{
+  const d=window.BOYanmaAnorithUI.describe(profile,1);
+  if(!d||d.unlocked!==true||!Number.isInteger(d.level))return null;
+  return {tip:viewText('pet.helper.tip.yanmaLevel','Yanma is level {level} and watching the table with you.',{level:d.level}),kind:'yanma',target:'#pet-helpers'};
+ }catch(_){return null;}
+}
+function petTipForHelper(helper,run,build,carryPath){
+ let tip='',kind='generic',target=null;
+ if(build&&carryPath){
+  const P=petPets(),path=P.pathFor(build.type),i=Math.max(0,Math.min(path.length-1,build.step||0)),stepText=viewText('pet.path.'+build.type+'.'+i,path[i]);
+  tip=viewText('pet.helper.tip.path','Step {n} of {total}: {step}',{n:i+1,total:path.length,step:stepText});kind='path';target='.pet-path-card';
+ }
+ if(!tip&&helper.id==='emerald'){
+  let advice='';try{const a=window.BOEmerald?.advice?.(E,{level:playerLevel(),page:'game',run,language:petLocale()});if(a&&Array.isArray(a.messages)&&typeof a.messages[0]==='string')advice=a.messages[0];}catch(_){}
+  if(advice){tip=advice;kind='advice';}
+ }
+ if(!tip){
+  const candidates=[];
+  if(helper.id==='yanma'){const syn=petSynergyTip(run);if(syn)candidates.push(syn);const plan=petPlanetTip(run);if(plan)candidates.push(plan);const own=petYanmaTip();if(own)candidates.push(own);}
+  else if(helper.id==='emerald'){const plan=petPlanetTip(run);if(plan)candidates.push(plan);const intr=petInterestTip(run);if(intr)candidates.push(intr);}
+  else {const syn=petSynergyTip(run);if(syn)candidates.push(syn);const plan=petPlanetTip(run);if(plan)candidates.push(plan);const intr=petInterestTip(run);if(intr)candidates.push(intr);}
+  if(!candidates.length){const intr=petInterestTip(run);if(intr)candidates.push(intr);}
+  if(candidates.length){const pick=candidates[0];tip=pick.tip;kind=pick.kind;target=pick.target;}
+ }
+ if(!tip)tip=viewText('pet.helper.tip.generic','I\'m watching the table. Ask me for a tip during a run.');
+ const wrapped=viewText('pet.tone.'+helper.tone,'{pet}: {tip}',{pet:helper.name,tip});
+ return {tip:wrapped,raw:tip,kind,target};
+}
+function petBuildPathHTML(build){
+ const P=petPets(),type=build.type,path=P.pathFor(type),step=Math.max(0,Math.min(path.length-1,build.step||0)),typeName=viewText('pet.build.type.'+type,type);
+ const items=path.map((text,i)=>{const local=viewText('pet.path.'+type+'.'+i,text);const current=i===step;return `<li data-pet-path-step="${i}"${current?' aria-current="step" class="current"':''}${i<step?' data-done="true"':''}><span>${esc(local)}</span></li>`;}).join('');
+ const atEnd=step>=path.length-1;
+ return `<div class="pet-path-card" data-pet-build-type="${esc(type)}" data-pet-build-step="${step}"><div class="pet-path-head"><h3>${esc(viewText('pet.build.pathTitle','{type} path',{type:typeName}))}</h3><span>${esc(viewText('pet.build.step','Step {n} of {total}',{n:step+1,total:path.length}))}</span></div><p class="build-note">${esc(viewText('pet.build.answered','Got it — a {type} build. Here is your path.',{type:typeName}))}</p><ol class="pet-path-list">${items}</ol><button type="button" class="btn ghost small" data-action="pet-path-next" ${atEnd?'disabled':''}>${esc(viewText('pet.build.nextStep','Next step'))}</button>${atEnd?`<p class="build-note">${esc(viewText('pet.build.stepDone','You reached the end of this path. Keep going until you win or lose!'))}</p>`:''}</div>`;
+}
+function petHelperHTML(){
+ if(!run||!petPets())return '';
+ const P=petPets(),level=playerLevel(),build=petBuildFor(run),helpers=petHelperList(run);
+ const snap=petRentalSnapshot(Date.now()),rentalPet=snap?.active?P.petByName(snap.active.pet):null;
+ const askName=rentalPet?rentalPet.name:(helpers.find(h=>h.id==='emerald')?.name||viewText('pet.helper.emerald','Emerald'));
+ const buildCard=build?petBuildPathHTML(build):`<div class="pet-build-prompt" data-pet-build-prompt><h3>${esc(viewText('pet.build.question','What build are you planning for this exact run???'))}</h3><p class="build-note">${esc(viewText('pet.build.warnRule','No swearing. 3 warnings, then a 1-day ban, then 1 week, 1 month and forever.'))}</p><label class="sr-only" for="pet-build-answer">${esc(viewText('pet.build.answerLabel','Build plan answer'))}</label><div class="pet-build-row"><input id="pet-build-answer" data-pet-build-input type="text" maxlength="240" value="${esc(petBuildDraft)}" placeholder="${esc(viewText('pet.build.placeholder','e.g. A Flush Build, A Straight Build, A Rank Farming Build, A Leveling Up Build'))}" autocomplete="off"><button type="button" class="btn primary small" data-action="pet-build-submit">${esc(viewText('pet.build.submit','Tell {pet}',{pet:askName}))}</button></div></div>`;
+ const pathOwner=build?(rentalPet?'rental':(helpers.find(h=>h.id==='emerald')?'emerald':(helpers[0]?.id||''))):'';
+ const bubbles=helpers.map(h=>{const t=petTipForHelper(h,run,build,h.id===pathOwner);return `<div class="pet-helper" data-pet-helper="${h.id}" data-pet-tone="${esc(h.tone)}"><span class="pet-helper-art" aria-hidden="true">${h.pet?P.artFor(h.pet):petHelperIcon(h.id)}</span><div><strong>${esc(h.name)}</strong><p>${esc(t.tip)}</p></div></div>`;}).join('');
+ return `<aside id="pet-helpers" class="pet-helpers" aria-label="${esc(viewText('pet.helper.title','Pet helpers'))}" data-pet-helper-count="${helpers.length}"><div class="pet-helpers-head"><h3>${esc(viewText('pet.helper.title','Pet helpers'))}</h3><span>${helpers.length} / 3</span></div>${buildCard}${bubbles?`<div class="pet-helper-list">${bubbles}</div>`:''}</aside>`;
+}
+function paintPetHighlights(){
+ document.querySelectorAll('.pet-focus').forEach(el=>el.classList.remove('pet-focus'));
+ if(!run||!petPets())return;
+ const build=petBuildFor(run),targets=new Set();
+ if(build)targets.add('.pet-path-card');
+ const helpers=petHelperList(run),owner=build?(petRentalSnapshot(Date.now())?.active?'rental':(helpers.find(h=>h.id==='emerald')?'emerald':(helpers[0]?.id||''))):'';
+ for(const helper of helpers){const t=petTipForHelper(helper,run,build,helper.id===owner);if(t.target)targets.add(t.target);}
+ for(const sel of targets){try{document.querySelectorAll(sel).forEach(el=>el.classList.add('pet-focus'));}catch(_){}}
+}
+function petBanScreenHTML(){
+ const P=petPets();if(!P||!profile)return '';
+ const now=Date.now(),c=profile.petConduct||{},until=Number(c.bannedUntil)||0,forever=c.forever===true;
+ const remaining=forever?viewText('pet.ban.forever','This ban is permanent.'):viewText('pet.ban.remaining','Time remaining: {remaining}',{remaining:petDurationText(Math.max(0,until-now))});
+ return `<section id="pet-ban" class="panel pet-ban-screen" role="alert" aria-live="polite" data-pet-ban="true"><h2>${esc(viewText('pet.ban.title','Game locked'))}</h2><p><strong>${esc(viewText('pet.ban.reason','Swearing after 3 warnings.'))}</strong></p><p data-pet-ban-remaining>${esc(remaining)}</p><p>${esc(viewText('pet.ban.note','The whole game is locked while the ban is active.'))}</p></section>`;
+}
+function petRefreshBanCountdown(){
+ const el=document.querySelector('[data-pet-ban-remaining]');if(!el||!profile||!petPets())return;
+ const c=profile.petConduct||{},now=Date.now();
+ if(c.forever===true){el.textContent=viewText('pet.ban.forever','This ban is permanent.');return;}
+ el.textContent=viewText('pet.ban.remaining','Time remaining: {remaining}',{remaining:petDurationText(Math.max(0,(Number(c.bannedUntil)||0)-now))});
+}
+function submitPetBuild(){
+ if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
+ if(!run){return false;}
+ const P=petPets();if(!P||!profile)return false;
+ const input=document.querySelector('#pet-build-answer'),raw=String((input?input.value:petBuildDraft)||'').trim();
+ if(!raw){toast(viewText('pet.build.empty','Write your build plan first.'));return false;}
+ const check=P.checkProfanity(raw);
+ if(!check.clean){
+  const now=Date.now(),res=P.recordOffense(profile.petConduct,now);
+  profile.petConduct=res.conduct;petBuildDraft=raw;
+  let message='';
+  if(res.banned){
+   if(res.conduct.forever){message=viewText('pet.build.profanityForever','You are banned from playing forever. Reason: swearing in a build answer.');}
+   else{const stage=res.conduct.banStage,durKey=stage===1?'pet.ban.duration.day':stage===2?'pet.ban.duration.week':'pet.ban.duration.month';const dur=viewText(durKey,stage===1?'1 day':stage===2?'1 week':'1 month');message=viewText('pet.build.profanityBan','You are banned from playing for {duration}. Reason: swearing in a build answer.',{duration:dur});}
+   try{closeModal();}catch(_){}
+  }else{message=viewText('pet.build.profanityWarn','Warning {warning} of 3: no swearing in build answers.',{warning:res.warning});}
+  try{persist();}catch(_){}
+  render();toast(message);return false;
+ }
+ const type=P.classifyBuild(raw),typeName=viewText('pet.build.type.'+type,type);
+ profile.petBuild={version:1,runId:String(run._uiId||''),answer:raw.slice(0,240),type,step:0,answeredAt:Date.now()};
+ petBuildDraft='';const saved=persist();petPlayQuirk(null,0.45);render();toast(viewText('pet.build.answered','Got it — a {type} build. Here is your path.',{type:typeName}));return saved;
+}
+function advancePetPath(){
+ if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
+ if(!run||!profile)return false;
+ const P=petPets(),build=petBuildFor(run);if(!P||!build)return false;
+ const path=P.pathFor(build.type),next=Math.min(path.length-1,(build.step||0)+1);
+ profile.petBuild={...build,step:next};petPlayQuirk(null,0.35);const saved=persist();render();return saved;
+}
+function petCheckFreeText(el){
+ if(!el||!profile||!petPets()||petBanActive())return false;
+ try{
+  if(!el.matches('input[type=text],input:not([type]),textarea'))return false;
+  if(el.matches('[data-pet-build-input],[data-no-profanity],input[type=search],input[type=password],input[type=email],input[type=number]'))return false;
+  const value=String(el.value||'');if(!value.trim())return false;
+  const P=petPets(),check=P.checkProfanity(value);if(check.clean)return false;
+  const res=P.recordOffense(profile.petConduct,Date.now());profile.petConduct=res.conduct;
+  let message='';
+  if(res.banned){
+   if(res.conduct.forever){message=viewText('pet.build.profanityForever','You are banned from playing forever. Reason: swearing in a build answer.');}
+   else{const stage=res.conduct.banStage,durKey=stage===1?'pet.ban.duration.day':stage===2?'pet.ban.duration.week':'pet.ban.duration.month';const dur=viewText(durKey,stage===1?'1 day':stage===2?'1 week':'1 month');message=viewText('pet.build.profanityBan','You are banned from playing for {duration}. Reason: swearing in a build answer.',{duration:dur});}
+   try{closeModal();}catch(_){}
+  }else message=viewText('pet.build.profanityWarn','Warning {warning} of 3: no swearing in build answers.',{warning:res.warning});
+  try{persist();}catch(_){}
+  render();toast(message);return true;
+ }catch(_){return false;}
+}
+function petFlush(hidden){
+ if(!profile||!petPets())return;
+ try{
+  const P=petPets(),now=Date.now(),result=P.tickRental(petClockGet(),now,hidden!==true&&!document.hidden);
+  if(petClock&&result.rental!==petClock)petClock=result.rental;
+  if(result.changed)petClockWrite();
+ }catch(_){}
+}
+function petTick(){
+ if(!profile||!petPets())return;
+ const P=petPets(),now=Date.now();
+ try{
+  petSyncProfile();
+  if(petBanActive()){document.body.classList.add('pet-banned');petRefreshBanCountdown();return;}
+  if(document.body.classList.contains('pet-banned')){document.body.classList.remove('pet-banned');render();return;}
+  const clock=petClockGet();if(!clock)return;
+  const dayChanged=clock.daily.dayKey!==P.dayKey(now);
+  const result=P.tickRental(clock,now,!document.hidden);
+  petClock=result.rental;
+  if(result.capReached){
+   if(slotBusy||cloudRestoring||animating||nativeFeatureBusy||window.BONativePlayerXP?.current?.()){petClockWrite(true);return;}
+   const cost=result.costHundredths;profile.progression=P.chargeRental(profile.progression,cost);
+   petMirrorProfile();petClockWrite(true);
+   try{if(slotChosen&&storageOK&&!cloudRestoring)persist();}catch(_){}
+   petPlayQuirk(null,0.4);render();
+   toast(viewText('pet.rent.cap','Daily 8-hour pet limit reached. Paid ${cost} in full. Pet Shop is closed until tomorrow and all pets go back.',{cost:P.formatCost(cost)}));
+   return;
+  }
+  if(result.changed||dayChanged){
+   if(Date.now()-petClockWriteAt>=1000){petClockWriteAt=Date.now();petClockWrite();}
+   if(page==='home'&&tab==='pet-shop'){if(dayChanged)render();else petRenderShopLive();}
+  }
+ }catch(_){}
+}
+function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${petHelperHTML()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
 /* A pack replaces the shop in the same flow, so the page keeps the shop's scroll
  * and the shorter panel is clamped to the top — where the full-width level HUD
  * covers its header (the title and `Skip remaining`) and the fixed rank panel
@@ -4197,7 +4555,7 @@ function projectTableMarkup(html){
  grid.classList.toggle('clean-table',nextGrid.classList.contains('clean-table'));
  paintBankrollBalance(bank.querySelector('[data-bankroll-counter]'));
 }
-function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();const progressPainted=refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');if(!progressPainted)paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();if(tableBootProbe===tableBoot)return true;}
+function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}petSyncProfile();if(profile&&petBanActive()){document.body.classList.add('pet-banned');const banHtml=petBanScreenHTML();if(banHtml&&$('#app'))$('#app').innerHTML=banHtml;return;}document.body.classList.remove('pet-banned');syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();const progressPainted=refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');if(!progressPainted)paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();paintPetHighlights();try{window.BOWorldMap?.sync?.();}catch(_){}if(tableBootProbe===tableBoot)return true;}
  function bindPlayingEmeraldRoadmap(){
   const level=playerLevel(),portrait=window.BOEmeraldPortrait;if(level<10||!portrait||page!=='home')return;
   const photos=document.querySelectorAll('#app [data-playing-portrait="true"] .emerald-framed-portrait,#app .strict-portrait .emerald-framed-portrait,#app .darts-portrait .emerald-framed-portrait'),slotsPhoto=$('#app .slots-companion-photo');
@@ -4838,7 +5196,7 @@ function saveTextAppearance(reset=false){if(!viewAllowed('textAppearance'))retur
  try{
   assertTextAppearanceAccess();const meta=slotStore.read(),context={profile,active:meta.active,generation:meta.slots[meta.active-1].generation,revision:meta.revision,cloudSerial};slot=context.active;
   const draft=reset?TC.defaults():textAppearanceDraft(),before=localStorage.getItem(SETTINGS),base=before===null?{...prefs}:JSON.parse(before);if(!base||typeof base!=='object'||Array.isArray(base))throw new Error('Stored settings cannot be read safely. Reload before changing text appearance.');
-  if(!TC.fontUnlocked(draft.font,playerLevel()))throw new Error('This extra font unlocks at actual Player Level 62. Your stored choice is unchanged.');
+  if(!TC.fontUnlocked(draft.font,playerLevel()))throw new Error(viewText('uiC.text.fontLocked','This extra font unlocks at actual Player Level {level}. Your stored choice is unchanged.',{level:TC.FONTS[draft.font]?.unlockPlayerLevel||TC.constants.UNLOCK_LEVEL})+' '+viewText('uiC.text.fontLocked62','Bundled DejaVu and Liberation fonts unlock at Player Level 62.'));
    const next={...base};if(draft.font==='default'&&draft.color===null)delete next.textStyle;else next.textStyle=TC.normalize(draft);
   const raw=JSON.stringify(next);assertTextAppearanceAccess();if(localStorage.getItem(SETTINGS)!==before)throw new Error('Settings changed in another tab. Reload before saving text appearance.');
   let confirmed=false;try{confirmed=store(SETTINGS,next)&&localStorage.getItem(SETTINGS)===raw}catch(_){}if(!confirmed)throw new Error('The browser could not confirm saving text appearance. It was not applied in this tab; stored settings may have changed. Reload to check before retrying.');
@@ -5045,6 +5403,7 @@ function startBossRush(){try{
 }catch(error){toast(error.message);return false}}
 const handlers={
  'game-speed':commandNativeGameSpeed,
+ 'pet-rent':el=>rentPet(el.dataset.pet),'pet-stop':()=>stopPetRental(),'pet-build-submit':()=>submitPetBuild(),'pet-path-next':()=>advancePetPath(),
 'boss-rush':confirmBossRush,'confirm-boss-rush':startBossRush,
 'native-story-settings':openNativeStorySettings,'native-story-enroll':()=>enrollNativeStory(),'native-story-disable':()=>{if(storyEnrolled())return nativeStoryCommand('disable',profile.nativeQuietStory.seq).then(r=>{if(r.ok){closeModal();render()}})},'native-ending-restore-confirm':()=>confirmNativeEndingRestore(),
  'emerald-placement':el=>saveEmeraldPreference('emeraldPlacement',el.dataset.placement),'toggle-emerald-follow':()=>saveEmeraldPreference('emeraldFollowing',prefs.emeraldFollowing!==true||Object.prototype.hasOwnProperty.call(prefs,'emeraldPlacement')),'blackjack-color':el=>saveEmeraldPreference('blackjackColor',el.dataset.color),'emerald-skin':el=>saveEmeraldPreference('emeraldSkin',el.dataset.skin),'close-strict-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'poker-mode':el=>{if(playerLevel()<50)return;page='home';tab=el.dataset.pokerMode==='strict'?'strict-poker':'poker';render();void expansionHost?.enter(tab)},'close-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-chill':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-blackjack':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},
@@ -5057,10 +5416,10 @@ const handlers={
 'inspect-tag':el=>inspectTag(el.dataset.tagId,el.dataset.tagKind),'open-tag-pack':()=>act(()=>{if(!canOpenPendingTagPack())throw new Error('Open this saved reward between blinds or in the shop.');E.openPendingTagPack(run);window.BOCollection?.add(profile,'packs','mega_buffoon');closeModal()},'pack',{action:'tag-pack'}),
 'potions-open':openPotions,'market-open':openMarket,'market-guide':()=>modal('How to Use Stock Market',market?market.guideHTML():'<p>Market module unavailable.</p>'),'market-quote':()=>market?.refreshQuote(),'market-retry-graph':()=>market?.refreshGraph(true),'market-call':()=>market?.predict('call'),'market-put':()=>market?.predict('put'),
 'abandon-run':confirmAbandonRun,'confirm-abandon-run':abandonCurrentRun,'new-run':confirmNew,'confirm-new':()=>startNew(true),'confirm-set-run':()=>{if(pendingRunReplacement)setAppRun(pendingRunReplacement,true);closeModal()},'view-abandoned-run':viewAbandonedRun,'resume':()=>{if(run?.abandoned)return;abandonedReview=null;cancelMotion();closeModal();page='game';render();window.scrollTo(0,0)},'menu':()=>{const saved=persist(true);abandonedReview=null;page='home';if(playerLevel()>=8)tab='decks';render();window.scrollTo(0,0);if(saved)void passiveMoneyHeartbeat(true)},
-'start-blind':()=>act(()=>{E.startBlind(run);run._uiRoundsStarted=(run._uiRoundsStarted||0)+1},'deal'),'skip-blind':()=>{const b=safeBlind();modal('Skip this blind?',`<p>You will lose this round's payout and shop.</p><p><b>${esc(b.tag?.name||'Tag')}</b><br>${descriptionHTML(b.tag?.description||'Receive the skip reward.')}</p><div class="sheet-actions">${btn('Take the tag','confirm-skip','primary')}${btn('Keep the blind','close-modal','ghost')}</div>`)},'confirm-skip':()=>act(()=>{const tag=safeBlind().tag?.id;E.skipBlind(run);if(tag)window.BOCollection?.add(profile,'tags',tag);closeModal()}),
+'start-blind':()=>{const r=act(()=>{E.startBlind(run);run._uiRoundsStarted=(run._uiRoundsStarted||0)+1},'deal');petActionCue();return r},'skip-blind':()=>{const b=safeBlind();modal('Skip this blind?',`<p>You will lose this round's payout and shop.</p><p><b>${esc(b.tag?.name||'Tag')}</b><br>${descriptionHTML(b.tag?.description||'Receive the skip reward.')}</p><div class="sheet-actions">${btn('Take the tag','confirm-skip','primary')}${btn('Keep the blind','close-modal','ghost')}</div>`)},'confirm-skip':()=>act(()=>{const tag=safeBlind().tag?.id;E.skipBlind(run);if(tag)window.BOCollection?.add(profile,'tags',tag);closeModal()}),
 'rank-boss-skip':()=>{let state=null;try{state=E.rankBossSkipState(run);}catch(_){return;}if(!state?.available)return;modal(viewText('uiC.ranks.bossSkip.confirmTitle','Play this Boss without its effect?'),`<p data-i18n="uiC.ranks.bossSkip.confirmBody">Legendary rank lets you cancel one Boss ability per run. The choice is spent when the Boss is dealt, even if you lose the round.</p><p><b>${esc(safeBlind().name||'Boss Blind')}</b><br>${descriptionHTML(safeBlind().description||'')}</p><div class="sheet-actions">${btn('Play without Boss effect','confirm-rank-boss-skip','primary')}${btn('Keep the Boss effect','close-modal','ghost')}</div>`)},
 'confirm-rank-boss-skip':()=>act(()=>{E.rankBossSkip(run);closeModal()}),
-'play':()=>{if(studyQuizStart())return;playHand();},'discard':()=>act(()=>{E.discard(run,nativeIds(),{actualLevel:playerLevel()});selected=[]},'discard'),'cashout':()=>act(()=>E.cashout(run),'cashout'),'leave-shop':()=>act(()=>E.leaveShop(run)),
+'play':()=>{if(studyQuizStart())return;playHand();petActionCue();},'discard':()=>{const r=act(()=>{E.discard(run,nativeIds(),{actualLevel:playerLevel()});selected=[]},'discard');petActionCue();return r},'cashout':()=>{const r=act(()=>E.cashout(run),'cashout');petActionCue();return r},'leave-shop':()=>act(()=>E.leaveShop(run)),
 'food-bar-open':openFoodBar,'food-bar-close':()=>{foodBarContext=null;render()},'food-buy':buyFoodPlate,
  'reroll':()=>requestRunPurchase('reroll'),'buy':el=>requestRunPurchase('item',Number(el.dataset.index)),'buy-use':el=>requestRunPurchase('item-use',Number(el.dataset.index)),'buy-voucher':el=>requestRunPurchase('voucher',Number(el.dataset.index)),'open-pack':el=>requestRunPurchase('pack',Number(el.dataset.index)),
 'gold-buy':requestGoldPurchase,'gold-buy-use':requestGoldPurchase,'gold-buy-voucher':requestGoldPurchase,'gold-open-pack':requestGoldPurchase,'gold-reroll':requestGoldPurchase,
@@ -5466,11 +5825,11 @@ for(const ev of ['pointerup','pointercancel','contextmenu'])document.addEventLis
 document.addEventListener('keydown',e=>{if(cloudRestoring||surveyViewActive())return;if(e.key==='Escape'&&$('#overlay').hidden&&tutorialActive()&&!e.target.closest('input,select,textarea')){e.preventDefault();const s=profile.nativeTutorial;void tutorialCommand(s.paused?'resume':'pause',s.seq);return;}if(e.key==='Enter'&&e.target.matches('#cloud-reset-email')){e.preventDefault();void cloudRequestReset();return;}if(e.key==='Enter'&&e.target.matches('#cloud-new-password,#cloud-confirm-password')){e.preventDefault();if($('#cloud-recovery-confirm-account')?.checked)void cloudUpdatePassword();return;}if(e.key==='Enter'&&e.target.matches('#cloud-email,#cloud-password')){e.preventDefault();void cloudCredentials('login');return;}if(viewAllowed('sound')&&e.key.toLowerCase()==='m'&&!e.target.closest('input,select,textarea')){e.preventDefault();toggleAudio();return}if(animating){if(e.key==='Escape')window.BOMotion?.skip();return}if(e.key==='Escape'&&!$('#overlay').hidden){closeModal();return}if(e.key==='Tab'&&!$('#overlay').hidden){const els=[...$('.sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(node=>!node.matches(':disabled')&&!node.closest('[hidden],[inert]')&&node.getClientRects().length);if(!els.length)return;const first=els[0],last=els.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.sheet'))){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}if((e.key==='i'||e.key==='I')&&e.target.matches('[data-card][data-context="hand"],[data-card][data-context="deck"]'))inspectCard(e.target.dataset.card,e.target.dataset.context)});
 document.addEventListener('click',captureViewGesture,true);
  document.addEventListener('change',e=>{if(e.target.matches('[data-view-option]')){changeViewOption(e);return}if(e.target.id==='stake-select'&&tutorialActive()){const s=profile.nativeTutorial;if(s.step===3&&e.target.value==='white')void tutorialCommand('select-white',s.seq);else{toast('Choose White Stake for the current lesson.');render();}return;}if(e.target.id==='preferred-language'){changePreferredLanguage(e.target);return}if(e.target.id==='progress-transfer-file'){void readProgressTransferFile(e.target);return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.matches('[data-custom-image-input]')){const file=e.target.files?.[0],kind=e.target.dataset.customImageInput;e.target.value='';if(file)void changeCustomImage(kind,file);return}if(e.target.id==='cloud-recovery-confirm-account'){paintCloud();return;}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='stake-select'){const s=stakeList().find(x=>x.id===e.target.value);if(s&&stakeUnlocked(s)){prefs.stake=s.id;store(SETTINGS,prefs);$('#home-content').innerHTML=renderHomeTab();decorateMoney($('#home-content'))}return}if(e.target.id==='difficulty-select'){setDifficulty(e.target.value);return}if(e.target.id==='collection-kind'&&e.target===$('#collection-kind')&&viewAllowed('collection')){collectionKind=e.target.value;search='';$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-rarity'&&e.target===$('#collection-rarity')&&viewAllowed('collection')){collectionRarity=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-owned'&&e.target===$('#collection-owned')&&viewAllowed('collection')){collectionOwned=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}});
-document.addEventListener('input',e=>{if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.id==='slot-delete-confirm'){const b=document.querySelector('[data-action="slot-confirm-delete"]');if(b)b.disabled=e.target.value!=='DELETE '+e.target.dataset.slot;return}if(e.target.id==='market-stake'){if(!viewAllowed('stockMarket')||e.target!==$('#market-stake'))return;market?.setStake(e.target.value);if(!marketMultiUnlocked())decorateMoney($('#market-payout'));return}if(e.target.id==='reset-confirm-input'){if($('#confirm-reset-progress-button'))$('#confirm-reset-progress-button').disabled=e.target.value!=='RESET';return}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='pet-catalog-search'){if(page!=='home'||tab!=='pet-shop'||playerLevel()<50||!viewAllowed('pets')||e.target!==$('#pet-catalog-search'))return;const input=e.target,start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection,content=$('#home-content');petCatalogQuery=input.value;if(!content)return;content.innerHTML=renderPetShop();const next=$('#pet-catalog-search');if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction||'none')}return}if(e.target.id==='catalog-search'&&e.target===$('#catalog-search')&&viewAllowed('collection')){const start=e.target.selectionStart;search=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));const inp=$('#catalog-search');inp.focus();inp.setSelectionRange(start,start)}});
+document.addEventListener('input',e=>{if(e.target.matches('[data-pet-build-input]')){petBuildDraft=e.target.value;return}if(e.target.id==='pet-catalog-search'){petCatalogQuery=e.target.value||'';const q=petCatalogQuery.trim().toLowerCase();let shown=0;document.querySelectorAll('.pet-catalogue .pet-card').forEach(card=>{const hit=!q||(card.dataset.petSearch||'').includes(q);card.hidden=!hit;if(hit)shown++;});const count=document.querySelector('#pet-shop .catalog-controls .count');if(count)count.textContent=viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length});return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.id==='slot-delete-confirm'){const b=document.querySelector('[data-action="slot-confirm-delete"]');if(b)b.disabled=e.target.value!=='DELETE '+e.target.dataset.slot;return}if(e.target.id==='market-stake'){if(!viewAllowed('stockMarket')||e.target!==$('#market-stake'))return;market?.setStake(e.target.value);if(!marketMultiUnlocked())decorateMoney($('#market-payout'));return}if(e.target.id==='reset-confirm-input'){if($('#confirm-reset-progress-button'))$('#confirm-reset-progress-button').disabled=e.target.value!=='RESET';return}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='pet-catalog-search'){if(page!=='home'||tab!=='pet-shop'||playerLevel()<50||!viewAllowed('pets')||e.target!==$('#pet-catalog-search'))return;const input=e.target,start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection,content=$('#home-content');petCatalogQuery=input.value;if(!content)return;content.innerHTML=renderPetShop();const next=$('#pet-catalog-search');if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction||'none')}return}if(e.target.id==='catalog-search'&&e.target===$('#catalog-search')&&viewAllowed('collection')){const start=e.target.selectionStart;search=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));const inp=$('#catalog-search');inp.focus();inp.setSelectionRange(start,start)}});
 function viewAudioPointer(e){if(e.isTrusted&&!surveyViewActive()&&!e.target.closest('#audio-toggle'))unlockAudio()}
 function viewAudioKey(e){if(e.isTrusted&&!surveyViewActive()&&['Enter',' '].includes(e.key)&&e.target.id!=='audio-toggle')unlockAudio()}
 if($('#audio-toggle'))$('#audio-toggle').onclick=event=>{if(viewAllowed('sound'))return nativePlayerButton(event,toggleAudio,'app:audio');};
-$('#home').onclick=event=>{if(animating)return;return nativePlayerButton(event,()=>{page='home';const saved=persist();render();if(saved)void passiveMoneyHeartbeat(true)},'app:home')};$('#help').onclick=event=>{if(viewAllowed('howToPlay'))return nativePlayerButton(event,help,'app:help');};$('#settings').onclick=headerSettings;$('#coverage').onclick=event=>nativePlayerButton(event,buildNotes,'app:coverage');$('#close-dialog').onclick=event=>{if($('#dialog-body .sm-guide-live')){try{if(window.BONativePlayerXP.trustedControl(event,window)!==event.currentTarget)return;}catch(_){return;}return closeModal();}return nativePlayerButton(event,closeModal,'app:dialog-close');};$('#overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};document.addEventListener('visibilitychange',()=>{market?.viewChanged();if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();flushVisibleTime();if(!document.hidden){potionHeartbeat();passiveHeartbeat();marketHeartbeat();passiveMoneyHeartbeat();void buildWatchPoll()}persistLifecycle()});window.addEventListener('pagehide',()=>{if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();persistLifecycle(true)});window.addEventListener('online',()=>marketHeartbeat());window.addEventListener('offline',()=>market?.viewChanged());
+$('#home').onclick=event=>{if(animating)return;return nativePlayerButton(event,()=>{page='home';const saved=persist();render();if(saved)void passiveMoneyHeartbeat(true)},'app:home')};$('#help').onclick=event=>{if(viewAllowed('howToPlay'))return nativePlayerButton(event,help,'app:help');};$('#settings').onclick=headerSettings;$('#coverage').onclick=event=>nativePlayerButton(event,buildNotes,'app:coverage');$('#close-dialog').onclick=event=>{if($('#dialog-body .sm-guide-live')){try{if(window.BONativePlayerXP.trustedControl(event,window)!==event.currentTarget)return;}catch(_){return;}return closeModal();}return nativePlayerButton(event,closeModal,'app:dialog-close');};$('#overlay').onclick=e=>{if(e.target.id==='overlay')closeModal()};document.addEventListener('visibilitychange',()=>{market?.viewChanged();if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();flushVisibleTime();petFlush(document.hidden);if(!document.hidden){petTick();potionHeartbeat();passiveHeartbeat();marketHeartbeat();passiveMoneyHeartbeat();void buildWatchPoll()}persistLifecycle()});window.addEventListener('pagehide',()=>{if(nativeInstantPreview)return;passiveMoneyController?.resetObservation();petFlush(true);persistLifecycle(true)});window.addEventListener('online',()=>marketHeartbeat());window.addEventListener('offline',()=>market?.viewChanged());
 window.addEventListener('blur',()=>{if(hasGold(run))observeGold(true);});
 window.addEventListener('focus',()=>{if(hasGold(run))observeGold();});
 window.addEventListener('storage',event=>{if(hasGold(run)&&(event.key===null||[SAVE,SU.RESET_KEY,SS.META_KEY,SS.JOURNAL_KEY,PROFILE+'.writer-lease.v1'].includes(event.key)))goldClock=goldBoot=null;});
@@ -6098,7 +6457,8 @@ tableBoot('story');
  xpAudioReady=true;
 if(!storyEndingActive())interest?.start();
 if(market){marketHeartbeat();clearInterval(marketTimer);marketTimer=setInterval(()=>{if(!document.hidden)marketHeartbeat()},1000)}
-if(PT){clearInterval(potionTimer);potionTimer=setInterval(()=>{if(!document.hidden){potionHeartbeat();paintStageB();}},250)}
+if(PT){clearInterval(potionTimer);potionTimer=setInterval(()=>{if(!document.hidden){potionHeartbeat();paintStageB();}},250)}clearInterval(petTimer);petTimer=setInterval(petTick,250);petTick();
+try{document.addEventListener('change',e=>{petCheckFreeText(e.target)});document.addEventListener('keydown',e=>{if(e.target&&e.target.matches&&e.target.matches('[data-pet-build-input]')&&e.key==='Enter'){e.preventDefault();submitPetBuild();}});}catch(_){}
 startStageDPresentation();
  if(cloudCallback.handled)cloudOpen({resume:false});else if(resumeSlotManager)openSaveSlots();
 window.addEventListener('pagehide',()=>{closeCloud();cloudClient?.cancel();});

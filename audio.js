@@ -6,7 +6,7 @@
 (function (root) {
   'use strict';
   if (root.BOAudio) return;
-  const gameSpeed=()=>root.BOGameSpeedPresentation?.multiplier?.()===1.5?1.5:1;
+  const gameSpeed=()=>{const m=root.BOGameSpeedPresentation?.multiplier?.();return m===1.5||m===1.6?m:1;};
   let musicGameSpeed=1;
 
   const LEGACY_TRACKS = Object.freeze([Object.freeze({

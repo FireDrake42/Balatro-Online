@@ -30,7 +30,7 @@ const xpAwardsSeen=new WeakSet(),XP_GAIN_LIFETIME=1400;
 const critReward='Permanent +1% CRIT per actual scoring card trigger';
 const $=s=>document.querySelector(s),P=()=>root.BOProgress,progress=()=>api.getProgress();
 const escape=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const themes=[{id:'classic',name:'Classic Poker Table',unlockLevel:10},{id:'mothim',name:"Mothim's Backboard",unlockLevel:10},{id:'casino',name:'Fancy Casino Slots',unlockLevel:10},{id:'sea',name:'Sea Breeze',unlockLevel:10},{id:'amethyst',name:'Shiny Amethyst',unlockLevel:10},{id:'retro',name:'Retro Balatro',unlockLevel:49},{id:'neon-casino',name:'Neon Casino',unlockLevel:15},{id:'bug-hive',name:'Bug Hive',unlockLevel:25}];
+const themes=[{id:'classic',name:'Classic Poker Table',unlockLevel:10},{id:'mothim',name:"Mothim's Backboard",unlockLevel:10},{id:'casino',name:'Fancy Casino Slots',unlockLevel:10},{id:'sea',name:'Sea Breeze',unlockLevel:10},{id:'amethyst',name:'Shiny Amethyst',unlockLevel:10},{id:'retro',name:'Retro Balatro',unlockLevel:50},{id:'neon-casino',name:'Neon Casino',unlockLevel:15},{id:'bug-hive',name:'Bug Hive',unlockLevel:25}];
 const quiz=[
  ['What are Jokers mainly used for?',['Changing scoring and adding bonuses','Replacing every Ace','Skipping every Boss automatically','Deleting the shop'],0],
  ['What does a Planet card normally upgrade?',['A poker hand type','The graphics resolution','Your device volume','Only the next discard'],0],
@@ -372,7 +372,7 @@ function level30InterestReward(render=_aux){return interestCadence(30,render);}
 function rewardText(text){return root.BOEmerald?.displayText(text,api?.getProgress?.()?.level)??String(text).replace(/\bEmerald\b/g,_aux("aux.levels.ui.22a33b4ef0b3","a green beetle"))}
 function _auxNewReward(level){return Number.isInteger(level)&&level>=2&&level<=100}
 function expansionReward(level,compact=false,render=_aux){
- const kept={42:['Passive Money sessions last 20 minutes, then 4 minutes cooldown. Existing sessions keep their captured duration.','Passive Money · 20 min / 4 min cooldown'],46:['New survey questionnaires have 40% fewer questions: ceil(original ×0.6), minimum 1, for every provider. Pending quizzes, CAPTCHA, consent, instruction checks and rewards stay intact.','New survey questionnaires: −40% questions'],48:['Emerald moves 50% faster in addition to his own E3 speed: ×1.5, or ×1.8 with E3. Motion preferences still apply.','Emerald movement speed ×1.5'],50:['Cleaner colourful interface and less settings clutter; chosen fonts and reduced motion remain respected.','Cleaner colourful interface']};
+ const kept={42:['Passive Money sessions last 20 minutes, then 4 minutes cooldown. Existing sessions keep their captured duration.','Passive Money · 20 min / 4 min cooldown'],46:['New survey questionnaires have 40% fewer questions: ceil(original ×0.6), minimum 1, for every provider. Pending quizzes, CAPTCHA, consent, instruction checks and rewards stay intact.','New survey questionnaires: −40% questions'],48:['Emerald moves 50% faster in addition to his own E3 speed: ×1.5, or ×1.8 with E3. Motion preferences still apply.','Emerald movement speed ×1.5'],50:['Cleaner colourful interface, less settings clutter, the Retro Balatro table theme, Pixelify Sans font and the World Map unlock; chosen fonts and reduced motion remain respected.','Cleaner colourful interface + Retro Balatro theme + Pixelify Sans + World Map'],51:['Game Speed cooldown drops to 9 minutes and its boost rises to 1.6×.','Game Speed: 9-minute cooldown · 1.6× boost']};
  if(level===43||level===44)return null;
  if(kept[level])return render('ci.keep'+level+(compact?'Short':''),kept[level][compact?1:0]);
  const key='expansion.'+(compact?'compact.':'reward.')+level,fallback=root.BOI18nCatalogs?.['en-US']?.[key];return fallback?render(key,fallback):null;
@@ -432,7 +432,7 @@ function originalRewards(level,render=_aux){if(level===6)return render('uiC.rewa
   hint.title=full;hint.setAttribute('aria-label',_aux("aux.levels.ui.7010d9137036","{value1} · View Player Levels for full details",{value1:(full)}));api.decorateMoney?.(hint);
  }
 /* A theme unlocks at its own level; the stored preference is never rewritten, so a
-   retro save opened below 49 falls back to classic and keeps 'retro' in storage. */
+   retro save opened below 50 falls back to classic and keeps 'retro' in storage. */
 function themeUnlocked(theme,level){return !!(P().buffs(level).themes&&level>=(theme.unlockLevel||10))}
 function themeFor(preferences){const stored=themes.find(t=>t.id===preferences.theme);return stored||themes[0]}
 function applyTheme(preferences){const level=progress().level,chosen=themeFor(preferences),id=themeUnlocked(chosen,level)?chosen.id:'classic';document.body.dataset.theme=id;return id}

@@ -1,61 +1,36 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
  1. style-r168.css
- 2. achievement-xp.js
- 3. achievements-data.js
- 4. arcade-cycle-data.js
- 5. audio.js
- 6. bankroll-ui.js
- 7. cloud-save-r172.js
- 8. collection-tracking.js
- 9. emerald-chat.js
-10. emerald-text-quirks.js
-11. engine.js
-12. expansion-rewards.js
-13. food-bar.js
-14. food-effects.js
-15. frenzy.js
-16. game-offers.js
-17. i18n-bindings.js
-18. i18n-en-US.js
-19. i18n-es.js
-20. i18n-fr.js
-21. joker-art.js
-22. levels-ui-r172.js
-23. levels-ui.js
-24. moving-panels-r168.js
-25. music-data.js
-26. native-profile-host-r172.js
-27. originalgames/game-engine.js
-28. originalgames/game-renderer.js
-29. originalgames/game-runtime.js
-30. progression.js
-31. table-app-r172.js
-32. table-audio-r156.js
-33. yanma-anorith-ui-r172.js
-34. combo-lab.html
-35. manual-recovery.html
-36. originalgames/circuit-weaver.html
-37. originalgames/crystal-catch.html
-38. originalgames/dodge-slimes.html
-39. originalgames/dragon-drill.html
-40. originalgames/emerald-clicker.html
-41. originalgames/honey-hop.html
-42. originalgames/idle-dice.html
-43. originalgames/lantern-guard.html
-44. originalgames/money-idle-maker.html
-45. originalgames/mossbound-critters.html
-46. originalgames/prism-stack.html
-47. originalgames/rocket-hit.html
-48. originalgames/snake.html
-49. originalgames/star-harbor.html
-50. PACK-MUSIC-CREDITS.md
-51. arcana-pack.mp3
-52. bug-pack.mp3
-53. celestial-pack.mp3
-54. frenzy-recording.mp3
-55. spectral-pack.mp3
-56. version.json
-57. index.html   <-- LAST, ALWAYS
+ 2. app.js
+ 3. audio.js
+ 4. cloud-save-r172.js
+ 5. game-speed-presentation.js
+ 6. game-speed.js
+ 7. i18n-en-US.js
+ 8. i18n-es.js
+ 9. i18n-fr.js
+10. levels-ui-r172.js
+11. progression.js
+12. table-app-r172.js
+13. table-audio-r156.js
+14. text-customization.js
+15. world-map-r1.js
+16. manual-recovery.html
+17. originalgames/circuit-weaver.html
+18. originalgames/crystal-catch.html
+19. originalgames/dodge-slimes.html
+20. originalgames/dragon-drill.html
+21. originalgames/emerald-clicker.html
+22. originalgames/honey-hop.html
+23. originalgames/idle-dice.html
+24. originalgames/lantern-guard.html
+25. originalgames/money-idle-maker.html
+26. originalgames/mossbound-critters.html
+27. originalgames/prism-stack.html
+28. originalgames/rocket-hit.html
+29. originalgames/snake.html
+30. originalgames/star-harbor.html
+31. version.json
+32. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

@@ -77,16 +77,19 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
       open: 'World', title: 'World', close: 'Close', prev: 'Previous', next: 'Next',
       done: 'Complete', of: 'of', goals: 'Goal banners', locked: 'Locked', open_: 'Open'
       , travel: 'Travel', leave: 'Return to land', shallows: 'Shallows', reef: 'Reef', trench: 'Trench'
+      , lockedTitle: 'World Map · Level 50', lockedLevel: 'World Map unlocks at Player Level 50.'
     },
     es: {
       open: 'Mundo', title: 'Mundo', close: 'Cerrar', prev: 'Anterior', next: 'Siguiente',
       done: 'Completado', of: 'de', goals: 'Banners de objetivos', locked: 'Bloqueado', open_: 'Abierto'
       , travel: 'Viajar', leave: 'Volver a tierra', shallows: 'Bajíos', reef: 'Arrecife', trench: 'Fosa'
+      , lockedTitle: 'Mapa del mundo · Nivel 50', lockedLevel: 'El mapa del mundo se desbloquea en el nivel 50 de jugador.'
     },
     fr: {
       open: 'Monde', title: 'Monde', close: 'Fermer', prev: 'Précédent', next: 'Suivant',
       done: 'Terminé', of: 'sur', goals: 'Bannières d’objectifs', locked: 'Verrouillé', open_: 'Ouvert'
       , travel: 'Voyager', leave: 'Retour à terre', shallows: 'Hauts-fonds', reef: 'Récif', trench: 'Fosse'
+      , lockedTitle: 'Carte du monde · Niveau 50', lockedLevel: 'La carte du monde se débloque au niveau 50 de joueur.'
     }
   };
   const loc = () => (window.BOApp && BOApp.language && BOApp.language.current && BOApp.language.current()) || 'en-US';
@@ -135,16 +138,16 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
       ]
     }
     ,{
-      /* The frozen approved sea (ocean-scene.js). Its four requirements are the
-         ones Dani approved; they are shown and never lowered, and an unreadable
-         reading counts as 0. */
+      /* The approved sea (ocean-scene.js). Dani lowered the four requirements
+         on 17-12-2026 to Player 50, Emerald 10, Faucet 8 and Friendship 3;
+         they are shown as saved and an unreadable reading counts as 0. */
       id: 'ocean', nameKey: 'uiC.world.ocean.name', en: 'Krillion World · The Ocean', es: 'Krillion World · The Ocean', fr: 'Krillion World · The Ocean',
       accent: '#2f86d8', scene: true,
       goals: [
-        { en: 'Reach Player Level 70', es: 'Alcanza el nivel 70', fr: 'Atteindre le niveau 70', have: (p) => lvl(p), need: 70 },
+        { en: 'Reach Player Level 50', es: 'Alcanza el nivel 50', fr: 'Atteindre le niveau 50', have: (p) => lvl(p), need: 50 },
         { en: 'Reach Emerald Level 10', es: 'Alcanza el nivel 10 de Esmeralda', fr: 'Atteindre le niveau 10 d’Émeraude', have: (p) => emeraldLevel(p), need: 10 },
-        { en: 'Reach Faucet Level 10', es: 'Alcanza el nivel 10 del Grifo', fr: 'Atteindre le niveau 10 du Robinet', have: (p) => faucetLevel(p), need: 10 },
-        { en: 'Reach Friendship Level 10', es: 'Alcanza el nivel 10 de amistad', fr: 'Atteindre le niveau 10 d’amitié', have: (p) => friendshipLevel(p), need: 10 }
+        { en: 'Reach Faucet Level 8', es: 'Alcanza el nivel 8 del Grifo', fr: 'Atteindre le niveau 8 du Robinet', have: (p) => faucetLevel(p), need: 8 },
+        { en: 'Reach Friendship Level 3', es: 'Alcanza el nivel 3 de amistad', fr: 'Atteindre le niveau 3 d’amitié', have: (p) => friendshipLevel(p), need: 3 }
       ]
     }
   ];
@@ -347,6 +350,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     panel.appendChild(actions);
   }
 
+  const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   function open() {
     if (overlay) { close(); return; }
     overlay = el('div', 'wm-overlay');
@@ -356,6 +360,12 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     panel.setAttribute('aria-modal', 'true');
     panel.setAttribute('aria-label', t('title'));
     overlay.appendChild(panel);
+    if (lvl(profile()) < 50) {
+      panel.innerHTML = '<div class="wm-locked" data-world-map-locked="true"><h2 class="wm-title">' + esc(t('lockedTitle')) + '</h2><p>' + esc(t('lockedLevel')) + '</p></div>';
+      document.body.appendChild(overlay);
+      document.addEventListener('keydown', key);
+      return;
+    }
     document.body.appendChild(overlay);
     paint();
     document.addEventListener('keydown', key);
@@ -376,6 +386,10 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     return true;
   }
   function mount() {
+    if (lvl(profile()) < 50) {
+      if (chip) { chip.remove(); chip = null; }
+      return true;
+    }
     if (chip) return place();
     const badge = document.querySelector('#player-username-badge');
     if (!badge) return false;
@@ -387,6 +401,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     chip.type = 'button';
     chip.id = 'world-map-chip';
     chip.setAttribute('aria-label', t('open'));
+    chip.title = t('lockedTitle');
     chip.appendChild(el('span', 'wm-chip-face', '🌍'));
     chip.addEventListener('click', open);
     document.body.appendChild(chip);
@@ -422,6 +437,16 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     if (typeof addEventListener === 'function') addEventListener('pagehide', stopWatch);
   }
   if (typeof addEventListener === 'function') addEventListener('resize', () => { if (chip) place(); }, { passive: true });
+  // The chip follows the live player level, not only the boot snapshot.
+  function syncChip() {
+    try {
+      if (lvl(profile()) < 50) { if (chip) { chip.remove(); chip = null; } return; }
+      if (!chip) { if (mount()) settle(); } else place();
+    } catch (_) {}
+  }
+  if (typeof addEventListener === 'function') { addEventListener('pageshow', syncChip); addEventListener('focus', syncChip); }
+  if (typeof document !== 'undefined' && typeof document.addEventListener === 'function') document.addEventListener('visibilitychange', () => { if (!document.hidden) syncChip(); });
+  if (document.body) syncChip();
   // Paint the planet behind the whole app once the document is ready.
   function planet(){ try { document.body.classList.add('bo-planet'); } catch (_) {} }
   if (document.body) planet(); else document.addEventListener('DOMContentLoaded', planet);
@@ -465,12 +490,14 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     '.wm-btn{flex:1;min-height:40px;background:#12283f;color:#eef6fa;border:2px solid #4a6f92;border-radius:6px;font:inherit;cursor:pointer}',
     '.wm-btn:disabled{opacity:.4;cursor:not-allowed}',
     '.wm-btn:hover:not(:disabled){border-color:#ffe89a}',
-    '.wm-primary{border-color:#ffe89a;color:#ffe89a}'
+    '.wm-primary{border-color:#ffe89a;color:#ffe89a}',
+    '.wm-locked{padding:12px 4px 18px;text-align:center}',
+    '.wm-locked p{margin:10px 0 0;color:#d8ebf5}'
   ].join('\n');
   document.head.appendChild(style);
 
   window.BOWorldMap = {
-    open, close, areas: AREAS.map((a) => a.id),
+    open, close, sync: syncChip, areas: AREAS.map((a) => a.id),
     ocean: { region: () => region, need: () => AREAS[AREAS.length - 1].goals.map((g) => g.need) },
     inspect: () => ({
       current, area: AREAS[current].id, region,
