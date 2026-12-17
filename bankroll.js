@@ -3,7 +3,7 @@
  const KEY='bankroll',MIN_LEVEL=3,MAX_LEVEL=5,MAX_TIME=8640000000000000;
  const project=(name,durationMs)=>Object.freeze({name,durationMs});
  const projects=Object.freeze({
-  safe:project('SAFING ALL SAVINGS',21600000),colours:project('Better Colours',300000),
+  safe:project('SAVING ALL SAVINGS',21600000),colours:project('Better Colours',300000),
   glow:project('Glowing Money Counter',1200000),animation:project('Animated Money Counter',7200000),
   interest:project('Interest Bar (Money Only)',10800000),discounts:project('Discounts',43200000),
   sounds:project('Money Sounds',30000)

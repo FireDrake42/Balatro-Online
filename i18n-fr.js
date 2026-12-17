@@ -3838,6 +3838,8 @@
   "uiC.music.asset.loading": " · Chargement de l’enregistrement local…",
   "uiC.music.asset.originalFallback": " · Enregistrement indisponible ; repli synthétisé original",
   "uiC.music.asset.rouletteFallback": " · Enregistrement indisponible ; repli roulette original",
+  "uiC.music.asset.userFallback": " · Enregistrement indisponible ; lecture d’une originale à la place.",
+  "uiC.music.asset.userUnavailable": " · Enregistrement indisponible.",
   "uiC.music.desc.brass_ladder": "Swing en la mineur à plein régime : croches swinguées, réponses de cuivres et un motif pentatonique ascendant qui ne tient jamais en place.",
   "uiC.music.desc.iron_vigil": "Veille en ré mineur harmonique : marche à quatre temps, cuivres à contretemps et un motif montant qui garde son sang-froid.",
   "uiC.music.desc.last_bell_toll": "Climax en do dièse phrygien : cloche de seconde bémol sur des toms en half-time, nappe frottée et un motif qui sonne le glas sans se résoudre.",

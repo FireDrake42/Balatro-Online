@@ -78,18 +78,21 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
       done: 'Complete', of: 'of', goals: 'Goal banners', locked: 'Locked', open_: 'Open'
       , travel: 'Travel', leave: 'Return to land', shallows: 'Shallows', reef: 'Reef', trench: 'Trench'
       , lockedTitle: 'World Map · Level 50', lockedLevel: 'World Map unlocks at Player Level 50.'
+      , dive: 'Krill dive · In the Ocean'
     },
     es: {
       open: 'Mundo', title: 'Mundo', close: 'Cerrar', prev: 'Anterior', next: 'Siguiente',
       done: 'Completado', of: 'de', goals: 'Banners de objetivos', locked: 'Bloqueado', open_: 'Abierto'
       , travel: 'Viajar', leave: 'Volver a tierra', shallows: 'Bajíos', reef: 'Arrecife', trench: 'Fosa'
       , lockedTitle: 'Mapa del mundo · Nivel 50', lockedLevel: 'El mapa del mundo se desbloquea en el nivel 50 de jugador.'
+      , dive: 'Inmersión de krill · En el Océano'
     },
     fr: {
       open: 'Monde', title: 'Monde', close: 'Fermer', prev: 'Précédent', next: 'Suivant',
       done: 'Terminé', of: 'sur', goals: 'Bannières d’objectifs', locked: 'Verrouillé', open_: 'Ouvert'
       , travel: 'Voyager', leave: 'Retour à terre', shallows: 'Hauts-fonds', reef: 'Récif', trench: 'Fosse'
       , lockedTitle: 'Carte du monde · Niveau 50', lockedLevel: 'La carte du monde se débloque au niveau 50 de joueur.'
+      , dive: 'Plongée de krill · Dans l’Océan'
     }
   };
   const loc = () => (window.BOApp && BOApp.language && BOApp.language.current && BOApp.language.current()) || 'en-US';
@@ -318,6 +321,15 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
           regions.appendChild(b);
         }
         scene.appendChild(regions);
+        /* The dive lives in the water: it is only offered where the player actually is. */
+        if (here && window.BOKrillionOceanUI && typeof window.BOKrillionOceanUI.open === 'function') {
+          const dive = el('button', 'wm-btn wm-dive', t('dive'));
+          dive.type = 'button';
+          dive.dataset.dive = 'ocean';
+          dive.setAttribute('aria-label', t('dive'));
+          dive.addEventListener('click', () => { try { window.BOKrillionOceanUI.open(); } catch (_) {} });
+          scene.appendChild(dive);
+        }
       }
     }
     panel.appendChild(scene);
@@ -474,6 +486,8 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     '.wm-ocean canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}',
     '.wm-scene>.wm-area,.wm-scene>.wm-goals,.wm-scene>.wm-regions{position:relative;z-index:1}',
     '.wm-regions{display:flex;gap:6px;margin-top:10px}',
+    '.wm-dive{width:100%;margin-top:8px;min-height:38px;border-color:#2f8a68;color:#9ff0c8;background:#06241f}',
+    '.wm-dive:hover,.wm-dive:focus-visible{border-color:#ffe89a;color:#ffe89a}',
     '.wm-region{flex:1;min-height:32px;font-size:12px}',
     '.wm-region[data-current="true"]{border-color:#ffe89a;color:#ffe89a}',
     '.wm-area{margin:0 0 10px;font-size:14px;color:var(--wm-accent)}',

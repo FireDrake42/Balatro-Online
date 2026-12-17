@@ -2634,7 +2634,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-27\u00b7e';
+const BUILD_STAMP='v19-27\u00b7h';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3382,9 +3382,19 @@ function nativeIds(){const pool=run?.phase==='play'?run.hand:run?.cards||[];retu
 const STUDY_TIER_KEY=['','red','orange','yellow','green','blue','purple','pink','black'];
 const STUDY_TIER_CANON=['','Red','Orange','Yellow','Green','Blue','Purple','Pink','Black'];
 let studyQuizState=null;
+let studyHandPending=null;
+/* The hand the quiz just answered. It is played by a button that carries
+   data-action="play", so it goes through the app's own owned PLAY transaction
+   and the Player Rank advances exactly like it does for any other hand. */
+function studyArmHand(){
+  const state=studyQuizState;if(!state)return null;
+  studyHandPending={ids:state.ids.slice(),answers:Object.assign({},state.answers)};
+  selected=[...state.ids];
+  return studyHandPending;
+}
 function studyTierName(tier){const i=Number.isInteger(tier)&&tier>=1&&tier<=8?tier:0;return i?viewScalarText('uiC.study.tier.'+STUDY_TIER_KEY[i],STUDY_TIER_CANON[i]):viewScalarText('uiC.study.noColour','No colour')}
 function studyQuizNode(){return document.getElementById('study-quiz')}
-function studyQuizClose(){const node=studyQuizNode();if(node)node.remove();studyQuizState=null;document.body.classList.remove('study-quiz-open')}
+function studyQuizClose(){const node=studyQuizNode();if(node)node.remove();studyQuizState=null;studyHandPending=null;document.body.classList.remove('study-quiz-open')}
 function studyQuizWrongSoFar(state){return state.results.filter(r=>!r.correct).length}
 function studyQuizTargetAfter(state){try{const base=Number.isSafeInteger(run?.studyWrong)?run.studyWrong:0,wrong=base+studyQuizWrongSoFar(state);return fmt(E.blindInfo(Object.assign({},run,{studyWrong:wrong})).target)}catch(_){return null}}
 function studyQuizSubmit(text){
@@ -3395,6 +3405,7 @@ function studyQuizSubmit(text){
   let feedback=null;
   try{feedback=E.studyCheck(run,item.id,value)}catch(error){toast(String(error&&error.message||error));return;}
   state.text=value;state.answers[item.id]=value;state.results.push(feedback);state.feedback=feedback;
+  if(state.index===state.items.length-1)studyArmHand();
   studyQuizPaint();
 }
 function studyQuizAnswerHTML(item,feedback){
@@ -3458,7 +3469,7 @@ function studyQuizPaint(){
   const tier=feedback?(feedback.correct?feedback.tierAfter:feedback.tier):item.tier;
   const next=feedback?viewScalarText(last?'uiC.study.resolve':'uiC.study.next',last?'Score the hand':'Next card'):'';
   const title=item.title||viewScalarText('uiC.study.title','Study question'),block=item.block||'';
-  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><div class="study-quiz-headings"><h2 class="study-quiz-title" id="study-quiz-title">${esc(title)}</h2>${block?`<span class="study-quiz-block">${esc(block)}</span>`:''}</div><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p>${studyQuizAnswerHTML(item,feedback)}${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`:'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
+  node.innerHTML=`<div class="study-quiz-sheet" role="document"><div class="study-quiz-head"><div class="study-quiz-headings"><h2 class="study-quiz-title" id="study-quiz-title">${esc(title)}</h2>${block?`<span class="study-quiz-block">${esc(block)}</span>`:''}</div><button type="button" class="study-quiz-close" data-study-cancel aria-label="${esc(viewScalarText('uiC.study.cancel','Close'))}">✕</button></div><div class="study-quiz-card">${studyQuizFaceHTML(item,tier)}<div class="study-quiz-side"><span class="study-quiz-step">${esc(viewScalarText('uiC.study.step','Question {step} of {total}',{step:fmt(state.index+1),total:fmt(state.items.length)}))}</span><span class="study-quiz-colour${tier?' study-tier-'+tier:''}">${esc(studyTierName(tier))}${tier?' · '+esc(viewScalarText('uiC.study.mult','+{mult} Mult while it scores',{mult:fmt(E.studyTierMult?E.studyTierMult(tier):tier)})):''}</span></div></div><p class="study-quiz-question">${esc(item.question.q)}</p>${studyQuizAnswerHTML(item,feedback)}${studyQuizFeedbackHTML(state,item)}<div class="study-quiz-foot">${feedback?(last?`<button type="button" class="btn primary" data-study-score data-action="play">${esc(next)}</button>`:`<button type="button" class="btn primary" data-study-next>${esc(next)}</button>`):'<span></span>'}<button type="button" class="btn ghost" data-study-cancel>${esc(viewScalarText('uiC.study.cancel','Close'))}</button></div></div>`;
 }
 function studyQuizClick(event){
   const state=studyQuizState;if(!state)return;
@@ -3466,7 +3477,7 @@ function studyQuizClick(event){
   const el=target&&target.closest('[data-study-choice],[data-study-check],[data-study-next],[data-study-cancel]');
   if(!el)return;
   event.preventDefault();
-  if(el.hasAttribute('data-study-cancel')){studyQuizClose();return;}
+  if(el.hasAttribute('data-study-cancel')){studyHandPending=null;selected=[];studyQuizClose();return;}
   if(el.hasAttribute('data-study-next')){studyQuizAdvance();return;}
   if(state.feedback)return;
   if(el.hasAttribute('data-study-check')){
@@ -3478,19 +3489,20 @@ function studyQuizClick(event){
   let feedback=null;
   try{feedback=E.studyCheck(run,item.id,choice)}catch(error){toast(String(error&&error.message||error));return;}
   state.answers[item.id]=choice;state.results.push(feedback);state.feedback=feedback;
+  if(state.index===state.items.length-1)studyArmHand();
   studyQuizPaint();
 }
 function studyQuizAdvance(){
   const state=studyQuizState;if(!state||!state.feedback)return;
+  if(state.index>=state.items.length-1){studyQuizFinish();return;}
   state.feedback=null;state.index++;
-  if(state.index>=state.items.length){studyQuizFinish();return;}
   studyQuizPaint();
 }
 function studyQuizFinish(){
+  /* The answers are in. The hand itself is played by the button that carries
+     data-action="play", inside the app's own owned PLAY transaction. */
   const state=studyQuizState;if(!state)return;
-  const ids=state.ids.slice(),answers=Object.assign({},state.answers);
   studyQuizClose();
-  if(playHand(ids,answers)===false)toast(viewScalarText('uiC.study.retry','The hand was not scored. Try again.'));
 }
 function playHand(ids,answers){
   return act(()=>{const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=cards.length===5?E.evaluate(cards):null;E.play(run,ids||nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden(),answers);collectMaterials();if(evaluation?.key==='straight_flush'&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation?.key==='flush'&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play');
@@ -5454,7 +5466,16 @@ const handlers={
 'start-blind':()=>{const r=act(()=>{E.startBlind(run);run._uiRoundsStarted=(run._uiRoundsStarted||0)+1},'deal');petActionCue();return r},'skip-blind':()=>{const b=safeBlind();modal('Skip this blind?',`<p>You will lose this round's payout and shop.</p><p><b>${esc(b.tag?.name||'Tag')}</b><br>${descriptionHTML(b.tag?.description||'Receive the skip reward.')}</p><div class="sheet-actions">${btn('Take the tag','confirm-skip','primary')}${btn('Keep the blind','close-modal','ghost')}</div>`)},'confirm-skip':()=>act(()=>{const tag=safeBlind().tag?.id;E.skipBlind(run);if(tag)window.BOCollection?.add(profile,'tags',tag);closeModal()}),
 'rank-boss-skip':()=>{let state=null;try{state=E.rankBossSkipState(run);}catch(_){return;}if(!state?.available)return;modal(viewText('uiC.ranks.bossSkip.confirmTitle','Play this Boss without its effect?'),`<p data-i18n="uiC.ranks.bossSkip.confirmBody">Legendary rank lets you cancel one Boss ability per run. The choice is spent when the Boss is dealt, even if you lose the round.</p><p><b>${esc(safeBlind().name||'Boss Blind')}</b><br>${descriptionHTML(safeBlind().description||'')}</p><div class="sheet-actions">${btn('Play without Boss effect','confirm-rank-boss-skip','primary')}${btn('Keep the Boss effect','close-modal','ghost')}</div>`)},
 'confirm-rank-boss-skip':()=>act(()=>{E.rankBossSkip(run);closeModal()}),
-'play':()=>{if(studyQuizStart())return;playHand();petActionCue();},'discard':()=>{const r=act(()=>{E.discard(run,nativeIds(),{actualLevel:playerLevel()});selected=[]},'discard');petActionCue();return r},'cashout':()=>{const r=act(()=>E.cashout(run),'cashout');petActionCue();return r},'leave-shop':()=>act(()=>E.leaveShop(run)),
+'play':()=>{const armed=studyHandPending;if(armed){if(playHand(armed.ids,armed.answers)===false){if(!nativeCoreProjection)toast(viewScalarText('uiC.study.retry','The hand was not scored. Try again.'));return;}studyHandPending=null;studyQuizState=null;
+      /* The transaction is still confirming this very button. Removing the quiz
+         from the DOM here would disconnect the control it is about to check, so
+         the sheet goes away one tick later, once the move is confirmed. */
+      setTimeout(studyQuizClose,800);
+      /* The native source is still holding this control: the transaction only
+         confirms once the XP source has settled, so the sheet goes away with it
+         (the same order the joker tray uses), with a belt timer behind. */
+      if(window.BONativePlayerXP&&typeof window.BONativePlayerXP.settled==='function')window.BONativePlayerXP.settled().then(()=>studyQuizClose()).catch(()=>studyQuizClose());
+      petActionCue();return;}if(studyQuizStart())return;playHand();petActionCue();},'discard':()=>{const r=act(()=>{E.discard(run,nativeIds(),{actualLevel:playerLevel()});selected=[]},'discard');petActionCue();return r},'cashout':()=>{const r=act(()=>E.cashout(run),'cashout');petActionCue();return r},'leave-shop':()=>act(()=>E.leaveShop(run)),
 'food-bar-open':openFoodBar,'food-bar-close':()=>{foodBarContext=null;render()},'food-buy':buyFoodPlate,
  'reroll':()=>requestRunPurchase('reroll'),'buy':el=>requestRunPurchase('item',Number(el.dataset.index)),'buy-use':el=>requestRunPurchase('item-use',Number(el.dataset.index)),'buy-voucher':el=>requestRunPurchase('voucher',Number(el.dataset.index)),'open-pack':el=>requestRunPurchase('pack',Number(el.dataset.index)),
 'gold-buy':requestGoldPurchase,'gold-buy-use':requestGoldPurchase,'gold-buy-voucher':requestGoldPurchase,'gold-open-pack':requestGoldPurchase,'gold-reroll':requestGoldPurchase,
@@ -6372,7 +6393,42 @@ dartsActions=window.BODartsNative.createHost({
  apply:next=>{validateCompanionProfile(next);Object.assign(profile,next);return true},
  pause:message=>{saveReadBlocked=true;storageOK=false;closeModal();toast(message)},changed:event=>{if(event.action==='throw'){window.BOAudio?.gameEffect?.('darts','throw');if(event.completed)window.BOAudio?.gameEffect?.('darts','result')}render();const speech=pendingDartsSpeech;pendingDartsSpeech=null;if(event.action==='throw'&&speech)offerNativeSpeech(speech,{identity:speech.identity,sourceJSON:speech.sourceJSON});}
 });
-window.BOApp={darts:{status:()=>dartsActions.status()},expansion:{status:()=>expansionHost?.status()},poker:{status:()=>pokerActions?.status()},chillGames:{status:()=>chillActions.status()},language:{current:()=>i18n?.getLocale()||'en-US',coverage:()=>i18n?.coverage()},blackjack:{status:()=>blackjackActions.status()},progressTransfer:{status:()=>({phase:progressTransferContext?.phase||'closed',reading:progressTransferContext?.phase==='reading',committing:progressTransferContext?.phase==='committing',slot:progressTransferContext?.slot||null})},emerald:emeraldActions,passiveMoney:{status:()=>passiveMoneyController?.status(),start:startPassiveMoney},saveSlots:{status:()=>slotStore.read()},cloud:{open:cloudOpen,forgot:cloudForgot,requestPasswordReset:cloudRequestReset,verifyRecovery:cloudVerifyRecovery,updatePassword:cloudUpdatePassword,cancelRecovery:cloudCancelRecovery,signup:(email,password)=>cloudCredentials('signup',email,password),login:(email,password)=>cloudCredentials('login',email,password),logout:cloudLogout,upload:()=>cloudUpload(),download:cloudDownload,restoreBackup:cloudBackup,confirm:cloudConfirm,cancel:()=>{cloudPending=null;$('#cloud-confirm')?.replaceChildren();},status:cloudStatus,capture:cloudCapture,_test:{setReload:fn=>{cloudReload=fn}}},dailyStreak,dailyTasks,surveys,movingPanels,saveStatus:()=>writerGuard?.status(),interestStatus:()=>interest?.status(),getRun:()=>run,sadHandsForRun:r=>sadHandsForRun(r),getProfile:()=>profile,getProgress:()=>profile.progression,getPotions:()=>profile.potions,getWorld:()=>profile.world,setWorld:value=>{const v=value||{};if(Object.keys(v).some(k=>k!=='version'&&k!=='area'&&k!=='region')||(v.version!==undefined&&v.version!==1))throw new Error('Invalid world record.');const next={version:1,area:v.area===undefined?null:v.area,region:v.region===undefined?'reef':v.region};const seen=E.readWorld({world:next});if(seen.area!==next.area||seen.region!==next.region)throw new Error('Invalid world record.');const before=profile.world;if(before&&before.version===1&&before.area===next.area&&before.region===next.region)return false;profile.world=next;if(!persist()){profile.world=before;throw new Error('The world change could not be confirmed.')}return true},playerXpConfig,faucetConfig,potionInfo,openPotions,openFaucet,mergePotions,potions,isAnimating:()=>animating,render,decorateMoney,act,stockMarket:market,setRun:setAppRun,showHome:()=>{cancelMotion();page='home';render()},_test:{interestHeartbeat:()=>interest?.heartbeat(),interestStatus:()=>interest?.status(),setPotions:value=>{if(!PT)throw new Error('Potions model missing.');cancelMotion();profile.potions=PT.normalize(value);potionLedgerError=profile.potions.blockedReason||'';if(run)run.potions=PT.normalize(profile.potions);syncPotionClock();persist();render()},potionHeartbeat,setProgression:value=>{cancelMotion();profile.progression=PG.normalize(value,playerXpConfig());if(run?._uiId)profile.progression.cursors[run._uiId]=run.progressSeq||0;interest?.resetAnchor();persist();render()},configureRules:value=>{if(value.gateMode!==undefined)LEVEL_RULES.gateMode=value.gateMode;if(value.playerXpConfig){LEVEL_RULES.playerXpConfig={...value.playerXpConfig};const from=playerLevel();profile.progression=PG.normalize(profile.progression,playerXpConfig());queueLevelUp({fromLevel:from,toLevel:playerLevel()})}if(value.claimRequirements)LEVEL_RULES.claimRequirements={...value.claimRequirements};if(value.coinUnlocks)LEVEL_RULES.coinUnlocks=value.coinUnlocks;persist();render()}}};
+
+/* The Ocean dive: every rule lives in krillion-ocean.js and this is the only
+   door that writes its record or pays its XP. One guarded write, one rollback,
+   and the XP receipt is dated so the same dive can never be paid twice. */
+function diveLocale(){const raw=window.BOApp&&window.BOApp.language&&window.BOApp.language.current?window.BOApp.language.current():'en-US';return raw==='es'||raw==='fr'?raw:'en'}
+function diveWrite(result){
+  const KO=window.BOKrillionOcean;
+  if(!KO||!result||result.ok!==true||!result.patch)return result;
+  const next=KO.normalize(result.patch);
+  if(!KO.validate(next))throw new Error('The dive record is not valid.');
+  const before=profile.krillionDive;
+  const beforeProgress=profile.progression?JSON.stringify(profile.progression):null;
+  profile.krillionDive=next;
+  let award=null;
+  try{
+    /* The dive pays exactly what its feed promised: one receipt per prompt,
+       plus the depth bonus on the closing one, so no level or potion factor
+       can inflate the figure the player was shown. */
+    const gain=Math.floor((result.xp||0)+(result.finished?(result.bonus||0):0));
+    if(gain>0){
+      if(!PG)throw new Error('Player XP module is unavailable.');
+      const cfg=Object.assign({},playerXpConfig(coreActionNow(),profile.potions),{sourceKind:'krillion-dive',xpSource:'krillion-dive',extraRewardMultiplier:1});
+      const paid=PG.addAwardedXp(profile.progression,gain,'krillion-dive:'+next.date+':'+String(result.promptId||'slot'),cfg);
+      if(paid&&!paid.duplicate)award=paid;
+    }
+    if(!persist())throw new Error('The dive could not be confirmed.');
+  }catch(error){
+    if(before===undefined)delete profile.krillionDive;else profile.krillionDive=before;
+    if(beforeProgress!==null&&PG)profile.progression=PG.normalize(JSON.parse(beforeProgress),playerXpConfig(coreActionNow(),profile.potions));
+    persist();
+    throw error;
+  }
+  if(award)queueLevelUp(award);
+  return result;
+}
+window.BOApp={krillionDive:{status:()=>{const KO=window.BOKrillionOcean;return KO?KO.status(profile.krillionDive,new Date(),{locale:diveLocale()}):null},ledger:()=>{const KO=window.BOKrillionOcean;if(!KO)return{answered:{}};return KO.status(profile.krillionDive,new Date(),{locale:diveLocale()}).fresh?{answered:{}}:KO.normalize(profile.krillionDive)},answer:(id,text)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.answer(profile.krillionDive,id,text,new Date(),{locale:diveLocale()}))},timeout:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.fail(profile.krillionDive,id,new Date()))},unlimited:(id,text)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return KO.answer(profile.krillionDive,id,text,new Date(),{locale:diveLocale(),unlimited:true})},buy:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buy(profile.krillionDive,skin))},equip:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equip(profile.krillionDive,skin))}},darts:{status:()=>dartsActions.status()},expansion:{status:()=>expansionHost?.status()},poker:{status:()=>pokerActions?.status()},chillGames:{status:()=>chillActions.status()},language:{current:()=>i18n?.getLocale()||'en-US',coverage:()=>i18n?.coverage()},blackjack:{status:()=>blackjackActions.status()},progressTransfer:{status:()=>({phase:progressTransferContext?.phase||'closed',reading:progressTransferContext?.phase==='reading',committing:progressTransferContext?.phase==='committing',slot:progressTransferContext?.slot||null})},emerald:emeraldActions,passiveMoney:{status:()=>passiveMoneyController?.status(),start:startPassiveMoney},saveSlots:{status:()=>slotStore.read()},cloud:{open:cloudOpen,forgot:cloudForgot,requestPasswordReset:cloudRequestReset,verifyRecovery:cloudVerifyRecovery,updatePassword:cloudUpdatePassword,cancelRecovery:cloudCancelRecovery,signup:(email,password)=>cloudCredentials('signup',email,password),login:(email,password)=>cloudCredentials('login',email,password),logout:cloudLogout,upload:()=>cloudUpload(),download:cloudDownload,restoreBackup:cloudBackup,confirm:cloudConfirm,cancel:()=>{cloudPending=null;$('#cloud-confirm')?.replaceChildren();},status:cloudStatus,capture:cloudCapture,_test:{setReload:fn=>{cloudReload=fn}}},dailyStreak,dailyTasks,surveys,movingPanels,saveStatus:()=>writerGuard?.status(),interestStatus:()=>interest?.status(),getRun:()=>run,sadHandsForRun:r=>sadHandsForRun(r),getProfile:()=>profile,getProgress:()=>profile.progression,getPotions:()=>profile.potions,getWorld:()=>profile.world,setWorld:value=>{const v=value||{};if(Object.keys(v).some(k=>k!=='version'&&k!=='area'&&k!=='region')||(v.version!==undefined&&v.version!==1))throw new Error('Invalid world record.');const next={version:1,area:v.area===undefined?null:v.area,region:v.region===undefined?'reef':v.region};const seen=E.readWorld({world:next});if(seen.area!==next.area||seen.region!==next.region)throw new Error('Invalid world record.');const before=profile.world;if(before&&before.version===1&&before.area===next.area&&before.region===next.region)return false;profile.world=next;if(!persist()){profile.world=before;throw new Error('The world change could not be confirmed.')}return true},playerXpConfig,faucetConfig,potionInfo,openPotions,openFaucet,mergePotions,potions,isAnimating:()=>animating,render,decorateMoney,act,stockMarket:market,setRun:setAppRun,showHome:()=>{cancelMotion();page='home';render()},_test:{interestHeartbeat:()=>interest?.heartbeat(),interestStatus:()=>interest?.status(),setPotions:value=>{if(!PT)throw new Error('Potions model missing.');cancelMotion();profile.potions=PT.normalize(value);potionLedgerError=profile.potions.blockedReason||'';if(run)run.potions=PT.normalize(profile.potions);syncPotionClock();persist();render()},potionHeartbeat,setProgression:value=>{cancelMotion();profile.progression=PG.normalize(value,playerXpConfig());if(run?._uiId)profile.progression.cursors[run._uiId]=run.progressSeq||0;interest?.resetAnchor();persist();render()},configureRules:value=>{if(value.gateMode!==undefined)LEVEL_RULES.gateMode=value.gateMode;if(value.playerXpConfig){LEVEL_RULES.playerXpConfig={...value.playerXpConfig};const from=playerLevel();profile.progression=PG.normalize(profile.progression,playerXpConfig());queueLevelUp({fromLevel:from,toLevel:playerLevel()})}if(value.claimRequirements)LEVEL_RULES.claimRequirements={...value.claimRequirements};if(value.coinUnlocks)LEVEL_RULES.coinUnlocks=value.coinUnlocks;persist();render()}}};
 function pauseForConduct(){suspendDisplayViews();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);expansionHost?.destroy();pokerActions?.destroy();document.querySelector('#emerald-dialog-slot')?.remove();clearInterval(passiveTimer);clearInterval(marketTimer);clearInterval(potionTimer);clearTimeout(longTimer);clearTimeout(toastTimer);cancelMotion();interest?.destroy();passiveMoneyController?.destroy();emerald?.destroy();surveys?.destroy();dailyTasks?.destroy();dailyStreak?.destroy();potions?.destroy?.();cloudClient?.cancel();}
 function assertEmeraldConversation(){assertEconomyWritable();slotIdle();if(playerLevel()<5||page!=='game'||!run||animating||document.hidden||cloudPending||customImageBusy||movingPanels?.status().editing||!$('#overlay').hidden)throw Error('Return to the visible poker table and finish other actions before talking to Emerald.');}
 function setEmeraldTips(value){try{assertEmeraldConversation();if(!EC.validTips(value))throw Error('Invalid tip selection.');const context=JSON.stringify([runSlotStamp(),cloudSerial]),before=localStorage.getItem(SETTINGS),base=before===null?{...prefs}:JSON.parse(before);if(!base||typeof base!=='object'||Array.isArray(base))throw Error('Stored settings need attention.');const next={...base,emeraldTips:{...value}},raw=JSON.stringify(next);assertEmeraldConversation();if(context!==JSON.stringify([runSlotStamp(),cloudSerial])||localStorage.getItem(SETTINGS)!==before)throw Error('Your save or settings changed. No tip selection was applied.');if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==raw)throw Error('The tip setting could not be confirmed. It was not applied in this tab; reload to check stored settings.');assertEmeraldConversation();if(context!==JSON.stringify([runSlotStamp(),cloudSerial])||localStorage.getItem(SETTINGS)!==raw)throw Error('Settings changed during save confirmation.');prefs={...prefs,emeraldTips:{...value}};return {ok:true}}catch(error){return {ok:false,reason:error.message}}}

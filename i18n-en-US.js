@@ -3838,6 +3838,8 @@
   "uiC.music.asset.loading": " · Loading local recording…",
   "uiC.music.asset.originalFallback": " · Recording unavailable; original synthesized fallback",
   "uiC.music.asset.rouletteFallback": " · Recording unavailable; original roulette fallback",
+  "uiC.music.asset.userFallback": " · Recording unavailable; playing an original instead.",
+  "uiC.music.asset.userUnavailable": " · Recording unavailable.",
   "uiC.music.desc.brass_ladder": "A-minor swing at full tilt: shuffled eighths, brass answers and a climbing pentatonic hook that never sits still.",
   "uiC.music.desc.iron_vigil": "D harmonic-minor vigil: a four-beat march, brass stabs on the offbeat and a rising hook that keeps its nerve.",
   "uiC.music.desc.last_bell_toll": "C-sharp phrygian climax: a flat-second bell over half-time toms, a bowed pad and a hook that tolls and will not resolve.",

@@ -3838,6 +3838,8 @@
   "uiC.music.asset.loading": " · Cargando la grabación local…",
   "uiC.music.asset.originalFallback": " · Grabación no disponible; se usa la composición original sintetizada",
   "uiC.music.asset.rouletteFallback": " · Grabación no disponible; se usa la composición original de ruleta",
+  "uiC.music.asset.userFallback": " · Grabación no disponible; se reproduce una original en su lugar.",
+  "uiC.music.asset.userUnavailable": " · Grabación no disponible.",
   "uiC.music.desc.brass_ladder": "Swing en la menor a toda máquina: corcheas con swing, respuestas de metal y un gancho pentatónico ascendente que no se queda quieto.",
   "uiC.music.desc.iron_vigil": "Vigilia en re menor armónica: marcha a cuatro tiempos, golpes de metal a contratiempo y un gancho ascendente que no pierde los nervios.",
   "uiC.music.desc.last_bell_toll": "Clímax en do sostenido frigio: campana de segunda bemol sobre toms a medio tiempo, pad frotado y un gancho que dobla y no resuelve.",
