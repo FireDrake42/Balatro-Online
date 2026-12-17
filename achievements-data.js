@@ -298,6 +298,48 @@
         category: 'all_jokers_gold_sticker', scope: 'profile', metric: 'distinctJokersWithGoldSticker', operator: 'gte', threshold: 150,
         allRequired: true, notes: 'All 150 distinct vanilla Jokers held for Gold Stake run wins; discovery is insufficient.'
       }
+    },
+    {
+      id: 'fusion_artisan',
+      name: 'Fusion Artisan',
+      description: 'Fuse two Jokers into a fused Joker',
+      metadataOnly: true,
+      predicate: { category: 'joker_fusion', scope: 'run', metric: 'fusedJokersOwned', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; earned when a fused Joker is created.' }
+    },
+    {
+      id: 'joker_level_five',
+      name: 'Joker Veteran',
+      description: 'Raise a Joker to Level 5',
+      metadataOnly: true,
+      predicate: { category: 'joker_level', scope: 'run', metric: 'highestJokerLevel', operator: 'gte', threshold: 5, notes: 'Local funpack achievement; Jokers gain XP and levels during runs.' }
+    },
+    {
+      id: 'eight_card_hand',
+      name: 'Eight of a Kind',
+      description: 'Play an 8-card poker hand',
+      metadataOnly: true,
+      predicate: { category: 'eight_card_hand', scope: 'run', metric: 'eightCardHandsPlayed', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; Eight-Card Flush or Eight-Card Straight.' }
+    },
+    {
+      id: 'rune_reader',
+      name: 'Rune Reader',
+      description: 'Use a Rune card',
+      metadataOnly: true,
+      predicate: { category: 'rune_use', scope: 'run', metric: 'runesUsed', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; any Rune consumable.' }
+    },
+    {
+      id: 'daily_challenger',
+      name: 'Daily Challenger',
+      description: 'Finish a Daily Challenge',
+      metadataOnly: true,
+      predicate: { category: 'daily_challenge', scope: 'profile', metric: 'dailyChallengesFinished', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; a recorded win or loss for any daily date.' }
+    },
+    {
+      id: 'runic_victory',
+      name: 'Runic Victory',
+      description: 'Win a run with the Runic Deck',
+      metadataOnly: true,
+      predicate: { category: 'runic_deck_win', scope: 'profile', metric: 'runicDeckWins', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; win any stake with the Runic Deck.' }
     }
   ];
 }));

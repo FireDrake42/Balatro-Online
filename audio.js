@@ -18,21 +18,26 @@
   }), Object.freeze({id:'starlight_felt',name:'Starlight Felt',bpm:84,bars:16,unlockLevel:27,description:'Original spacious E-minor bell waltz-feel over a four-beat brush pulse.'}), Object.freeze({id:'copper_groove',name:'Copper Groove',bpm:124,bars:16,unlockLevel:27,description:'Original B-flat major syncopated electric-piano and walking-bass groove.'})]);
   const MUSIC_DATA = root.BOMusicData && root.BOMusicData.version === 1 ? root.BOMusicData : null;
   const TRACKS = MUSIC_DATA ? MUSIC_DATA.tracks : LEGACY_TRACKS;
-  const LICENSED_TRACKS = MUSIC_DATA ? (MUSIC_DATA.licensedTracks || [MUSIC_DATA.licensed]).filter(track => track && track.verified) : [];
+  const SCENE_RECORDINGS = MUSIC_DATA && Array.isArray(MUSIC_DATA.sceneRecordings) ? MUSIC_DATA.sceneRecordings : [];
+  const LICENSED_TRACKS = MUSIC_DATA ? (MUSIC_DATA.licensedTracks || [MUSIC_DATA.licensed]).filter(track => track && track.verified).concat(SCENE_RECORDINGS.filter(track => track && track.verified)) : [];
   const LICENSED_BY_ID = new Map(LICENSED_TRACKS.map(track => [track.id, track]));
   const licensedFor = id => LICENSED_BY_ID.get(id);
   const actualPlayerLevel = value => Number.isInteger(value) && value >= 1 && value <= 100 ? value : 1;
   const tracksForPlayerLevel = actual => MUSIC_DATA && MUSIC_DATA.tracksForPlayerLevel ?
     MUSIC_DATA.tracksForPlayerLevel(actual) : TRACKS;
-  const SCENES = Object.freeze(['table', 'boss', 'final_boss', 'last_chance', 'frenzy', 'blackjack', 'baccarat', 'high-low', 'poker']);
+  const SCENES = Object.freeze(['table', 'boss', 'final_boss', 'last_chance', 'frenzy', 'blackjack', 'baccarat', 'high-low', 'poker', 'celestial_pack', 'arcana_pack', 'spectral_pack', 'bug_pack', 'standard_pack']);
   const sceneId = value => SCENES.includes(value) ? value : 'table';
   const chillTableScene = value => value === 'baccarat' || value === 'high-low' || value === 'poker';
+  const RECORDED_PACK_SCENES = Object.freeze(['celestial_pack', 'arcana_pack', 'spectral_pack', 'bug_pack']);
+  const PACK_SCENES = Object.freeze([...RECORDED_PACK_SCENES, 'standard_pack']);
+  const PACK_EMPHASIS = Object.freeze({normal: Object.freeze({playbackRate: 1, gain: 0.36, highShelfDb: 0}), mega: Object.freeze({playbackRate: 1.10, gain: 0.46, highShelfDb: 6})});
   const CHILL_TABLE_TRACKS = Object.freeze({
     baccarat: Object.freeze({ id: 'baccarat_moon', name: 'Moonlit Baccarat' }),
     'high-low': Object.freeze({ id: 'high_low_ambient', name: 'Stillwater Predictions' }),
     poker: Object.freeze({ id: 'poker_quiet_reels', name: 'Quiet Reels' })
   });
-  const recordingScene = value => value !== 'frenzy' && value !== 'blackjack' && !chillTableScene(value);
+  const recordingScene = value => value !== 'blackjack' && !chillTableScene(value) && value !== 'standard_pack';
+  const recordingIdFor = value => value === 'frenzy' ? 'frenzy_recording' : RECORDED_PACK_SCENES.includes(value) ? value : prefs.track;
   const BLACKJACK_ID = 'blackjack_playlist', BLACKJACK_NAME = 'Original Blackjack Playlist — After Hours';
   const DEFAULTS = Object.freeze({ sound: true, music: true, sfxVolume: 0.62,
     musicVolume: 0.44, muted: false, track: 'poker_lounge', bossDrama: false, playerLevel: 1 });
@@ -42,11 +47,11 @@
   const GAME_AUDIO = root.BOGameAudioData;
   const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain',
-    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', ...Object.keys(GAME_AUDIO?.sounds || {})]);
+    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', 'negative', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16,
-    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, build: 0.2 };
+    slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, build: 0.2, negative: 0.5 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const number = (n, fallback) => {
     try { const v = Number(n); return Number.isFinite(v) ? v : fallback; }
@@ -482,7 +487,25 @@
     return v;
   }
 
+  // Original Negative-edition cue: a dark reverse swell into a deep sub drop and
+  // a sparkling minor arpeggio tail. Not a plain beep and unlike any other SFX.
+  function negativeSound(graph,at,options){
+    const intensity=unit(options&&options.intensity,1),v=voice(graph,'fx',at,0,0.42),ctx=graph.ctx;
+    const src=ctx.createBufferSource(),filt=ctx.createBiquadFilter(),swell=ctx.createGain();
+    src.buffer=graph.noise;src.loop=true;filt.type='bandpass';filt.Q.value=0.72;
+    filt.frequency.setValueAtTime(420,at);filt.frequency.exponentialRampToValueAtTime(2800,at+0.33);
+    swell.gain.setValueAtTime(0.0001,at);swell.gain.exponentialRampToValueAtTime(0.12*intensity,at+0.30);swell.gain.exponentialRampToValueAtTime(0.0001,at+0.46);
+    src.connect(filt);filt.connect(swell);swell.connect(v.output);v.source(src,at,at+0.47,0.21);
+    const sub=ctx.createOscillator(),subGain=ctx.createGain();sub.type='sine';
+    sub.frequency.setValueAtTime(118,at+0.28);sub.frequency.exponentialRampToValueAtTime(34,at+0.88);
+    subGain.gain.setValueAtTime(0.0001,at+0.26);subGain.gain.exponentialRampToValueAtTime(0.42*intensity,at+0.36);subGain.gain.exponentialRampToValueAtTime(0.0001,at+1.04);
+    sub.connect(subGain);subGain.connect(v.output);v.source(sub,at+0.26,at+1.06);
+    [69,72,76,79,84].forEach((m,i)=>mallet(graph,v,at+0.44+i*0.055,m,0.17*intensity*(1-i*0.08),0.34));
+    [88,91].forEach((m,i)=>tone(graph,v,at+0.72+i*0.05,m,0.38,0.04*intensity,'sine',5200,0.01,0.3));
+    return v;
+  }
   function effect(graph, name, at, options) {
+    if(name==='negative')return negativeSound(graph,at,options);
     if(GAME_AUDIO?.sounds[name])return gameSound(graph,GAME_AUDIO.sounds[name],at,options);
     if(name==='poker_select'||name==='poker_unselect'||name==='poker_level_up')return pokerSound(graph,name,at,options);
     if(name==='interest_critical')return interestCriticalSound(graph,at,options);
@@ -764,7 +787,7 @@
       }
     }};
   }
-  // Emerald Frenzy: original 288-BPM, eight-bar (6⅔-second) neon sprint; game effect stays ten seconds.
+  // Emerald Frenzy: original 288-BPM, eight-bar (6⅔-second) neon sprint; game effect stays fifteen seconds.
   // Separate deterministic score; never uses game RNG, external music or storage.
   function frenzyComposition() {
     const beat=60/288,score=[],roots=[40,43,45,47,40,43,38,47],hook=[0,7,12,15,14,12,7,10];
@@ -791,6 +814,37 @@
     }};
   }
   const frenzyPiece=frenzyComposition(),frenzyCompositions=Object.freeze(Object.fromEntries(TRACKS.map(t=>[t.id,frenzyPiece])));
+  // Original 16-bar Standard Pack loop: bright C-major pack-opening swing with
+  // glass lead, electric-piano chords, picked bass and a light brushed backbeat.
+  function standardPackComposition() {
+    const bpm=118, beat=60/bpm, score=[], palette={chord:'rhodes', lead:'glass', bass:'picked'};
+    const harmony=[[48,[60,64,67,71]],[45,[57,60,64,67]],[41,[57,60,64,69]],[43,[55,59,62,67]],
+      [48,[60,64,67,72]],[45,[57,60,64,69]],[41,[57,60,64,69]],[43,[55,59,62,67]],
+      [48,[60,64,67,71]],[45,[57,60,64,67]],[41,[57,60,64,69]],[43,[55,59,62,67]],
+      [48,[60,64,67,72]],[45,[57,60,64,69]],[41,[57,60,64,69]],[43,[55,59,62,67]]];
+    const hook=[[72,76,79,76],[74,72,69,72],[76,79,81,79],[74,71,67,71],
+      [72,76,79,84],[81,79,76,72],[77,76,72,69],[74,79,76,74],
+      [72,76,79,76],[74,72,69,72],[76,79,81,79],[74,71,67,71],
+      [76,79,84,81],[79,76,72,69],[77,74,72,69],[74,71,67,72]];
+    const add=(bar,b,type,data)=>score.push({beat:bar*4+b,bar,type,...data});
+    for(let bar=0;bar<16;bar++){
+      const [root,notes]=harmony[bar];
+      add(bar,0,'chord',{notes,length:1.45,velocity:bar%4===0?.42:.36});
+      add(bar,1.5,'chord',{notes:notes.slice(1),length:.8,velocity:.24});
+      add(bar,0.02,'bass',{note:root,length:.72,velocity:.55});
+      add(bar,1.5,'bass',{note:root+7,length:.48,velocity:.42});
+      add(bar,2.5,'bass',{note:root+(bar%2?12:0),length:.72,velocity:.48});
+      hook[bar].forEach((note,i)=>add(bar,[0,.75,1.5,2.75][i],'melody',{note,length:i===2?.7:.45,velocity:i===0?.52:.42}));
+      [.5,1.5,2.5,3.5].forEach((b,i)=>add(bar,b,'hat',{velocity:i%2?.22:.28}));
+      if(bar%2===1)add(bar,3,'snare',{velocity:.36});
+      if(bar%4===0)add(bar,0,'kick',{velocity:.52});
+      add(bar,2,'kick',{velocity:.38});
+    }
+    score.sort((a,b)=>a.beat-b.beat);
+    return {beat,loopBeats:64,score,play:expandedPlay({bpm,palette})};
+  }
+  const standardPackPiece=standardPackComposition(),standardPackCompositions=Object.freeze(Object.fromEntries(TRACKS.map(t=>[t.id,standardPackPiece])));
+  const silentComposition=Object.freeze({beat:0.5,loopBeats:64,score:Object.freeze([]),play(){}});
   const lastChanceCompositions={};
   TRACKS.forEach((metadata,index)=>{
     const harmony=oldHarmony[metadata.id]||MUSIC_DATA.scores[isLicensed(metadata.id)?licensedFor(metadata.id).fallback:metadata.id].harmony;
@@ -895,7 +949,8 @@
   }
   const blackjackPiece=blackjackComposition(),blackjackCompositions=Object.freeze(Object.fromEntries(TRACKS.map(t=>[t.id,blackjackPiece])));
   const ARRANGEMENTS=Object.freeze({table:Object.freeze(tableCompositions),boss:Object.freeze(bossCompositions),
-    final_boss:Object.freeze(finalCompositions),last_chance:Object.freeze(lastChanceCompositions),frenzy:frenzyCompositions,blackjack:blackjackCompositions});
+    final_boss:Object.freeze(finalCompositions),last_chance:Object.freeze(lastChanceCompositions),frenzy:frenzyCompositions,blackjack:blackjackCompositions,
+    celestial_pack:standardPackCompositions,arcana_pack:standardPackCompositions,spectral_pack:standardPackCompositions,bug_pack:standardPackCompositions,standard_pack:standardPackCompositions});
   // Transient Emerald tables override the selected music, never its preference.
   // Baccarat reuses the complete authored Moonlit Baccarat program, including at
   // levels where its catalog selection retires. Standalone audio has a soft
@@ -1155,12 +1210,15 @@
   function effectiveId(id, ready) { return isLicensed(id) && !ready ? licensedFor(id).fallback : id; }
   function compositionFor(id, scene, ready, bossDrama) {
     if (chillTableScene(scene)) return CHILL_TABLE_COMPOSITIONS[scene];
+    if (scene === 'standard_pack') return standardPackPiece;
+    if (RECORDED_PACK_SCENES.includes(scene)) return ready ? silentComposition : standardPackPiece;
+    if (scene === 'frenzy') return ready ? silentComposition : frenzyPiece;
     const arrangements=bossDrama===true&&bossScene(scene)?DRAMATIC_ARRANGEMENTS:ARRANGEMENTS;
     return arrangements[scene][effectiveId(id,ready)];
   }
 
   const MAX_ASSET_BYTES=12*1024*1024, MAX_DATA_URL=18*1024*1024;
-  const MAX_DECODE_SECONDS=300, MAX_DECODE_SAMPLES=30000000;
+  const MAX_DECODE_SECONDS=420, MAX_DECODE_SAMPLES=45000000;
   // One native fetch/decode lease across realtime and explicit offline previews.
   // A timeout cannot cancel native decodeAudioData: keep the lease until it really
   // settles, so rapid selections/timeouts cannot allocate parallel full-song buffers.
@@ -1237,16 +1295,17 @@
     },error=>{if(!job.expired)fail(error);}).then(finish,finish);
     return result;
   }
-  function recordingRate(scene) { return (scene==='last_chance'?Math.pow(2,-5/12):scene==='final_boss'?Math.pow(2,-3/12):scene==='boss'?Math.pow(2,-2/12):1)*gameSpeed(); }
+  function recordingRate(scene) { const base=scene==='last_chance'?Math.pow(2,-5/12):scene==='final_boss'?Math.pow(2,-3/12):scene==='boss'?Math.pow(2,-2/12):1; return base*(PACK_SCENES.includes(scene)&&packMega?PACK_EMPHASIS.mega.playbackRate:1)*gameSpeed(); }
   function recordingVoice(target, buffer, at, position, scene, beat, endAt) {
     if(!recordingScene(scene)) return null;
     if(scene==='last_chance') return lastChanceRecording(target,buffer,at,position,beat,endAt);
+    const pack=PACK_SCENES.includes(scene), emphasis=pack&&packMega?PACK_EMPHASIS.mega:PACK_EMPHASIS.normal;
     const rate=recordingRate(scene);
     const v=voice(target,'music',at,0,0), source=target.ctx.createBufferSource();
     source.buffer=buffer;source.loop=true;source.playbackRate.setValueAtTime(rate,at);
-    const level=scene==='table'?.54:.30;
+    const level=pack?emphasis.gain:scene==='table'?.54:.30;
     v.output.gain.setValueAtTime(0,at);v.output.gain.linearRampToValueAtTime(level,at+.06);
-    source.connect(v.output);
+    if(pack&&emphasis.highShelfDb>0){const shelf=v.own(target.ctx.createBiquadFilter());shelf.type='highshelf';shelf.frequency.value=2200;shelf.gain.value=emphasis.highShelfDb;source.connect(shelf);shelf.connect(v.output);}else source.connect(v.output);
     v.source(source,at,endAt,(Math.max(0,position)*beat*rate)%buffer.duration);
     return v;
   }
@@ -1277,7 +1336,7 @@
   }
 
   let prefs = { ...DEFAULTS }, context = null, graph = null, unlocked = false;
-  let scene = 'table', activeComposition = null, activeTrackId = DEFAULTS.track, transportGeneration = 0;
+  let scene = 'table', activeComposition = null, activeTrackId = DEFAULTS.track, transportGeneration = 0, packMega = false;
   // At most ONE retained decoded recording. Queued/failed descriptors contain no PCM.
   let assetBuffer = null, assetBufferId = null, assetVoice = null, recordingDemand = null, offlinePreviewActive = false;
   const assetStates = new Map(LICENSED_TRACKS.map(track=>[track.id,{status:'idle',error:null}]));
@@ -1301,7 +1360,7 @@
     if (!root.dispatchEvent || typeof root.CustomEvent !== 'function') return;
     const value = status(), signature = JSON.stringify([value.track,value.scene,value.effectiveTrack,
       value.assetStatus,value.assetError,value.playingMusic,value.licensedPlaying,value.contextState,value.muted,value.unlocked,
-      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume]);
+      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume,value.packMega,value.sceneAssetStatus]);
     if (signature === lastStatusSignature) return;
     lastStatusSignature = signature;
     try { root.dispatchEvent(new root.CustomEvent('bo-audio-status', { detail:value })); } catch (_) {}
@@ -1317,13 +1376,14 @@
   }
   function prepareRecording(token, current, selectedScene) {
     if(!recordingScene(selectedScene)) return;
-    recordingDemand={token,current,scene:selectedScene,id:prefs.track};pumpRecording();
+    const id=recordingIdFor(selectedScene);
+    recordingDemand={token,current,scene:selectedScene,id};pumpRecording();
   }
   function pumpRecording() {
     const demand=recordingDemand;
     // Only a current, explicitly authorized transport demand may start/restart.
     // Cache completion by itself never creates a context, resumes or autoplays.
-    if(!demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==prefs.track ||
+    if(!demand || demand.token!==transportGeneration || demand.current!==context || demand.id!==recordingIdFor(scene) ||
       demand.scene!==scene || !recordingScene(scene) || !isLicensed(demand.id) || !musicAllowed())return;
     const id=demand.id,state=assetStates.get(id);
     if(bufferFor(id)) {pauseMusic();musicPosition=0;startMusic();notifyStatus();return;}
@@ -1336,7 +1396,7 @@
     decodeLicensed(demand.current,licensedFor(id),{
       decoding(){state.status='decoding';notifyStatus();},
       success(buffer){
-        if(prefs.track===id && context===demand.current) {
+        if(recordingIdFor(scene)===id && context===demand.current) {
           evictRecording();assetBuffer=buffer;assetBufferId=id;state.status='ready';state.error=null;
         } else {state.status='idle';state.error=null;}
       },
@@ -1369,8 +1429,9 @@
         const nextBeat = cycle * track.loopBeats + track.score[scoreIndex].beat;
         if (baseTime + (nextBeat - baseBeat) * track.beat < now - 0.1) locate(baseBeat + (now - baseTime) / track.beat);
       }
-      if (recordingScene(scene) && isLicensed(prefs.track) && activeTrackId === prefs.track && bufferFor(prefs.track) && (!assetVoice || !graph.music.has(assetVoice))) {
-        assetVoice = recordingVoice(graph,bufferFor(prefs.track),now+.035,baseBeat+(now-baseTime)/track.beat,
+      const recId=recordingIdFor(scene);
+      if (recordingScene(scene) && isLicensed(recId) && activeTrackId === recId && bufferFor(recId) && (!assetVoice || !graph.music.has(assetVoice))) {
+        assetVoice = recordingVoice(graph,bufferFor(recId),now+.035,baseBeat+(now-baseTime)/track.beat,
           scene,track.beat,now+86400);
       }
       timer = root.setTimeout(tick, TICK_MS);
@@ -1389,16 +1450,16 @@
     // A decode completed while hidden/muted may replace an unheard fallback.
     // Start that first real recording at its beginning, but preserve subsequent
     // pauses of an already-playing recording exactly like the original tracks.
-    const recording=scene==='blackjack'||chillTableScene(scene)?null:bufferFor(prefs.track);
-    if (isLicensed(prefs.track) && recording && activeTrackId !== prefs.track) musicPosition = 0;
-    activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:effectiveId(prefs.track,!!recording);
-    musicGameSpeed=gameSpeed();const originalComposition=compositionFor(prefs.track,scene,!!recording,prefs.bossDrama);
+    const recId=recordingIdFor(scene), recording=scene==='blackjack'||chillTableScene(scene)||scene==='standard_pack'?null:bufferFor(recId);
+    if (isLicensed(recId) && recording && activeTrackId !== recId) musicPosition = 0;
+    activeTrackId = chillTableScene(scene)?CHILL_TABLE_TRACKS[scene].id:scene==='blackjack'?BLACKJACK_ID:scene==='standard_pack'?'standard_pack':effectiveId(recId,!!recording);
+    musicGameSpeed=gameSpeed();const originalComposition=compositionFor(recId,scene,!!recording,prefs.bossDrama);
     activeComposition={...originalComposition,beat:originalComposition.beat/musicGameSpeed};
     baseBeat = musicPosition; baseTime = context.currentTime + 0.035;
     locate(baseBeat); playingMusic = true;
-    if (recordingScene(scene) && isLicensed(prefs.track) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400);
+    if (recordingScene(scene) && isLicensed(recId) && recording) assetVoice = recordingVoice(graph,recording,baseTime,baseBeat,scene,activeComposition.beat,baseTime+86400);
     tick();
-    if (recordingScene(scene) && isLicensed(prefs.track) && !recording && assetStates.get(prefs.track).status !== 'failed') prepareRecording(transportGeneration,context,scene);
+    if (recordingScene(scene) && isLicensed(recId) && !recording && assetStates.get(recId).status !== 'failed') prepareRecording(transportGeneration,context,scene);
   }
   function sync() {
     if (!context || !graph) return;
@@ -1440,6 +1501,7 @@
     const selected = trackId(next.track === undefined ? prefs.track : next.track,level);
     const selectedScene = next.scene === undefined ? scene : sceneId(next.scene);
     const selectedDrama = typeof next.bossDrama === 'boolean' ? next.bossDrama : prefs.bossDrama;
+    if (typeof next.packMega === 'boolean') packMega = next.packMega;
     if (selected !== prefs.track || selectedScene !== scene ||
         (selectedDrama !== prefs.bossDrama && bossScene(selectedScene))) {
       // Stop the one scheduler and fade/stop its old voices before changing tempo.
@@ -1591,8 +1653,10 @@
   function pokerLevelUp(){return sfx('poker_level_up');}
   function status() {
     const tableTrack = chillTableScene(scene) ? CHILL_TABLE_TRACKS[scene] : null;
-    const effectiveTrack = tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:playingMusic ? activeTrackId : effectiveId(prefs.track,!!bufferFor(prefs.track));
-    const assetState = assetStates.get(prefs.track);
+    const recId=recordingIdFor(scene), recMeta=LICENSED_BY_ID.get(recId);
+    const effectiveTrack = tableTrack?tableTrack.id:scene==='blackjack'?BLACKJACK_ID:scene==='standard_pack'?'standard_pack':playingMusic ? activeTrackId : effectiveId(recId,!!bufferFor(recId));
+    const assetState = assetStates.get(recId);
+    const emphasis = PACK_SCENES.includes(scene) ? (packMega?PACK_EMPHASIS.mega:PACK_EMPHASIS.normal) : PACK_EMPHASIS.normal;
     const licensedPlaying = !!(recordingScene(scene) && playingMusic && isLicensed(prefs.track) && assetVoice && graph &&
       graph.music.has(assetVoice) && context && context.currentTime >= assetVoice.at);
     return { available: typeof audioConstructor() === 'function', unlocked,
@@ -1603,8 +1667,14 @@
       lastSfx, eventsTriggered, track: prefs.track,
       bossDrama: prefs.bossDrama, bossDramaActive: prefs.bossDrama === true && bossScene(scene),
       trackName: TRACKS.find(track => track.id === prefs.track).name,
-      scene, effectiveArrangement:scene, arrangementName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':scene==='last_chance'?'Last Chance':scene==='final_boss'?'Final Boss':scene==='boss'?'Boss Blind':'Table',
-      effectiveTrack, effectiveTrackName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Emerald Frenzy':TRACKS.find(track=>track.id===effectiveTrack).name,
+      scene, effectiveArrangement:scene, arrangementName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Chipcore Frenzy':scene==='last_chance'?'Last Chance':scene==='final_boss'?'Final Boss':scene==='boss'?'Boss Blind':PACK_SCENES.includes(scene)?(recMeta?recMeta.name:'Standard Pack'):'Table',
+      effectiveTrack, effectiveTrackName:tableTrack?tableTrack.name:scene==='blackjack'?BLACKJACK_NAME:scene==='frenzy'?'Chipcore Frenzy':scene==='standard_pack'?'Standard Pack':recMeta&&PACK_SCENES.includes(scene)?recMeta.name:TRACKS.find(track=>track.id===effectiveTrack)?.name||effectiveTrack,
+      sceneRecordingId: recordingScene(scene)?recId:null, sceneRecordingName: recordingScene(scene)?(recMeta?recMeta.name:null):null,
+      packMega: PACK_SCENES.includes(scene) ? packMega : false,
+      packEmphasis: PACK_SCENES.includes(scene) ? {active:true, mega:packMega, playbackRate:emphasis.playbackRate, gain:emphasis.gain, highShelfDb:emphasis.highShelfDb} : {active:false, mega:false, playbackRate:1, gain:0, highShelfDb:0},
+      packEmphasisActive: PACK_SCENES.includes(scene) && packMega,
+      sceneAssetStatus: assetState?assetState.status:'idle',
+      sceneAssetTrackId: recordingScene(scene)?recId:null,
       assetStatus:assetState?assetState.status:'idle', assetError:assetState?assetState.error:null,
       assetTrackId:assetState?prefs.track:null, assetCacheTrackId:assetBufferId,
       assetCacheBytes:assetBuffer?assetBuffer.length*assetBuffer.numberOfChannels*4:0,

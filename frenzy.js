@@ -6,7 +6,7 @@
   if (root) root.BOFrenzy = api;
 })(typeof globalThis !== 'undefined' ? globalThis : this, function () {
   'use strict';
-  var MAX = 500, DURATION_MS = 10000, MAX_TIME = 8640000000000000-DURATION_MS;
+  var MAX = 500, DURATION_MS = 15000, MAX_TIME = 8640000000000000-DURATION_MS;
   var FIELDS = ['version','revision','charge','startedAt','expiresAt','lastNow'];
   function check(ok, message) { if (!ok) throw new Error(message); }
   // Check descriptors BEFORE reading values: JSON cloning must not hide forged
@@ -65,7 +65,7 @@
       check(s.revision < Number.MAX_SAFE_INTEGER, 'Frenzy revision is exhausted.');
       if (!before.active) {
         // Expired overflow is deliberately discarded. A fresh scoring play may
-        // begin charging, never resume or refill the old 10-second activation.
+        // begin charging, never resume or refill the old activation.
         if (s.startedAt !== null) { s.startedAt = null; s.expiresAt = null; s.charge = 0; }
         // An old valid 166..499 charge remains intact until a real score. Its
         // first trigger activates immediately, with no negative/phantom counts.

@@ -95,7 +95,7 @@
   }
   function playerCosts(config) {
     if (config !== undefined && !record(config)) throw new TypeError('Player XP configuration must be an object.');
-    pokerXpMultiplier(config);if(record(config)&&own(config,'pokerLevel'))optionalData(config,'pokerLevel');
+    pokerXpMultiplier(config);deckXpMultiplier(config);modeXpMultiplier(config);if(record(config)&&own(config,'pokerLevel'))optionalData(config,'pokerLevel');
     var table = COSTS.concat([null], EXTENDED_COSTS);
     while (table.length < MAX_PLAYER_LEVEL) table.push(null);
     function supplied(key) { return config && own(config, key) && config[key] !== null && config[key] !== undefined; }
@@ -181,6 +181,16 @@
   function jokerXpMultiplier(config) {
     var m=record(config)&&own(config,'jokerXpMultiplier')?config.jokerXpMultiplier:1;
     if(!nonnegative(m)||m<1||m>MAX_SAFE)throw new TypeError('Joker XP multiplier must be finite, at least one and safe.');
+    return m;
+  }
+  function deckXpMultiplier(config) {
+    var m=record(config)&&own(config,'deckXpMultiplier')?optionalData(config,'deckXpMultiplier'):1;
+    if(m!==1&&m!==3)throw new RangeError('The deck XP multiplier must be 1 or 3.');
+    return m;
+  }
+  function modeXpMultiplier(config) {
+    var m=record(config)&&own(config,'modeXpMultiplier')?optionalData(config,'modeXpMultiplier'):1;
+    if(m!==1&&m!==1.5)throw new RangeError('The difficulty mode XP multiplier must be 1 or 1.5.');
     return m;
   }
   function interestCostMultiplier(p, config) {
@@ -668,7 +678,7 @@
       commit(p, draft);
       return Object.assign(summary(draft, fromLevel, 0, table), {baseXp: baseXp, duplicate: true});
     }
-    var multiplier = fixedAward ? 1 : (draft.level >= 15 ? 2 : 1) * potionContext(config).effects.xpMultiplier * jokerXpMultiplier(config) * manualXpMultiplier(draft.level,config) * balatroXpMultiplier(draft.level,config) * earnedXpMultiplier(draft.level) * pokerXpMultiplier(config);
+    var multiplier = fixedAward ? 1 : (draft.level >= 15 ? 2 : 1) * potionContext(config).effects.xpMultiplier * jokerXpMultiplier(config) * manualXpMultiplier(draft.level,config) * balatroXpMultiplier(draft.level,config) * earnedXpMultiplier(draft.level) * pokerXpMultiplier(config) * deckXpMultiplier(config) * modeXpMultiplier(config);
     // Apply a host-confirmed timed reward ONCE, even to already-capped final
     // interest. Legacy callers stay final; source exclusions remain mandatory.
     multiplier *= extraRewardMultiplier(config);
@@ -697,7 +707,7 @@
   // new level52 bonus, not the level15/manual/potion multipliers a second time.
   function addEarnedXp(p, rawXp, eventId, config) {
     requireProfile(p);validateXp(rawXp);
-    var result=addXpWithPolicy(p,rawXp*earnedXpMultiplier(savedLevel(p))*pokerXpMultiplier(config),eventId,config,true);
+    var result=addXpWithPolicy(p,rawXp*earnedXpMultiplier(savedLevel(p))*pokerXpMultiplier(config)*deckXpMultiplier(config)*modeXpMultiplier(config),eventId,config,true);
     result.baseXp=rawXp;return result;
   }
   function validateEvent(event) {
@@ -706,6 +716,8 @@
     if(own(event,'stakeXp10'))XP.stakeXp10(optionalData(event,'stakeXp10'));
     if(own(event,'pokerXpMultiplier')) pokerXpMultiplier({pokerXpMultiplier:optionalData(event,'pokerXpMultiplier')});
     if(own(event,'jokerXpMultiplier'))jokerXpMultiplier(event);
+    if(own(event,'deckXpMultiplier'))deckXpMultiplier(event);
+    if(own(event,'modeXpMultiplier'))modeXpMultiplier(event);
     if(own(event,'dolphin')&&(event.kind!=='hand-play'||own(event,'sagaSix'))||own(event,'sagaSix')&&(event.kind!=='hand-play'||event.cards!==6||optionalData(event,'sagaSix')!==true))throw new TypeError('Invalid Saga selection receipt.');
     if (own(event, 'potionXpMultiplier') && event.potionXpMultiplier !== 1 && event.potionXpMultiplier !== 2) {
       throw new TypeError('Progression potion XP multiplier snapshot must be 1 or 2.');
@@ -768,7 +780,7 @@
       if (table.costSource) settleXp(draft, table, table.costSource);
       else if (!record(draft.xpDiscountSavings)) settleXp(draft, table);
       // Capture this BEFORE the current Boss receipt can release banked XP.
-      var factors = [draft.level >= 15 ? 2 : 1, own(event, 'potionXpMultiplier') ? event.potionXpMultiplier : 1, jokerXpMultiplier(event), manualXpMultiplier(draft.level), balatroXpMultiplier(draft.level,{xpSource:'balatro'}), earnedXpMultiplier(draft.level), pokerXpMultiplier(event), extraRewardMultiplier(Object.assign({},config,{sourceKind:'balatro'}))];
+      var factors = [draft.level >= 15 ? 2 : 1, own(event, 'potionXpMultiplier') ? event.potionXpMultiplier : 1, jokerXpMultiplier(event), manualXpMultiplier(draft.level), balatroXpMultiplier(draft.level,{xpSource:'balatro'}), earnedXpMultiplier(draft.level), pokerXpMultiplier(event), extraRewardMultiplier(Object.assign({},config,{sourceKind:'balatro'})), deckXpMultiplier(event), modeXpMultiplier(event)];
       // A receipt without the snapshot remains legacy even when first applied
       // after the update. Never infer its Stake from this run or from settings.
       var stake = optionalData(event,'stakeXp10');
@@ -1261,7 +1273,7 @@
   }
 
   return {validateFaucetSkill:validateFaucetSkill,faucetSkillInfo:faucetSkillInfo,grantFaucetSkill:grantFaucetSkill,MAX_PLAYER_LEVEL: MAX_PLAYER_LEVEL, MAX_FAUCET_LEVEL: MAX_FAUCET_LEVEL, CAP_THRESHOLDS: CAP_THRESHOLDS,
-    create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
+    create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, deckXpMultiplier:deckXpMultiplier, modeXpMultiplier:modeXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
     applyEvents: applyEvents, setGateMode: setGateMode, progress: progress, format: format, applyCooldownPotion: applyCooldownPotion,
     readLevelInterest: readLevelInterest, selectLevelInterest: selectLevelInterest, isInterestChoiceLevel: isInterestChoiceLevel, reverseShaveUnits: reverseShaveUnits, reverseRateUnits: reverseRateUnits,
      faucetCosts: faucetCosts, faucetDay: faucetDay, faucetFromRunEvents:faucetFromRunEvents, faucetInfo: faucetInfo, claimFaucet: claimFaucet, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker};

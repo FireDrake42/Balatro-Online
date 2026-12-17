@@ -117,10 +117,10 @@
    const node=n(target,'interest');let estimate=null;
    if(show)try{estimate=host.estimate(d.run);}catch(_){/* Hide an unprovable quote. */}
    flag(node,'hidden',!estimate);if(!estimate)return;
-   const {payout,principal,principalLimit,pending:bill,green,rentalCost}=estimate;
+   const {payout,principal,principalLimit,tickStep:estTickStep,tickCount:estTickCount,pending:bill,green,rentalCost}=estimate;
    const text=(bill?'On the current bill':'Expected money interest')+': $'+payout;
    txt(n(target,'payout'),text+(green?' · Green Deck':rentalCost?' · '+(bill?'after':'allowing for')+' $'+rentalCost+' Rental':''));
-   const tickCount=principalLimit/5,fill=Math.min(tickCount,Math.floor(Math.max(0,principal)/5));
+   const tickStep=estTickStep||5,tickCount=estTickCount||Math.max(1,Math.round(principalLimit/tickStep)),fill=Math.min(tickCount,Math.floor(Math.max(0,principal)/tickStep));
    const rail=n(target,'rail'),key=String(tickCount)+':'+fill;
    if(rail&&rail.dataset.steps!==key){
     rail.dataset.steps=key;rail.style?.setProperty('--bankroll-ticks',tickCount);
@@ -128,7 +128,7 @@
      while(rail.children.length<tickCount)rail.append(rail.ownerDocument.createElement('i'));
      for(let i=0;i<tickCount;i++)rail.children[i].classList.toggle('filled',i<fill);
    }
-   txt(n(target,'ticks'),`Bank principal · $5 ticks · $${principalLimit} rail`);
+   txt(n(target,'ticks'),`Bank principal · $${tickStep} ticks · $${principalLimit} rail`);
   }
   function clearAdvice(target){
    flag(n(target,'interest-panel'),'hidden',true);txt(n(target,'interest-advice'),'');

@@ -303,6 +303,17 @@
   add('prism_slipper','Glass slipper splitting a beam into rainbow shards','prism-slipper','#9fb9d4');
   add('dusk_mask','Twilight mask with a crescent moon and small stars','dusk-mask','#b48aa6');
   add('chalk_line','White chalk stick drawing a bright line across a slate','chalk-line','#b9b6a7');
+  add('compound_interest','A gold coin stack with a rising arrow and a small percent sign','compound','#d8b45e','compound');
+  add('fused_gilded_jester','Two golden jester bells joined in a glowing ring','fused','#d9b05e','gilded');
+  add('fused_carnival_king','Crowned carnival mask over crossed confetti wands','fused','#d38a9e','carnival');
+  add('fused_chip_arch','Twin stacked chip towers forming a bright arch','fused','#8fb8c8','chips');
+  add('fused_zen_peak','Layered calm mountain peak with a gold medallion','fused','#a6b7bd','zen');
+  add('fused_parity_engine','Twin interlocking gears marked even and odd','fused','#b7a58a','parity');
+  add('fused_golden_grin','Golden smiling mask surrounded by small coins','fused','#d8b45e','grin');
+  add('fused_tide_banner','Blue wave curling around a golden banner pole','fused','#82afc4','tide');
+  add('fused_iron_mask','Iron faceplate with riveted cheek guards','fused','#9aa9b2','iron');
+  add('fused_dark_ledger','Open dark ledger with a sharp golden quill','fused','#8e83a6','ledger');
+  add('fused_blood_gold','Crimson goblet overflowing with gold coins','fused','#c78d86','blood');
   add('brass_tack','Polished brass thumbtack pinning a tiny card','brass-tack','#c6a85c');
   add('red_ribbon','Scarlet ribbon bow with a round gold medal','red-ribbon','#c86f73');
   add('mirror_shard','Jagged mirror shard with a bright reflected sparkle','mirror-shard','#9bbfc9');
@@ -383,6 +394,12 @@
   add('dolphin','Grey-blue dolphin leaping over a wave, pale belly, bright eye','dolphin','#8fb0c4');
   add('cataquack','Duck-like creature with a sprouting plant tail','cataquack','#d3b07f');
   add('swoop','Purple bat: two pointed ears, wide scalloped wings with dark veins, little feet','swoop','#b49ac6');
+  add('rune_ember','Glowing ember rune carved in warm amber stone','rune','#e58b5c','rune_ember');
+  add('rune_tide','Flowing tide rune with three curling waves','rune','#68b7c9','rune_tide');
+  add('rune_ward','Shield-like ward rune with a bright central seal','rune','#d8b46a','rune_ward');
+  add('rune_echo','Spiral echo rune with concentric ringing arcs','rune','#b28bd6','rune_echo');
+  add('rune_prism','Faceted prism rune splitting light into rays','rune','#7fc6a4','rune_prism');
+  add('rune_forge','Anvil-and-flame forge rune with hammer sparks','rune','#d97b62','rune_forge');
   Object.freeze(catalog);
   var ids=Object.freeze(Object.keys(catalog)),delivered=new Set(ids.slice(beforeDelivered));
   // ---- Per-species bug portraits -------------------------------------------
@@ -754,6 +771,15 @@
     while(x<row.length){c=row.charAt(x);if(c==='.'){x++;continue;}run=1;while(x+run<row.length&&row.charAt(x+run)===c)run++;
      out+='<rect x="'+x+'" y="'+y+'" width="'+run+'" height="1" fill="'+PIXPAL[c]+'"/>';x+=run;}}
    return out+'</g>';}
+  function runeArt(v,a){
+    var glyph={rune_ember:'M64 28Q80 48 72 64Q88 62 86 78Q80 96 64 98Q48 96 42 78Q40 62 56 64Q48 48 64 28Z',rune_tide:'M36 46Q50 34 64 46T92 46M36 64Q50 52 64 64T92 64M36 82Q50 70 64 82T92 82',rune_ward:'M64 26L92 42V68Q88 88 64 100Q40 88 36 68V42ZM64 42V84M52 60H76',rune_echo:'M64 64m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M64 42a22 22 0 1 0 0 44M64 28a36 36 0 1 0 0 72',rune_prism:'M64 26L94 78H34ZM64 26V78M64 78L50 92M64 78L78 92M64 78V98',rune_forge:'M38 82H90M46 82L56 56H76L82 82M64 56V34M48 40L56 48M80 40L72 48M60 32H68'}[v]||'M64 30V98M44 46L64 30L84 46M48 64H80';
+    return circle(64,64,44,'none',a,2.5)+circle(64,64,37,'none','#e9dcc033',1.2)+path(glyph,a,null,0,'fill="none" stroke="'+a+'" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"')+circle(64,64,5,'#fff3d0',null,0,'opacity=".85"');
+  }
+  function fusedArt(v,a){
+    var base=circle(64,64,40,'url(#violet)',ink,2.5)+circle(64,64,32,'url(#paper)',ink,1.6)+circle(43,64,20,'url(#gold)',ink,2)+circle(85,64,20,'url(#gold)',ink,2)+circle(43,64,13,'url(#paper)',ink,1.2)+circle(85,64,13,'url(#paper)',ink,1.2);
+    var core={gilded:'M64 38l7 18 19 1-15 12 5 19-16-11-16 11 5-19-15-12 19-1Z',carnival:'M46 78Q42 54 64 44Q86 54 82 78L72 70 64 82 56 70Z',chips:'M48 82V50h32v32ZM42 90h44M54 42h20',zen:'M34 88L56 46l10 16 12-22 20 48Z',parity:'M64 34l26 15v30L64 94 38 79V49Z',grin:'M44 62q20 24 40 0M48 50h8m16 0h8',tide:'M34 74q12-18 24 0t24 0 18 0M34 88q12-18 24 0t24 0 18 0',iron:'M42 48l22-14 22 14-6 34-16 12-16-12Z',ledger:'M38 40h52v48H38ZM50 40v48M60 54h20M60 64h16M60 74h20',blood:'M46 44h36l-6 40H52ZM40 88h48M52 58h24'}[v]||'M64 40l18 24-18 24-18-24Z';
+    return group(base+path(core,'none',ink,2.6)+path(core,'none',a,1.4)+star(64,26,6,'url(#gold)')+shine(99,36),'rotate(-4 64 64)');
+  }
   function draw(d){var m=d.motif,a=d.accent,v=d.variant,s='',i;
     if(m==='bug-species')return bugSpecies(v,a);
     if(m.indexOf('ace-')===0){return card(64,64,53,74,-8,v,false)+path('M32 36L42 27M86 94l9-12','none','url(#gold)',3)+ribbon(44,100,39,a)+studs([[45,26,2],[88,31,2],[36,89,2],[91,96,2]],gold)+shine(96,40);}
@@ -1061,6 +1087,9 @@
       case 'house-bell':return path('M26 102V56L64 26 102 56V102Z','url(#paper)',ink,2.5)+path('M22 58L64 22 106 58','none',ink,3)+path('M46 102V76H82V102','url(#wood)',ink,2)+path('M64 48Q76 48 77 66L84 82H44L51 66Q52 48 64 48Z','url(#gold)',ink,2.2)+circle(64,86,5,'url(#steel)',ink,1.6)+path('M64 44V38','none',ink,2)+circle(64,36,3,'url(#gold)',ink,1.3)+path('M92 102V86q0-6 6-6q6 0 6 6v16Z','url(#clay)',ink,1.8)+shine(28,30);
       case 'silk-needle':return ellipse(46,72,26,32,'url(#violet)',ink,2.5)+ellipse(46,72,17,22,'url(#paper)',ink,1.8)+path('M46 52V92M28 68h36M28 76h36','none','#cbb7cf',1.8)+path('M62 60Q88 40 104 52Q120 66 92 84Q72 96 58 82','none',ink,2.5)+path('M62 60Q88 40 104 52Q120 66 92 84Q72 96 58 82','none','#d8b8dc',1.6)+path('M56 82L104 34','none',ink,4)+path('M56 82L104 34','none','url(#steel)',2)+circle(105,33,2.4,ink)+shine(32,34);
       case 'jack-dice':return group(rect(-20,-20,40,40,6,'url(#paper)',ink,2.4)+circle(-8,-8,3,ink)+circle(8,-8,3,ink)+circle(0,0,3,ink)+circle(-8,8,3,ink)+circle(8,8,3,ink),'translate(42 64) rotate(-10)')+group(rect(-18,-18,36,36,5,'url(#tint)',ink,2.3)+circle(-7,-7,2.6,'url(#red)')+circle(7,7,2.6,'url(#red)')+circle(0,0,2.6,'url(#red)'),'translate(88 74) rotate(14)')+group(card(72,32,24,34,-12,'spade'),'translate(0 0)')+path('M62 28h20M62 34h12','none','#5b6d75',1.5)+star(28,28,4,'url(#gold)')+shine(108,30);
+      case 'compound':return ellipse(64,100,30,7,'#10192155')+ellipse(42,88,21,7,'url(#gold)',ink,2)+rect(21,78,42,10,4,'url(#gold)',ink,1.8)+ellipse(42,78,21,7,'url(#gold)',ink,2)+ellipse(42,74,21,7,'url(#gold)',ink,2)+ellipse(42,74,13,3.8,'none','#a67740',1.3)+ellipse(84,94,23,7,'url(#gold)',ink,2)+rect(61,82,46,12,4,'url(#gold)',ink,1.8)+ellipse(84,82,23,7,'url(#gold)',ink,2)+ellipse(84,78,23,7,'url(#gold)',ink,2)+ellipse(84,78,14,4,'none','#a67740',1.3)+path('M48 62Q58 40 80 38','none','#9be3a0',4)+path('M80 38l-14-3m14 3-4 14','none','#9be3a0',4)+circle(92,42,15,'url(#paper)',ink,2)+path('M84 46l12-12m-11 2a4 4 0 1 0 0 8m9-4a4 4 0 1 1 0 8','none','#6b5238',2)+star(28,40,5,'url(#gold)')+shine(104,24);
+      case 'rune':return runeArt(v,a);
+      case 'fused':return fusedArt(v,a);
       default:return card(64,64,58,77,-8,'spade',true)+shine(95,35);
     }
   }

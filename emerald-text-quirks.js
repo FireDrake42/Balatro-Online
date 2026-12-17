@@ -37,7 +37,7 @@
   if(writer)writer.paint(element,value,key,{motion:options.motion?.()!==false,eligible:options.eligible});else if(element.textContent!==value||element.childNodes.length!==1||element.firstChild.nodeType!==3)element.textContent=value;
   painted.set(element,{raw:text,text:value,key,kind,level,translate,first:element.firstChild,textNode:writer?null:element.firstChild});return true}
   // No DOM attribute/substring inference, no new entropy or game authority.
-  function presented(element,raw,key){const p=painted.get(element);if(!p||p.raw!==String(raw??'')||p.key!==key||!displayed(element))return null;try{if(options.eligible?.()===false)return null}catch(_){return null}if(writer){const receipt=writer.presented(element,key);return receipt&&receipt.text===p.text?receipt:null}return element.childNodes.length===1&&element.firstChild===p.textNode&&p.textNode.nodeType===3&&element.textContent===p.text?Object.freeze({node:element,text:p.text,key:p.key}):null}
+  function presented(element,raw,key){const p=painted.get(element);if(!p||p.raw!==String(raw??'')||p.key!==key)return null;try{if(options.eligible?.()===false)return null}catch(_){return null}if(writer){const receipt=writer.presented(element,key);return receipt&&receipt.text===p.text?receipt:null}if(!displayed(element))return null;return element.childNodes.length===1&&element.firstChild===p.textNode&&p.textNode.nodeType===3&&element.textContent===p.text?Object.freeze({node:element,text:p.text,key:p.key}):null}
   return Object.freeze({choice,paint,presented,estimate:element=>writer?.estimate(element)??null,clear:()=>{choices.clear();painted=new WeakMap();writer?.clear()},size:()=>choices.size});
  }
  return Object.freeze({KINDS,six,sample,decorate,displayed,create});

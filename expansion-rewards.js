@@ -48,9 +48,13 @@
    next.receipts.push({serial:r.serial,category:r.category,matchedTarget:r.matchedTarget,level,coinNumerator,...(payoutVersion===P.CURRENT_PAYOUT_VERSION?{payoutVersion}:{})});
    const baseCoins=r.rewards.coins*1000;next.coinCreditsMilli=add(next.coinCreditsMilli,scaleCoinsMilli(baseCoins+b.coinsMilli,coinNumerator)-baseCoins);for(const k of MONEY)next.bonus[k]=add(next.bonus[k],b[k]);authenticate({emeraldPoker:after,pokerLevelRewards:next},true,policy);return freeze(next)
  }
- function publicPoker(profile){
+ let publicPokerCache=null;
+function publicPoker(profile){
    const poker=data(profile,'emeraldPoker');if(poker===undefined)return null;
-   const view=P.publicState(poker),state=data(profile,'pokerLevelRewards'),r=state===undefined?null:authenticate(profile,false),policy=XP.read(profile.progression),base=r?.baseMilli??BigInt(view.totalPXP)*1000n,extra=r?.bonusMilli??0n;
+   const state=data(profile,'pokerLevelRewards'),progression=profile.progression;
+   const key=[profile,poker,state,progression,poker.phase,poker.completedRounds,poker.totalPXP,poker.round?.serial,poker.round?.revision,poker.receipt?.serial,poker.results,poker.matchedTargets,poker.manualRestoration?.id,state?.version,state?.receipts?.length,state?.bonus?.pxpMilli,state?.coinCreditsMilli,state?.pxpRate];
+   if(publicPokerCache&&publicPokerCache.key.length===key.length&&publicPokerCache.key.every((v,i)=>v===key[i]))return publicPokerCache.result;
+   const view=P.publicState(poker),r=state===undefined?null:authenticate(profile,false),policy=XP.read(progression),base=r?.baseMilli??BigInt(view.totalPXP)*1000n,extra=r?.bonusMilli??0n;
    const units=XP.pokerPaidMilli(base,declared(poker),extra),total=Number(units)/1000,result={...view,basePXP:Number(base)/1000,bonusPXP:Number(extra)/1000,totalPXP:total,...(policy||r?.rate?{totalPXPMilli:String(units)}:{}),level:policy?XP.pokerInfo(units,policy):levelInfo(total)};
    if(state!==undefined&&view.phase==='settled'){
     const row=state.receipts.at(-1);
@@ -59,7 +63,7 @@
      if(r.rate&&row.serial>r.rate.prefixSerial){const [pxp,bonus]=XP.pokerCreditMilli(row.category,b.pxpMilli,true,payoutVersion);rewards.pxp=Number(pxp+bonus)/1000;bonusRewards.pxp=Number(bonus)/1000;}
      rewards.coins=scaleCoinsMilli(view.receipt.rewards.coins*1000+b.coinsMilli,row.coinNumerator)/1000;bonusRewards.coins=rewards.coins-view.receipt.rewards.coins;
      result.receipt={...view.receipt,rewards,levelMultiplier:1+(row.level-1)/100,coinMultiplier:row.coinNumerator/10,bonusRewards};}}
-   return freeze(result)
+   const frozen=freeze(result);publicPokerCache={key,result:frozen};return frozen
  }
  function validateCurrency(profile,expected){const s=data(profile,'expansionCurrency');if(s===undefined){check(!own(profile,'expansionCurrency'),'undefined currency source.');if(expected)check(Object.values(expected).every(n=>n===0),'missing decimal coin conversion ledger.');return true}check(fields(s,['version','sources','coinCreditsHalf','coinRemainderMilli'])&&s.version===1&&record(s.sources)&&Reflect.ownKeys(s.sources).every(k=>typeof k==='string'&&SOURCES.includes(k)&&count(data(s.sources,k)))&&count(s.coinCreditsHalf)&&count(s.coinRemainderMilli)&&s.coinRemainderMilli<500,'invalid decimal coin ledger.');let total=0;for(const k of SOURCES){const v=data(s.sources,k)||0;total=add(total,v);if(expected)check(v===(expected[k]||0),'coin conversion is missing its paired '+k+' source.');}check(s.coinCreditsHalf===Math.floor(total/500)&&s.coinRemainderMilli===total%500,'decimal coin conversion totals disagree.');return true}
  function creditCoins(profile,source,deltaMilli){check(SOURCES.includes(source)&&count(deltaMilli)&&deltaMilli%10===0&&record(profile.progression)&&count(profile.progression.coinsHalf)&&record(profile.progression.faucet),'invalid native hundredth-coin destination.');validateCurrency(profile);if(!deltaMilli)return profile;const s=own(profile,'expansionCurrency')?clone(profile.expansionCurrency):{version:1,sources:{},coinCreditsHalf:0,coinRemainderMilli:0},sourceCarry=add(s.coinRemainderMilli,deltaMilli),nativeCarry=profile.progression.faucet.coinRemainderHundredths??0;check(count(nativeCarry)&&nativeCarry<50,'invalid native coin carry.');const combined=add(nativeCarry,deltaMilli/10),half=Math.floor(combined/50);profile.progression.coinsHalf=add(profile.progression.coinsHalf,half);profile.progression.faucet.coinRemainderHundredths=combined%50;s.sources[source]=add(s.sources[source]||0,deltaMilli);s.coinCreditsHalf=add(s.coinCreditsHalf,Math.floor(sourceCarry/500));s.coinRemainderMilli=sourceCarry%500;profile.expansionCurrency=s;validateCurrency(profile);return profile}

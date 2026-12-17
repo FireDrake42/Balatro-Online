@@ -68,7 +68,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   function stopDrag(){
    const old=drag;drag=null;if(old){old.el.removeAttribute('data-moving-dragged');try{if(old.handle.hasPointerCapture?.(old.pointerId))old.handle.releasePointerCapture(old.pointerId)}catch(_){/* Removed DOM or already-lost capture. */}}
   }
-  function clearOffset(el){el.removeAttribute('data-moving-offset');el.style.removeProperty('--bo-move-x');el.style.removeProperty('--bo-move-y')}
+  function clearOffset(el){if(!el.hasAttribute('data-moving-offset'))return;el.removeAttribute('data-moving-offset');el.style.removeProperty('--bo-move-x');el.style.removeProperty('--bo-move-y')}
   function cleanRecord(el,entry){clearOffset(el);el.removeAttribute('data-moving-edit');el.removeAttribute('data-moving-positioned');el.removeAttribute('data-moving-dragged');entry.handle?.remove()}
   function clearCanvas(){if(canvas){canvas.removeAttribute('data-moving-canvas');canvas.style.removeProperty('--bo-moving-room');canvas=null}}
   function finish(){stopDrag();editing=false;draft=null;snapshot=null;error=''}
@@ -109,7 +109,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
      if(!entry.handle){entry.handle=node('button',_auxValue('aux.moving.handle.'+id,'↕ Move '+label(id)),{'type':'button','data-move-handle':id,'class':'bo-moving-handle','aria-label':_auxValue('aux.moving.handleAria.'+id,'Move '+label(id)+' panel. Arrow keys move 10 pixels; Shift and arrow moves 1 pixel.')});el.append(entry.handle)}
     }else{el.removeAttribute('data-moving-edit');el.removeAttribute('data-moving-positioned');entry.handle?.remove();entry.handle=null}
    }
-   if(found.grid){
+   if(found.grid&&active){
     const area=bounds(found.grid);
     // All eligible panels are siblings in transform space: measure natural boxes first.
     const base=new Map([...found.items].map(([id,el])=>[id,el.getBoundingClientRect()]));

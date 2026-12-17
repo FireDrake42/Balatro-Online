@@ -1446,6 +1446,90 @@
       noteLength:.3, drums:[['kick',[0,2,3.5],.3],['snare',[1,3],.24],['hat',[0,.5,1,1.5,2,2.5,3,3.5],.14]],
       fill:[[3.25,'tick',.22],[3.75,'snare',.2]] },
     49);
+  // Six additional original sixteen-bar pieces (v19-27·c). Each is generated
+  // deterministically from its own root, mode and seed; no clocks or randomness.
+  function extraPiece(id,name,bpm,genre,description,root,mode,seed,palette,level){
+    const scale=mode==='minor'?[0,2,3,5,7,8,10]:[0,2,4,5,7,9,11];
+    const degree=d=>{const n=((d%7)+7)%7;return root+12+scale[n]+12*Math.floor(d/7);};
+    const roots=[0,5,3,4,0,5,1,4], lift=[0,0,2,4];
+    const harmony=Array.from({length:16},(_,bar)=>{
+      const r=roots[bar%8]+(bar>=8?lift[Math.floor((bar-8)/2)%4]:0);
+      const bass=degree(r-7);
+      const chord=[0,2,4,6].map(i=>degree(r+i*2-7));
+      return [bass,chord];
+    });
+    const offsets=[0,0.5,1.25,2,2.75,3.5];
+    const hook=Array.from({length:16},(_,bar)=>{
+      const out=[],base=(seed+bar*5)%7,count=3+(seed+bar)%3;
+      for(let i=0;i<count;i++){
+        const d=base+((i*(seed%3+2)+bar*3)%7);
+        out.push([offsets[(i+bar)%offsets.length],degree(d),i%2?0.5:0.75]);
+      }
+      out.sort((a,b)=>a[0]-b[0]);
+      return out;
+    });
+    const drums=[
+      ['kick',[0,2,2.75],0.3],['snare',[1,3],0.2],
+      ['hat',[0,0.5,1,1.5,2,2.5,3,3.5],0.09],['shaker',[0.25,0.75,1.25,1.75,2.25,2.75,3.25,3.75],0.06]
+    ];
+    if(seed%2)drums.push(['rim',[1.5,3.5],0.12]);
+    else drums.push(['openhat',[3.5],0.1]);
+    const groove={
+      chords:[[0,0.75,0.3],[1.5,0.5,0.24],[2.5,0.6,0.26]],
+      bass:[[0,0,0.7,0.52],[1.5,7,0.4,0.4],[2,0,0.55,0.46],[3,7,0.35,0.38],[3.5,'approach',0.25,0.32]],
+      noteLength:0.5,drums,fill:[[3.5,'rim',0.12],[3.75,'hat',0.07]]
+    };
+    piece(id,name,bpm,genre,description,harmony,hook,palette,groove,level);
+  }
+  extraPiece('honeyed_sunrise','Honeyed Sunrise',100,'honey-soul',
+    'Warm G-major soul: electric piano chords, a glass lead and an upright bass over a soft shaker pulse.',
+    43,'major',3,{chord:'ep',lead:'glass',bass:'upright'},12);
+  extraPiece('lantern_fizz','Lantern Fizz',126,'sparkle-pop',
+    'Bright D-major pop with clavinet comping, an FM lead and a bouncing sequenced bass.',
+    38,'major',5,{chord:'clav',lead:'fm',bass:'sequence'},20);
+  extraPiece('velvet_mantis','Velvet Mantis',88,'mantis-jazz',
+    'E-minor lounge jazz: vibraphone chords, muted brass lead and a quiet sub bass with brushed drums.',
+    40,'minor',7,{chord:'vibes',lead:'muted_brass',bass:'subtle_sub'},24);
+  extraPiece('coral_arcade','Coral Arcade',116,'coral-disco',
+    'A-major disco arcade: bright disco chords, a singing synth lead and a funky round bass.',
+    45,'major',9,{chord:'disco',lead:'synth',bass:'funk'},33);
+  extraPiece('midnight_apiary','Midnight Apiary',104,'hive-soul',
+    'C-minor hive soul: organ chords, a celesta lead and a round bass with a ticking rim groove.',
+    36,'minor',11,{chord:'organ',lead:'celesta',bass:'round'},53);
+  extraPiece('starlit_carousel','Starlit Carousel',134,'carousel-swing',
+    'F-major carousel swing: soft piano chords, a picked lead and a brass bass in a lively shuffle.',
+    41,'major',13,{chord:'soft_piano',lead:'picked',bass:'brass'},56);
+
+  // Original sad story-time piece: slow D-minor piano over soft saw pads and a
+  // quiet sub, 16 bars at 66 BPM (~58 s loop). Hidden from the picker; it is
+  // selected situationally by the run's remaining-hands music roll.
+  piece('fading_light', 'Fading Light', 66, 'sad-story',
+    'Slow D-minor piano melody over soft pads and a quiet sub: a gentle, loopable story-time lament.',
+    [[38,[50,53,57,62]],[34,[46,50,53,58]],[41,[53,57,60,65]],[36,[48,52,55,60]],
+     [43,[55,58,62,67]],[45,[45,49,52,57]],[38,[50,53,57,62]],[45,[45,49,52,55]],
+     [38,[50,53,57,65]],[34,[46,50,53,62]],[41,[53,57,60,67]],[36,[48,52,55,64]],
+     [43,[55,58,62,67]],[45,[45,49,52,57]],[38,[50,53,57,62]],[45,[45,49,52,55]]],
+    [[[0,74,1.5],[1.75,77,1.25],[3.1,76,.8]],
+     [[0,74,1.25],[1.4,72,1.5],[3.05,70,.85]],
+     [[0,69,1.5],[1.65,72,1.1],[2.9,77,1.0]],
+     [[0,76,1.75],[1.9,74,1.1],[3.1,72,.8]],
+     [[0,70,1.4],[1.5,74,1.25],[3.0,79,.9]],
+     [[0,73,1.5],[1.65,76,1.2],[3.05,79,.8]],
+     [[0,74,1.6],[1.75,77,1.2],[3.1,74,.85]],
+     [[0,73,1.8],[1.95,76,1.2],[3.25,69,.7]],
+     [[0,77,1.5],[1.65,76,1.0],[2.85,74,1.1]],
+     [[0,74,1.4],[1.55,70,1.3],[3.0,72,.9]],
+     [[0,72,1.5],[1.65,69,1.2],[3.05,72,.85]],
+     [[0,74,1.5],[1.7,76,1.0],[2.9,72,.95]],
+     [[0,70,1.4],[1.5,74,1.25],[3.0,67,.9]],
+     [[0,69,1.5],[1.65,73,1.2],[3.05,76,.85]],
+     [[0,74,1.8],[1.95,77,1.2],[3.25,74,.75]],
+     [[0,73,1.6],[1.75,69,1.4],[3.3,64,.7]]],
+    {chord:'saw_pad',lead:'soft_piano',bass:'subtle_sub'},
+    {chords:[[0,3.75,0.20],[2.5,1.2,0.10]],
+     bass:[[0,0,1.8,0.46],[2.2,7,1.25,0.30]],
+     noteLength:1.2,drums:[],fill:[]});
+
   // One user-supplied recording, separate from the licensed catalog. BPM is the
   // fallback score's transport grid, not a claim about the recording's tempo.
   const userRecording = {
@@ -1457,7 +1541,7 @@
   tracks.push(userRecording);
   // Hide only picker entries. Their scores and internal fallback IDs are unchanged.
   const hiddenFromPicker = new Set(['arcade_afterburn','roulette_noir','roulette_orbit','casino_neon',
-    'casino_rooftop','poker_rain','poker_smoke','blackjack_double','blackjack_midnight','baccarat_moon']);
+    'casino_rooftop','poker_rain','poker_smoke','blackjack_double','blackjack_midnight','baccarat_moon','fading_light']);
   const addedSoundtracks = additions?.version===1 ? additions.backgrounds : [];
   const catalog = [...tracks.filter(track => !hiddenFromPicker.has(track.id)), ...addedSoundtracks];
   const playerLevel = actual => Number.isInteger(actual) && actual >= 1 && actual <= 100 ? actual : 1;
@@ -1474,6 +1558,13 @@
       !(track.retirePlayerLevel && level >= track.retirePlayerLevel))));
     return listedByLevel.get(level);
   }
+  const sceneRecordings = [
+    {id: 'frenzy_recording', name: 'Chipcore Frenzy', src: 'frenzy-recording.mp3', verified: true, scene: 'frenzy', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: 'fb86a26501235fc880b82369cb60b22573053fca9cdf32fb92c6a2ea24efca08', integrity: 'sha256-+4aiZQEjX8iAuCNpy2CyJXMFP8qc3zL7ksai6iTvygg=', onlineRecording: true, duration: 172.92, bytes: 5533440, composer: 'psychronic', attribution: 'Dani-supplied recording; filename suggests Pixabay artist psychronic, “Chipcore Frenzy” (id 493953); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
+    {id: 'celestial_pack', name: 'Interstellar Chase (Theme with Glitchy Synths)', src: 'celestial-pack.mp3', verified: true, scene: 'celestial_pack', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: '94b1cbbb44dcacc9e3caf38f3eb7a8c24d6cb729066f187dad1fb821dd757557', integrity: 'sha256-lLHLu0TcrMnjyvOPPreowk1stykGbxh9rR+4Id11dVc=', onlineRecording: true, duration: 180.504, bytes: 5776128, composer: 'desifreemusic', attribution: 'Dani-supplied recording; filename suggests Pixabay artist desifreemusic, “Interstellar Chase (Theme with Glitchy Synths)” (id 385801); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
+    {id: 'arcana_pack', name: 'The Wisdom of the Tarrots', src: 'arcana-pack.mp3', verified: true, scene: 'arcana_pack', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: 'c0937e52fed85c1752af101ec413fc7a6970de938f4264c8726c7762fb844456', integrity: 'sha256-wJN+Uv7YXBdSrxAexBP8emlw3pOPQmTIcmx3YvuERFY=', onlineRecording: true, duration: 117.368, bytes: 3755781, composer: 'vishiv', attribution: 'Dani-supplied recording; filename suggests Pixabay artist vishiv, “The Wisdom of the Tarrots” (id 386090); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
+    {id: 'spectral_pack', name: 'Spectral Reverie (Ensoñación Espectral)', src: 'spectral-pack.mp3', verified: true, scene: 'spectral_pack', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: 'd958580a77f1641e4a7bd592229886383a9be432fbfb2c35de48521aa22a933a', integrity: 'sha256-2VhYCnfxZB5Ke9WSIpiGODqb5DL7+yw13khSGqIqkzo=', onlineRecording: true, duration: 349.896, bytes: 11196672, composer: 'iuvenis', attribution: 'Dani-supplied recording; filename suggests Pixabay artist iuvenis, “Spectral Reverie (Ensoñación Espectral)” (id 288136); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
+    {id: 'bug_pack', name: 'Bugs Attack', src: 'bug-pack.mp3', verified: true, scene: 'bug_pack', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: 'e763c59c10b06063d3e1fb754c7df43991b531fa919b86c7ba6f4a326ebbfc67', integrity: 'sha256-52PFnBCwYGPT4ft1TH30OZG1MfqRm4bHum9KMm67/Gc=', onlineRecording: true, duration: 40.829, bytes: 1306540, composer: 'armotonic', attribution: 'Dani-supplied recording; filename suggests Pixabay artist armotonic, “Bugs Attack” (id 201314); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
+  ];
   return freeze({ version: 1, scenes: ['table', 'boss', 'final_boss'], tracks, scores, licensed,
-    licensedTracks, userRecording, addedSoundtracks, tracksForPlayerLevel });
+    licensedTracks, sceneRecordings, userRecording, addedSoundtracks, tracksForPlayerLevel });
 });
