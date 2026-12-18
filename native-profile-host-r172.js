@@ -134,7 +134,7 @@
     const runOwned=history=>validateWith(history,()=>{
     for(const key of keys)bank(key,before[key]);image(before);check(journalClear(),'paired native journal requires explicit recovery');
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run,p:JSON.stringify(c.profile),r:JSON.stringify(c.run)},at=options.now();check(Number.isSafeInteger(at)&&at>=0&&at<=8640000000000000,'invalid actual native acceptance time');let phase=null;
-    function guard(frame){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
+    function guard(frame,full=true){if(frame)phase=frame;sourceFence?.();extraGuard?.(phase,full);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&(full===false||(JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r)),'whole live candidate changed before native confirmation');options.assertContext(context);options.assertIntent?.(intent);}
     function confirm(prepared,history,stage){
          if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared),rankProof=rankWitnessPostimages.get(prepared),kartProof=kartPostimages.get(prepared),kartClockProof=kartCursorPostimages.get(prepared);interestProofs.delete(prepared);rankWitnessPostimages.delete(prepared);kartPostimages.delete(prepared);kartCursorPostimages.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);assertRankWitness(c.run,proposedRun,rankProof);assertKartTransition(c.run,proposedRun,kartProof);assertKartCursor(c.run,proposedRun,kartClockProof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
        const grant=rankCoinPostimages.get(prepared);rankCoinPostimages.delete(prepared);
@@ -152,7 +152,7 @@
      const paidRecord=nextProfile.faucetChatAuthority,paidPermit=paidRecord&&permitByNonce.get(paidRecord.nonce),paidLocal=paidPermit&&permits.get(paidPermit);if(paidLocal?.started&&paidRecord.phase==='closed'&&paidRecord.outcome==='paid')paidLocal.paid=true;
      return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:true};
      }
-     activeGuard=guard;try{
+     activeGuard=frame=>guard(frame,false);try{
       guard();const ctx={slot,at,context,before:Object.freeze({...before}),levelAtIntent:intent?.levelAtIntent??c.profile.progression.level,session:intent?.session,sequence:intent?.sequence};
       const projected=make({profile:copy(c.profile),run:copy(c.run)},ctx,!!preview);
       if(!preview||projected.accepted===false)return confirm(projected,history,stageRun);
@@ -167,7 +167,7 @@
        const reenter=stage=>{
         preview.assertCurrent();guard();
         for(const key of keys)check(storage.getItem(key)===before[key],'the original preimage changed after preview');
-        const finish=history=>validateWith(history,()=>{activeGuard=guard;
+        const finish=history=>validateWith(history,()=>{activeGuard=frame=>guard(frame,false);
          try{guard();preview.assertCurrent();const prepared=prepare();preview.assertCurrent();return confirm(prepared,history,stage);}
          finally{activeGuard=null;}
         });
@@ -249,8 +249,8 @@
     check(options.validateLiveImage(c,before)===true,'whole live Bankroll owner image changed');
     const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run},runJSON=JSON.stringify(c.run);
     let profileJSON=JSON.stringify(c.profile),phase;
-    function guard(frame){if(frame)phase=frame;extraGuard?.(phase);const live=options.get();selected(live,intent);
-     check(live.profile===seen.profile&&live.run===seen.run&&JSON.stringify(live.profile)===profileJSON&&JSON.stringify(live.run)===runJSON,'whole live Bankroll owner changed');options.assertContext(context);options.assertIntent(intent);}
+    function guard(frame,full=true){if(frame)phase=frame;extraGuard?.(phase,full);const live=options.get();selected(live,intent);
+     check(live.profile===seen.profile&&live.run===seen.run&&(full===false||(JSON.stringify(live.profile)===profileJSON&&JSON.stringify(live.run)===runJSON)),'whole live Bankroll owner changed');options.assertContext(context);options.assertIntent(intent);}
     const p=JSON.parse(before[PROFILE]),prior=BR.read(p),active=prior?.active;
     const identity=(a,revision)=>JSON.stringify([slot,context,revision,a.project,a.startedAt]);
     const clockId=active?identity(active,prior.revision):null,wall=options.now(),mono=options.monotonic();
@@ -258,7 +258,7 @@
     const at=command.kind==='start'?wall:sample.at;
     const paidBefore=Object.freeze({...before,...Object.fromEntries(M.NFT.BUILD_KEYS.map(key=>[key,storage.getItem(key)]))});
     const plan=options.projectBuild(paidBefore,context,command,at),next=plan.next;
-    activeGuard=guard;try{guard();
+    activeGuard=frame=>guard(frame,false);try{guard();
      if(!next.accepted){if(clockId&&next.reason==='not-due')bankrollClock={id:clockId,sample};return {...next,committed:false};}
      // Start from canonical storage, not live presentation drift. Preserve the
      // exact unchanged RUN/settings raw strings, including whitespace/null.
@@ -291,12 +291,12 @@
   function authorityOnly(command,intent){
    authorityDependency();check(typeof options.applyAuthority==='function'&&typeof options.authorityReady==='function','exact field-only original ACK adapter required');check(intent&&typeof options.assertIntent==='function','complete actual native origin required');options.assertIntent(intent);const queuedSlot=selected(options.get(),intent);
    const job=tail.then(()=>options.withLocks(()=>{if(options.authorityReady()!==true||publicationBarriers.size)authorityDeferred();writable();options.assertIntent(intent);const {c,before}=authorityBefore(),context=options.context();check(same(selected(c,intent),queuedSlot),'queued authority slot changed');options.assertContext(context);const extraGuard=options.captureFence?.(c),seen={profile:c.profile,run:c.run,p:JSON.stringify(c.profile),r:JSON.stringify(c.run)},beforeLive={p:JSON.stringify(stripAuthority(c.profile)),r:JSON.stringify(stripAuthority(c.run))};let phase=null;
-    function guard(frame){if(frame)phase=frame;extraGuard?.(phase);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r,'whole live image changed during authority confirmation');options.assertContext(context);options.assertIntent(intent);}
+    function guard(frame,full=true){if(frame)phase=frame;extraGuard?.(phase,full);const latest=options.get();selected(latest,intent);check(latest.profile===seen.profile&&latest.run===seen.run&&(full===false||(JSON.stringify(latest.profile)===seen.p&&JSON.stringify(latest.run)===seen.r)),'whole live image changed during authority confirmation');options.assertContext(context);options.assertIntent(intent);}
     const p=JSON.parse(before[PROFILE]),r=before[RUN]===null?null:JSON.parse(before[RUN]),record=authorityRecord(p,r);let proof={};
     if(!command.recoveryProof&&(command.op==='retire-chat'||command.op==='cancel-reservation')){const local=permitData(command.permit,intent,true);check(same(local.record,record),'retirement permit is stale');check(command.op==='retire-chat'?record.phase==='chat':record.phase==='reserved'&&!local.started,'producer already started; cancellation is not proven');proof={chat:record.phase==='chat',noCommit:record.phase==='reserved',recovered:local.epoch!==intent.epoch};}
     if(command.recoveryProof){const recovery=permits.get(command.recoveryProof);check(recovery?.recovery===true&&recovery.owner===intent.owner&&same(recovery.record,record),'original recovery/handoff proof required');proof={chat:record.phase==='chat',noCommit:record.phase==='reserved',recovered:true};}
     if(command.op==='begin-chat'){const view=options.authorityView?.();check(view&&view===command.view&&authorityModule.validView(view,view.contextKey),'locked game-owned visible binding changed');}const next=authorityRegistrationForHost.transition(p,r,{...command,nonce:command.nonce||options.token()},intent,proof);p[authorityKey]=next;if(r!==null)r[authorityKey]=copy(next);check(same(stripAuthority(p),stripAuthority(JSON.parse(before[PROFILE])))&&same(stripAuthority(r),stripAuthority(before[RUN]===null?null:JSON.parse(before[RUN]))),'metadata touched a non-authority field');const after={[PROFILE]:JSON.stringify(p),[RUN]:r===null?null:JSON.stringify(r),[SETTINGS]:before[SETTINGS]};for(const key of KEYS)bank(key,after[key]);image(after);
-     activeGuard=guard;try{guard();
+     activeGuard=frame=>guard(frame,false);try{guard();
       // Only the stopped, verified no-commit recovery uses the compact pair.
       // Live permits, paid producers and all other authority writes stay v1.
       if(command.op==='cancel-reservation'&&command.recoveryProof&&proof.recovered===true&&proof.noCommit===true&&authorityRegistrationForHost.ordinal(p)===record.ordinalBefore&&!authorityRegistrationForHost.isLocallyActive(intent.owner,record.nonce))tx.commitCompact({context,before,after});
