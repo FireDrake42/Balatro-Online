@@ -144,7 +144,7 @@ function claimable(f){return f.claimable===true&&api.canNotify?.()!==false}
 function faucetNotice(f){
  const old=$('#faucet-ready-notice');if(!f||progress().level<28||!claimable(f)||document.hidden){old?.remove();return}
  const key=[progress().faucet.lastClaimAt,progress().faucet.nextClaimAt,progress().faucet.totalClaims].join(':');if(faucetNotified.has(key)||old)return;
- faucetNotified.add(key);const el=document.createElement('button');el.type='button';el.id='faucet-ready-notice';el.className='faucet-ready-notice';el.dataset.levelAction='faucet';el.setAttribute('role','status');el.textContent='Faucet ready · Open Faucet →';document.body.append(el);
+ faucetNotified.add(key);const el=document.createElement('button');el.type='button';el.id='faucet-ready-notice';el.className='faucet-ready-notice';el.dataset.levelAction='faucet';el.setAttribute('role','status');_auxSetText(el,'uiC.faucet.readyNotice','Faucet ready · Open Faucet →');document.body.append(el);
 }
 // Read-only canonical claim projection. No attempt, payment or new clock.
 function faucetShown(){return api?.faucetView?.()!==false;}

@@ -1588,90 +1588,742 @@
       else { c.forever = false; c.bannedUntil = now + [0, DAY_MS, WEEK_MS, MONTH_MS][stage]; }
       return {conduct: c, warning: 3, banned: true, banStage: stage};
     }
-    // Original SVG art generator: every pet gets a distinct, deterministic portrait.
+    // Original SVG art generator: every pet draws its own animal, deterministically.
     function xmlEscape(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
-    function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
+    function hashStr(s) { var h = 2166136261; for (var i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return h >>> 0; }
     function hsl(h, s, l) { return 'hsl(' + (((h % 360) + 360) % 360) + ' ' + s + '% ' + l + '%)'; }
+    function pn(v) { return String(Math.round(v * 10) / 10); }
+
+    // Named companions resolve by name; original pets resolve by their species' animal word.
+    var PET_NAMED = { navi: 'fairy', mothim: 'moth', bee: 'bee', mantis: 'mantis', dialga: 'dragon', krillion: 'krill', rayquaza: 'serpent', jade: 'dolphin', dratini: 'serpent', venipede: 'centipede', corphish: 'crayfish', eelektrik: 'eel', tatsugiri: 'fish', ledyba: 'ladybug' };
+    var PET_ALIAS = { fox: 'fox', otter: 'otter', pufflet: 'pufflet', alpaca: 'alpaca', tortoise: 'tortoise', pony: 'pony', dormouse: 'dormouse', puffquail: 'quail', capybara: 'capybara', fawn: 'deer', hedgehog: 'hedgehog', rook: 'rook', tapir: 'tapir', puff: 'puff', skimmer: 'skimmer', chinchilla: 'chinchilla', snail: 'snail', lemur: 'lemur', finch: 'finch', huglet: 'huglet', skater: 'skater', ray: 'ray', seal: 'seal', pup: 'pup', badger: 'badger', wombat: 'wombat', mammoth: 'mammoth', rabbit: 'rabbit', moose: 'moose', ram: 'ram', penguin: 'penguin', paca: 'paca', ibis: 'ibis', bean: 'bean', chick: 'chick', sloth: 'sloth', yak: 'yak', jelly: 'jellyfish', panda: 'panda', hare: 'hare', ferret: 'ferret', duckling: 'duck', gecko: 'gecko', stoat: 'stoat', terrier: 'terrier', swallow: 'swallow', doodle: 'doodle', bouncer: 'bouncer', cricket: 'cricket', piglet: 'pig', dodo: 'dodo', pangolin: 'pangolin', quokka: 'quokka', bison: 'bison', armadillo: 'armadillo', squirrel: 'squirrel', goose: 'goose', ostrich: 'ostrich', pigeon: 'pigeon', turtle: 'turtle', platypus: 'platypus', chameleon: 'chameleon', swan: 'swan', puffin: 'puffin', kangaroo: 'kangaroo', roller: 'roller', grifflet: 'griffin', fennec: 'fennec', walrus: 'walrus', cormorant: 'cormorant', boar: 'boar', mouse: 'mouse', newt: 'newt', salamander: 'salamander', raccoon: 'raccoon', hippo: 'hippo', albatross: 'albatross', floof: 'floof', llama: 'llama' };
+    function animalFor(pet) {
+      var p = pet || {};
+      var nameTokens = String(p.name || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ');
+      var i;
+      if (p.kind === 'named') { for (i = 0; i < nameTokens.length; i += 1) if (PET_NAMED[nameTokens[i]]) return PET_NAMED[nameTokens[i]]; }
+      var spTokens = String(p.species || '').toLowerCase().replace(/[^a-z]+/g, ' ').trim().split(' ');
+      for (i = spTokens.length - 1; i >= 0; i -= 1) if (PET_ALIAS[spTokens[i]]) return PET_ALIAS[spTokens[i]];
+      for (i = 0; i < nameTokens.length; i += 1) if (PET_ALIAS[nameTokens[i]]) return PET_ALIAS[nameTokens[i]];
+      for (i = 0; i < nameTokens.length; i += 1) if (PET_NAMED[nameTokens[i]]) return PET_NAMED[nameTokens[i]];
+      return 'critter';
+    }
+
+    function petEye(P, x, y, rx, ry, look) {
+      var dx = ((look >>> 13) % 3) - 1;
+      var px = x + dx * rx * 0.18, py = y + ry * 0.08;
+      return '<ellipse cx="' + pn(x) + '" cy="' + pn(y) + '" rx="' + pn(rx) + '" ry="' + pn(ry) + '" fill="' + P.white + '"/>' +
+        '<circle cx="' + pn(px) + '" cy="' + pn(py) + '" r="' + pn(Math.max(2.2, rx * 0.52)) + '" fill="' + P.ink + '"/>' +
+        '<circle cx="' + pn(px - rx * 0.16) + '" cy="' + pn(py - ry * 0.2) + '" r="' + pn(Math.max(1.2, rx * 0.18)) + '" fill="' + P.white + '"/>';
+    }
+    function petFace(P, h, o) {
+      o = o || {};
+      var ax = P.ax, ay = P.ay, ar = P.ar;
+      var ex = o.ex === undefined ? 0.42 : o.ex, ey = o.ey === undefined ? 0.06 : o.ey;
+      var erx = o.erx === undefined ? 0.3 : o.erx, ery = o.ery === undefined ? 0.34 : o.ery;
+      var y = ay + ey * ar, rx = Math.max(4, erx * ar), ry = Math.max(5, ery * ar);
+      var out = petEye(P, ax - ex * ar, y, rx, ry, h) + petEye(P, ax + ex * ar, y, rx, ry, h);
+      if (o.cheeks !== false) {
+        out += '<ellipse cx="' + pn(ax - 0.82 * ar) + '" cy="' + pn(y + 0.44 * ar) + '" rx="' + pn(Math.max(2.5, 0.14 * ar)) + '" ry="' + pn(Math.max(2, 0.09 * ar)) + '" fill="' + P.accent + '" opacity="0.55"/>';
+        out += '<ellipse cx="' + pn(ax + 0.82 * ar) + '" cy="' + pn(y + 0.44 * ar) + '" rx="' + pn(Math.max(2.5, 0.14 * ar)) + '" ry="' + pn(Math.max(2, 0.09 * ar)) + '" fill="' + P.accent + '" opacity="0.55"/>';
+      }
+      if (o.mouth !== false) out += '<path d="M' + pn(ax - 0.16 * ar) + ' ' + pn(y + 0.52 * ar) + ' Q' + pn(ax) + ' ' + pn(y + 0.7 * ar) + ' ' + pn(ax + 0.16 * ar) + ' ' + pn(y + 0.52 * ar) + '" stroke="' + P.ink + '" stroke-width="' + pn(Math.max(2, 0.07 * ar)) + '" fill="none" stroke-linecap="round"/>';
+      return out;
+    }
+
+    // Signature parts, keyed by feature name: [part, draw(P)].
+    var PET_FEATURES = {
+      'ear:pointy': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.66 * ar) + ' ' + pn(ay - 0.45 * ar) + ' L' + pn(ax - 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' L' + pn(ax - 0.22 * ar) + ' ' + pn(ay - 0.82 * ar) + ' Z" fill="' + P.base + '"/>' +
+          '<path d="M' + pn(ax + 0.66 * ar) + ' ' + pn(ay - 0.45 * ar) + ' L' + pn(ax + 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' L' + pn(ax + 0.22 * ar) + ' ' + pn(ay - 0.82 * ar) + ' Z" fill="' + P.base + '"/>'; }],
+      'ear:round': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<circle cx="' + pn(ax - 0.72 * ar) + '" cy="' + pn(ay - 0.72 * ar) + '" r="' + pn(0.3 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax - 0.72 * ar) + '" cy="' + pn(ay - 0.72 * ar) + '" r="' + pn(0.15 * ar) + '" fill="' + P.accent + '" opacity="0.5"/>' +
+          '<circle cx="' + pn(ax + 0.72 * ar) + '" cy="' + pn(ay - 0.72 * ar) + '" r="' + pn(0.3 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax + 0.72 * ar) + '" cy="' + pn(ay - 0.72 * ar) + '" r="' + pn(0.15 * ar) + '" fill="' + P.accent + '" opacity="0.5"/>'; }],
+      'ear:long': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.42 * ar) + '" cy="' + pn(ay - 1.15 * ar) + '" rx="' + pn(0.2 * ar) + '" ry="' + pn(0.62 * ar) + '" transform="rotate(-12 ' + pn(ax - 0.42 * ar) + ' ' + pn(ay - 1.15 * ar) + ')" fill="' + P.base + '"/>' +
+          '<ellipse cx="' + pn(ax - 0.42 * ar) + '" cy="' + pn(ay - 1.12 * ar) + '" rx="' + pn(0.1 * ar) + '" ry="' + pn(0.42 * ar) + '" transform="rotate(-12 ' + pn(ax - 0.42 * ar) + ' ' + pn(ay - 1.12 * ar) + ')" fill="' + P.accent + '" opacity="0.55"/>' +
+          '<ellipse cx="' + pn(ax + 0.42 * ar) + '" cy="' + pn(ay - 1.15 * ar) + '" rx="' + pn(0.2 * ar) + '" ry="' + pn(0.62 * ar) + '" transform="rotate(12 ' + pn(ax + 0.42 * ar) + ' ' + pn(ay - 1.15 * ar) + ')" fill="' + P.base + '"/>' +
+          '<ellipse cx="' + pn(ax + 0.42 * ar) + '" cy="' + pn(ay - 1.12 * ar) + '" rx="' + pn(0.1 * ar) + '" ry="' + pn(0.42 * ar) + '" transform="rotate(12 ' + pn(ax + 0.42 * ar) + ' ' + pn(ay - 1.12 * ar) + ')" fill="' + P.accent + '" opacity="0.55"/>'; }],
+      'ear:big': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<circle cx="' + pn(ax - 0.8 * ar) + '" cy="' + pn(ay - 0.7 * ar) + '" r="' + pn(0.42 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax - 0.8 * ar) + '" cy="' + pn(ay - 0.7 * ar) + '" r="' + pn(0.24 * ar) + '" fill="' + P.accent + '" opacity="0.5"/>' +
+          '<circle cx="' + pn(ax + 0.8 * ar) + '" cy="' + pn(ay - 0.7 * ar) + '" r="' + pn(0.42 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax + 0.8 * ar) + '" cy="' + pn(ay - 0.7 * ar) + '" r="' + pn(0.24 * ar) + '" fill="' + P.accent + '" opacity="0.5"/>'; }],
+      'ear:huge': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.85 * ar) + '" cy="' + pn(ay - 0.85 * ar) + '" rx="' + pn(0.34 * ar) + '" ry="' + pn(0.8 * ar) + '" transform="rotate(-24 ' + pn(ax - 0.85 * ar) + ' ' + pn(ay - 0.85 * ar) + ')" fill="' + P.base + '"/>' +
+          '<ellipse cx="' + pn(ax - 0.85 * ar) + '" cy="' + pn(ay - 0.8 * ar) + '" rx="' + pn(0.18 * ar) + '" ry="' + pn(0.5 * ar) + '" transform="rotate(-24 ' + pn(ax - 0.85 * ar) + ' ' + pn(ay - 0.8 * ar) + ')" fill="' + P.accent + '" opacity="0.5"/>' +
+          '<ellipse cx="' + pn(ax + 0.85 * ar) + '" cy="' + pn(ay - 0.85 * ar) + '" rx="' + pn(0.34 * ar) + '" ry="' + pn(0.8 * ar) + '" transform="rotate(24 ' + pn(ax + 0.85 * ar) + ' ' + pn(ay - 0.85 * ar) + ')" fill="' + P.base + '"/>' +
+          '<ellipse cx="' + pn(ax + 0.85 * ar) + '" cy="' + pn(ay - 0.8 * ar) + '" rx="' + pn(0.18 * ar) + '" ry="' + pn(0.5 * ar) + '" transform="rotate(24 ' + pn(ax + 0.85 * ar) + ' ' + pn(ay - 0.8 * ar) + ')" fill="' + P.accent + '" opacity="0.5"/>'; }],
+      'ear:tiny': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<circle cx="' + pn(ax - 0.78 * ar) + '" cy="' + pn(ay - 0.66 * ar) + '" r="' + pn(0.15 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax + 0.78 * ar) + '" cy="' + pn(ay - 0.66 * ar) + '" r="' + pn(0.15 * ar) + '" fill="' + P.base + '"/>'; }],
+      'ear:small': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<circle cx="' + pn(ax - 0.7 * ar) + '" cy="' + pn(ay - 0.66 * ar) + '" r="' + pn(0.2 * ar) + '" fill="' + P.base + '"/><circle cx="' + pn(ax + 0.7 * ar) + '" cy="' + pn(ay - 0.66 * ar) + '" r="' + pn(0.2 * ar) + '" fill="' + P.base + '"/>'; }],
+      'ear:floppy': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.86 * ar) + '" cy="' + pn(ay - 0.25 * ar) + '" rx="' + pn(0.22 * ar) + '" ry="' + pn(0.42 * ar) + '" transform="rotate(18 ' + pn(ax - 0.86 * ar) + ' ' + pn(ay - 0.25 * ar) + ')" fill="' + P.base + '"/>' +
+          '<ellipse cx="' + pn(ax + 0.86 * ar) + '" cy="' + pn(ay - 0.25 * ar) + '" rx="' + pn(0.22 * ar) + '" ry="' + pn(0.42 * ar) + '" transform="rotate(-18 ' + pn(ax + 0.86 * ar) + ' ' + pn(ay - 0.25 * ar) + ')" fill="' + P.base + '"/>'; }],
+      'ear:leaf': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.6 * ar) + ' ' + pn(ay - 0.5 * ar) + ' C' + pn(ax - 1.15 * ar) + ' ' + pn(ay - 0.9 * ar) + ' ' + pn(ax - 1.05 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 0.55 * ar) + ' ' + pn(ay - 1.25 * ar) + ' Z" fill="' + P.base + '"/>' +
+          '<path d="M' + pn(ax + 0.6 * ar) + ' ' + pn(ay - 0.5 * ar) + ' C' + pn(ax + 1.15 * ar) + ' ' + pn(ay - 0.9 * ar) + ' ' + pn(ax + 1.05 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 0.55 * ar) + ' ' + pn(ay - 1.25 * ar) + ' Z" fill="' + P.base + '"/>'; }],
+      'ear:perky': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.66 * ar) + ' ' + pn(ay - 0.55 * ar) + ' L' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 1.4 * ar) + ' L' + pn(ax - 0.3 * ar) + ' ' + pn(ay - 0.85 * ar) + ' Z" fill="' + P.base + '"/>' +
+          '<path d="M' + pn(ax + 0.66 * ar) + ' ' + pn(ay - 0.55 * ar) + ' L' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 1.4 * ar) + ' L' + pn(ax + 0.3 * ar) + ' ' + pn(ay - 0.85 * ar) + ' Z" fill="' + P.base + '"/>'; }],
+      'ear:tuft': ['ear', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.66 * ar) + ' ' + pn(ay - 0.45 * ar) + ' L' + pn(ax - 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' L' + pn(ax - 0.22 * ar) + ' ' + pn(ay - 0.82 * ar) + ' Z" fill="' + P.base + '"/>' +
+          '<path d="M' + pn(ax + 0.66 * ar) + ' ' + pn(ay - 0.45 * ar) + ' L' + pn(ax + 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' L' + pn(ax + 0.22 * ar) + ' ' + pn(ay - 0.82 * ar) + ' Z" fill="' + P.base + '"/>' +
+          '<path d="M' + pn(ax - 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' l' + pn(-0.12 * ar) + ' ' + pn(-0.3 * ar) + ' M' + pn(ax + 0.78 * ar) + ' ' + pn(ay - 1.42 * ar) + ' l' + pn(0.12 * ar) + ' ' + pn(-0.3 * ar) + '" stroke="' + P.dark + '" stroke-width="2.5" stroke-linecap="round" fill="none"/>'; }],
+      'antlers': ['antler', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.3 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.3 * ar) + ' ' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 0.85 * ar) + ' ' + pn(ay - 1.8 * ar) + ' M' + pn(ax - 0.52 * ar) + ' ' + pn(ay - 1.32 * ar) + ' l' + pn(-0.28 * ar) + ' ' + pn(-0.05 * ar) + ' M' + pn(ax - 0.68 * ar) + ' ' + pn(ay - 1.52 * ar) + ' l' + pn(0.05 * ar) + ' ' + pn(-0.3 * ar) + '" stroke="' + P.dark + '" stroke-width="5" stroke-linecap="round" fill="none"/>' +
+          '<path d="M' + pn(ax + 0.3 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.3 * ar) + ' ' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 0.85 * ar) + ' ' + pn(ay - 1.8 * ar) + ' M' + pn(ax + 0.52 * ar) + ' ' + pn(ay - 1.32 * ar) + ' l' + pn(0.28 * ar) + ' ' + pn(-0.05 * ar) + ' M' + pn(ax + 0.68 * ar) + ' ' + pn(ay - 1.52 * ar) + ' l' + pn(-0.05 * ar) + ' ' + pn(-0.3 * ar) + '" stroke="' + P.dark + '" stroke-width="5" stroke-linecap="round" fill="none"/>'; }],
+      'antlers:moose': ['antler', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.35 * ar) + ' ' + pn(ay - 0.8 * ar) + ' C' + pn(ax - 1.0 * ar) + ' ' + pn(ay - 1.1 * ar) + ' ' + pn(ax - 1.35 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 1.25 * ar) + ' ' + pn(ay - 1.85 * ar) + ' C' + pn(ax - 1.1 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax - 1.0 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 1.65 * ar) + ' C' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 1.35 * ar) + ' ' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 1.2 * ar) + ' ' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.15 * ar) + ' Z" fill="' + P.dark + '"/>' +
+          '<path d="M' + pn(ax + 0.35 * ar) + ' ' + pn(ay - 0.8 * ar) + ' C' + pn(ax + 1.0 * ar) + ' ' + pn(ay - 1.1 * ar) + ' ' + pn(ax + 1.35 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 1.25 * ar) + ' ' + pn(ay - 1.85 * ar) + ' C' + pn(ax + 1.1 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax + 1.0 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 1.65 * ar) + ' C' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 1.35 * ar) + ' ' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 1.2 * ar) + ' ' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.15 * ar) + ' Z" fill="' + P.dark + '"/>'; }],
+      'horn:ram': ['horn', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 0.65 * ar) + ' C' + pn(ax - 1.35 * ar) + ' ' + pn(ay - 0.9 * ar) + ' ' + pn(ax - 1.3 * ar) + ' ' + pn(ay + 0.1 * ar) + ' ' + pn(ax - 0.82 * ar) + ' ' + pn(ay - 0.02 * ar) + '" stroke="' + P.dark + '" stroke-width="7" fill="none" stroke-linecap="round"/>' +
+          '<path d="M' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 0.65 * ar) + ' C' + pn(ax + 1.35 * ar) + ' ' + pn(ay - 0.9 * ar) + ' ' + pn(ax + 1.3 * ar) + ' ' + pn(ay + 0.1 * ar) + ' ' + pn(ax + 0.82 * ar) + ' ' + pn(ay - 0.02 * ar) + '" stroke="' + P.dark + '" stroke-width="7" fill="none" stroke-linecap="round"/>'; }],
+      'horn:yak': ['horn', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax - 0.8 * ar) + ' ' + pn(ay - 1.4 * ar) + ' ' + pn(ax - 1.05 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax - 0.95 * ar) + ' ' + pn(ay - 1.85 * ar) + ' M' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.8 * ar) + ' ' + pn(ay - 1.4 * ar) + ' ' + pn(ax + 1.05 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax + 0.95 * ar) + ' ' + pn(ay - 1.85 * ar) + '" stroke="' + P.light + '" stroke-width="6" fill="none" stroke-linecap="round"/>'; }],
+      'horn:bison': ['horn', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 0.8 * ar) + ' C' + pn(ax - 0.95 * ar) + ' ' + pn(ay - 1.0 * ar) + ' ' + pn(ax - 1.05 * ar) + ' ' + pn(ay - 0.55 * ar) + ' ' + pn(ax - 0.78 * ar) + ' ' + pn(ay - 0.4 * ar) + ' M' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 0.8 * ar) + ' C' + pn(ax + 0.95 * ar) + ' ' + pn(ay - 1.0 * ar) + ' ' + pn(ax + 1.05 * ar) + ' ' + pn(ay - 0.55 * ar) + ' ' + pn(ax + 0.78 * ar) + ' ' + pn(ay - 0.4 * ar) + '" stroke="' + P.dark + '" stroke-width="6" fill="none" stroke-linecap="round"/>'; }],
+      'tail:bushy': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.75 * brx) + ' ' + pn(by + 0.35 * bry) + ' C' + pn(bx + 1.75 * brx) + ' ' + pn(by - 0.3 * bry) + ' ' + pn(bx + 1.95 * brx) + ' ' + pn(by + 0.85 * bry) + ' ' + pn(bx + 1.0 * brx) + ' ' + pn(by + 0.85 * bry) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(bx + 1.05 * brx) + ' ' + pn(by + 0.45 * bry) + ' C' + pn(bx + 1.5 * brx) + ' ' + pn(by + 0.1 * bry) + ' ' + pn(bx + 1.65 * brx) + ' ' + pn(by + 0.55 * bry) + ' ' + pn(bx + 1.25 * brx) + ' ' + pn(by + 0.65 * bry) + '" stroke="' + P.light + '" stroke-width="4" fill="none" opacity="0.6" stroke-linecap="round"/>'; }],
+      'tail:bigcurl': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.4 * bry) + ' C' + pn(bx + 1.8 * brx) + ' ' + pn(by - 0.3 * bry) + ' ' + pn(bx + 1.5 * brx) + ' ' + pn(by - 2.0 * bry) + ' ' + pn(bx + 0.35 * brx) + ' ' + pn(by - 1.5 * bry) + ' C' + pn(bx + 0.9 * brx) + ' ' + pn(by - 1.3 * bry) + ' ' + pn(bx + 1.0 * brx) + ' ' + pn(by - 0.8 * bry) + ' ' + pn(bx + 0.9 * brx) + ' ' + pn(by - 0.3 * bry) + '" stroke="' + P.accent + '" stroke-width="' + pn(0.42 * brx) + '" fill="none" stroke-linecap="round"/>' +
+          '<path d="M' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.1 * bry) + ' C' + pn(bx + 1.5 * brx) + ' ' + pn(by - 0.5 * bry) + ' ' + pn(bx + 1.3 * brx) + ' ' + pn(by - 1.4 * bry) + ' ' + pn(bx + 0.55 * brx) + ' ' + pn(by - 1.35 * bry) + '" stroke="' + P.light + '" stroke-width="' + pn(0.16 * brx) + '" fill="none" opacity="0.55" stroke-linecap="round"/>'; }],
+      'tail:thick': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.5 * bry) + ' C' + pn(bx + 1.7 * brx) + ' ' + pn(by + 0.9 * bry) + ' ' + pn(bx + 1.65 * brx) + ' ' + pn(by + 0.15 * bry) + ' ' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.2 * bry) + ' Z" fill="' + P.dark + '"/>'; }],
+      'tail:thin': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.95 * brx) + ' ' + pn(by + 0.5 * bry) + ' C' + pn(bx + 1.55 * brx) + ' ' + pn(by + 0.3 * bry) + ' ' + pn(bx + 1.55 * brx) + ' ' + pn(by + 1.05 * bry) + ' ' + pn(bx + 1.2 * brx) + ' ' + pn(by + 1.15 * bry) + '" stroke="' + P.dark + '" stroke-width="4" fill="none" stroke-linecap="round"/>'; }],
+      'tail:ringed': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        var d = 'M' + pn(bx + 0.9 * brx) + ' ' + pn(by + 0.55 * bry) + ' C' + pn(bx + 1.6 * brx) + ' ' + pn(by + 0.35 * bry) + ' ' + pn(bx + 1.7 * brx) + ' ' + pn(by + 0.95 * bry) + ' ' + pn(bx + 1.15 * brx) + ' ' + pn(by + 1.1 * bry);
+        return '<path d="' + d + '" stroke="' + P.accent + '" stroke-width="13" fill="none" stroke-linecap="round"/>' +
+          '<path d="M' + pn(bx + 1.2 * brx) + ' ' + pn(by + 0.36 * bry) + ' l' + pn(0.08 * brx) + ' ' + pn(0.34 * bry) + ' M' + pn(bx + 1.42 * brx) + ' ' + pn(by + 0.48 * bry) + ' l' + pn(0.06 * brx) + ' ' + pn(0.36 * bry) + ' M' + pn(bx + 1.56 * brx) + ' ' + pn(by + 0.72 * bry) + ' l' + pn(-0.04 * brx) + ' ' + pn(0.32 * bry) + '" stroke="' + P.ink + '" stroke-width="5" fill="none" opacity="0.75"/>'; }],
+      'tail:long': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.6 * bry) + ' C' + pn(bx + 1.8 * brx) + ' ' + pn(by + 0.75 * bry) + ' ' + pn(bx + 2.0 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx + 1.6 * brx) + ' ' + pn(by + 1.35 * bry) + '" stroke="' + P.base + '" stroke-width="10" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="' + pn(bx + 1.6 * brx) + '" cy="' + pn(by + 1.35 * bry) + '" r="6" fill="' + P.accent + '"/>'; }],
+      'tail:plume': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.75 * brx) + ' ' + pn(by + 0.45 * bry) + ' C' + pn(bx + 1.5 * brx) + ' ' + pn(by - 0.4 * bry) + ' ' + pn(bx + 1.9 * brx) + ' ' + pn(by + 0.4 * bry) + ' ' + pn(bx + 1.05 * brx) + ' ' + pn(by + 0.85 * bry) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(bx + 1.05 * brx) + ' ' + pn(by + 0.5 * bry) + ' l' + pn(0.4 * brx) + ' ' + pn(-0.35 * bry) + ' M' + pn(bx + 1.15 * brx) + ' ' + pn(by + 0.62 * bry) + ' l' + pn(0.45 * brx) + ' ' + pn(0.05 * bry) + '" stroke="' + P.dark + '" stroke-width="2.5" fill="none" opacity="0.6"/>'; }],
+      'tail:fan': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.35 * bry) + ' L' + pn(bx + 1.55 * brx) + ' ' + pn(by - 0.15 * bry) + ' L' + pn(bx + 1.6 * brx) + ' ' + pn(by + 0.4 * bry) + ' L' + pn(bx + 1.45 * brx) + ' ' + pn(by + 0.85 * bry) + ' Z" fill="' + P.accent + '"/>'; }],
+      'tail:short': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.85 * brx) + ' ' + pn(by + 0.35 * bry) + ' L' + pn(bx + 1.3 * brx) + ' ' + pn(by + 0.15 * bry) + ' L' + pn(bx + 1.15 * brx) + ' ' + pn(by + 0.65 * bry) + ' Z" fill="' + P.dark + '"/>'; }],
+      'tail:tiny': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx + 0.98 * brx) + '" cy="' + pn(by + 0.45 * bry) + '" r="' + pn(0.18 * brx) + '" fill="' + P.dark + '"/>'; }],
+      'tail:pom': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx + 0.95 * brx) + '" cy="' + pn(by + 0.55 * bry) + '" r="' + pn(0.28 * brx) + '" fill="' + P.white + '" opacity="0.92"/><circle cx="' + pn(bx + 0.95 * brx) + '" cy="' + pn(by + 0.55 * bry) + '" r="' + pn(0.16 * brx) + '" fill="' + P.light + '"/>'; }],
+      'tail:curly': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.9 * brx) + ' ' + pn(by + 0.5 * bry) + ' C' + pn(bx + 1.5 * brx) + ' ' + pn(by + 0.2 * bry) + ' ' + pn(bx + 1.6 * brx) + ' ' + pn(by + 0.8 * bry) + ' ' + pn(bx + 1.2 * brx) + ' ' + pn(by + 0.7 * bry) + ' C' + pn(bx + 1.0 * brx) + ' ' + pn(by + 0.62 * bry) + ' ' + pn(bx + 1.1 * brx) + ' ' + pn(by + 0.45 * bry) + ' ' + pn(bx + 1.25 * brx) + ' ' + pn(by + 0.5 * bry) + '" stroke="' + P.dark + '" stroke-width="4" fill="none" stroke-linecap="round"/>'; }],
+      'tail:wag': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.85 * brx) + ' ' + pn(by + 0.45 * bry) + ' C' + pn(bx + 1.3 * brx) + ' ' + pn(by + 0.2 * bry) + ' ' + pn(bx + 1.45 * brx) + ' ' + pn(by - 0.1 * bry) + ' ' + pn(bx + 1.35 * brx) + ' ' + pn(by - 0.3 * bry) + '" stroke="' + P.base + '" stroke-width="8" fill="none" stroke-linecap="round"/>'; }],
+      'tail:beaver': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, cx = bx + 1.2 * brx, cy = by + 0.6 * bry;
+        return '<ellipse cx="' + pn(cx) + '" cy="' + pn(cy) + '" rx="' + pn(0.35 * brx) + '" ry="' + pn(0.22 * bry) + '" transform="rotate(18 ' + pn(cx) + ' ' + pn(cy) + ')" fill="' + P.dark + '"/>' +
+          '<path d="M' + pn(cx - 8) + ' ' + pn(cy - 3) + ' l' + pn(16) + ' ' + pn(5) + ' M' + pn(cx - 6) + ' ' + pn(cy + 4) + ' l' + pn(13) + ' ' + pn(4) + '" stroke="' + P.ink + '" stroke-width="1.5" opacity="0.5"/>'; }],
+      'tail:armor': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.45 * bry) + ' C' + pn(bx + 1.8 * brx) + ' ' + pn(by + 0.65 * bry) + ' ' + pn(bx + 1.9 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx + 1.15 * brx) + ' ' + pn(by + 1.05 * bry) + ' Z" fill="' + P.dark + '"/>' +
+          '<path d="M' + pn(bx + 1.05 * brx) + ' ' + pn(by + 0.6 * bry) + ' l' + pn(0.05 * brx) + ' ' + pn(0.4 * bry) + ' M' + pn(bx + 1.3 * brx) + ' ' + pn(by + 0.66 * bry) + ' l' + pn(0.05 * brx) + ' ' + pn(0.4 * bry) + ' M' + pn(bx + 1.52 * brx) + ' ' + pn(by + 0.74 * bry) + ' l' + pn(0.02 * brx) + ' ' + pn(0.34 * bry) + '" stroke="' + P.ink + '" stroke-width="2.5" opacity="0.45"/>'; }],
+      'tail:forked': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.35 * bry) + ' L' + pn(bx + 1.5 * brx) + ' ' + pn(by - 0.05 * bry) + ' L' + pn(bx + 1.15 * brx) + ' ' + pn(by + 0.35 * bry) + ' L' + pn(bx + 1.55 * brx) + ' ' + pn(by + 0.8 * bry) + ' Z" fill="' + P.dark + '"/>'; }],
+      'tail:fluke': ['tail', function (P) { var bx = P.bx, by = P.by, bry = P.bry, ty = Math.min(by + bry, 132);
+        return '<path d="M' + pn(bx) + ' ' + pn(ty) + ' C' + pn(bx - 16) + ' ' + pn(ty + 12) + ' ' + pn(bx - 26) + ' ' + pn(ty + 8) + ' ' + pn(bx - 16) + ' ' + pn(ty) + ' M' + pn(bx) + ' ' + pn(ty) + ' C' + pn(bx + 16) + ' ' + pn(ty + 12) + ' ' + pn(bx + 26) + ' ' + pn(ty + 8) + ' ' + pn(bx + 16) + ' ' + pn(ty) + '" stroke="' + P.dark + '" stroke-width="8" fill="none" stroke-linecap="round"/>'; }],
+      'tail:spring': ['tail', function (P) { var bx = P.bx, by = P.by, bry = P.bry, sy = Math.min(by + bry - 6, 128);
+        return '<path d="M' + pn(bx) + ' ' + pn(sy) + ' q9 5 0 10 q-9 5 0 10 q9 5 0 10" stroke="' + P.accent + '" stroke-width="4" fill="none" stroke-linecap="round"/>'; }],
+      'tail:ribbon': ['tail', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.55 * bry) + ' C' + pn(bx + 1.4 * brx) + ' ' + pn(by + 0.2 * bry) + ' ' + pn(bx + 1.15 * brx) + ' ' + pn(by + 0.95 * bry) + ' ' + pn(bx + 1.75 * brx) + ' ' + pn(by + 0.85 * bry) + '" stroke="' + P.accent + '" stroke-width="6" fill="none" stroke-linecap="round"/>'; }],
+      'wing:fairy': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.55 * ar) + ' ' + pn(ay - 0.35 * ar) + ' C' + pn(ax - 1.9 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 2.2 * ar) + ' ' + pn(ay - 0.2 * ar) + ' ' + pn(ax - 0.9 * ar) + ' ' + pn(ay + 0.25 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.9"/>' +
+          '<path d="M' + pn(ax - 0.6 * ar) + ' ' + pn(ay + 0.1 * ar) + ' C' + pn(ax - 1.5 * ar) + ' ' + pn(ay + 0.3 * ar) + ' ' + pn(ax - 1.4 * ar) + ' ' + pn(ay + 1.0 * ar) + ' ' + pn(ax - 0.7 * ar) + ' ' + pn(ay + 0.7 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.8"/>' +
+          '<path d="M' + pn(ax + 0.55 * ar) + ' ' + pn(ay - 0.35 * ar) + ' C' + pn(ax + 1.9 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 2.2 * ar) + ' ' + pn(ay - 0.2 * ar) + ' ' + pn(ax + 0.9 * ar) + ' ' + pn(ay + 0.25 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.9"/>' +
+          '<path d="M' + pn(ax + 0.6 * ar) + ' ' + pn(ay + 0.1 * ar) + ' C' + pn(ax + 1.5 * ar) + ' ' + pn(ay + 0.3 * ar) + ' ' + pn(ax + 1.4 * ar) + ' ' + pn(ay + 1.0 * ar) + ' ' + pn(ax + 0.7 * ar) + ' ' + pn(ay + 0.7 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.8"/>'; }],
+      'wing:moth': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.4 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax - 1.7 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax - 2.3 * ar) + ' ' + pn(ay - 0.6 * ar) + ' ' + pn(ax - 1.1 * ar) + ' ' + pn(ay + 0.2 * ar) + ' Z" fill="' + P.wingFill + '"/>' +
+          '<path d="M' + pn(ax - 0.45 * ar) + ' ' + pn(ay + 0.2 * ar) + ' C' + pn(ax - 1.5 * ar) + ' ' + pn(ay + 0.6 * ar) + ' ' + pn(ax - 1.6 * ar) + ' ' + pn(ay + 1.5 * ar) + ' ' + pn(ax - 0.6 * ar) + ' ' + pn(ay + 0.9 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.85"/>' +
+          '<circle cx="' + pn(ax - 1.3 * ar) + '" cy="' + pn(ay - 0.5 * ar) + '" r="' + pn(0.16 * ar) + '" fill="' + P.glow + '"/>' +
+          '<path d="M' + pn(ax + 0.4 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax + 1.7 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax + 2.3 * ar) + ' ' + pn(ay - 0.6 * ar) + ' ' + pn(ax + 1.1 * ar) + ' ' + pn(ay + 0.2 * ar) + ' Z" fill="' + P.wingFill + '"/>' +
+          '<path d="M' + pn(ax + 0.45 * ar) + ' ' + pn(ay + 0.2 * ar) + ' C' + pn(ax + 1.5 * ar) + ' ' + pn(ay + 0.6 * ar) + ' ' + pn(ax + 1.6 * ar) + ' ' + pn(ay + 1.5 * ar) + ' ' + pn(ax + 0.6 * ar) + ' ' + pn(ay + 0.9 * ar) + ' Z" fill="' + P.wingFill + '" opacity="0.85"/>' +
+          '<circle cx="' + pn(ax + 1.3 * ar) + '" cy="' + pn(ay - 0.5 * ar) + '" r="' + pn(0.16 * ar) + '" fill="' + P.glow + '"/>'; }],
+      'wing:bee': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.95 * ar) + '" cy="' + pn(ay - 0.75 * ar) + '" rx="' + pn(0.55 * ar) + '" ry="' + pn(0.28 * ar) + '" transform="rotate(-28 ' + pn(ax - 0.95 * ar) + ' ' + pn(ay - 0.75 * ar) + ')" fill="' + P.wingFill + '" opacity="0.8"/>' +
+          '<ellipse cx="' + pn(ax + 0.95 * ar) + '" cy="' + pn(ay - 0.75 * ar) + '" rx="' + pn(0.55 * ar) + '" ry="' + pn(0.28 * ar) + '" transform="rotate(28 ' + pn(ax + 0.95 * ar) + ' ' + pn(ay - 0.75 * ar) + ')" fill="' + P.wingFill + '" opacity="0.8"/>'; }],
+      'wing:leaf': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax - 1.9 * ar) + ' ' + pn(ay - 1.2 * ar) + ' ' + pn(ax - 1.8 * ar) + ' ' + pn(ay + 0.5 * ar) + ' ' + pn(ax - 0.85 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.accent + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax + 1.9 * ar) + ' ' + pn(ay - 1.2 * ar) + ' ' + pn(ax + 1.8 * ar) + ' ' + pn(ay + 0.5 * ar) + ' ' + pn(ax + 0.85 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.accent + '" opacity="0.85"/>'; }],
+      'wing:kite': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 0.3 * ar) + ' L' + pn(ax - 2.1 * ar) + ' ' + pn(ay - 1.2 * ar) + ' L' + pn(ax - 1.6 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 0.3 * ar) + ' L' + pn(ax + 2.1 * ar) + ' ' + pn(ay - 1.2 * ar) + ' L' + pn(ax + 1.6 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>'; }],
+      'wing:small': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.95 * ar) + ' ' + pn(ay - 0.05 * ar) + ' C' + pn(ax - 1.6 * ar) + ' ' + pn(ay - 0.35 * ar) + ' ' + pn(ax - 1.55 * ar) + ' ' + pn(ay + 0.5 * ar) + ' ' + pn(ax - 0.9 * ar) + ' ' + pn(ay + 0.4 * ar) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(ax + 0.95 * ar) + ' ' + pn(ay - 0.05 * ar) + ' C' + pn(ax + 1.6 * ar) + ' ' + pn(ay - 0.35 * ar) + ' ' + pn(ax + 1.55 * ar) + ' ' + pn(ay + 0.5 * ar) + ' ' + pn(ax + 0.9 * ar) + ' ' + pn(ay + 0.4 * ar) + ' Z" fill="' + P.accent + '"/>'; }],
+      'wing:folded': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 0.2 * ar) + ' C' + pn(ax - 1.45 * ar) + ' ' + pn(ay - 0.5 * ar) + ' ' + pn(ax - 1.45 * ar) + ' ' + pn(ay + 0.65 * ar) + ' ' + pn(ax - 0.85 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.dark + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 0.2 * ar) + ' C' + pn(ax + 1.45 * ar) + ' ' + pn(ay - 0.5 * ar) + ' ' + pn(ax + 1.45 * ar) + ' ' + pn(ay + 0.65 * ar) + ' ' + pn(ax + 0.85 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.dark + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax - 1.05 * ar) + ' ' + pn(ay - 0.05 * ar) + ' l' + pn(0.1 * ar) + ' ' + pn(0.3 * ar) + ' M' + pn(ax - 1.12 * ar) + ' ' + pn(ay + 0.15 * ar) + ' l' + pn(0.1 * ar) + ' ' + pn(0.28 * ar) + ' M' + pn(ax + 1.05 * ar) + ' ' + pn(ay - 0.05 * ar) + ' l' + pn(-0.1 * ar) + ' ' + pn(0.3 * ar) + ' M' + pn(ax + 1.12 * ar) + ' ' + pn(ay + 0.15 * ar) + ' l' + pn(-0.1 * ar) + ' ' + pn(0.28 * ar) + '" stroke="' + P.light + '" stroke-width="2" opacity="0.5"/>'; }],
+      'wing:swept': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.65 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax - 2.2 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax - 2.0 * ar) + ' ' + pn(ay + 0.15 * ar) + ' ' + pn(ax - 0.75 * ar) + ' ' + pn(ay + 0.2 * ar) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(ax + 0.65 * ar) + ' ' + pn(ay - 0.4 * ar) + ' C' + pn(ax + 2.2 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax + 2.0 * ar) + ' ' + pn(ay + 0.15 * ar) + ' ' + pn(ax + 0.75 * ar) + ' ' + pn(ay + 0.2 * ar) + ' Z" fill="' + P.accent + '"/>'; }],
+      'wing:long': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.7 * ar) + ' ' + pn(ay - 0.3 * ar) + ' C' + pn(ax - 2.7 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 2.5 * ar) + ' ' + pn(ay + 0.3 * ar) + ' ' + pn(ax - 0.8 * ar) + ' ' + pn(ay + 0.3 * ar) + ' Z" fill="' + P.wingFill + '"/>' +
+          '<path d="M' + pn(ax + 0.7 * ar) + ' ' + pn(ay - 0.3 * ar) + ' C' + pn(ax + 2.7 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 2.5 * ar) + ' ' + pn(ay + 0.3 * ar) + ' ' + pn(ax + 0.8 * ar) + ' ' + pn(ay + 0.3 * ar) + ' Z" fill="' + P.wingFill + '"/>'; }],
+      'wing:dragonfly': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.9 * ar) + '" cy="' + pn(ay - 0.5 * ar) + '" rx="' + pn(0.8 * ar) + '" ry="' + pn(0.16 * ar) + '" transform="rotate(-18 ' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 0.5 * ar) + ')" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="1.5" opacity="0.85"/>' +
+          '<ellipse cx="' + pn(ax - 0.85 * ar) + '" cy="' + pn(ay + 0.1 * ar) + '" rx="' + pn(0.7 * ar) + '" ry="' + pn(0.14 * ar) + '" transform="rotate(10 ' + pn(ax - 0.85 * ar) + ' ' + pn(ay + 0.1 * ar) + ')" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="1.5" opacity="0.85"/>' +
+          '<ellipse cx="' + pn(ax + 0.9 * ar) + '" cy="' + pn(ay - 0.5 * ar) + '" rx="' + pn(0.8 * ar) + '" ry="' + pn(0.16 * ar) + '" transform="rotate(18 ' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 0.5 * ar) + ')" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="1.5" opacity="0.85"/>' +
+          '<ellipse cx="' + pn(ax + 0.85 * ar) + '" cy="' + pn(ay + 0.1 * ar) + '" rx="' + pn(0.7 * ar) + '" ry="' + pn(0.14 * ar) + '" transform="rotate(-10 ' + pn(ax + 0.85 * ar) + ' ' + pn(ay + 0.1 * ar) + ')" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="1.5" opacity="0.85"/>'; }],
+      'wing:postcard': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, cx = ax - 1.5 * ar, cy = ay - 0.65 * ar;
+        var card = function (x) { return '<rect x="' + pn(x - 0.58 * ar) + '" y="' + pn(cy - 0.4 * ar) + '" width="' + pn(1.16 * ar) + '" height="' + pn(0.8 * ar) + '" rx="' + pn(0.1 * ar) + '" transform="rotate(' + (x < ax ? -16 : 16) + ' ' + pn(x) + ' ' + pn(cy) + ')" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="2"/>' +
+          '<circle cx="' + pn(x + (x < ax ? -0.3 : 0.3) * ar) + '" cy="' + pn(cy - 0.15 * ar) + '" r="' + pn(0.14 * ar) + '" fill="' + P.glow + '"/>' +
+          '<path d="M' + pn(x + (x < ax ? -0.32 : 0.1) * ar) + ' ' + pn(cy + 0.12 * ar) + ' l' + pn(0.44 * ar) + ' 0 M' + pn(x + (x < ax ? -0.32 : 0.1) * ar) + ' ' + pn(cy + 0.26 * ar) + ' l' + pn(0.3 * ar) + ' 0" stroke="' + P.dark + '" stroke-width="1.5" opacity="0.6"/>'; };
+        return card(cx) + card(ax + 1.5 * ar); }],
+      'wing:bubble': ['wing', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, r = 0.42 * ar;
+        return '<circle cx="' + pn(ax - 1.05 * ar) + '" cy="' + pn(ay - 0.6 * ar) + '" r="' + pn(r) + '" fill="' + P.wingFill + '" opacity="0.75"/>' +
+          '<circle cx="' + pn(ax - 1.2 * ar) + '" cy="' + pn(ay - 0.75 * ar) + '" r="' + pn(0.12 * ar) + '" fill="' + P.white + '" opacity="0.7"/>' +
+          '<circle cx="' + pn(ax + 1.05 * ar) + '" cy="' + pn(ay - 0.6 * ar) + '" r="' + pn(r) + '" fill="' + P.wingFill + '" opacity="0.75"/>' +
+          '<circle cx="' + pn(ax + 1.2 * ar) + '" cy="' + pn(ay - 0.75 * ar) + '" r="' + pn(0.12 * ar) + '" fill="' + P.white + '" opacity="0.7"/>'; }],
+      'beak:small': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.18 * ar) + ' ' + pn(ay + 0.3 * ar) + ' L' + pn(ax + 0.18 * ar) + ' ' + pn(ay + 0.3 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.66 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:sharp': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.16 * ar) + ' ' + pn(ay + 0.26 * ar) + ' L' + pn(ax + 0.16 * ar) + ' ' + pn(ay + 0.26 * ar) + ' L' + pn(ax + 0.02 * ar) + ' ' + pn(ay + 0.72 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:hook': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.22 * ar) + ' ' + pn(ay + 0.26 * ar) + ' C' + pn(ax + 0.32 * ar) + ' ' + pn(ay + 0.3 * ar) + ' ' + pn(ax + 0.38 * ar) + ' ' + pn(ay + 0.62 * ar) + ' ' + pn(ax + 0.06 * ar) + ' ' + pn(ay + 0.82 * ar) + ' C' + pn(ax + 0.12 * ar) + ' ' + pn(ay + 0.56 * ar) + ' ' + pn(ax - 0.1 * ar) + ' ' + pn(ay + 0.5 * ar) + ' ' + pn(ax - 0.22 * ar) + ' ' + pn(ay + 0.26 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:flat': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.44 * ar) + '" rx="' + pn(0.36 * ar) + '" ry="' + pn(0.16 * ar) + '" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>' +
+          '<path d="M' + pn(ax - 0.28 * ar) + ' ' + pn(ay + 0.46 * ar) + ' L' + pn(ax + 0.28 * ar) + ' ' + pn(ay + 0.46 * ar) + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'beak:long': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.12 * ar) + ' ' + pn(ay + 0.24 * ar) + ' C' + pn(ax - 0.16 * ar) + ' ' + pn(ay + 0.8 * ar) + ' ' + pn(ax - 0.5 * ar) + ' ' + pn(ay + 1.3 * ar) + ' ' + pn(ax - 0.95 * ar) + ' ' + pn(ay + 1.35 * ar) + ' C' + pn(ax - 0.48 * ar) + ' ' + pn(ay + 1.1 * ar) + ' ' + pn(ax - 0.34 * ar) + ' ' + pn(ay + 0.6 * ar) + ' ' + pn(ax + 0.12 * ar) + ' ' + pn(ay + 0.3 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:pencil': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.13 * ar) + ' ' + pn(ay + 0.3 * ar) + ' L' + pn(ax + 0.13 * ar) + ' ' + pn(ay + 0.3 * ar) + ' L' + pn(ax + 0.1 * ar) + ' ' + pn(ay + 1.3 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 1.55 * ar) + ' L' + pn(ax - 0.1 * ar) + ' ' + pn(ay + 1.3 * ar) + ' Z" fill="' + P.glow + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<path d="M' + pn(ax - 0.06 * ar) + ' ' + pn(ay + 1.32 * ar) + ' L' + pn(ax + 0.06 * ar) + ' ' + pn(ay + 1.32 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 1.55 * ar) + ' Z" fill="' + P.ink + '"/>'; }],
+      'beak:short': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.16 * ar) + ' ' + pn(ay + 0.28 * ar) + ' L' + pn(ax + 0.16 * ar) + ' ' + pn(ay + 0.28 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.54 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:orange': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.2 * ar) + ' ' + pn(ay + 0.26 * ar) + ' L' + pn(ax + 0.2 * ar) + ' ' + pn(ay + 0.26 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.7 * ar) + ' Z" fill="#f59a23" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'beak:colourful': ['beak', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.24 * ar) + ' ' + pn(ay + 0.24 * ar) + ' L' + pn(ax + 0.24 * ar) + ' ' + pn(ay + 0.24 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.84 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<path d="M' + pn(ax - 0.15 * ar) + ' ' + pn(ay + 0.42 * ar) + ' L' + pn(ax + 0.15 * ar) + ' ' + pn(ay + 0.42 * ar) + '" stroke="#f59a23" stroke-width="3"/>' +
+          '<path d="M' + pn(ax - 0.08 * ar) + ' ' + pn(ay + 0.58 * ar) + ' L' + pn(ax + 0.08 * ar) + ' ' + pn(ay + 0.58 * ar) + '" stroke="' + P.glow + '" stroke-width="2.5"/>'; }],
+      'snout:point': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.28 * ar) + ' ' + pn(ay + 0.45 * ar) + ' L' + pn(ax + 0.28 * ar) + ' ' + pn(ay + 0.45 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.96 * ar) + ' Z" fill="' + P.light + '"/>' +
+          '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.5 * ar) + '" rx="' + pn(0.1 * ar) + '" ry="' + pn(0.07 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:flat': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.62 * ar) + '" rx="' + pn(0.36 * ar) + '" ry="' + pn(0.22 * ar) + '" fill="' + P.light + '"/>' +
+          '<circle cx="' + pn(ax - 0.12 * ar) + '" cy="' + pn(ay + 0.58 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax + 0.12 * ar) + '" cy="' + pn(ay + 0.58 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:square': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<rect x="' + pn(ax - 0.34 * ar) + '" y="' + pn(ay + 0.36 * ar) + '" width="' + pn(0.68 * ar) + '" height="' + pn(0.5 * ar) + '" rx="' + pn(0.18 * ar) + '" fill="' + P.light + '"/>' +
+          '<circle cx="' + pn(ax - 0.13 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax + 0.13 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:tiny': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.5 * ar) + '" rx="' + pn(0.2 * ar) + '" ry="' + pn(0.14 * ar) + '" fill="' + P.light + '"/>' +
+          '<circle cx="' + pn(ax) + '" cy="' + pn(ay + 0.45 * ar) + '" r="' + pn(0.07 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:dog': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.6 * ar) + '" rx="' + pn(0.32 * ar) + '" ry="' + pn(0.26 * ar) + '" fill="' + P.light + '"/>' +
+          '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.48 * ar) + '" rx="' + pn(0.12 * ar) + '" ry="' + pn(0.09 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:pig': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.36 * ar) + '" ry="' + pn(0.28 * ar) + '" fill="' + P.accent + '" opacity="0.75" stroke="' + P.dark + '" stroke-width="1.5"/>' +
+          '<ellipse cx="' + pn(ax - 0.12 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.06 * ar) + '" ry="' + pn(0.08 * ar) + '" fill="' + P.ink + '"/><ellipse cx="' + pn(ax + 0.12 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.06 * ar) + '" ry="' + pn(0.08 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:round': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.3 * ar) + '" ry="' + pn(0.22 * ar) + '" fill="' + P.light + '"/>' +
+          '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.48 * ar) + '" rx="' + pn(0.1 * ar) + '" ry="' + pn(0.07 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:long': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.2 * ar) + ' ' + pn(ay + 0.36 * ar) + ' L' + pn(ax + 0.2 * ar) + ' ' + pn(ay + 0.36 * ar) + ' L' + pn(ax + 0.08 * ar) + ' ' + pn(ay + 1.1 * ar) + ' L' + pn(ax - 0.08 * ar) + ' ' + pn(ay + 1.1 * ar) + ' Z" fill="' + P.light + '"/>' +
+          '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 1.04 * ar) + '" rx="' + pn(0.1 * ar) + '" ry="' + pn(0.06 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:huge': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.64 * ar) + '" rx="' + pn(0.55 * ar) + '" ry="' + pn(0.36 * ar) + '" fill="' + P.light + '"/>' +
+          '<ellipse cx="' + pn(ax - 0.2 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.07 * ar) + '" ry="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/><ellipse cx="' + pn(ax + 0.2 * ar) + '" cy="' + pn(ay + 0.56 * ar) + '" rx="' + pn(0.07 * ar) + '" ry="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:big': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.66 * ar) + '" rx="' + pn(0.42 * ar) + '" ry="' + pn(0.28 * ar) + '" fill="' + P.light + '"/>' +
+          '<circle cx="' + pn(ax - 0.14 * ar) + '" cy="' + pn(ay + 0.6 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax + 0.14 * ar) + '" cy="' + pn(ay + 0.6 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.ink + '"/>'; }],
+      'snout:dolphin': ['snout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.22 * ar) + ' ' + pn(ay + 0.42 * ar) + ' L' + pn(ax + 0.22 * ar) + ' ' + pn(ay + 0.42 * ar) + ' L' + pn(ax + 0.08 * ar) + ' ' + pn(ay + 1.0 * ar) + ' Q' + pn(ax) + ' ' + pn(ay + 1.12 * ar) + ' ' + pn(ax - 0.08 * ar) + ' ' + pn(ay + 1.0 * ar) + ' Z" fill="' + P.light + '"/>' +
+          '<path d="M' + pn(ax - 0.16 * ar) + ' ' + pn(ay + 0.64 * ar) + ' Q' + pn(ax) + ' ' + pn(ay + 0.74 * ar) + ' ' + pn(ax + 0.16 * ar) + ' ' + pn(ay + 0.64 * ar) + '" stroke="' + P.ink + '" stroke-width="2" fill="none" stroke-linecap="round"/>'; }],
+      'mask:cheeks': ['mask', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.5 * ar) + '" cy="' + pn(ay + 0.32 * ar) + '" rx="' + pn(0.32 * ar) + '" ry="' + pn(0.22 * ar) + '" fill="' + P.light + '" opacity="0.75"/>' +
+          '<ellipse cx="' + pn(ax + 0.5 * ar) + '" cy="' + pn(ay + 0.32 * ar) + '" rx="' + pn(0.32 * ar) + '" ry="' + pn(0.22 * ar) + '" fill="' + P.light + '" opacity="0.75"/>'; }],
+      'mask:eyes': ['mask', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.42 * ar) + '" cy="' + pn(ay + 0.04 * ar) + '" rx="' + pn(0.32 * ar) + '" ry="' + pn(0.38 * ar) + '" fill="' + P.ink + '" opacity="0.5"/>' +
+          '<ellipse cx="' + pn(ax + 0.42 * ar) + '" cy="' + pn(ay + 0.04 * ar) + '" rx="' + pn(0.32 * ar) + '" ry="' + pn(0.38 * ar) + '" fill="' + P.ink + '" opacity="0.5"/>'; }],
+      'mask:stripe': ['mask', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 0.72 * ar) + ' L' + pn(ax - 0.12 * ar) + ' ' + pn(ay - 0.5 * ar) + ' L' + pn(ax - 0.2 * ar) + ' ' + pn(ay + 0.7 * ar) + ' L' + pn(ax - 0.62 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.white + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 0.72 * ar) + ' L' + pn(ax + 0.12 * ar) + ' ' + pn(ay - 0.5 * ar) + ' L' + pn(ax + 0.2 * ar) + ' ' + pn(ay + 0.7 * ar) + ' L' + pn(ax + 0.62 * ar) + ' ' + pn(ay + 0.5 * ar) + ' Z" fill="' + P.white + '" opacity="0.85"/>'; }],
+      'mask:panda': ['mask', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax - 0.4 * ar) + '" cy="' + pn(ay + 0.04 * ar) + '" rx="' + pn(0.3 * ar) + '" ry="' + pn(0.36 * ar) + '" fill="' + P.ink + '" opacity="0.8"/>' +
+          '<ellipse cx="' + pn(ax + 0.4 * ar) + '" cy="' + pn(ay + 0.04 * ar) + '" rx="' + pn(0.3 * ar) + '" ry="' + pn(0.36 * ar) + '" fill="' + P.ink + '" opacity="0.8"/>'; }],
+      'mask:bandit': ['mask', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.88 * ar) + ' ' + pn(ay - 0.02 * ar) + ' C' + pn(ax - 0.62 * ar) + ' ' + pn(ay - 0.3 * ar) + ' ' + pn(ax - 0.22 * ar) + ' ' + pn(ay - 0.3 * ar) + ' ' + pn(ax - 0.05 * ar) + ' ' + pn(ay + 0.02 * ar) + ' C' + pn(ax - 0.26 * ar) + ' ' + pn(ay + 0.28 * ar) + ' ' + pn(ax - 0.62 * ar) + ' ' + pn(ay + 0.24 * ar) + ' ' + pn(ax - 0.88 * ar) + ' ' + pn(ay + 0.06 * ar) + ' Z" fill="' + P.ink + '" opacity="0.6"/>' +
+          '<path d="M' + pn(ax + 0.88 * ar) + ' ' + pn(ay - 0.02 * ar) + ' C' + pn(ax + 0.62 * ar) + ' ' + pn(ay - 0.3 * ar) + ' ' + pn(ax + 0.22 * ar) + ' ' + pn(ay - 0.3 * ar) + ' ' + pn(ax + 0.05 * ar) + ' ' + pn(ay + 0.02 * ar) + ' C' + pn(ax + 0.26 * ar) + ' ' + pn(ay + 0.28 * ar) + ' ' + pn(ax + 0.62 * ar) + ' ' + pn(ay + 0.24 * ar) + ' ' + pn(ax + 0.88 * ar) + ' ' + pn(ay + 0.06 * ar) + ' Z" fill="' + P.ink + '" opacity="0.6"/>'; }],
+      'antennae:thin': ['antennae', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax - 1.0 * ar) + ' ' + pn(ay - 1.85 * ar) + ' M' + pn(ax + 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax + 1.0 * ar) + ' ' + pn(ay - 1.85 * ar) + '" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="' + pn(ax - 1.0 * ar) + '" cy="' + pn(ay - 1.85 * ar) + '" r="3" fill="' + P.accent + '"/><circle cx="' + pn(ax + 1.0 * ar) + '" cy="' + pn(ay - 1.85 * ar) + '" r="3" fill="' + P.accent + '"/>'; }],
+      'antennae:long': ['antennae', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax - 0.6 * ar) + ' ' + pn(ay - 2.0 * ar) + ' ' + pn(ax - 1.2 * ar) + ' ' + pn(ay - 1.9 * ar) + ' ' + pn(ax - 1.35 * ar) + ' ' + pn(ay - 2.3 * ar) + ' M' + pn(ax + 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.6 * ar) + ' ' + pn(ay - 2.0 * ar) + ' ' + pn(ax + 1.2 * ar) + ' ' + pn(ay - 1.9 * ar) + ' ' + pn(ax + 1.35 * ar) + ' ' + pn(ay - 2.3 * ar) + '" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="' + pn(ax - 1.35 * ar) + '" cy="' + pn(ay - 2.3 * ar) + '" r="3.5" fill="' + P.glow + '"/><circle cx="' + pn(ax + 1.35 * ar) + '" cy="' + pn(ay - 2.3 * ar) + '" r="3.5" fill="' + P.glow + '"/>'; }],
+      'antennae:feather': ['antennae', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        var barb = function (x, y, d) { return '<path d="M' + pn(x) + ' ' + pn(y) + ' l' + pn(d) + ' ' + pn(-0.1 * ar) + ' M' + pn(x) + ' ' + pn(y) + ' l' + pn(d) + ' ' + pn(0.1 * ar) + '" stroke="' + P.dark + '" stroke-width="2" fill="none"/>'; };
+        return '<path d="M' + pn(ax - 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.7 * ar) + ' ' + pn(ax - 1.0 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax - 1.15 * ar) + ' ' + pn(ay - 2.0 * ar) + ' M' + pn(ax + 0.25 * ar) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.7 * ar) + ' ' + pn(ax + 1.0 * ar) + ' ' + pn(ay - 1.6 * ar) + ' ' + pn(ax + 1.15 * ar) + ' ' + pn(ay - 2.0 * ar) + '" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>' +
+          barb(ax - 0.6 * ar, ay - 1.45 * ar, -0.22 * ar) + barb(ax - 0.78 * ar, ay - 1.6 * ar, -0.2 * ar) + barb(ax - 0.95 * ar, ay - 1.75 * ar, -0.16 * ar) +
+          barb(ax + 0.6 * ar, ay - 1.45 * ar, 0.22 * ar) + barb(ax + 0.78 * ar, ay - 1.6 * ar, 0.2 * ar) + barb(ax + 0.95 * ar, ay - 1.75 * ar, 0.16 * ar); }],
+      'stripes': ['stripes', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, s = '';
+        var offs = [-0.3, 0.2, 0.7];
+        for (var i = 0; i < offs.length; i += 1) s += '<path d="M' + pn(bx - 0.85 * brx) + ' ' + pn(by + offs[i] * bry) + ' Q' + pn(bx) + ' ' + pn(by + (offs[i] + 0.3) * bry) + ' ' + pn(bx + 0.85 * brx) + ' ' + pn(by + offs[i] * bry) + '" stroke="' + P.ink + '" stroke-width="7" fill="none" opacity="0.7" stroke-linecap="round"/>';
+        return s; }],
+      'spots:ladybug': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.42 * brx) + '" cy="' + pn(by - 0.2 * bry) + '" r="' + pn(0.16 * brx) + '" fill="' + P.ink + '"/><circle cx="' + pn(bx + 0.45 * brx) + '" cy="' + pn(by - 0.05 * bry) + '" r="' + pn(0.15 * brx) + '" fill="' + P.ink + '"/><circle cx="' + pn(bx - 0.15 * brx) + '" cy="' + pn(by + 0.45 * bry) + '" r="' + pn(0.16 * brx) + '" fill="' + P.ink + '"/><circle cx="' + pn(bx + 0.4 * brx) + '" cy="' + pn(by + 0.6 * bry) + '" r="' + pn(0.13 * brx) + '" fill="' + P.ink + '"/>'; }],
+      'spots:fawn': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.5 * brx) + '" cy="' + pn(by - 0.3 * bry) + '" r="' + pn(0.1 * brx) + '" fill="' + P.white + '" opacity="0.8"/><circle cx="' + pn(bx + 0.3 * brx) + '" cy="' + pn(by - 0.5 * bry) + '" r="' + pn(0.09 * brx) + '" fill="' + P.white + '" opacity="0.8"/><circle cx="' + pn(bx + 0.55 * brx) + '" cy="' + pn(by + 0.1 * bry) + '" r="' + pn(0.1 * brx) + '" fill="' + P.white + '" opacity="0.8"/><circle cx="' + pn(bx - 0.2 * brx) + '" cy="' + pn(by + 0.2 * bry) + '" r="' + pn(0.08 * brx) + '" fill="' + P.white + '" opacity="0.8"/>'; }],
+      'spots:row': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.5 * brx) + '" cy="' + pn(by - 0.45 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.light + '"/><circle cx="' + pn(bx) + '" cy="' + pn(by - 0.55 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.light + '"/><circle cx="' + pn(bx + 0.5 * brx) + '" cy="' + pn(by - 0.45 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.light + '"/>'; }],
+      'spots:gecko': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.35 * brx) + '" cy="' + pn(by - 0.15 * bry) + '" r="' + pn(0.1 * brx) + '" fill="' + P.accent + '"/><circle cx="' + pn(bx + 0.35 * brx) + '" cy="' + pn(by + 0.05 * bry) + '" r="' + pn(0.11 * brx) + '" fill="' + P.accent + '"/><circle cx="' + pn(bx - 0.05 * brx) + '" cy="' + pn(by + 0.45 * bry) + '" r="' + pn(0.1 * brx) + '" fill="' + P.accent + '"/><circle cx="' + pn(bx + 0.15 * brx) + '" cy="' + pn(by - 0.45 * bry) + '" r="' + pn(0.09 * brx) + '" fill="' + P.accent + '"/>'; }],
+      'spots:newt': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.4 * brx) + '" cy="' + pn(by - 0.15 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.ink + '" opacity="0.55"/><circle cx="' + pn(bx + 0.3 * brx) + '" cy="' + pn(by + 0.15 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.ink + '" opacity="0.55"/><circle cx="' + pn(bx + 0.05 * brx) + '" cy="' + pn(by - 0.5 * bry) + '" r="' + pn(0.09 * brx) + '" fill="' + P.ink + '" opacity="0.55"/>'; }],
+      'spots:bright': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.5 * brx) + '" cy="' + pn(by - 0.1 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.glow + '"/><circle cx="' + pn(bx + 0.1 * brx) + '" cy="' + pn(by - 0.4 * bry) + '" r="' + pn(0.11 * brx) + '" fill="' + P.glow + '"/><circle cx="' + pn(bx + 0.5 * brx) + '" cy="' + pn(by + 0.15 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.glow + '"/><circle cx="' + pn(bx - 0.15 * brx) + '" cy="' + pn(by + 0.45 * bry) + '" r="' + pn(0.1 * brx) + '" fill="' + P.glow + '"/>'; }],
+      'spots:pig': ['spots', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx - 0.45 * brx) + '" cy="' + pn(by - 0.25 * bry) + '" r="' + pn(0.14 * brx) + '" fill="' + P.dark + '" opacity="0.6"/><circle cx="' + pn(bx + 0.35 * brx) + '" cy="' + pn(by - 0.4 * bry) + '" r="' + pn(0.11 * brx) + '" fill="' + P.dark + '" opacity="0.6"/><circle cx="' + pn(bx + 0.15 * brx) + '" cy="' + pn(by + 0.3 * bry) + '" r="' + pn(0.12 * brx) + '" fill="' + P.dark + '" opacity="0.6"/>'; }],
+      'prickles': ['prickles', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, s = '';
+        for (var i = 0; i < 7; i += 1) {
+          var a = (-160 + i * 23) * Math.PI / 180, b1 = a - 0.16, b2 = a + 0.16;
+          s += '<path d="M' + pn(ax + 0.92 * ar * Math.cos(b1)) + ' ' + pn(ay + 0.92 * ar * Math.sin(b1)) + ' L' + pn(ax + 1.2 * ar * Math.cos(a)) + ' ' + pn(ay + 1.2 * ar * Math.sin(a)) + ' L' + pn(ax + 0.92 * ar * Math.cos(b2)) + ' ' + pn(ay + 0.92 * ar * Math.sin(b2)) + ' Z" fill="' + P.dark + '"/>';
+        }
+        return s; }],
+      'trunk': ['trunk', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay + 0.35 * ar) + ' C' + pn(ax - 0.05 * ar) + ' ' + pn(ay + 0.9 * ar) + ' ' + pn(ax - 0.45 * ar) + ' ' + pn(ay + 1.2 * ar) + ' ' + pn(ax - 0.65 * ar) + ' ' + pn(ay + 1.5 * ar) + ' C' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 1.45 * ar) + ' ' + pn(ax + 0.1 * ar) + ' ' + pn(ay + 1.1 * ar) + ' ' + pn(ax + 0.2 * ar) + ' ' + pn(ay + 0.7 * ar) + ' Z" fill="' + P.light + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'tusks': ['tusk', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 0.55 * ar) + ' C' + pn(ax - 0.5 * ar) + ' ' + pn(ay + 0.9 * ar) + ' ' + pn(ax - 0.42 * ar) + ' ' + pn(ay + 1.15 * ar) + ' ' + pn(ax - 0.22 * ar) + ' ' + pn(ay + 0.85 * ar) + ' Z" fill="' + P.white + '" stroke="' + P.dark + '" stroke-width="1"/>' +
+          '<path d="M' + pn(ax + 0.3 * ar) + ' ' + pn(ay + 0.55 * ar) + ' C' + pn(ax + 0.5 * ar) + ' ' + pn(ay + 0.9 * ar) + ' ' + pn(ax + 0.42 * ar) + ' ' + pn(ay + 1.15 * ar) + ' ' + pn(ax + 0.22 * ar) + ' ' + pn(ay + 0.85 * ar) + ' Z" fill="' + P.white + '" stroke="' + P.dark + '" stroke-width="1"/>'; }],
+      'whiskers': ['whiskers', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        var d = 'M' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 0.6 * ar) + ' l' + pn(-0.55 * ar) + ' ' + pn(-0.12 * ar) + ' M' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 0.68 * ar) + ' l' + pn(-0.55 * ar) + ' ' + pn(0.02 * ar) + ' M' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 0.76 * ar) + ' l' + pn(-0.5 * ar) + ' ' + pn(0.16 * ar) + ' M' + pn(ax + 0.3 * ar) + ' ' + pn(ay + 0.6 * ar) + ' l' + pn(0.55 * ar) + ' ' + pn(-0.12 * ar) + ' M' + pn(ax + 0.3 * ar) + ' ' + pn(ay + 0.68 * ar) + ' l' + pn(0.55 * ar) + ' ' + pn(0.02 * ar) + ' M' + pn(ax + 0.3 * ar) + ' ' + pn(ay + 0.76 * ar) + ' l' + pn(0.5 * ar) + ' ' + pn(0.16 * ar);
+        return '<path d="' + d + '" stroke="' + P.dark + '" stroke-width="2" fill="none" stroke-linecap="round"/>'; }],
+      'wool:body': ['wool', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        var pts = [[-0.9, -0.5, 0.35], [-0.35, -0.85, 0.4], [0.3, -0.9, 0.38], [0.9, -0.5, 0.34], [-1.05, 0.1, 0.3], [1.05, 0.1, 0.3]], s = '';
+        for (var i = 0; i < pts.length; i += 1) s += '<circle cx="' + pn(bx + pts[i][0] * brx) + '" cy="' + pn(by + pts[i][1] * bry) + '" r="' + pn(pts[i][2] * brx) + '" fill="' + P.light + '" opacity="0.9"/>';
+        return s; }],
+      'wool:head': ['wool', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<circle cx="' + pn(ax) + '" cy="' + pn(ay - 0.8 * ar) + '" r="' + pn(0.4 * ar) + '" fill="' + P.light + '"/><circle cx="' + pn(ax - 0.42 * ar) + '" cy="' + pn(ay - 0.6 * ar) + '" r="' + pn(0.3 * ar) + '" fill="' + P.light + '"/><circle cx="' + pn(ax + 0.42 * ar) + '" cy="' + pn(ay - 0.6 * ar) + '" r="' + pn(0.3 * ar) + '" fill="' + P.light + '"/>'; }],
+      'fur:shaggy': ['fur', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, s = '';
+        for (var i = 0; i < 5; i += 1) { var x = bx + (-0.8 + i * 0.4) * brx; s += '<path d="M' + pn(x - 0.2 * brx) + ' ' + pn(by + 0.75 * bry) + ' L' + pn(x) + ' ' + pn(by + 1.25 * bry) + ' L' + pn(x + 0.2 * brx) + ' ' + pn(by + 0.75 * bry) + ' Z" fill="' + P.dark + '" opacity="0.85"/>'; }
+        return s; }],
+      'fur:bristle': ['fur', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, s = '';
+        for (var i = 0; i < 6; i += 1) { var x = bx + (-0.75 + i * 0.3) * brx; s += '<path d="M' + pn(x - 0.1 * brx) + ' ' + pn(by - 0.75 * bry) + ' L' + pn(x) + ' ' + pn(by - 1.15 * bry) + ' L' + pn(x + 0.1 * brx) + ' ' + pn(by - 0.75 * bry) + ' Z" fill="' + P.dark + '"/>'; }
+        return s; }],
+      'mane:neck': ['mane', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax + 0.55 * ar) + ' ' + pn(ay - 0.75 * ar) + ' C' + pn(ax + 1.05 * ar) + ' ' + pn(ay - 0.2 * ar) + ' ' + pn(ax + 0.95 * ar) + ' ' + pn(ay + 0.7 * ar) + ' ' + pn(ax + 0.5 * ar) + ' ' + pn(ay + 1.05 * ar) + '" stroke="' + P.accent + '" stroke-width="' + pn(0.3 * ar) + '" fill="none" stroke-linecap="round"/>' +
+          '<path d="M' + pn(ax + 0.8 * ar) + ' ' + pn(ay - 0.3 * ar) + ' l' + pn(0.25 * ar) + ' ' + pn(0.2 * ar) + ' M' + pn(ax + 0.88 * ar) + ' ' + pn(ay + 0.15 * ar) + ' l' + pn(0.25 * ar) + ' ' + pn(0.15 * ar) + ' M' + pn(ax + 0.8 * ar) + ' ' + pn(ay + 0.55 * ar) + ' l' + pn(0.2 * ar) + ' ' + pn(0.2 * ar) + '" stroke="' + P.dark + '" stroke-width="2" opacity="0.5"/>'; }],
+      'crest:plume': ['crest', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay - 0.9 * ar) + ' C' + pn(ax - 0.2 * ar) + ' ' + pn(ay - 1.75 * ar) + ' ' + pn(ax + 0.25 * ar) + ' ' + pn(ay - 1.9 * ar) + ' ' + pn(ax + 0.2 * ar) + ' ' + pn(ay - 1.35 * ar) + ' C' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.7 * ar) + ' ' + pn(ax + 0.75 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 0.4 * ar) + ' ' + pn(ay - 1.05 * ar) + ' Z" fill="' + P.accent + '"/>'; }],
+      'crest:small': ['crest', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.1 * ar) + ' ' + pn(ay - 0.9 * ar) + ' L' + pn(ax) + ' ' + pn(ay - 1.35 * ar) + ' L' + pn(ax + 0.15 * ar) + ' ' + pn(ay - 0.9 * ar) + ' Z" fill="' + P.accent + '"/>'; }],
+      'crest:casque': ['crest', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.35 * ar) + ' ' + pn(ay - 0.8 * ar) + ' L' + pn(ax) + ' ' + pn(ay - 1.65 * ar) + ' L' + pn(ax + 0.35 * ar) + ' ' + pn(ay - 0.8 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'crest:tuft': ['crest', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay - 0.9 * ar) + ' l' + pn(-0.2 * ar) + ' ' + pn(-0.45 * ar) + ' M' + pn(ax) + ' ' + pn(ay - 0.9 * ar) + ' l' + pn(0.05 * ar) + ' ' + pn(-0.55 * ar) + ' M' + pn(ax) + ' ' + pn(ay - 0.9 * ar) + ' l' + pn(0.3 * ar) + ' ' + pn(-0.4 * ar) + '" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>'; }],
+      'tuft:head': ['tuft', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.12 * ar) + ' ' + pn(ay - 0.9 * ar) + ' l' + pn(-0.1 * ar) + ' ' + pn(-0.3 * ar) + ' M' + pn(ax) + ' ' + pn(ay - 0.92 * ar) + ' l' + pn(0.02 * ar) + ' ' + pn(-0.36 * ar) + ' M' + pn(ax + 0.12 * ar) + ' ' + pn(ay - 0.9 * ar) + ' l' + pn(0.12 * ar) + ' ' + pn(-0.28 * ar) + '" stroke="' + P.accent + '" stroke-width="4" fill="none" stroke-linecap="round"/>'; }],
+      'fin:dorsal': ['fin', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.1 * ar) + ' ' + pn(ay - 1.0 * ar) + ' C' + pn(ax) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax + 0.35 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax + 0.3 * ar) + ' ' + pn(ay - 0.9 * ar) + ' Z" fill="' + P.dark + '"/>'; }],
+      'frill:feather': ['frill', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.85 * ar) + ' ' + pn(ay - 0.2 * ar) + ' C' + pn(ax - 1.5 * ar) + ' ' + pn(ay - 0.8 * ar) + ' ' + pn(ax - 1.6 * ar) + ' ' + pn(ay + 0.4 * ar) + ' ' + pn(ax - 0.9 * ar) + ' ' + pn(ay + 0.45 * ar) + ' Z" fill="' + P.accent + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax + 0.85 * ar) + ' ' + pn(ay - 0.2 * ar) + ' C' + pn(ax + 1.5 * ar) + ' ' + pn(ay - 0.8 * ar) + ' ' + pn(ax + 1.6 * ar) + ' ' + pn(ay + 0.4 * ar) + ' ' + pn(ax + 0.9 * ar) + ' ' + pn(ay + 0.45 * ar) + ' Z" fill="' + P.accent + '" opacity="0.85"/>' +
+          '<path d="M' + pn(ax - 1.05 * ar) + ' ' + pn(ay) + ' l' + pn(-0.25 * ar) + ' ' + pn(-0.2 * ar) + ' M' + pn(ax - 1.05 * ar) + ' ' + pn(ay + 0.15 * ar) + ' l' + pn(-0.25 * ar) + ' ' + pn(0.05 * ar) + ' M' + pn(ax + 1.05 * ar) + ' ' + pn(ay) + ' l' + pn(0.25 * ar) + ' ' + pn(-0.2 * ar) + ' M' + pn(ax + 1.05 * ar) + ' ' + pn(ay + 0.15 * ar) + ' l' + pn(0.25 * ar) + ' ' + pn(0.05 * ar) + '" stroke="' + P.dark + '" stroke-width="2" opacity="0.5"/>'; }],
+      'frill': ['frill', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.75 * ar) + ' ' + pn(ay + 0.05 * ar) + ' L' + pn(ax - 1.4 * ar) + ' ' + pn(ay - 0.4 * ar) + ' L' + pn(ax - 1.3 * ar) + ' ' + pn(ay + 0.05 * ar) + ' L' + pn(ax - 1.5 * ar) + ' ' + pn(ay + 0.45 * ar) + ' Z" fill="' + P.glow + '" stroke="' + P.dark + '" stroke-width="1.5"/>' +
+          '<path d="M' + pn(ax + 0.75 * ar) + ' ' + pn(ay + 0.05 * ar) + ' L' + pn(ax + 1.4 * ar) + ' ' + pn(ay - 0.4 * ar) + ' L' + pn(ax + 1.3 * ar) + ' ' + pn(ay + 0.05 * ar) + ' L' + pn(ax + 1.5 * ar) + ' ' + pn(ay + 0.45 * ar) + ' Z" fill="' + P.glow + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'arms': ['arm', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 0.1 * ar) + ' C' + pn(ax - 1.5 * ar) + ' ' + pn(ay + 0.4 * ar) + ' ' + pn(ax - 1.45 * ar) + ' ' + pn(ay + 1.25 * ar) + ' ' + pn(ax - 1.05 * ar) + ' ' + pn(ay + 1.4 * ar) + ' M' + pn(ax + 0.9 * ar) + ' ' + pn(ay - 0.1 * ar) + ' C' + pn(ax + 1.5 * ar) + ' ' + pn(ay + 0.4 * ar) + ' ' + pn(ax + 1.45 * ar) + ' ' + pn(ay + 1.25 * ar) + ' ' + pn(ax + 1.05 * ar) + ' ' + pn(ay + 1.4 * ar) + '" stroke="' + P.base + '" stroke-width="' + pn(0.3 * ar) + '" fill="none" stroke-linecap="round"/>'; }],
+      'claws:raptor': ['claw', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.9 * ar) + ' ' + pn(ay + 0.7 * ar) + ' L' + pn(ax - 1.35 * ar) + ' ' + pn(ay + 0.15 * ar) + ' L' + pn(ax - 0.95 * ar) + ' ' + pn(ay - 0.15 * ar) + ' M' + pn(ax + 0.9 * ar) + ' ' + pn(ay + 0.7 * ar) + ' L' + pn(ax + 1.35 * ar) + ' ' + pn(ay + 0.15 * ar) + ' L' + pn(ax + 0.95 * ar) + ' ' + pn(ay - 0.15 * ar) + '" stroke="' + P.dark + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; }],
+      'claws:three': ['claw', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, x = ax - 1.05 * ar, y = ay + 1.4 * ar, x2 = ax + 1.05 * ar;
+        return '<path d="M' + pn(x - 6) + ' ' + pn(y) + ' l-4 6 M' + pn(x) + ' ' + pn(y) + ' l-1 7 M' + pn(x + 6) + ' ' + pn(y) + ' l2 7 M' + pn(x2 + 6) + ' ' + pn(y) + ' l4 6 M' + pn(x2) + ' ' + pn(y) + ' l1 7 M' + pn(x2 - 6) + ' ' + pn(y) + ' l-2 7" stroke="' + P.white + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>'; }],
+      'stinger': ['stinger', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.15 * ar) + ' ' + pn(ay + 1.0 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 1.45 * ar) + ' L' + pn(ax + 0.15 * ar) + ' ' + pn(ay + 1.0 * ar) + ' Z" fill="' + P.ink + '"/>'; }],
+      'sail': ['sail', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay - 0.85 * ar) + ' C' + pn(ax + 0.4 * ar) + ' ' + pn(ay - 1.9 * ar) + ' ' + pn(ax + 1.5 * ar) + ' ' + pn(ay - 1.75 * ar) + ' ' + pn(ax + 1.25 * ar) + ' ' + pn(ay - 0.6 * ar) + ' Z" fill="' + P.wingFill + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>' +
+          '<path d="M' + pn(ax) + ' ' + pn(ay - 0.85 * ar) + ' L' + pn(ax) + ' ' + pn(ay - 1.6 * ar) + '" stroke="' + P.dark + '" stroke-width="2.5"/>'; }],
+      'coral': ['coral', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.4 * ar) + ' ' + pn(ay - 0.8 * ar) + ' l' + pn(-0.15 * ar) + ' ' + pn(-0.5 * ar) + ' M' + pn(ax - 0.4 * ar) + ' ' + pn(ay - 0.8 * ar) + ' l' + pn(-0.5 * ar) + ' ' + pn(-0.25 * ar) + ' M' + pn(ax) + ' ' + pn(ay - 0.95 * ar) + ' l0 ' + pn(-0.6 * ar) + ' M' + pn(ax) + ' ' + pn(ay - 0.95 * ar) + ' l' + pn(0.4 * ar) + ' ' + pn(-0.35 * ar) + ' M' + pn(ax + 0.4 * ar) + ' ' + pn(ay - 0.8 * ar) + ' l' + pn(0.15 * ar) + ' ' + pn(-0.5 * ar) + ' M' + pn(ax + 0.4 * ar) + ' ' + pn(ay - 0.8 * ar) + ' l' + pn(0.5 * ar) + ' ' + pn(-0.25 * ar) + '" stroke="' + P.accent + '" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="' + pn(ax - 0.55 * ar) + '" cy="' + pn(ay - 1.3 * ar) + '" r="3" fill="' + P.glow + '"/><circle cx="' + pn(ax) + '" cy="' + pn(ay - 1.55 * ar) + '" r="3" fill="' + P.glow + '"/><circle cx="' + pn(ax + 0.55 * ar) + '" cy="' + pn(ay - 1.3 * ar) + '" r="3" fill="' + P.glow + '"/>'; }],
+      'sprout': ['sprout', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay - 0.9 * ar) + ' C' + pn(ax - 0.05 * ar) + ' ' + pn(ay - 1.4 * ar) + ' ' + pn(ax - 0.3 * ar) + ' ' + pn(ay - 1.55 * ar) + ' ' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.45 * ar) + '" stroke="' + P.accent + '" stroke-width="5" fill="none" stroke-linecap="round"/>' +
+          '<path d="M' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.45 * ar) + ' C' + pn(ax - 0.9 * ar) + ' ' + pn(ay - 1.8 * ar) + ' ' + pn(ax - 1.05 * ar) + ' ' + pn(ay - 1.5 * ar) + ' ' + pn(ax - 0.55 * ar) + ' ' + pn(ay - 1.3 * ar) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(ax - 0.2 * ar) + ' ' + pn(ay - 1.4 * ar) + ' C' + pn(ax + 0.1 * ar) + ' ' + pn(ay - 1.8 * ar) + ' ' + pn(ax + 0.45 * ar) + ' ' + pn(ay - 1.65 * ar) + ' ' + pn(ax + 0.05 * ar) + ' ' + pn(ay - 1.35 * ar) + ' Z" fill="' + P.light + '"/>'; }],
+      'flower:seat': ['flower', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, cx = ax, cy = Math.min(ay + ar, 128), s = '';
+        for (var i = 0; i < 5; i += 1) { var a = (-90 + i * 72) * Math.PI / 180; s += '<circle cx="' + pn(cx + 0.42 * ar * Math.cos(a)) + '" cy="' + pn(cy + 0.42 * ar * Math.sin(a)) + '" r="' + pn(0.26 * ar) + '" fill="' + (i % 2 ? P.glow : P.accent) + '"/>'; }
+        return s + '<circle cx="' + pn(cx) + '" cy="' + pn(cy) + '" r="' + pn(0.22 * ar) + '" fill="' + P.white + '"/>'; }],
+      'swirl': ['swirl', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.15 * ar) + ' ' + pn(ay) + ' a' + pn(0.15 * ar) + ' ' + pn(0.15 * ar) + ' 0 1 1 ' + pn(0.3 * ar) + ' 0 a' + pn(0.3 * ar) + ' ' + pn(0.3 * ar) + ' 0 1 1 ' + pn(-0.6 * ar) + ' 0 a' + pn(0.45 * ar) + ' ' + pn(0.45 * ar) + ' 0 1 1 ' + pn(0.9 * ar) + ' 0" stroke="' + P.light + '" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.8"/>'; }],
+      'wingcover': ['wingcover', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx) + ' ' + pn(by - 0.9 * bry) + ' C' + pn(bx - 0.9 * brx) + ' ' + pn(by - 0.8 * bry) + ' ' + pn(bx - 1.05 * brx) + ' ' + pn(by + 0.2 * bry) + ' ' + pn(bx - 0.7 * brx) + ' ' + pn(by + 0.9 * bry) + ' C' + pn(bx - 0.3 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx - 0.05 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx) + ' ' + pn(by + 1.15 * bry) + ' Z" fill="' + P.dark + '" opacity="0.85"/>' +
+          '<path d="M' + pn(bx) + ' ' + pn(by - 0.9 * bry) + ' C' + pn(bx + 0.9 * brx) + ' ' + pn(by - 0.8 * bry) + ' ' + pn(bx + 1.05 * brx) + ' ' + pn(by + 0.2 * bry) + ' ' + pn(bx + 0.7 * brx) + ' ' + pn(by + 0.9 * bry) + ' C' + pn(bx + 0.3 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx + 0.05 * brx) + ' ' + pn(by + 1.15 * bry) + ' ' + pn(bx) + ' ' + pn(by + 1.15 * bry) + ' Z" fill="' + P.dark + '" opacity="0.85"/>' +
+          '<path d="M' + pn(bx) + ' ' + pn(by - 0.9 * bry) + ' L' + pn(bx) + ' ' + pn(by + 1.1 * bry) + '" stroke="' + P.ink + '" stroke-width="3" opacity="0.6"/>'; }],
+      'legs:stub': ['legs', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, y = by + 0.95 * bry;
+        return '<ellipse cx="' + pn(bx - 0.9 * brx) + '" cy="' + pn(y) + '" rx="' + pn(0.35 * brx) + '" ry="' + pn(0.22 * bry) + '" fill="' + P.dark + '"/><ellipse cx="' + pn(bx + 0.9 * brx) + '" cy="' + pn(y) + '" rx="' + pn(0.35 * brx) + '" ry="' + pn(0.22 * bry) + '" fill="' + P.dark + '"/>' +
+          '<ellipse cx="' + pn(bx - 0.45 * brx) + '" cy="' + pn(y + 0.12 * bry) + '" rx="' + pn(0.3 * brx) + '" ry="' + pn(0.2 * bry) + '" fill="' + P.dark + '"/><ellipse cx="' + pn(bx + 0.45 * brx) + '" cy="' + pn(y + 0.12 * bry) + '" rx="' + pn(0.3 * brx) + '" ry="' + pn(0.2 * bry) + '" fill="' + P.dark + '"/>'; }],
+      'legs:flipper': ['flipper', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx - 0.75 * brx) + ' ' + pn(by + 0.3 * bry) + ' C' + pn(bx - 1.7 * brx) + ' ' + pn(by + 0.1 * bry) + ' ' + pn(bx - 1.8 * brx) + ' ' + pn(by + 0.7 * bry) + ' ' + pn(bx - 0.8 * brx) + ' ' + pn(by + 0.7 * bry) + ' Z" fill="' + P.accent + '"/>' +
+          '<path d="M' + pn(bx + 0.75 * brx) + ' ' + pn(by + 0.3 * bry) + ' C' + pn(bx + 1.7 * brx) + ' ' + pn(by + 0.1 * bry) + ' ' + pn(bx + 1.8 * brx) + ' ' + pn(by + 0.7 * bry) + ' ' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.7 * bry) + ' Z" fill="' + P.accent + '"/>'; }],
+      'legs:long': ['legs', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, ly = Math.min(by + bry - 8, 126);
+        return '<rect x="' + pn(bx - 0.35 * brx - 4) + '" y="' + pn(ly) + '" width="8" height="16" rx="4" fill="' + P.dark + '"/><rect x="' + pn(bx + 0.35 * brx - 4) + '" y="' + pn(ly) + '" width="8" height="16" rx="4" fill="' + P.dark + '"/>' +
+          '<ellipse cx="' + pn(bx - 0.35 * brx) + '" cy="' + pn(ly + 16) + '" rx="11" ry="5" fill="' + P.accent + '"/><ellipse cx="' + pn(bx + 0.35 * brx) + '" cy="' + pn(ly + 16) + '" rx="11" ry="5" fill="' + P.accent + '"/>'; }],
+      'legs:jump': ['legs', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx - 0.8 * brx) + ' ' + pn(by + 0.1 * bry) + ' L' + pn(bx - 1.6 * brx) + ' ' + pn(by + 0.5 * bry) + ' L' + pn(bx - 1.1 * brx) + ' ' + pn(by + 0.95 * bry) + ' M' + pn(bx + 0.8 * brx) + ' ' + pn(by + 0.1 * bry) + ' L' + pn(bx + 1.6 * brx) + ' ' + pn(by + 0.5 * bry) + ' L' + pn(bx + 1.1 * brx) + ' ' + pn(by + 0.95 * bry) + '" stroke="' + P.dark + '" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>'; }],
+      'legs:skate': ['legs', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.6 * ar) + ' ' + pn(ay + 0.8 * ar) + ' l' + pn(-0.25 * ar) + ' ' + pn(0.5 * ar) + ' M' + pn(ax - 0.2 * ar) + ' ' + pn(ay + 0.9 * ar) + ' l' + pn(-0.1 * ar) + ' ' + pn(0.45 * ar) + ' M' + pn(ax + 0.2 * ar) + ' ' + pn(ay + 0.9 * ar) + ' l' + pn(0.1 * ar) + ' ' + pn(0.45 * ar) + ' M' + pn(ax + 0.6 * ar) + ' ' + pn(ay + 0.8 * ar) + ' l' + pn(0.25 * ar) + ' ' + pn(0.5 * ar) + '" stroke="' + P.dark + '" stroke-width="3.5" fill="none" stroke-linecap="round"/>' +
+          '<circle cx="' + pn(ax - 0.85 * ar) + '" cy="' + pn(ay + 1.32 * ar) + '" r="3.5" fill="' + P.accent + '"/><circle cx="' + pn(ax - 0.3 * ar) + '" cy="' + pn(ay + 1.37 * ar) + '" r="3.5" fill="' + P.accent + '"/><circle cx="' + pn(ax + 0.3 * ar) + '" cy="' + pn(ay + 1.37 * ar) + '" r="3.5" fill="' + P.accent + '"/><circle cx="' + pn(ax + 0.85 * ar) + '" cy="' + pn(ay + 1.32 * ar) + '" r="3.5" fill="' + P.accent + '"/>'; }],
+      'feet:big': ['feet', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, y = by + 0.9 * bry;
+        return '<ellipse cx="' + pn(bx - 0.45 * brx) + '" cy="' + pn(y) + '" rx="' + pn(0.32 * brx) + '" ry="' + pn(0.16 * bry) + '" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>' +
+          '<ellipse cx="' + pn(bx + 0.45 * brx) + '" cy="' + pn(y) + '" rx="' + pn(0.32 * brx) + '" ry="' + pn(0.16 * bry) + '" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'feet:web': ['feet', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, y = Math.min(by + bry - 4, 132);
+        return '<path d="M' + pn(bx - 0.35 * brx) + ' ' + pn(y) + ' l' + pn(-0.32 * brx) + ' ' + pn(0.16 * bry) + ' l' + pn(0.34 * brx) + ' ' + pn(0.02 * bry) + ' l' + pn(0.1 * brx) + ' ' + pn(0.1 * bry) + ' l' + pn(0.1 * brx) + ' ' + pn(-0.1 * bry) + ' l' + pn(0.32 * brx) + ' ' + pn(0.04 * bry) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>' +
+          '<path d="M' + pn(bx + 0.35 * brx) + ' ' + pn(y) + ' l' + pn(-0.32 * brx) + ' ' + pn(0.16 * bry) + ' l' + pn(0.34 * brx) + ' ' + pn(0.02 * bry) + ' l' + pn(0.1 * brx) + ' ' + pn(0.1 * bry) + ' l' + pn(0.1 * brx) + ' ' + pn(-0.1 * bry) + ' l' + pn(0.32 * brx) + ' ' + pn(0.04 * bry) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5" stroke-linejoin="round"/>'; }],
+      'toes:pads': ['toes', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, y = by + bry - 2;
+        return '<circle cx="' + pn(bx - 0.55 * brx) + '" cy="' + pn(y) + '" r="4.5" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/><circle cx="' + pn(bx - 0.35 * brx) + '" cy="' + pn(y + 2) + '" r="4.5" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>' +
+          '<circle cx="' + pn(bx + 0.35 * brx) + '" cy="' + pn(y + 2) + '" r="4.5" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/><circle cx="' + pn(bx + 0.55 * brx) + '" cy="' + pn(y) + '" r="4.5" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'belly:white': ['belly', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<ellipse cx="' + pn(bx) + '" cy="' + pn(by + 0.35 * bry) + '" rx="' + pn(0.55 * brx) + '" ry="' + pn(0.85 * bry) + '" fill="' + P.white + '" opacity="0.92"/>'; }],
+      'belly:patch': ['belly', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<ellipse cx="' + pn(bx) + '" cy="' + pn(by + 0.35 * bry) + '" rx="' + pn(0.5 * brx) + '" ry="' + pn(0.6 * bry) + '" fill="' + P.light + '" opacity="0.7"/>'; }],
+      'patch': ['patch', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<rect x="' + pn(bx - 0.75 * brx) + '" y="' + pn(by - 0.35 * bry) + '" width="' + pn(0.5 * brx) + '" height="' + pn(0.5 * bry) + '" rx="' + pn(0.1 * brx) + '" fill="' + P.white + '" opacity="0.55"/>' +
+          '<path d="M' + pn(bx - 0.65 * brx) + ' ' + pn(by - 0.2 * bry) + ' l' + pn(0.3 * brx) + ' ' + pn(0.2 * bry) + ' M' + pn(bx - 0.35 * brx) + ' ' + pn(by - 0.2 * bry) + ' l' + pn(-0.3 * brx) + ' ' + pn(0.2 * bry) + '" stroke="' + P.dark + '" stroke-width="2" opacity="0.6"/>'; }],
+      'scales': ['scales', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry, s = '';
+        for (var r = 0; r < 4; r += 1) for (var c = 0; c < 4; c += 1) {
+          var x = bx + (-0.8 + c * 0.4 + (r % 2 ? 0.2 : 0)) * brx, y = by + (-0.6 + r * 0.4) * bry;
+          s += '<path d="M' + pn(x) + ' ' + pn(y) + ' q' + pn(0.15 * brx) + ' ' + pn(0.22 * bry) + ' ' + pn(0.3 * brx) + ' 0" stroke="' + P.dark + '" stroke-width="2.5" fill="none" opacity="0.7"/>';
+        }
+        return s; }],
+      'bands': ['bands', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx - 0.9 * brx) + ' ' + pn(by - 0.3 * bry) + ' Q' + pn(bx) + ' ' + pn(by - 0.55 * bry) + ' ' + pn(bx + 0.9 * brx) + ' ' + pn(by - 0.3 * bry) + ' M' + pn(bx - 0.92 * brx) + ' ' + pn(by - 0.02 * bry) + ' Q' + pn(bx) + ' ' + pn(by - 0.27 * bry) + ' ' + pn(bx + 0.92 * brx) + ' ' + pn(by - 0.02 * bry) + ' M' + pn(bx - 0.9 * brx) + ' ' + pn(by + 0.26 * bry) + ' Q' + pn(bx) + ' ' + pn(by + 0.01 * bry) + ' ' + pn(bx + 0.9 * brx) + ' ' + pn(by + 0.26 * bry) + '" stroke="' + P.dark + '" stroke-width="4" fill="none" opacity="0.6"/>'; }],
+      'hump': ['hump', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<path d="M' + pn(bx - 0.7 * brx) + ' ' + pn(by - 0.35 * bry) + ' C' + pn(bx - 0.3 * brx) + ' ' + pn(by - 1.2 * bry) + ' ' + pn(bx + 0.5 * brx) + ' ' + pn(by - 1.2 * bry) + ' ' + pn(bx + 0.75 * brx) + ' ' + pn(by - 0.3 * bry) + ' Z" fill="' + P.dark + '" opacity="0.85"/>'; }],
+      'fluff:chest': ['fluff', function (P) { var bx = P.bx, by = P.by, brx = P.brx, bry = P.bry;
+        return '<circle cx="' + pn(bx) + '" cy="' + pn(by + 0.2 * bry) + '" r="' + pn(0.35 * brx) + '" fill="' + P.light + '" opacity="0.85"/><circle cx="' + pn(bx - 0.3 * brx) + '" cy="' + pn(by + 0.08 * bry) + '" r="' + pn(0.28 * brx) + '" fill="' + P.light + '" opacity="0.85"/><circle cx="' + pn(bx + 0.3 * brx) + '" cy="' + pn(by + 0.08 * bry) + '" r="' + pn(0.28 * brx) + '" fill="' + P.light + '" opacity="0.85"/>'; }],
+      'hat:crown': ['hat', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.55 * ar) + ' ' + pn(ay - 0.95 * ar) + ' L' + pn(ax - 0.5 * ar) + ' ' + pn(ay - 1.55 * ar) + ' L' + pn(ax - 0.2 * ar) + ' ' + pn(ay - 1.25 * ar) + ' L' + pn(ax) + ' ' + pn(ay - 1.75 * ar) + ' L' + pn(ax + 0.2 * ar) + ' ' + pn(ay - 1.25 * ar) + ' L' + pn(ax + 0.5 * ar) + ' ' + pn(ay - 1.55 * ar) + ' L' + pn(ax + 0.55 * ar) + ' ' + pn(ay - 0.95 * ar) + ' Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>'; }],
+      'hat:star': ['hat', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax) + ' ' + pn(ay - 1.5 * ar) + ' l' + pn(0.15 * ar) + ' ' + pn(0.35 * ar) + ' ' + pn(0.38 * ar) + ' ' + pn(0.05 * ar) + ' -' + pn(0.28 * ar) + ' ' + pn(0.26 * ar) + ' ' + pn(0.08 * ar) + ' ' + pn(0.38 * ar) + ' -' + pn(0.33 * ar) + ' -' + pn(0.2 * ar) + ' -' + pn(0.33 * ar) + ' ' + pn(0.2 * ar) + ' ' + pn(0.08 * ar) + ' -' + pn(0.38 * ar) + ' -' + pn(0.28 * ar) + ' -' + pn(0.26 * ar) + ' ' + pn(0.38 * ar) + ' -' + pn(0.05 * ar) + ' Z" fill="' + P.glow + '" stroke="' + P.dark + '" stroke-width="1.5"/>'; }],
+      'nose:big': ['nose', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.44 * ar) + '" rx="' + pn(0.18 * ar) + '" ry="' + pn(0.12 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax - 0.05 * ar) + '" cy="' + pn(ay + 0.4 * ar) + '" r="' + pn(0.04 * ar) + '" fill="' + P.white + '" opacity="0.7"/>'; }],
+      'nose:pink': ['nose', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.46 * ar) + '" rx="' + pn(0.14 * ar) + '" ry="' + pn(0.1 * ar) + '" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="1"/>'; }],
+      'smile:big': ['smile', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.35 * ar) + ' ' + pn(ay + 0.42 * ar) + ' Q' + pn(ax) + ' ' + pn(ay + 0.85 * ar) + ' ' + pn(ax + 0.35 * ar) + ' ' + pn(ay + 0.42 * ar) + '" stroke="' + P.ink + '" stroke-width="4" fill="none" stroke-linecap="round"/>'; }],
+      'eyes:big': ['eyes', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, x = 0.5 * ar, r = 0.42 * ar, s = '';
+        s += '<circle cx="' + pn(ax - x) + '" cy="' + pn(ay - 0.05 * ar) + '" r="' + pn(r) + '" fill="' + P.white + '"/><circle cx="' + pn(ax - x) + '" cy="' + pn(ay - 0.02 * ar) + '" r="' + pn(0.22 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax - x - 0.08 * ar) + '" cy="' + pn(ay - 0.12 * ar) + '" r="' + pn(0.07 * ar) + '" fill="' + P.white + '"/>';
+        s += '<circle cx="' + pn(ax + x) + '" cy="' + pn(ay - 0.05 * ar) + '" r="' + pn(r) + '" fill="' + P.white + '"/><circle cx="' + pn(ax + x) + '" cy="' + pn(ay - 0.02 * ar) + '" r="' + pn(0.22 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax + x - 0.08 * ar) + '" cy="' + pn(ay - 0.12 * ar) + '" r="' + pn(0.07 * ar) + '" fill="' + P.white + '"/>';
+        return s; }],
+      'eyes:turret': ['eyes', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar, x = 0.78 * ar, r = 0.36 * ar;
+        return '<circle cx="' + pn(ax - x) + '" cy="' + pn(ay - 0.1 * ar) + '" r="' + pn(r) + '" fill="' + P.light + '" stroke="' + P.dark + '" stroke-width="2"/><circle cx="' + pn(ax - x) + '" cy="' + pn(ay - 0.1 * ar) + '" r="' + pn(0.16 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax - x - 0.06 * ar) + '" cy="' + pn(ay - 0.18 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.white + '"/>' +
+          '<circle cx="' + pn(ax + x) + '" cy="' + pn(ay - 0.1 * ar) + '" r="' + pn(r) + '" fill="' + P.light + '" stroke="' + P.dark + '" stroke-width="2"/><circle cx="' + pn(ax + x) + '" cy="' + pn(ay - 0.1 * ar) + '" r="' + pn(0.16 * ar) + '" fill="' + P.ink + '"/><circle cx="' + pn(ax + x - 0.06 * ar) + '" cy="' + pn(ay - 0.18 * ar) + '" r="' + pn(0.05 * ar) + '" fill="' + P.white + '"/>'; }],
+      'beard': ['beard', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.3 * ar) + ' ' + pn(ay + 0.6 * ar) + ' L' + pn(ax - 0.22 * ar) + ' ' + pn(ay + 1.15 * ar) + ' L' + pn(ax) + ' ' + pn(ay + 0.95 * ar) + ' L' + pn(ax + 0.22 * ar) + ' ' + pn(ay + 1.15 * ar) + ' L' + pn(ax + 0.3 * ar) + ' ' + pn(ay + 0.6 * ar) + ' Z" fill="' + P.light + '"/>'; }],
+      'tongue': ['tongue', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<path d="M' + pn(ax - 0.1 * ar) + ' ' + pn(ay + 0.82 * ar) + ' Q' + pn(ax) + ' ' + pn(ay + 1.05 * ar) + ' ' + pn(ax + 0.1 * ar) + ' ' + pn(ay + 0.82 * ar) + ' Z" fill="' + P.accent + '"/>'; }],
+      'bill:duck': ['bill', function (P) { var ax = P.ax, ay = P.ay, ar = P.ar;
+        return '<ellipse cx="' + pn(ax) + '" cy="' + pn(ay + 0.62 * ar) + '" rx="' + pn(0.46 * ar) + '" ry="' + pn(0.2 * ar) + '" fill="' + P.dark + '" stroke="' + P.ink + '" stroke-width="1.5"/>'; }]
+    };
+
+    // Body plans: a = [ax, ay, ar, bx, by, brx, bry]; draw returns {back, body, mid, face} with parts.
+    var PET_PLANS = {
+      round: { a: [80, 98, 42, 80, 98, 42, 42], parts: ['body'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="98" rx="42" ry="40" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="24" ry="22" fill="' + P.light + '" opacity="0.62"/><ellipse cx="58" cy="136" rx="12" ry="7" fill="' + P.dark + '"/><ellipse cx="102" cy="136" rx="12" ry="7" fill="' + P.dark + '"/>']],
+        face: petFace(P, h) }; } },
+      blob: { a: [80, 100, 38, 80, 100, 38, 36], parts: ['body'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="100" rx="38" ry="36" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="20" ry="18" fill="' + P.light + '" opacity="0.6"/><ellipse cx="58" cy="134" rx="11" ry="6" fill="' + P.dark + '"/><ellipse cx="102" cy="134" rx="11" ry="6" fill="' + P.dark + '"/>']],
+        face: petFace(P, h) }; } },
+      quad: { a: [80, 66, 28, 80, 106, 45, 27], parts: ['body', 'head', 'legs'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="106" rx="45" ry="27" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="114" rx="26" ry="14" fill="' + P.light + '" opacity="0.5"/>'],
+          ['legs', '<rect x="38" y="116" width="15" height="24" rx="7" fill="' + P.dark + '"/><rect x="107" y="116" width="15" height="24" rx="7" fill="' + P.dark + '"/><rect x="55" y="121" width="16" height="21" rx="8" fill="' + P.dark + '"/><rect x="89" y="121" width="16" height="21" rx="8" fill="' + P.dark + '"/>'],
+          ['head', '<circle cx="80" cy="66" r="28" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.02}) }; } },
+      bird: { a: [80, 84, 30, 80, 98, 36, 40], parts: ['body', 'wing', 'feet'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="98" rx="36" ry="40" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="110" rx="22" ry="22" fill="' + P.light + '" opacity="0.55"/>'],
+          ['wing', '<path d="M46 88 C24 84 24 112 48 112 Z" fill="' + P.accent + '" opacity="0.9"/><path d="M114 88 C136 84 136 112 112 112 Z" fill="' + P.accent + '" opacity="0.9"/>'],
+          ['feet', '<path d="M70 136 l-7 8 M70 136 l0 9 M70 136 l7 8 M90 136 l-7 8 M90 136 l0 9 M90 136 l7 8" stroke="' + P.accent + '" stroke-width="3.5" stroke-linecap="round" fill="none"/>']],
+        face: petFace(P, h, {ey: -0.05, mouth: false}) }; } },
+      fish: { a: [80, 88, 30, 80, 94, 42, 30], parts: ['body', 'tail', 'fin'], draw: function (P, h) { return {
+        back: [['tail', '<path d="M116 94 C138 74 152 80 143 97 C154 114 138 120 116 102 Z" fill="' + P.accent + '"/>'],
+          ['fin', '<path d="M66 58 C72 36 90 34 95 60 Z" fill="' + P.accent + '"/>']],
+        body: [['body', '<path d="M38 96 C38 68 64 54 82 58 C108 62 124 78 122 96 C120 120 98 132 78 132 C54 132 38 120 38 96 Z" fill="' + P.bodyFill + '"/><path d="M46 108 C60 122 96 122 112 106 C98 118 62 118 46 108 Z" fill="' + P.light + '" opacity="0.6"/>']],
+        face: petFace(P, h, {ax: 80, ay: 86, ar: 30, ey: 0.02, ex: 0.4}) }; } },
+      bug: { a: [80, 62, 22, 80, 102, 26, 32], parts: ['body', 'head', 'legs'], draw: function (P, h) { return {
+        back: [['legs', '<path d="M58 92 L34 82 M56 104 L30 104 M58 116 L36 128 M102 92 L126 82 M104 104 L130 104 M102 116 L124 128" stroke="' + P.dark + '" stroke-width="4" stroke-linecap="round" fill="none"/>']],
+        body: [['body', '<ellipse cx="80" cy="102" rx="26" ry="32" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="14" ry="18" fill="' + P.light + '" opacity="0.5"/>'],
+          ['head', '<circle cx="80" cy="62" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0, ex: 0.4, erx: 0.3, ery: 0.36}) }; } },
+      marine: { a: [80, 84, 28, 80, 98, 34, 44], parts: ['body', 'flipper'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="98" rx="34" ry="44" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="19" ry="26" fill="' + P.light + '" opacity="0.62"/>'],
+          ['flipper', '<path d="M46 96 C24 102 24 126 50 118 Z" fill="' + P.accent + '"/><path d="M114 96 C136 102 136 126 110 118 Z" fill="' + P.accent + '"/>']],
+        face: petFace(P, h, {ey: 0.0, mouth: false}) }; } },
+      longneck: { a: [80, 48, 19, 80, 116, 32, 22], parts: ['body', 'neck', 'head', 'legs'], draw: function (P, h) { return {
+        body: [['neck', '<rect x="70" y="50" width="20" height="72" rx="10" fill="' + P.bodyFill + '"/>'],
+          ['body', '<ellipse cx="80" cy="116" rx="32" ry="22" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="120" rx="18" ry="13" fill="' + P.light + '" opacity="0.55"/>'],
+          ['legs', '<rect x="66" y="130" width="8" height="14" rx="4" fill="' + P.dark + '"/><rect x="86" y="130" width="8" height="14" rx="4" fill="' + P.dark + '"/>'],
+          ['head', '<circle cx="80" cy="48" r="19" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0, ex: 0.36, erx: 0.26, ery: 0.3, cheeks: false, mouth: false}) }; } },
+      kanga: { a: [80, 56, 22, 80, 100, 28, 34], parts: ['body', 'head', 'feet', 'tail'], draw: function (P, h) { return {
+        back: [['tail', '<path d="M104 116 C138 118 142 138 116 142 C128 132 120 126 102 124 Z" fill="' + P.dark + '"/>']],
+        body: [['body', '<ellipse cx="80" cy="100" rx="28" ry="34" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="106" rx="16" ry="24" fill="' + P.light + '" opacity="0.6"/>'],
+          ['feet', '<ellipse cx="58" cy="136" rx="16" ry="8" fill="' + P.dark + '"/><ellipse cx="102" cy="136" rx="16" ry="8" fill="' + P.dark + '"/>'],
+          ['head', '<circle cx="80" cy="56" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.02, mouth: false}) }; } },
+      shelled: { a: [80, 54, 22, 80, 100, 46, 38], parts: ['shell', 'head'], draw: function (P, h) { return {
+        back: [['shell', '<path d="M22 122 C22 62 138 62 138 122 Z" fill="' + P.bodyFill + '" stroke="' + P.dark + '" stroke-width="4"/><path d="M52 116 C52 86 68 78 80 78 C92 78 108 86 108 116 Z" fill="' + P.accent + '" opacity="0.45"/><path d="M44 100 L60 84 M116 100 L100 84 M80 78 L80 116" stroke="' + P.dark + '" stroke-width="3" opacity="0.5" fill="none"/>']],
+        body: [['head', '<circle cx="80" cy="54" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0, mouth: false}) }; } },
+      dragon: { a: [80, 84, 32, 80, 100, 44, 38], parts: ['body', 'wing', 'tail', 'crest'], draw: function (P, h) { return {
+        back: [['wing', '<path d="M50 70 C10 18 6 82 52 94 Z" fill="' + P.wingFill + '" opacity="0.9"/><path d="M110 70 C150 18 154 82 108 94 Z" fill="' + P.wingFill + '" opacity="0.9"/>'],
+          ['tail', '<path d="M126 108 C152 100 156 124 134 134" stroke="' + P.dark + '" stroke-width="9" fill="none" stroke-linecap="round"/>']],
+        body: [['body', '<path d="M38 104 C38 66 66 50 84 54 C110 58 126 76 124 104 C122 128 98 136 78 136 C56 136 38 126 38 104 Z" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="24" ry="20" fill="' + P.light + '" opacity="0.55"/>'],
+          ['crest', '<path d="M62 46 L70 26 L80 38 L90 26 L98 46 Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>']],
+        face: petFace(P, h, {ey: 0.1, mouth: false}) }; } },
+      serpent: { a: [80, 46, 22, 80, 100, 40, 40], parts: ['body', 'head'], draw: function (P, h) { return {
+        body: [['body', '<path d="M80 68 C46 82 114 96 82 112 C64 122 44 128 30 126" stroke="' + P.bodyFill + '" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M80 68 C46 82 114 96 82 112 C64 122 44 128 30 126" stroke="' + P.light + '" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.55"/>'],
+          ['head', '<circle cx="80" cy="46" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.04, mouth: false}) }; } },
+      eel: { a: [80, 44, 22, 80, 96, 24, 44], parts: ['body', 'head', 'tail', 'fin'], draw: function (P, h) { return {
+        back: [['body', '<path d="M80 48 C52 66 108 84 80 104 C66 116 68 132 82 140" stroke="' + P.bodyFill + '" stroke-width="22" fill="none" stroke-linecap="round"/><path d="M80 48 C52 66 108 84 80 104 C66 116 68 132 82 140" stroke="' + P.light + '" stroke-width="6" fill="none" stroke-linecap="round" opacity="0.5"/>'],
+          ['fin', '<path d="M84 60 L104 56 L92 74 Z" fill="' + P.accent + '"/>'],
+          ['tail', '<path d="M74 140 L62 152 L80 150 L98 152 L86 140 Z" fill="' + P.accent + '"/>']],
+        body: [['head', '<circle cx="80" cy="44" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.04, mouth: false}) }; } },
+      snail: { a: [58, 82, 18, 80, 124, 56, 16], parts: ['shell', 'foot', 'body', 'antennae'], draw: function (P, h) { return {
+        back: [['shell', '<circle cx="96" cy="88" r="36" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="3"/><path d="M96 88 m-3 0 a3 3 0 1 1 6 0 a9 9 0 1 1 -16 0 a15 15 0 1 1 28 0 a21 21 0 1 1 -40 0" stroke="' + P.dark + '" stroke-width="4" fill="none" stroke-linecap="round"/><circle cx="82" cy="66" r="6" fill="' + P.light + '" opacity="0.8"/>']],
+        body: [['foot', '<path d="M22 128 C22 112 48 106 80 106 C112 106 138 112 138 128 C138 142 114 146 80 146 C46 146 22 142 22 128 Z" fill="' + P.bodyFill + '"/>'],
+          ['body', '<path d="M50 118 C46 96 54 78 68 72 C84 66 98 78 96 98 C94 108 88 114 80 116 Z" fill="' + P.bodyFill + '"/>'],
+          ['antennae', '<path d="M56 76 L44 44 M68 70 L74 38" stroke="' + P.dark + '" stroke-width="5" stroke-linecap="round" fill="none"/><circle cx="43" cy="40" r="8" fill="' + P.white + '"/><circle cx="42" cy="41" r="4" fill="' + P.ink + '"/><circle cx="75" cy="34" r="8" fill="' + P.white + '"/><circle cx="76" cy="35" r="4" fill="' + P.ink + '"/>']],
+        face: '<path d="M58 96 Q66 102 74 96" stroke="' + P.ink + '" stroke-width="2.5" fill="none" stroke-linecap="round"/><ellipse cx="84" cy="100" rx="4" ry="3" fill="' + P.accent + '" opacity="0.55"/>' }; } },
+      ray: { a: [80, 80, 30, 80, 84, 50, 34], parts: ['body', 'wing', 'tail', 'spots'], draw: function (P, h) { return {
+        back: [['tail', '<path d="M80 120 C84 136 72 146 60 152" stroke="' + P.dark + '" stroke-width="5" fill="none" stroke-linecap="round"/><circle cx="59" cy="153" r="4" fill="' + P.accent + '"/>']],
+        body: [['body', '<path d="M80 42 C104 42 132 64 140 86 C144 102 122 106 100 110 L80 126 L60 110 C38 106 16 102 20 86 C28 64 56 42 80 42 Z" fill="' + P.bodyFill + '" stroke="' + P.dark + '" stroke-width="2"/><ellipse cx="80" cy="84" rx="28" ry="20" fill="' + P.light + '" opacity="0.55"/>'],
+          ['wing', '<path d="M22 86 C10 90 8 104 26 100 Z" fill="' + P.accent + '"/><path d="M138 86 C150 90 152 104 134 100 Z" fill="' + P.accent + '"/>']],
+        mid: [['spots', '<circle cx="58" cy="72" r="4" fill="' + P.white + '" opacity="0.8"/><circle cx="102" cy="72" r="4" fill="' + P.white + '" opacity="0.8"/><circle cx="66" cy="104" r="3.5" fill="' + P.white + '" opacity="0.7"/><circle cx="94" cy="104" r="3.5" fill="' + P.white + '" opacity="0.7"/>']],
+        face: petFace(P, h, {ey: 0.0, ex: 0.38}) }; } },
+      jelly: { a: [80, 80, 30, 80, 82, 44, 34], parts: ['bell', 'tentacles'], draw: function (P, h) { return {
+        back: [['tentacles', '<path d="M56 100 C50 112 62 122 56 136 M68 102 C64 116 74 126 68 140 M80 104 L80 142 M92 102 C96 116 86 126 92 140 M104 100 C110 112 98 122 104 136" stroke="' + P.accent + '" stroke-width="4.5" fill="none" stroke-linecap="round"/>']],
+        body: [['bell', '<path d="M32 88 C32 44 128 44 128 88 C128 100 106 104 80 104 C54 104 32 100 32 88 Z" fill="' + P.bodyFill + '" stroke="' + P.dark + '" stroke-width="2"/><path d="M48 80 C56 60 104 60 112 80" stroke="' + P.light + '" stroke-width="5" fill="none" opacity="0.6" stroke-linecap="round"/><ellipse cx="80" cy="94" rx="20" ry="8" fill="' + P.light + '" opacity="0.5"/>']],
+        face: petFace(P, h, {ey: 0.0}) }; } },
+      krill: { a: [52, 64, 20, 84, 96, 34, 30], parts: ['body', 'head', 'antennae', 'tail', 'legs'], draw: function (P, h) { return {
+        back: [['antennae', '<path d="M42 52 C30 34 20 32 12 38 M48 48 C40 28 30 22 22 20" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>'],
+          ['tail', '<path d="M104 122 L126 114 L122 132 L134 140 L106 136 Z" fill="' + P.accent + '"/>'],
+          ['legs', '<path d="M70 108 l-10 12 M82 112 l-8 14 M94 112 l-6 14 M104 108 l0 14" stroke="' + P.dark + '" stroke-width="3.5" stroke-linecap="round" fill="none"/>']],
+        body: [['body', '<path d="M50 62 C84 48 120 62 124 92 C128 118 102 134 74 130 C58 128 46 118 46 102" stroke="' + P.bodyFill + '" stroke-width="26" fill="none" stroke-linecap="round"/><path d="M66 62 C84 58 102 60 116 68 M70 74 C88 70 106 72 118 80 M74 112 C86 118 100 118 110 112" stroke="' + P.dark + '" stroke-width="2" fill="none" opacity="0.5"/>'],
+          ['head', '<circle cx="52" cy="62" r="20" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0, ex: 0.4, erx: 0.28, ery: 0.32, cheeks: false}) }; } },
+      crayfish: { a: [80, 72, 24, 80, 102, 28, 34], parts: ['body', 'head', 'claws', 'tail', 'antennae'], draw: function (P, h) { return {
+        back: [['claws', '<path d="M46 82 C22 70 10 86 26 96 C14 104 22 118 44 108 Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="2"/><path d="M114 82 C138 70 150 86 134 96 C146 104 138 118 116 108 Z" fill="' + P.accent + '" stroke="' + P.dark + '" stroke-width="2"/>'],
+          ['antennae', '<path d="M68 54 C58 30 44 24 34 26 M72 50 C66 26 54 16 44 12 M92 54 C102 30 116 24 126 26 M88 50 C94 26 106 16 116 12" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>'],
+          ['tail', '<path d="M70 134 L80 152 L90 134 Z" fill="' + P.accent + '"/>']],
+        body: [['body', '<ellipse cx="80" cy="100" rx="28" ry="34" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="16" ry="20" fill="' + P.light + '" opacity="0.5"/><path d="M58 88 Q80 96 102 88 M56 104 Q80 112 104 104" stroke="' + P.dark + '" stroke-width="3" fill="none" opacity="0.5"/>'],
+          ['head', '<circle cx="80" cy="72" r="24" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0, mouth: false}) }; } },
+      centipede: { a: [80, 70, 22, 80, 110, 42, 32], parts: ['body', 'head', 'legs', 'antennae'], draw: function (P, h) { return {
+        back: [['legs', '<path d="M44 126 l-12 10 M50 112 l-14 4 M64 98 l-12 -4 M96 98 l12 -4 M110 112 l14 4 M116 126 l12 10" stroke="' + P.dark + '" stroke-width="4" stroke-linecap="round" fill="none"/>'],
+          ['antennae', '<path d="M72 52 C64 32 54 26 46 24 M88 52 C96 32 106 26 114 24" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>']],
+        body: [['body', '<path d="M44 130 C44 100 58 88 80 88 C102 88 116 100 116 130" stroke="' + P.bodyFill + '" stroke-width="26" fill="none" stroke-linecap="round"/><path d="M46 120 L64 116 M50 104 L66 104 M60 92 L70 96 M100 92 L90 96 M110 104 L94 104 M114 120 L96 116" stroke="' + P.dark + '" stroke-width="3" fill="none" opacity="0.5"/>'],
+          ['head', '<circle cx="80" cy="70" r="22" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0}) }; } },
+      roller: { a: [80, 66, 20, 80, 102, 40, 40], parts: ['body', 'segments', 'head', 'legs', 'antennae'], draw: function (P, h) { return {
+        back: [['legs', '<path d="M50 126 l-8 10 M64 136 l-4 10 M96 136 l4 10 M110 126 l8 10" stroke="' + P.dark + '" stroke-width="4" stroke-linecap="round" fill="none"/>'],
+          ['antennae', '<path d="M72 48 C66 30 58 24 50 22 M88 48 C94 30 102 24 110 22" stroke="' + P.dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>']],
+        body: [['segments', '<path d="M42 100 C58 86 102 86 118 100 M40 116 C60 102 100 102 120 116 M46 130 C64 118 96 118 114 130" stroke="' + P.dark + '" stroke-width="3.5" fill="none" opacity="0.6"/>'],
+          ['body', '<circle cx="80" cy="104" r="40" fill="' + P.bodyFill + '" stroke="' + P.dark + '" stroke-width="3"/>'],
+          ['head', '<circle cx="80" cy="66" r="20" fill="' + P.bodyFill + '"/>']],
+        face: petFace(P, h, {ey: 0.0}) }; } },
+      critter: { a: [80, 100, 38, 80, 100, 38, 36], parts: ['body'], draw: function (P, h) { return {
+        body: [['body', '<ellipse cx="80" cy="100" rx="38" ry="36" fill="' + P.bodyFill + '"/><ellipse cx="80" cy="112" rx="20" ry="18" fill="' + P.light + '" opacity="0.6"/>']],
+        face: petFace(P, h) }; } }
+    };
+
+    var PET_SPECS = {
+      fairy: { plan: 'blob', back: ['wing:fairy'], mid: [], front: ['hat:crown'] },
+      moth: { plan: 'blob', back: ['wing:moth', 'antennae:feather'], mid: [], front: [] },
+      bee: { plan: 'blob', back: ['wing:bee'], mid: ['stripes'], front: ['stinger'] },
+      mantis: { plan: 'bug', back: ['wing:leaf'], mid: [], front: ['claws:raptor', 'antennae:thin'] },
+      dragon: { plan: 'dragon', back: [], mid: [], front: ['snout:big'] },
+      krill: { plan: 'krill', back: [], mid: [], front: [] },
+      serpent: { plan: 'serpent', back: ['crest:plume'], mid: [], front: ['snout:point'] },
+      dolphin: { plan: 'marine', back: ['tail:fluke', 'fin:dorsal'], mid: [], front: ['snout:dolphin'] },
+      centipede: { plan: 'centipede', back: [], mid: [], front: [] },
+      crayfish: { plan: 'crayfish', back: [], mid: [], front: [] },
+      eel: { plan: 'eel', back: [], mid: [], front: ['snout:round'] },
+      fish: { plan: 'fish', back: [], mid: ['spots:bright'], front: [] },
+      ladybug: { plan: 'bug', back: [], mid: ['wingcover', 'spots:ladybug'], front: [] },
+      fox: { plan: 'quad', back: ['ear:pointy', 'tail:bushy'], mid: ['mask:cheeks'], front: ['snout:point'] },
+      otter: { plan: 'quad', back: ['ear:round', 'tail:thick'], mid: ['belly:patch'], front: ['snout:round', 'whiskers'] },
+      pufflet: { plan: 'bird', back: ['wing:kite', 'tail:fan'], mid: [], front: ['beak:small', 'tuft:head'] },
+      alpaca: { plan: 'longneck', back: ['ear:long', 'wool:body'], mid: [], front: ['wool:head', 'snout:flat'] },
+      tortoise: { plan: 'shelled', back: ['legs:stub'], mid: [], front: [] },
+      pony: { plan: 'quad', back: ['ear:pointy', 'tail:plume'], mid: ['mane:neck'], front: ['snout:flat'] },
+      dormouse: { plan: 'round', back: ['ear:big', 'tail:bushy'], mid: [], front: ['snout:tiny', 'whiskers'] },
+      quail: { plan: 'bird', back: ['tail:short'], mid: [], front: ['beak:small', 'crest:plume'] },
+      capybara: { plan: 'round', back: ['ear:tiny'], mid: [], front: ['snout:square', 'nose:big'] },
+      deer: { plan: 'quad', back: ['ear:leaf', 'antlers', 'tail:short'], mid: ['spots:fawn'], front: ['snout:flat'] },
+      hedgehog: { plan: 'round', back: ['prickles', 'ear:tiny'], mid: [], front: ['snout:point'] },
+      rook: { plan: 'bird', back: ['tail:fan'], mid: [], front: ['beak:hook', 'crest:small'] },
+      tapir: { plan: 'quad', back: ['ear:round', 'tail:tiny'], mid: ['patch'], front: ['snout:long'] },
+      puff: { plan: 'blob', back: ['ear:tiny', 'tail:pom'], mid: [], front: ['fluff:chest', 'hat:crown'] },
+      skimmer: { plan: 'bug', back: ['wing:dragonfly', 'tail:long'], mid: [], front: ['eyes:big'] },
+      chinchilla: { plan: 'round', back: ['ear:big', 'tail:bushy'], mid: [], front: ['snout:tiny', 'whiskers', 'fluff:chest'] },
+      snail: { plan: 'snail', back: [], mid: [], front: [] },
+      lemur: { plan: 'quad', back: ['ear:round', 'tail:ringed'], mid: [], front: ['mask:eyes', 'snout:point'] },
+      finch: { plan: 'bird', back: ['wing:small', 'tail:short'], mid: [], front: ['beak:sharp'] },
+      huglet: { plan: 'marine', back: ['tail:fluke', 'coral'], mid: [], front: ['snout:round', 'fluff:chest'] },
+      skater: { plan: 'blob', back: ['sail', 'wing:bubble'], mid: [], front: ['legs:skate'] },
+      ray: { plan: 'ray', back: [], mid: [], front: [] },
+      seal: { plan: 'marine', back: ['tail:fluke'], mid: ['belly:patch'], front: ['snout:round', 'whiskers'] },
+      pup: { plan: 'quad', back: ['ear:floppy', 'tail:wag'], mid: [], front: ['snout:dog', 'tongue'] },
+      badger: { plan: 'quad', back: ['ear:small', 'tail:short'], mid: ['mask:stripe'], front: ['snout:point'] },
+      wombat: { plan: 'round', back: ['ear:small'], mid: [], front: ['snout:square', 'nose:big'] },
+      mammoth: { plan: 'quad', back: ['ear:big', 'fur:shaggy'], mid: [], front: ['trunk', 'tusks'] },
+      rabbit: { plan: 'round', back: ['ear:long', 'tail:pom'], mid: [], front: ['snout:tiny', 'nose:pink'] },
+      moose: { plan: 'quad', back: ['ear:leaf', 'antlers:moose'], mid: [], front: ['snout:big'] },
+      ram: { plan: 'quad', back: ['ear:small', 'horn:ram', 'wool:body'], mid: [], front: ['snout:flat'] },
+      penguin: { plan: 'marine', back: ['tail:short'], mid: ['belly:white'], front: ['beak:flat'] },
+      paca: { plan: 'round', back: ['ear:tiny'], mid: ['spots:row'], front: ['snout:square'] },
+      ibis: { plan: 'longneck', back: ['tail:short'], mid: [], front: ['beak:long', 'crest:small'] },
+      bean: { plan: 'blob', back: ['sprout'], mid: [], front: ['feet:big', 'tail:spring'] },
+      chick: { plan: 'bird', back: ['wing:small', 'tail:short'], mid: [], front: ['beak:sharp', 'tuft:head'] },
+      sloth: { plan: 'blob', back: ['arms'], mid: [], front: ['mask:eyes', 'claws:three'] },
+      yak: { plan: 'quad', back: ['ear:small', 'horn:yak', 'fur:shaggy'], mid: [], front: ['snout:flat'] },
+      jellyfish: { plan: 'jelly', back: [], mid: ['spots:fawn'], front: ['hat:star'] },
+      panda: { plan: 'round', back: ['ear:round'], mid: ['mask:panda', 'belly:white'], front: ['snout:tiny'] },
+      hare: { plan: 'round', back: ['ear:long', 'tail:pom'], mid: [], front: ['snout:tiny', 'nose:pink', 'legs:long'] },
+      ferret: { plan: 'quad', back: ['ear:small', 'tail:long'], mid: ['mask:bandit'], front: ['snout:point'] },
+      duck: { plan: 'bird', back: ['wing:folded', 'tail:fan'], mid: [], front: ['beak:flat', 'feet:web'] },
+      gecko: { plan: 'quad', back: ['ear:tiny', 'tail:long'], mid: ['spots:gecko'], front: ['toes:pads'] },
+      stoat: { plan: 'quad', back: ['ear:small', 'tail:long'], mid: [], front: ['snout:point', 'fluff:chest'] },
+      terrier: { plan: 'quad', back: ['ear:perky', 'tail:wag'], mid: [], front: ['snout:dog', 'beard'] },
+      swallow: { plan: 'bird', back: ['wing:swept', 'tail:forked'], mid: [], front: ['beak:sharp'] },
+      doodle: { plan: 'longneck', back: ['tail:short'], mid: ['frill'], front: ['beak:pencil'] },
+      bouncer: { plan: 'blob', back: ['tail:spring', 'flower:seat'], mid: [], front: ['feet:big'] },
+      cricket: { plan: 'bug', back: ['wing:small', 'legs:jump'], mid: [], front: ['antennae:long'] },
+      pig: { plan: 'quad', back: ['ear:floppy', 'tail:curly'], mid: ['spots:pig'], front: ['snout:pig'] },
+      dodo: { plan: 'bird', back: ['tail:plume', 'wing:small'], mid: [], front: ['beak:hook', 'feet:big'] },
+      pangolin: { plan: 'quad', back: ['tail:armor', 'scales'], mid: [], front: ['snout:long'] },
+      quokka: { plan: 'round', back: ['ear:round', 'tail:thin'], mid: [], front: ['smile:big'] },
+      bison: { plan: 'quad', back: ['ear:small', 'horn:bison', 'fur:shaggy'], mid: ['hump'], front: ['snout:big'] },
+      armadillo: { plan: 'quad', back: ['ear:small', 'tail:armor', 'bands'], mid: [], front: ['snout:long'] },
+      squirrel: { plan: 'quad', back: ['ear:tuft', 'tail:bigcurl'], mid: [], front: ['snout:tiny'] },
+      goose: { plan: 'longneck', back: ['tail:short'], mid: [], front: ['beak:flat', 'feet:web'] },
+      ostrich: { plan: 'longneck', back: ['tail:plume'], mid: [], front: ['beak:flat', 'legs:long'] },
+      pigeon: { plan: 'bird', back: ['wing:folded', 'tail:fan'], mid: [], front: ['beak:short'] },
+      turtle: { plan: 'shelled', back: ['legs:flipper'], mid: [], front: [] },
+      platypus: { plan: 'quad', back: ['tail:beaver'], mid: [], front: ['bill:duck', 'feet:web'] },
+      chameleon: { plan: 'quad', back: ['tail:curly', 'crest:casque'], mid: [], front: ['eyes:turret', 'snout:point'] },
+      swan: { plan: 'longneck', back: ['wing:folded', 'tail:short'], mid: [], front: ['beak:orange'] },
+      puffin: { plan: 'bird', back: ['wing:folded', 'tail:short'], mid: [], front: ['beak:colourful', 'feet:web'] },
+      kangaroo: { plan: 'kanga', back: ['ear:long'], mid: [], front: ['snout:dog'] },
+      roller: { plan: 'roller', back: [], mid: [], front: [] },
+      griffin: { plan: 'quad', back: ['wing:postcard', 'tail:plume', 'ear:tuft'], mid: [], front: ['beak:hook'] },
+      fennec: { plan: 'quad', back: ['ear:huge', 'tail:bushy'], mid: ['mask:cheeks'], front: ['snout:point'] },
+      walrus: { plan: 'marine', back: ['tail:fluke'], mid: [], front: ['snout:big', 'tusks', 'whiskers'] },
+      cormorant: { plan: 'longneck', back: ['wing:folded', 'tail:short'], mid: [], front: ['beak:hook', 'crest:tuft'] },
+      boar: { plan: 'quad', back: ['ear:pointy', 'tail:thin'], mid: ['fur:bristle'], front: ['snout:pig', 'tusks'] },
+      mouse: { plan: 'round', back: ['ear:big', 'tail:thin'], mid: [], front: ['snout:tiny', 'whiskers', 'nose:pink'] },
+      newt: { plan: 'quad', back: ['ear:tiny', 'tail:long'], mid: ['spots:newt'], front: ['snout:round'] },
+      salamander: { plan: 'quad', back: ['ear:tiny', 'tail:long', 'frill:feather'], mid: ['spots:bright'], front: ['snout:round'] },
+      raccoon: { plan: 'quad', back: ['ear:pointy', 'tail:ringed'], mid: ['mask:bandit'], front: ['snout:point'] },
+      hippo: { plan: 'round', back: ['ear:tiny'], mid: [], front: ['snout:huge', 'nose:big'] },
+      albatross: { plan: 'bird', back: ['wing:long', 'tail:fan'], mid: [], front: ['beak:hook'] },
+      floof: { plan: 'blob', back: ['tail:ribbon', 'swirl'], mid: [], front: ['fluff:chest'] },
+      llama: { plan: 'longneck', back: ['ear:long', 'wool:body', 'mane:neck'], mid: [], front: ['wool:head', 'snout:flat'] },
+      critter: { plan: 'critter', back: ['ear:small'], mid: [], front: [] }
+    };
+
+    function petSpecFor(pet) {
+      var animal = animalFor(pet);
+      var spec = PET_SPECS[animal] || PET_SPECS.critter;
+      return { animal: PET_SPECS[animal] ? animal : 'critter', spec: spec, plan: PET_PLANS[spec.plan] };
+    }
+    function anatomyFor(pet) {
+      var r = petSpecFor(pet);
+      return { animal: r.animal, plan: r.spec.plan, back: r.spec.back.slice(), mid: r.spec.mid.slice(), front: r.spec.front.slice() };
+    }
+    function partsFor(pet) {
+      var r = petSpecFor(pet), out = [], seen = {}, i, k;
+      var lists = [r.plan.parts, r.spec.back, r.spec.mid, r.spec.front];
+      for (i = 0; i < lists.length; i += 1) {
+        for (k = 0; k < lists[i].length; k += 1) {
+          var name = i === 0 ? lists[i][k] : (PET_FEATURES[lists[i][k]] ? PET_FEATURES[lists[i][k]][0] : null);
+          if (name && !seen[name]) { seen[name] = true; out.push(name); }
+        }
+      }
+      return out;
+    }
+
+    // Named companions carry their own signature palette: [hue, accentHue, glowHue, inkHue?].
+    var PET_TONE = {
+      'Navi the Fairy': [328, 286, 48],
+      Mothim: [32, 18, 52],
+      Bee: [48, 30, 44, 34],
+      Mantis: [122, 88, 52],
+      Dialga: [212, 190, 236, 222],
+      Krillion: [176, 152, 46],
+      Rayquaza: [128, 56, 44, 150],
+      'Jade the Dolphin': [196, 168, 46],
+      Dratini: [208, 186, 48, 222],
+      Venipede: [316, 148, 52],
+      Corphish: [12, 32, 48],
+      Eelektrik: [224, 50, 46, 230],
+      Tatsugiri: [22, 350, 48],
+      Ledyba: [4, 42, 50]
+    };
+    // Finishing emblems for the three named dragons: a steel diamond, ring markings and a fin.
+    var PET_EMBLEM = {
+      Dialga: function (P) {
+        return '<path d="M80 100 l13 15 -13 15 -13 -15 z" fill="' + P.glow + '" stroke="' + P.dark + '" stroke-width="2.5" stroke-linejoin="round"/>' +
+          '<path d="M80 106 l7 9 -7 9 -7 -9 z" fill="' + P.white + '" opacity="0.85"/>';
+      },
+      Rayquaza: function (P) {
+        function ring(x, y, r) { return '<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + P.accent + '"/><circle cx="' + x + '" cy="' + y + '" r="' + pn(r * 0.45) + '" fill="' + P.dark + '"/>'; }
+        return ring(80, 90, 4.6) + ring(64, 104, 4.2) + ring(48, 118, 3.8) + ring(34, 126, 3.2) +
+          '<path d="M64 78 C50 86 98 94 84 104" stroke="' + P.glow + '" stroke-width="2.4" fill="none" stroke-linecap="round" opacity="0.8"/>';
+      },
+      Dratini: function (P) {
+        return '<path d="M74 28 C76 12 88 12 92 30 Z" fill="' + P.white + '" stroke="' + P.dark + '" stroke-width="2" stroke-linejoin="round"/>' +
+          '<circle cx="82" cy="31" r="3" fill="' + P.glow + '"/>' +
+          '<path d="M80 68 C46 82 114 96 82 112 C64 122 44 128 30 126" stroke="' + P.white + '" stroke-width="4" fill="none" stroke-linecap="round" opacity="0.5"/>';
+      }
+    };
+
     function artFor(petOrName) {
       var pet = typeof petOrName === 'string' ? petByName(petOrName) : petOrName;
-      if (!pet) pet = {name: 'Pet', species: '', personality: '', kind: 'original'};
+      if (!pet) pet = { name: 'Pet', species: '', personality: '', kind: 'original' };
       var h = hashStr(pet.name + '|' + (pet.species || '') + '|' + (pet.personality || ''));
-      var hue = h % 360, hue2 = (hue + 42 + ((h >>> 8) % 80)) % 360, hue3 = (hue + 190 + ((h >>> 16) % 60)) % 360;
-      var seed = h.toString(16), lower = (pet.name + ' ' + (pet.species || '')).toLowerCase();
-      var has = function () { for (var i = 0; i < arguments.length; i++) if (lower.indexOf(arguments[i]) >= 0) return true; return false; };
-      var shape = 'critter';
-      if (has('fairy','navi')) shape = 'fairy';
-      else if (has('moth','mothim','butterfly')) shape = 'moth';
-      else if (has('bee','wasp','hornet')) shape = 'bee';
-      else if (has('mantis')) shape = 'mantis';
-      else if (has('dialga','rayquaza','dratini','dragon','serpent')) shape = 'dragon';
-      else if (has('dolphin','whale','fish','tatsugiri','krill','corphish')) shape = 'fish';
-      else if (has('venipede','ledyba','bug','beetle','spider')) shape = 'bug';
-      else if (has('eelektrik','eel')) shape = 'eel';
-      else if (has('bird','owl','pufflet','kite','wing')) shape = 'bird';
-      else if (has('fox','otter','alpaca','cat','dog','bunny','rabbit','mouse','hamster','bear','panda','koala','lion','deer','pony','tortoise','turtle','frog','snail','mushroom')) shape = 'critter';
-      var base = hsl(hue, 68, 58), light = hsl(hue, 82, 78), dark = hsl(hue, 55, 34), accent = hsl(hue2, 78, 60), glow = hsl(hue3, 85, 70);
-      var ink = hsl((hue + 220) % 360, 38, 16), white = '#fffdf7';
+      var tone = pet.kind === 'named' && PET_TONE[pet.name] ? PET_TONE[pet.name] : null;
+      var hue = tone ? tone[0] : h % 360, hue2 = tone ? tone[1] : (hue + 42 + ((h >>> 8) % 80)) % 360, hue3 = tone ? tone[2] : (hue + 190 + ((h >>> 16) % 60)) % 360;
+      var seed = h.toString(16);
+      var base = hsl(hue, 68, 58), light = hsl(hue, 82, 78), dark = hsl(hue, 55, 34);
+      var accent = hsl(hue2, 78, 60), glow = hsl(hue3, 85, 70), ink = hsl(tone && tone[3] !== undefined ? tone[3] : (hue + 220) % 360, 38, 16), white = '#fffdf7';
       var id = 'p' + seed;
-      var bg = '<defs><radialGradient id="' + id + 'bg" cx="35%" cy="28%" r="80%"><stop offset="0" stop-color="' + hsl(hue2, 85, 90) + '"/><stop offset="0.62" stop-color="' + hsl(hue, 72, 76) + '"/><stop offset="1" stop-color="' + hsl(hue3, 62, 58) + '"/></radialGradient><linearGradient id="' + id + 'body" x1="0" y1="0" x2="0.8" y2="1"><stop offset="0" stop-color="' + light + '"/><stop offset="0.55" stop-color="' + base + '"/><stop offset="1" stop-color="' + dark + '"/></linearGradient><linearGradient id="' + id + 'wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="' + hsl(hue3, 92, 88) + '"/><stop offset="1" stop-color="' + accent + '"/></linearGradient></defs>';
-      var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="pet-svg" role="img" aria-label="' + xmlEscape(pet.name) + ' original portrait" data-pet-seed="' + seed + '">';
+      var resolved = petSpecFor(pet), spec = resolved.spec, plan = resolved.plan, animal = resolved.animal;
+      var P = { base: base, light: light, dark: dark, accent: accent, glow: glow, ink: ink, white: white, h: h, id: id,
+        bodyFill: 'url(#' + id + 'body)', wingFill: 'url(#' + id + 'wing)',
+        ax: plan.a[0], ay: plan.a[1], ar: plan.a[2], bx: plan.a[3], by: plan.a[4], brx: plan.a[5], bry: plan.a[6] };
+      var drawn = plan.draw(P, h);
+      var parts = [], seenParts = {}, planBack = [], planBody = [], planMid = [], featBack = [], featMid = [], featFront = [], i;
+      function mark(name, svg, into) {
+        if (!seenParts[name]) { seenParts[name] = true; parts.push(name); }
+        into.push('<g data-pet-part="' + name + '">' + svg + '</g>');
+      }
+      for (i = 0; i < (drawn.back || []).length; i += 1) mark(drawn.back[i][0], drawn.back[i][1], planBack);
+      for (i = 0; i < (drawn.body || []).length; i += 1) mark(drawn.body[i][0], drawn.body[i][1], planBody);
+      for (i = 0; i < (drawn.mid || []).length; i += 1) mark(drawn.mid[i][0], drawn.mid[i][1], planMid);
+      function emit(list, into) {
+        for (var k = 0; k < list.length; k += 1) { var entry = PET_FEATURES[list[k]]; if (entry) mark(entry[0], entry[1](P), into); }
+      }
+      emit(spec.back, featBack);
+      emit(spec.mid, featMid);
+      emit(spec.front, featFront);
+      var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" class="pet-svg" role="img" aria-label="' + xmlEscape(pet.name) + ' original portrait" data-pet-seed="' + seed + '" data-pet-animal="' + animal + '" data-pet-parts="' + partsFor(pet).join(' ') + '">';
+      out += '<defs>';
+      out += '<radialGradient id="' + id + 'bg" cx="50%" cy="42%" r="62%"><stop offset="0%" stop-color="' + light + '"/><stop offset="100%" stop-color="' + hsl(hue, 46, 26) + '"/></radialGradient>';
+      out += '<linearGradient id="' + id + 'body" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="' + base + '"/><stop offset="100%" stop-color="' + dark + '"/></linearGradient>';
+      out += '<linearGradient id="' + id + 'wing" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="' + light + '"/><stop offset="100%" stop-color="' + accent + '"/></linearGradient>';
+      out += '</defs>';
       out += '<rect x="0" y="0" width="160" height="160" rx="26" fill="url(#' + id + 'bg)"/>';
-      out += '<circle cx="' + (28 + (h % 30)) + '" cy="' + (26 + ((h >>> 6) % 22)) + '" r="' + (3 + (h % 5)) + '" fill="' + white + '" opacity="0.55"/><circle cx="' + (126 - (h % 20)) + '" cy="' + (34 + ((h >>> 11) % 24)) + '" r="' + (2 + ((h >>> 3) % 4)) + '" fill="' + white + '" opacity="0.5"/><path d="M' + (122 - (h % 14)) + ' 22 l3 7 7 3 -7 3 -3 7 -3-7 -7-3 7-3z" fill="' + white + '" opacity="0.75"/>';
+      out += '<circle cx="' + (30 + (h % 14)) + '" cy="' + (26 + ((h >>> 5) % 10)) + '" r="3" fill="' + white + '" opacity="0.55"/>';
+      out += '<circle cx="' + (128 - (h % 12)) + '" cy="' + (34 + ((h >>> 7) % 12)) + '" r="2" fill="' + white + '" opacity="0.45"/>';
+      out += '<path d="M' + (126 - (h % 16)) + ' ' + (22 + ((h >>> 9) % 8)) + ' l2 6 6 2 -6 2 -2 6 -2-6 -6-2 6-2 z" fill="' + glow + '" opacity="0.6"/>';
       out += '<ellipse cx="80" cy="141" rx="45" ry="9" fill="' + ink + '" opacity="0.18"/>';
-      // Back accessories (wings, fins, tails, horns).
-      if (shape === 'fairy' || shape === 'moth' || shape === 'bee') {
-        var wingY = shape === 'bee' ? 72 : 68;
-        out += '<path d="M62 ' + wingY + ' C22 22 10 76 54 92 Z" fill="url(#' + id + 'wing)" opacity="0.92"/><path d="M98 ' + wingY + ' C138 22 150 76 106 92 Z" fill="url(#' + id + 'wing)" opacity="0.92"/>';
-        out += '<path d="M62 ' + (wingY + 8) + ' C30 92 28 116 58 108 Z" fill="' + accent + '" opacity="0.75"/><path d="M98 ' + (wingY + 8) + ' C130 92 132 116 102 108 Z" fill="' + accent + '" opacity="0.75"/>';
-        if (shape === 'moth') out += '<path d="M52 58 C44 42 38 40 34 44 M108 58 C116 42 122 40 126 44" stroke="' + dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
-      } else if (shape === 'dragon') {
-        out += '<path d="M44 54 L28 28 L58 42 Z" fill="' + accent + '"/><path d="M116 54 L132 28 L102 42 Z" fill="' + accent + '"/>';
-        out += '<path d="M128 112 C150 104 154 124 136 132" stroke="' + dark + '" stroke-width="9" fill="none" stroke-linecap="round"/>';
-      } else if (shape === 'fish') {
-        out += '<path d="M118 86 C140 68 152 74 144 92 C154 108 140 114 118 100 Z" fill="' + accent + '"/><path d="M72 56 C78 36 92 34 96 58 Z" fill="' + accent + '"/>';
-      } else if (shape === 'bird') {
-        out += '<path d="M42 92 C18 86 18 112 44 112 Z" fill="' + accent + '"/><path d="M118 92 C142 86 142 112 116 112 Z" fill="' + accent + '"/>';
-      } else if (shape === 'bug') {
-        out += '<path d="M48 58 L36 36 L60 48 Z" fill="' + accent + '"/><path d="M112 58 L124 36 L100 48 Z" fill="' + accent + '"/>';
-        if (has('venipede','ledyba')) out += '<path d="M52 42 C46 28 50 24 54 30 M108 42 C114 28 110 24 106 30" stroke="' + dark + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
-      } else if (shape === 'eel') {
-        out += '<path d="M124 112 C148 120 146 134 126 136" stroke="' + accent + '" stroke-width="10" fill="none" stroke-linecap="round"/>';
-      } else {
-        // Ears, horns, or a fluffy tail for original critters.
-        var ear = (h >>> 4) % 3;
-        if (ear === 0) out += '<path d="M48 58 L42 26 L70 46 Z" fill="' + base + '"/><path d="M112 58 L118 26 L90 46 Z" fill="' + base + '"/>';
-        else if (ear === 1) out += '<ellipse cx="46" cy="48" rx="13" ry="22" fill="' + base + '" transform="rotate(-24 46 48)"/><ellipse cx="114" cy="48" rx="13" ry="22" fill="' + base + '" transform="rotate(24 114 48)"/>';
-        else out += '<path d="M50 62 C40 30 68 34 66 54 M110 62 C120 30 92 34 94 54" fill="none" stroke="' + dark + '" stroke-width="8" stroke-linecap="round"/>';
-        out += '<path d="M128 118 C148 112 152 132 134 136" stroke="' + accent + '" stroke-width="9" fill="none" stroke-linecap="round"/>';
-      }
-      // Body.
-      if (shape === 'dragon' || shape === 'eel' || shape === 'fish') {
-        out += '<path d="M38 104 C38 66 66 50 84 54 C110 58 126 76 124 104 C122 128 98 136 78 136 C56 136 38 126 38 104 Z" fill="url(#' + id + 'body)"/>';
-        out += '<path d="M52 104 C58 86 78 78 94 84" stroke="' + light + '" stroke-width="7" fill="none" stroke-linecap="round" opacity="0.55"/>';
-      } else {
-        out += '<ellipse cx="80" cy="98" rx="42" ry="40" fill="url(#' + id + 'body)"/>';
-        out += '<ellipse cx="80" cy="112" rx="24" ry="22" fill="' + light + '" opacity="0.62"/>';
-      }
-      // Belly / species pattern.
-      if (shape === 'bee') out += '<path d="M56 72 Q80 84 104 72 M54 92 Q80 104 106 92 M58 112 Q80 122 102 112" stroke="' + ink + '" stroke-width="7" fill="none" opacity="0.72"/>';
-      else if (shape === 'bug' && has('ledyba')) out += '<circle cx="62" cy="84" r="6" fill="' + ink + '" opacity="0.7"/><circle cx="98" cy="84" r="6" fill="' + ink + '" opacity="0.7"/><circle cx="80" cy="70" r="5" fill="' + ink + '" opacity="0.65"/>';
-      else if ((h >>> 9) % 2 === 0) out += '<circle cx="62" cy="116" r="5" fill="' + white + '" opacity="0.38"/><circle cx="96" cy="124" r="4" fill="' + white + '" opacity="0.32"/>';
-      else out += '<path d="M56 122 Q80 132 104 122" stroke="' + white + '" stroke-width="5" fill="none" opacity="0.35" stroke-linecap="round"/>';
-      // Face.
-      var eyeY = 88 + ((h >>> 13) % 5);
-      out += '<ellipse cx="64" cy="' + eyeY + '" rx="11" ry="13" fill="' + white + '"/><ellipse cx="96" cy="' + eyeY + '" rx="11" ry="13" fill="' + white + '"/>';
-      out += '<circle cx="' + (65 + ((h >>> 2) % 3)) + '" cy="' + (eyeY + 2) + '" r="6" fill="' + ink + '"/><circle cx="' + (97 + ((h >>> 5) % 3)) + '" cy="' + (eyeY + 2) + '" r="6" fill="' + ink + '"/>';
-      out += '<circle cx="63" cy="' + (eyeY - 2) + '" r="2" fill="' + white + '"/><circle cx="95" cy="' + (eyeY - 2) + '" r="2" fill="' + white + '"/>';
-      out += '<ellipse cx="48" cy="' + (eyeY + 17) + '" rx="8" ry="4" fill="' + accent + '" opacity="0.45"/><ellipse cx="112" cy="' + (eyeY + 17) + '" rx="8" ry="4" fill="' + accent + '" opacity="0.45"/>';
-      out += '<path d="M73 ' + (eyeY + 15) + ' Q80 ' + (eyeY + 22) + ' 87 ' + (eyeY + 15) + '" stroke="' + ink + '" stroke-width="2.5" fill="none" stroke-linecap="round"/>';
-      if (shape === 'fish' || shape === 'dragon' || shape === 'eel') out += '<path d="M50 104 Q58 112 66 104 M114 104 Q106 112 98 104" stroke="' + accent + '" stroke-width="3" fill="none" stroke-linecap="round"/>';
-      // Signature accessory (crown, gem, leaf, star, or flower).
-      var acc = (h >>> 17) % 5;
-      if (acc === 0) out += '<path d="M62 40 L68 26 L80 36 L92 26 L98 40 Z" fill="' + accent + '" stroke="' + dark + '" stroke-width="2" stroke-linejoin="round"/>';
-      else if (acc === 1) out += '<path d="M80 26 L86 40 L80 54 L74 40 Z" fill="' + glow + '" stroke="' + dark + '" stroke-width="2"/>';
-      else if (acc === 2) out += '<path d="M80 24 C94 24 102 34 100 48 C88 48 80 38 80 24 Z" fill="' + accent + '"/><path d="M80 24 L82 44" stroke="' + dark + '" stroke-width="2"/>';
-      else if (acc === 3) out += '<path d="M80 22 l4 11 11 4 -11 4 -4 11 -4-11 -11-4 11-4z" fill="' + glow + '" stroke="' + dark + '" stroke-width="1.5"/>';
-      else out += '<circle cx="80" cy="34" r="6" fill="' + accent + '"/><circle cx="66" cy="38" r="5" fill="' + glow + '"/><circle cx="94" cy="38" r="5" fill="' + glow + '"/>';
+      out += planBack.join('') + featBack.join('') + planBody.join('') + planMid.join('') + featMid.join('') + (drawn.face || '') + featFront.join('');
+      if (pet.kind === 'named' && PET_EMBLEM[pet.name]) out += '<g data-pet-part="emblem">' + PET_EMBLEM[pet.name](P) + '</g>';
       out += '</svg>';
       return out;
     }
@@ -1679,7 +2331,7 @@
       CATALOGUE: CATALOGUE, RATE_HUNDREDTHS_PER_MS: RENTAL_RATE_HUNDREDTHS_PER_MS, DAILY_LIMIT_MS: DAILY_LIMIT_MS,
       RENTAL_VERSION: RENTAL_VERSION, BUILD_VERSION: BUILD_VERSION, CONDUCT_VERSION: CONDUCT_VERSION,
       BUILD_TYPES: BUILD_TYPES, TONE_KEYS: TONE_KEYS,
-      petByName: petByName, toneFor: petTone, artFor: artFor, hash: hashStr,
+      petByName: petByName, toneFor: petTone, artFor: artFor, animalFor: animalFor, anatomyFor: anatomyFor, partsFor: partsFor, hash: hashStr,
       normalizeRental: normalizeRental, validateRental: validateRental, startRental: startRental, tickRental: tickRental,
       stopRental: stopRental, costHundredths: costHundredths, formatCost: formatCost, dailyInfo: dailyInfo,
       chargeRental: chargeRental, formatBalance: formatBalance,

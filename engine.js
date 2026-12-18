@@ -4004,7 +4004,7 @@
     if(!forbidden)paraPlay(s,para);
      if(Foods)foodRefund(s,Foods.afterScore(s,{total:s.lastResult.total,target:s.target,score:s.score,legal:!forbidden},count(s,'hot_dog')));
     if(!forbidden)coinCofferWindow(s);
-    s.jokers.forEach(function(j){if(!isJokerActive(j))return;if((j.jlevel||1)>=5){j.xp=0;return;}j.xp=(j.xp||0)+1;if(j.xp>=3){j.xp-=3;j.jlevel=(j.jlevel||1)+1;if(j.jlevel>=5)j.xp=0;note(s,jokerById[j.id].name+' reached Lv'+j.jlevel+'.');}});
+    s.jokers.forEach(function(j){if(!isJokerActive(j))return;if((j.jlevel||1)>=20){j.xp=0;return;}j.xp=(j.xp||0)+1;if(j.xp>=3){j.xp-=3;j.jlevel=(j.jlevel||1)+1;if(j.jlevel>=20)j.xp=0;note(s,jokerById[j.id].name+' reached Lv'+j.jlevel+'.');}});
     if(curseOf(s)?.id==='glass_jokers'){s.jokers.slice().forEach(function(j){if(j.eternal||j.id===KART_JOKER)return;if(chance(s,6)){destroyJoker(s,j);note(s,'Glass Jokers: '+jokerById[j.id].name+' broke.');}});refresh(s);}
     const delta=!tracksMomentum?undefined:!Number.isFinite(previous)?0:s.lastResult.total>previous?12:s.lastResult.total<previous/2?-20:0;
     if(s.score>=s.target){finishRound(s,delta);return;}
