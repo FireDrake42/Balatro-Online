@@ -18,6 +18,9 @@
     const MAX_DEPTH = (KO.RARITIES && KO.RARITIES.krillion && KO.RARITIES.krillion.m) || 8000;
     const SINK_MS = 700;
     const MUSIC_MIN = 0.12;
+    const AMBIENCE_BLOCK_MS = 15000;
+    const AMBIENCE_FADE_S = 1.2;
+    const AMBIENCE_VOLUME = 0.55;
     const CLOCK_SEGMENTS = 12;
     const WORLD_VH = 260;
     const CAMERA_VH = 200;
@@ -39,8 +42,14 @@
         unlimited: 'Free practice · no timer, no XP, no gems',
         unlimitedStart: 'Dive without limits', finished: 'Practice over', shop: 'Krill skins',
         shopTitle: 'Krill skins · pay with Ocean Gems', equipped: 'Wearing it',
-        buy: 'Buy', wear: 'Wear', cant: 'not enough gems',
+        buy: 'Buy', wear: 'Wear', cant: 'not enough gems', cantBucks: 'not enough Krilli Bucks',
         errOwned: 'You already own that krill', errGems: 'Not enough Ocean Gems', errNotOwned: 'You have not bought that krill yet', errSkin: 'No such skin',
+        bucks: 'Krilli Bucks', accessories: 'Accessories', accessoriesTitle: 'Accessories · pay with Krilli Bucks', trails: 'Trails', trailsTitle: 'Trails · pay with Krilli Bucks',
+        errBucks: 'Not enough Krilli Bucks', errOwnedAccessory: 'You already own that accessory', errNotOwnedAccessory: 'You have not bought that accessory yet', errAccessory: 'No such accessory',
+        errOwnedTrail: 'You already own that trail', errNotOwnedTrail: 'You have not bought that trail yet', errTrail: 'No such trail',
+        crit: 'CRITICAL!', critShort: 'Crit', critNote: 'Critical answer ×1.4 depth', critBadge: 'CRIT ×1.4',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Depth bucks', bucksInterest: 'Wallet interest', bucksBalance: 'Krilli Bucks',
+        none: 'None', noAccessory: 'No accessory', noTrail: 'No trail',
         dived: 'dived', of: 'of', locked: 'missed', noHost: 'The dive is resting. Reload the page and try again.',
         writeFail: 'The sea would not take that answer. Try again.',
         newDay: 'A new day has risen. Today\u2019s sea is on the shelf.',
@@ -83,8 +92,14 @@
         unlimited: 'Práctica libre · sin reloj, sin XP, sin gemas',
         unlimitedStart: 'Bucear sin límites', finished: 'Práctica terminada', shop: 'Pieles de krill',
         shopTitle: 'Pieles de krill · paga con Gemas del Océano', equipped: 'Puesto',
-        buy: 'Comprar', wear: 'Ponerse', cant: 'no tienes suficientes gemas',
+        buy: 'Comprar', wear: 'Ponerse', cant: 'no tienes suficientes gemas', cantBucks: 'no tienes suficientes Krilli Bucks',
         errOwned: 'Ya tienes ese krill', errGems: 'No tienes suficientes Gemas del Océano', errNotOwned: 'Todavía no has comprado ese krill', errSkin: 'Esa piel no existe',
+        bucks: 'Krilli Bucks', accessories: 'Accesorios', accessoriesTitle: 'Accesorios · paga con Krilli Bucks', trails: 'Estelas', trailsTitle: 'Estelas · paga con Krilli Bucks',
+        errBucks: 'No tienes suficientes Krilli Bucks', errOwnedAccessory: 'Ya tienes ese accesorio', errNotOwnedAccessory: 'Todavía no has comprado ese accesorio', errAccessory: 'Ese accesorio no existe',
+        errOwnedTrail: 'Ya tienes esa estela', errNotOwnedTrail: 'Todavía no has comprado esa estela', errTrail: 'Esa estela no existe',
+        crit: '¡CRÍTICO!', critShort: 'Crítico', critNote: 'Respuesta crítica ×1.4 de profundidad', critBadge: 'CRÍT ×1.4',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks por profundidad', bucksInterest: 'Interés de la cartera', bucksBalance: 'Krilli Bucks',
+        none: 'Ninguno', noAccessory: 'Sin accesorio', noTrail: 'Sin estela',
         dived: 'inmersiones', of: 'de', locked: 'fallada', noHost: 'La inmersión está descansando. Recarga la página e inténtalo otra vez.',
         writeFail: 'El mar no aceptó esa respuesta. Inténtalo otra vez.',
         newDay: 'Ha amanecido un día nuevo. El mar de hoy está en el estante.',
@@ -127,8 +142,14 @@
         unlimited: 'Entraînement libre · sans chrono, sans XP, sans gemmes',
         unlimitedStart: 'Plonger sans limites', finished: 'Entraînement fini', shop: 'Peaux de krill',
         shopTitle: 'Peaux de krill · paie en Gemmes de l’Océan', equipped: 'Porté',
-        buy: 'Acheter', wear: 'Porter', cant: 'pas assez de gemmes',
+        buy: 'Acheter', wear: 'Porter', cant: 'pas assez de gemmes', cantBucks: 'pas assez de Krilli Bucks',
         errOwned: 'Tu possèdes déjà ce krill', errGems: 'Pas assez de Gemmes de l’Océan', errNotOwned: 'Tu n’as pas encore acheté ce krill', errSkin: 'Cette peau n’existe pas',
+        bucks: 'Krilli Bucks', accessories: 'Accessoires', accessoriesTitle: 'Accessoires · paie en Krilli Bucks', trails: 'Traînées', trailsTitle: 'Traînées · paie en Krilli Bucks',
+        errBucks: 'Pas assez de Krilli Bucks', errOwnedAccessory: 'Tu possèdes déjà cet accessoire', errNotOwnedAccessory: 'Tu n’as pas encore acheté cet accessoire', errAccessory: 'Cet accessoire n’existe pas',
+        errOwnedTrail: 'Tu possèdes déjà cette traînée', errNotOwnedTrail: 'Tu n’as pas encore acheté cette traînée', errTrail: 'Cette traînée n’existe pas',
+        crit: 'CRITIQUE !', critShort: 'Critique', critNote: 'Réponse critique ×1.4 de profondeur', critBadge: 'CRIT ×1.4',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks de profondeur', bucksInterest: 'Intérêts de la bourse', bucksBalance: 'Krilli Bucks',
+        none: 'Aucun', noAccessory: 'Sans accessoire', noTrail: 'Sans traînée',
         dived: 'plongées', of: 'sur', locked: 'ratée', noHost: 'La plongée se repose. Recharge la page et réessaie.',
         writeFail: 'La mer n’a pas pris cette réponse. Réessaie.',
         newDay: 'Un nouveau jour s’est levé. La mer du jour est sur l’étagère.',
@@ -199,13 +220,15 @@
     const depthTop = (d) => (DEPTH_TOP_VH + depthRatio(d) * CAMERA_VH) + 'vh';
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null;
-    let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0;
+    let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
     let closing = null, oops = null, levelNote = null, duplicateMsg = null, duplicateSeen = 0;
     let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [] };
     let accepted = new Set(), runAnswers = [], runDepth = 0, freeDepth = 0, freeCount = 0;
     let sink = null, drawerOpen = false;
     let audioBefore = null, audioChanged = false, diveSoundOn = true, lastMusicScale = null, musicFactor = 1;
+    let ambienceEl = null, ambienceTimer = null, ambienceFadeTimer = null, ambienceExternalTimer = null;
+    let ambienceMode = 'off', ambienceExternal = false, ambienceAvailable = true, ambienceBlocks = 0;
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
     let currentDepth = 0;
@@ -259,32 +282,95 @@
       try { return h.ledger().answered || {}; } catch (_) { return {}; }
     }
 
-    /* --- the krill: one small canvas, painted from the sprite and a palette - */
-    function paintKrill(box, cell, skinId) {
+    /* One pixel-art accessory painter shared by the dive scene, every
+       Krillion avatar and the accessory shop previews.  Coordinates are
+       sprite pixels relative to the Krillion body's top-left corner, so the
+       same shapes scale crisply on any cell size. */
+    function paintAccessory(accId, P) {
+  if (accId === 'floaties') {
+    for (const x of [1, 18]) {
+      for (let y = 5; y <= 7; y += 1) {
+        P(x, y, '#ff9f43'); P(x + 1, y, '#ffd166'); P(x + 2, y, '#ff9f43');
+      }
+      P(x, 5, '#ffe6a8'); P(x + 2, 7, '#b85c12');
+    }
+  } else if (accId === 'ears') {
+    for (const x of [5, 14]) {
+      for (let y = -3; y <= 0; y += 1) {
+        P(x, y, '#fff7fb'); P(x + 1, y, '#ffb6d5');
+      }
+      P(x, -3, '#ffb6d5'); P(x + 1, -3, '#ff6fae');
+    }
+  } else if (accId === 'tie') {
+    for (let y = 4; y <= 8; y += 1) { P(10, y, '#e63946'); P(11, y, '#9d1c2b'); }
+    P(9, 4, '#ff8a95'); P(12, 4, '#ff8a95'); P(10, 4, '#ffd166'); P(11, 4, '#ffd166');
+  } else if (accId === 'hula') {
+    for (let x = 2; x <= 19; x += 1) {
+      P(x, 7, x % 2 ? '#ff4fd8' : '#ffd166');
+      P(x, 8, x % 2 ? '#43e0ff' : '#ff4fd8');
+    }
+    for (let y = 6; y <= 9; y += 1) { P(1, y, '#ffd166'); P(20, y, '#ffd166'); }
+  } else if (accId === 'wings') {
+    for (let y = 1; y <= 4; y += 1) {
+      for (let x = 0; x <= 4 - Math.max(0, y - 2); x += 1) {
+        P(x, y, y === 1 ? '#ffffff' : '#dff4ff');
+        P(21 - x, y, y === 1 ? '#ffffff' : '#dff4ff');
+      }
+    }
+    P(1, 2, '#8ad8ff'); P(20, 2, '#8ad8ff'); P(2, 3, '#8ad8ff'); P(19, 3, '#8ad8ff');
+  } else if (accId === 'bow') {
+    for (const x of [8, 12]) {
+      for (let y = 4; y <= 5; y += 1) { P(x, y, '#ff6fae'); P(x + 1, y, '#b13d78'); }
+    }
+    P(10, 4, '#ffe066'); P(11, 4, '#ffe066'); P(10, 5, '#ffd166'); P(11, 5, '#ffd166');
+  } else if (accId === 'shades') {
+    for (let x = 6; x <= 9; x += 1) { P(x, 2, '#14141c'); P(x, 3, '#5c6b8a'); }
+    for (let x = 12; x <= 15; x += 1) { P(x, 2, '#14141c'); P(x, 3, '#5c6b8a'); }
+    P(10, 2, '#14141c'); P(11, 2, '#14141c');
+    P(6, 2, '#3c3c52'); P(15, 2, '#3c3c52');
+  } else if (accId === 'tophat') {
+    for (let y = -3; y <= -1; y += 1) for (let x = 8; x <= 13; x += 1) P(x, y, '#1c1c26');
+    for (let x = 6; x <= 15; x += 1) P(x, 0, '#1c1c26');
+    for (let x = 8; x <= 13; x += 1) P(x, -1, '#ff4fd8');
+    P(9, -3, '#3c3c52'); P(10, -3, '#3c3c52');
+  }
+    }
+
+    /* --- the krill: one small canvas, painted from the sprite and a palette.
+       It can wear any accessory (default: the equipped one from the saved
+       state) on the same pixel grid, with three rows of headroom for ears
+       and hats.  Every avatar and shop preview goes through this painter. -- */
+    function paintKrill(box, cell, skinId, accId) {
       const st = statusNow();
       const id = skinId || (st ? st.skins.equipped : 'krill');
+      const acc = accId === undefined ? ((st && st.accessories && st.accessories.equipped) || 'none') : accId;
       const palette = KO.paletteFor(id);
       const skin = KO.skinById(id);
+      const accObj = KO.accessoryById ? KO.accessoryById(acc) : null;
       const step = cell || 5;
-      const rows = palette.crown ? KO.SPRITE.height + KO.SPRITE.crown.length : KO.SPRITE.height;
+      const padTop = 3;
+      const rows = KO.SPRITE.height + padTop;
       const canvas = document.createElement('canvas');
       canvas.width = KO.SPRITE.width * step;
       canvas.height = rows * step;
       canvas.className = 'ko-avatar';
       canvas.dataset.skin = id;
+      canvas.dataset.accessory = acc;
       canvas.setAttribute('role', 'img');
-      canvas.setAttribute('aria-label', skin ? (skin.name[short()] || skin.name.en) : 'krill');
+      const nameOf = (obj) => obj && obj.name ? (obj.name[short()] || obj.name.en) : '';
+      const label = [skin ? (skin.name[short()] || skin.name.en) : 'krill'];
+      if (accObj) label.push(nameOf(accObj));
+      canvas.setAttribute('aria-label', label.filter(Boolean).join(' · '));
       const ctx = canvas.getContext && canvas.getContext('2d');
       if (ctx) {
         ctx.imageSmoothingEnabled = false;
-        const top = palette.crown ? KO.SPRITE.crown.length : 0;
         for (let y = 0; y < KO.SPRITE.rows.length; y += 1) {
           const line = KO.SPRITE.rows[y];
           for (let x = 0; x < line.length; x += 1) {
             const ch = line[x];
             if (ch === '.') continue;
             ctx.fillStyle = palette.colors[ch] || palette.colors['1'];
-            ctx.fillRect(x * step, (y + top) * step, step, step);
+            ctx.fillRect(x * step, (y + padTop) * step, step, step);
           }
         }
         if (palette.crown) {
@@ -294,13 +380,139 @@
             for (let x = 0; x < line.length; x += 1) {
               if (line[x] !== '8') continue;
               ctx.fillStyle = palette.colors['8'];
-              ctx.fillRect((at2[0] + x) * step, (at2[1] + y) * step, step, step);
+              ctx.fillRect((at2[0] + x) * step, (at2[1] + y + padTop) * step, step, step);
+            }
+          }
+        }
+        paintAccessory(acc, (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * step, (y + padTop) * step, step, step); });
+      }
+      box.appendChild(canvas);
+      return canvas;
+    }
+
+    /* The scene Krillion is the same sprite, with its accessory drawn on a
+       second canvas and its trail painted behind it.  Coordinates are in
+       sprite pixels so a skin, accessory or trail is only data, never a new
+       asset. */
+    function paintSceneKrill(st) {
+      if (!ocean || !ocean.krill) return;
+      const kr = ocean.krill;
+      const state = st || {};
+      const skinId = (state.skins && state.skins.equipped) || 'krill';
+      const accId = (state.accessories && state.accessories.equipped) || 'none';
+      const trailId = (state.trails && state.trails.equipped) || 'none';
+      kr.root.dataset.skin = skinId;
+      kr.root.dataset.accessory = accId;
+      kr.root.dataset.trail = trailId;
+      const skin = KO.skinById(skinId) || KO.skinById('krill');
+      const acc = KO.accessoryById ? KO.accessoryById(accId) : null;
+      const trail = KO.trailById ? KO.trailById(trailId) : null;
+      const nameOf = (obj) => obj && obj.name ? (obj.name[short()] || obj.name.en) : '';
+      const label = [skin ? nameOf(skin) : 'krill'];
+      if (acc) label.push(nameOf(acc));
+      if (trail) label.push(nameOf(trail));
+      kr.root.setAttribute('aria-label', label.filter(Boolean).join(' · '));
+      const cell = 5, W = 32, H = 16, ox = 9, oy = 3;
+      const setup = (canvas) => {
+        canvas.width = W * cell;
+        canvas.height = H * cell;
+        const ctx = canvas.getContext && canvas.getContext('2d');
+        if (!ctx) return null;
+        ctx.imageSmoothingEnabled = false;
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        return ctx;
+      };
+      const px = (ctx, x, y, col) => {
+        if (x < 0 || y < 0 || x >= W || y >= H) return;
+        ctx.fillStyle = col;
+        ctx.fillRect(x * cell, y * cell, cell, cell);
+      };
+      const trailCtx = setup(kr.trail);
+      if (trailCtx) {
+        const P = (x, y, col) => px(trailCtx, x, y, col);
+        if (trailId === 'icy') {
+          const cols = ['#bff6ff', '#6fdcff', '#eaffff', '#4ab8e8'];
+          for (let i = 0; i < 18; i += 1) {
+            const x = 1 + ((i * 3) % 8), y = 2 + ((i * 5) % 11);
+            P(x, y, cols[i % cols.length]);
+            P(x + 1, y + 1, cols[(i + 1) % cols.length]);
+            if (i % 4 === 0) P(x, y + 1, '#ffffff');
+          }
+        } else if (trailId === 'snowflakes') {
+          const cols = ['#ffffff', '#d6f6ff', '#a8ecf7'];
+          for (let i = 0; i < 12; i += 1) {
+            const x = 1 + ((i * 2) % 7), y = 2 + ((i * 3) % 10);
+            P(x, y, cols[i % 3]); P(x + 1, y, cols[(i + 1) % 3]);
+            P(x, y + 1, cols[(i + 2) % 3]); P(x + 1, y + 1, cols[i % 3]);
+            if (i % 3 === 0) { P(x - 1, y, '#ffffff'); P(x + 2, y, '#ffffff'); }
+          }
+        } else if (trailId === 'bubbly') {
+          const cols = ['#8fe6ff', '#d9f7ff', '#43b8e8'];
+          for (let i = 0; i < 14; i += 1) {
+            const x = 1 + ((i * 3) % 8), y = 2 + ((i * 4) % 11);
+            P(x, y, cols[i % 3]); P(x + 1, y, cols[(i + 1) % 3]);
+            P(x, y + 1, cols[(i + 1) % 3]); P(x + 1, y + 1, '#ffffff');
+          }
+        } else if (trailId === 'venomous') {
+          const cols = ['#7dff4a', '#2fae5f', '#c8ff7a', '#146033'];
+          for (let i = 0; i < 16; i += 1) {
+            const x = 1 + ((i * 3) % 8), y = 2 + ((i * 5) % 10);
+            P(x, y, cols[i % 4]); P(x, y + 1, cols[(i + 1) % 4]);
+            if (i % 3 === 0) P(x + 1, y + 1, cols[(i + 2) % 4]);
+          }
+        } else if (trailId === 'fire') {
+          const cols = ['#ffe066', '#ff8a2b', '#ff3b2b', '#c81e1e'];
+          for (let i = 0; i < 18; i += 1) {
+            const x = 1 + ((i * 3) % 8), y = 2 + ((i * 5) % 11);
+            P(x, y, cols[i % 4]); P(x + 1, y, cols[(i + 1) % 4]);
+            P(x, y + 1, cols[(i + 2) % 4]); P(x + 1, y + 1, cols[(i + 3) % 4]);
+            if (i % 4 === 0) P(x + 2, y, cols[(i + 1) % 4]);
+          }
+        } else if (trailId === 'bat') {
+          const cols = ['#8a5cff', '#c8a8ff', '#3c2470', '#1c1033'];
+          for (let i = 0; i < 8; i += 1) {
+            const x = 1 + ((i * 2) % 6), y = 3 + ((i * 4) % 9);
+            P(x, y, cols[i % 4]); P(x + 1, y, cols[(i + 1) % 4]);
+            P(x - 1, y - 1, cols[(i + 2) % 4]); P(x + 2, y - 1, cols[(i + 2) % 4]);
+            P(x, y + 1, cols[(i + 3) % 4]); P(x + 1, y + 1, cols[(i + 3) % 4]);
+          }
+        } else if (trailId === 'dollar') {
+          const cols = ['#ffe14d', '#ffb000', '#a86a00', '#fff6b8'];
+          for (let i = 0; i < 9; i += 1) {
+            const x = 1 + ((i * 2) % 7), y = 2 + ((i * 3) % 10);
+            P(x, y, cols[i % 4]); P(x + 1, y, cols[(i + 1) % 4]);
+            P(x, y + 1, cols[(i + 1) % 4]); P(x + 1, y + 1, cols[(i + 2) % 4]);
+            if (i % 2 === 0) P(x, y, '#fff6b8');
+          }
+        }
+      }
+      const spriteCtx = setup(kr.sprite);
+      if (spriteCtx) {
+        const palette = KO.paletteFor(skinId);
+        const bodyTop = oy + 2;
+        for (let y = 0; y < KO.SPRITE.rows.length; y += 1) {
+          const line = KO.SPRITE.rows[y];
+          for (let x = 0; x < line.length; x += 1) {
+            const ch = line[x];
+            if (ch === '.') continue;
+            px(spriteCtx, ox + x, bodyTop + y, palette.colors[ch] || palette.colors['1']);
+          }
+        }
+        if (palette.crown) {
+          const at = KO.SPRITE.crownAt;
+          for (let y = 0; y < KO.SPRITE.crown.length; y += 1) {
+            const line = KO.SPRITE.crown[y];
+            for (let x = 0; x < line.length; x += 1) {
+              if (line[x] !== '8') continue;
+              px(spriteCtx, ox + at[0] + x, oy + at[1] + y, palette.colors['8']);
             }
           }
         }
       }
-      box.appendChild(canvas);
-      return canvas;
+      const accCtx = setup(kr.acc);
+      if (accCtx) {
+        paintAccessory(accId, (x, y, col) => px(accCtx, ox + x, oy + 2 + y, col));
+      }
     }
 
     /* --- pixel-art sprites (one canvas pixel per art pixel, scaled by CSS
@@ -646,6 +858,42 @@
       pills.dataset.ko = 'pills';
       overlay.appendChild(world);
 
+      /* The Krillion itself swims in the scene, wearing its skin, accessory
+         and trail, bobbing gently and blowing pixel bubbles from its mouth. */
+      const sceneKrill = el('div', 'ko-scene-krill');
+      sceneKrill.dataset.ko = 'dive-krill';
+      sceneKrill.dataset.skin = 'krill';
+      sceneKrill.dataset.accessory = 'none';
+      sceneKrill.dataset.trail = 'none';
+      sceneKrill.setAttribute('role', 'img');
+      const sceneTrail = document.createElement('canvas');
+      sceneTrail.className = 'ko-scene-trail';
+      sceneTrail.dataset.ko = 'dive-trail';
+      sceneTrail.setAttribute('aria-hidden', 'true');
+      const sceneBob = el('div', 'ko-krill-bob');
+      const sceneSprite = document.createElement('canvas');
+      sceneSprite.className = 'ko-scene-sprite';
+      sceneSprite.dataset.ko = 'dive-sprite';
+      sceneSprite.setAttribute('aria-hidden', 'true');
+      const sceneAcc = document.createElement('canvas');
+      sceneAcc.className = 'ko-scene-accessory';
+      sceneAcc.dataset.ko = 'dive-accessory';
+      sceneAcc.setAttribute('aria-hidden', 'true');
+      sceneBob.appendChild(sceneSprite);
+      sceneBob.appendChild(sceneAcc);
+      const sceneMouth = el('div', 'ko-krill-mouth');
+      sceneMouth.dataset.ko = 'dive-mouth';
+      sceneMouth.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 6; i += 1) {
+        const b = el('i', 'ko-mouth-bubble');
+        b.style.setProperty('--i', String(i));
+        sceneMouth.appendChild(b);
+      }
+      sceneKrill.appendChild(sceneTrail);
+      sceneKrill.appendChild(sceneBob);
+      sceneKrill.appendChild(sceneMouth);
+      overlay.appendChild(sceneKrill);
+
       const vig = el('div', 'ko-vig');
       vig.setAttribute('aria-hidden', 'true');
       overlay.appendChild(vig);
@@ -679,7 +927,8 @@
       overlay.appendChild(sonar);
       overlay.appendChild(pills);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, pills, vig, eyes, rays, snow, bubbles, glow, sonar };
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, pills, vig, eyes, rays, snow, bubbles, glow, sonar,
+        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, acc: sceneAcc, mouth: sceneMouth } };
     }
 
     function buildTopbar() {
@@ -712,6 +961,15 @@
       purseVal.dataset.ko = 'purse-value';
       purse.appendChild(purseVal);
       right.appendChild(purse);
+      const bucks = el('div', 'ko-chipbox ko-bucks');
+      bucks.dataset.ko = 'bucks';
+      const buckIcon = el('span', 'ko-buck-icon', '✦');
+      buckIcon.setAttribute('aria-hidden', 'true');
+      bucks.appendChild(buckIcon);
+      const bucksVal = el('b', 'ko-bucks-value', '0');
+      bucksVal.dataset.ko = 'bucks-value';
+      bucks.appendChild(bucksVal);
+      right.appendChild(bucks);
       const sound = el('button', 'ko-btn ko-icon-btn ko-sound');
       sound.type = 'button';
       sound.dataset.ko = 'sound';
@@ -745,7 +1003,7 @@
       bar.appendChild(levelRow);
 
       topbarRefs = {
-        bar, left, score, scoreVal, progress, right, purse, purseVal,
+        bar, left, score, scoreVal, progress, right, purse, purseVal, bucks, bucksVal,
         sound, quit, levelRow, lv, barTrack, fill, frac
       };
       sound.addEventListener('click', () => setDiveSound(!diveSoundOn));
@@ -818,6 +1076,131 @@
     }
 
     /* --- audio: dive owns the music bus gain while it is open --------------- */
+    function ambienceSource() { return 'krill-dive-sound.mp3'; }
+    function ensureAmbience() {
+      if (ambienceEl) return ambienceEl;
+      if (typeof root === 'undefined' || typeof root.Audio !== 'function') { ambienceAvailable = false; return null; }
+      try {
+        ambienceEl = new root.Audio(ambienceSource());
+        ambienceEl.loop = true;
+        ambienceEl.preload = 'auto';
+        ambienceEl.volume = 0;
+        if (typeof ambienceEl.addEventListener === 'function') {
+          ambienceEl.addEventListener('error', () => {
+            ambienceAvailable = false;
+            if (ambienceMode === 'ambience') ambienceToMusic();
+          });
+        }
+      } catch (_) { ambienceEl = null; ambienceAvailable = false; }
+      return ambienceEl;
+    }
+    function setAmbienceExternal(on) {
+      ambienceExternal = on === true;
+      const a = audio();
+      if (a && typeof a.setExternalMusicActive === 'function') {
+        try { a.setExternalMusicActive(on === true); } catch (_) {}
+      }
+    }
+    function rampAmbience(to, ms, done) {
+      if (ambienceFadeTimer !== null) { clearInterval(ambienceFadeTimer); ambienceFadeTimer = null; }
+      if (!ambienceEl) { if (done) done(); return; }
+      const target = clamp(Number(to) || 0, 0, 1);
+      const from = Number(ambienceEl.volume) || 0;
+      if (!(ms > 0) || typeof setInterval !== 'function') {
+        try { ambienceEl.volume = target; } catch (_) {}
+        if (done) done();
+        return;
+      }
+      const steps = Math.max(1, Math.round(ms / 100));
+      let i = 0;
+      ambienceFadeTimer = setInterval(() => {
+        i += 1;
+        const u = Math.min(1, i / steps);
+        try { ambienceEl.volume = clamp(from + (target - from) * u, 0, 1); } catch (_) {}
+        if (u >= 1) {
+          if (ambienceFadeTimer !== null) { clearInterval(ambienceFadeTimer); ambienceFadeTimer = null; }
+          if (done) done();
+        }
+      }, 100);
+    }
+    function scheduleAmbience() {
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (!diveSoundOn || ambienceMode === 'off') return;
+      ambienceTimer = setTimeout(() => {
+        ambienceTimer = null;
+        if (!diveSoundOn || ambienceMode === 'off') return;
+        ambienceBlocks += 1;
+        if (ambienceMode === 'ambience') ambienceToMusic();
+        else ambienceToAmbience();
+        scheduleAmbience();
+      }, AMBIENCE_BLOCK_MS);
+    }
+    function ambienceToMusic() {
+      ambienceMode = 'music';
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      const a = audio();
+      if (a) {
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(0, 0); } catch (_) {}
+        try { if (typeof a.setExternalMusicActive === 'function') a.setExternalMusicActive(false); } catch (_) {}
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(musicFactor, AMBIENCE_FADE_S); } catch (_) {}
+      }
+      ambienceExternal = false;
+      rampAmbience(0, AMBIENCE_FADE_S * 1000, () => {
+        if (ambienceMode === 'music' && ambienceEl) {
+          try { ambienceEl.pause(); } catch (_) {}
+        }
+      });
+    }
+    function ambienceToAmbience() {
+      const el = ensureAmbience();
+      if (!el || !ambienceAvailable) {
+        /* Without the loop the soundtrack keeps playing; never fade to silence. */
+        ambienceMode = 'music';
+        const a = audio();
+        if (a && typeof a.setMusicDepthGain === 'function') {
+          try { a.setMusicDepthGain(musicFactor, AMBIENCE_FADE_S); } catch (_) {}
+        }
+        return;
+      }
+      ambienceMode = 'ambience';
+      const a = audio();
+      if (a && typeof a.setMusicDepthGain === 'function') {
+        try { a.setMusicDepthGain(0, AMBIENCE_FADE_S); } catch (_) {}
+      }
+      try { el.volume = 0; } catch (_) {}
+      try {
+        const p = el.play();
+        if (p && typeof p.catch === 'function') p.catch(() => {});
+      } catch (_) {}
+      rampAmbience(AMBIENCE_VOLUME, AMBIENCE_FADE_S * 1000, null);
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      ambienceExternalTimer = setTimeout(() => {
+        ambienceExternalTimer = null;
+        if (ambienceMode === 'ambience' && diveSoundOn) setAmbienceExternal(true);
+      }, AMBIENCE_FADE_S * 1000);
+    }
+    function stopAmbience() {
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      if (ambienceFadeTimer !== null) { clearInterval(ambienceFadeTimer); ambienceFadeTimer = null; }
+      if (ambienceEl) {
+        try { ambienceEl.pause(); ambienceEl.volume = 0; } catch (_) {}
+      }
+      ambienceMode = 'off';
+      setAmbienceExternal(false);
+    }
+    function startAmbience() {
+      stopAmbience();
+      if (!diveSoundOn) return;
+      /* The player's soundtrack is already playing when the dive opens, so
+         the first 15 s block is the soundtrack; the ambience loop alternates
+         with it from the first tick.  Creating the element now preloads the
+         sound without cutting the track the player is listening to. */
+      ambienceMode = 'music';
+      ambienceExternal = false;
+      ensureAmbience();
+      scheduleAmbience();
+    }
     function initAudio() {
       audioBefore = null; audioChanged = false; lastMusicScale = null;
       const a = audio();
@@ -836,6 +1219,7 @@
       }
       try { if (typeof a.configure === 'function') a.configure({}); } catch (_) {}
       try { if (s && s.scene && typeof a.setScene === 'function') a.setScene(s.scene); } catch (_) {}
+      if (diveSoundOn) startAmbience(); else stopAmbience();
     }
     function setDiveSound(on) {
       diveSoundOn = on === true;
@@ -849,6 +1233,7 @@
           }
         } catch (_) {}
       }
+      if (diveSoundOn) startAmbience(); else stopAmbience();
       paintSound();
       showToast(diveSoundOn ? t('soundOn') : t('soundOff'));
     }
@@ -862,6 +1247,7 @@
       b.textContent = diveSoundOn ? '♪' : '♪×';
     }
     function restoreAudio() {
+      stopAmbience();
       const a = audio();
       if (a) {
         try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(1, 0.3); } catch (_) {}
@@ -1175,7 +1561,7 @@
       wrap.dataset.ko = 'entry';
       const head = el('div', 'ko-entry-head');
       const av = el('div', 'ko-avatar-wrap');
-      paintKrill(av, 5, st.skins.equipped);
+      paintKrill(av, 5, st.skins.equipped, (st.accessories && st.accessories.equipped) || 'none');
       head.appendChild(av);
       const titles = el('div', 'ko-entry-titles');
       titles.appendChild(el('h3', 'ko-title', t('title')));
@@ -1193,6 +1579,7 @@
       stat(t('best'), num(st.depth) + ' m');
       stat(t('today'), num(st.answered) + ' / ' + num(st.dayPrompts));
       stat(t('gems'), num(st.gems));
+      stat(t('bucks'), num(st.bucks || 0));
       stat(t('kp'), num(st.kp));
       wrap.appendChild(stats);
       wrap.appendChild(el('p', 'ko-soft', t('unlimited')));
@@ -1294,6 +1681,7 @@
             promptText: ans.prompt ? KO.label(ans.prompt, short()) : ans.promptId,
             answerText: ans.timedOut ? t('missed') : (ans.text || '—'),
             depth: ans.depth || 0,
+            crit: ans.crit === true,
             status: ans.timedOut ? t('missed') : (ans.correct ? t('right') : t('wrong'))
           });
         }
@@ -1309,16 +1697,19 @@
         let answerText = '—';
         let status = t('noAnswer');
         let depth = 0;
+        let crit = false;
         if (ans) {
           answerText = ans.timedOut ? t('missed') : (ans.text || '—');
           status = ans.timedOut ? t('missed') : (ans.correct ? t('right') : t('wrong'));
           depth = ans.depth || 0;
+          crit = ans.crit === true;
         } else if (rec) {
           answerText = rec.correct ? t('right') : t('missed');
           status = rec.correct ? t('right') : t('missed');
           depth = rec.depth || 0;
+          crit = rec.crit === true;
         }
-        rows.push({ promptId: p.id, promptText: KO.label(p, short()), answerText, depth, status });
+        rows.push({ promptId: p.id, promptText: KO.label(p, short()), answerText, depth, crit, status });
       }
       return rows;
     }
@@ -1326,7 +1717,7 @@
       const lines = [t('title') + ' · ' + t(free ? 'summaryPractice' : 'summaryTitle') + ' · ' + num(depth) + ' m'];
       if (!free && closing) {
         const kp = runAnswers.reduce((a, x) => a + (Number(x.kp) || 0), 0);
-        lines.push('+' + num(closing.totalXp || 0) + ' ' + t('xp') + ' · +' + num(kp) + ' ' + t('kp') + ' · +' + num(closing.gems || 0) + ' ' + t('gems'));
+        lines.push('+' + num(closing.totalXp || 0) + ' ' + t('xp') + ' · +' + num(kp) + ' ' + t('kp') + ' · +' + num(closing.gems || 0) + ' ' + t('gems') + ' · +' + num(closing.bucks || 0) + ' ' + t('bucks'));
       }
       for (const row of summaryRows(st)) lines.push(row.promptText + ' → ' + row.answerText + ' (' + num(row.depth) + ' m)');
       return lines.join('\n');
@@ -1390,9 +1781,14 @@
         rewards.appendChild(el('span', 'ko-reward', '+' + num(c.totalXp || 0) + ' ' + t('xp')));
         rewards.appendChild(el('span', 'ko-reward', '+' + num(kp) + ' ' + t('kp')));
         rewards.appendChild(el('span', 'ko-reward', '+' + num(c.gems || 0) + ' ' + t('gems')));
+        rewards.appendChild(el('span', 'ko-reward ko-reward-bucks', '+' + num(c.bucks || 0) + ' ' + t('bucks')));
+        if ((c.bucksBase || 0) > 0 || (c.bucksInterest || 0) > 0) {
+          rewards.appendChild(el('span', 'ko-reward-note', t('bucksBase') + ': ' + num(c.bucksBase || 0) + ' · ' + t('bucksInterest') + ': ' + num(c.bucksInterest || 0)));
+        }
       }
       wrap.appendChild(rewards);
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
+      if (c.crit || runAnswers.some((a) => a.crit)) wrap.appendChild(el('p', 'ko-crit-note', t('crit') + ' · ' + t('critNote')));
       const list = el('div', 'ko-summary-list');
       for (const row of summaryRows(st)) {
         const r = el('div', 'ko-summary-row');
@@ -1402,6 +1798,7 @@
         const a = el('span', 'ko-summary-answer', row.answerText);
         const d = el('b', 'ko-summary-meta', num(row.depth) + ' m');
         r.appendChild(p); r.appendChild(el('span', 'ko-summary-arrow', '→')); r.appendChild(a); r.appendChild(d);
+        if (row.crit) r.appendChild(el('span', 'ko-summary-crit', t('critBadge')));
         list.appendChild(r);
       }
       wrap.appendChild(list);
@@ -1426,11 +1823,11 @@
       drawerEl.appendChild(head);
       const idRow = el('div', 'ko-krill-row');
       const av = el('div', 'ko-avatar-wrap');
-      paintKrill(av, 4, st.skins.equipped);
+      paintKrill(av, 4, st.skins.equipped, (st.accessories && st.accessories.equipped) || 'none');
       idRow.appendChild(av);
       const idText = el('div', 'ko-krill-text');
       idText.appendChild(el('b', 'ko-level-name', tf('levelTag', { n: num(st.level) })));
-      idText.appendChild(el('span', 'ko-soft', t('gems') + ': ' + num(st.gems) + ' · ' + t('kp') + ': ' + num(st.kp)));
+      idText.appendChild(el('span', 'ko-soft', t('gems') + ': ' + num(st.gems) + ' · ' + t('bucks') + ': ' + num(st.bucks || 0) + ' · ' + t('kp') + ': ' + num(st.kp)));
       idRow.appendChild(idText);
       drawerEl.appendChild(idRow);
       const lv = el('div', 'ko-level');
@@ -1479,6 +1876,74 @@
       shelf.appendChild(shelfRow);
       drawerEl.appendChild(shelf);
 
+      const accShop = el('div', 'ko-shop ko-cosmetic-shop');
+      accShop.dataset.ko = 'accessory-shop';
+      accShop.appendChild(el('h4', 'ko-reqs-title', t('accessoriesTitle')));
+      const accGrid = el('div', 'ko-skins');
+      const accState = st.accessories || { owned: [], equipped: 'none' };
+      for (const item of (KO.ACCESSORIES || [])) {
+        const owned = accState.owned.indexOf(item.id) >= 0;
+        const worn = accState.equipped === item.id;
+        const card = el('div', 'ko-skin-card');
+        card.dataset.ko = 'accessory';
+        card.dataset.accessory = item.id;
+        card.dataset.owned = owned ? 'true' : 'false';
+        card.dataset.worn = worn ? 'true' : 'false';
+        const face = el('div', 'ko-skin-face');
+        face.dataset.accessory = item.id;
+        paintKrill(face, 2, st.skins.equipped, item.id);
+        card.appendChild(face);
+        card.appendChild(el('div', 'ko-skin-name', item.name[short()] || item.name.en));
+        if (worn) card.appendChild(el('span', 'ko-skin-state', t('equipped')));
+        else if (owned) {
+          const wear = button(t('wear'), 'wear-accessory', '', () => act('equipAccessory', item.id));
+          wear.dataset.accessory = item.id;
+          card.appendChild(wear);
+        } else if ((st.bucks || 0) >= item.price) {
+          const buy = button(t('buy') + ' · ' + num(item.price), 'buy-accessory', 'ko-primary', () => act('buyAccessory', item.id));
+          buy.dataset.accessory = item.id;
+          card.appendChild(buy);
+        } else {
+          card.appendChild(el('span', 'ko-skin-state ko-soft', num(item.price) + ' · ' + t('cantBucks')));
+        }
+        accGrid.appendChild(card);
+      }
+      accShop.appendChild(accGrid);
+      drawerEl.appendChild(accShop);
+
+      const trailShop = el('div', 'ko-shop ko-cosmetic-shop');
+      trailShop.dataset.ko = 'trail-shop';
+      trailShop.appendChild(el('h4', 'ko-reqs-title', t('trailsTitle')));
+      const trailGrid = el('div', 'ko-skins');
+      const trailState = st.trails || { owned: [], equipped: 'none' };
+      for (const item of (KO.TRAILS || [])) {
+        const owned = trailState.owned.indexOf(item.id) >= 0;
+        const worn = trailState.equipped === item.id;
+        const card = el('div', 'ko-skin-card');
+        card.dataset.ko = 'trail';
+        card.dataset.trail = item.id;
+        card.dataset.owned = owned ? 'true' : 'false';
+        card.dataset.worn = worn ? 'true' : 'false';
+        const face = el('div', 'ko-skin-face ko-trail-face');
+        face.dataset.trail = item.id;
+        card.appendChild(face);
+        card.appendChild(el('div', 'ko-skin-name', item.name[short()] || item.name.en));
+        if (worn) card.appendChild(el('span', 'ko-skin-state', t('equipped')));
+        else if (owned) {
+          const wear = button(t('wear'), 'wear-trail', '', () => act('equipTrail', item.id));
+          wear.dataset.trail = item.id;
+          card.appendChild(wear);
+        } else if ((st.bucks || 0) >= item.price) {
+          const buy = button(t('buy') + ' · ' + num(item.price), 'buy-trail', 'ko-primary', () => act('buyTrail', item.id));
+          buy.dataset.trail = item.id;
+          card.appendChild(buy);
+        } else {
+          card.appendChild(el('span', 'ko-skin-state ko-soft', num(item.price) + ' · ' + t('cantBucks')));
+        }
+        trailGrid.appendChild(card);
+      }
+      trailShop.appendChild(trailGrid);
+      drawerEl.appendChild(trailShop);
       const shop = el('div', 'ko-shop');
       shop.appendChild(el('h4', 'ko-reqs-title', t('shopTitle')));
       const grid = el('div', 'ko-skins');
@@ -1491,7 +1956,7 @@
         card.dataset.owned = owned ? 'true' : 'false';
         card.dataset.worn = worn ? 'true' : 'false';
         const face = el('div', 'ko-skin-face');
-        paintKrill(face, 3, skin.id);
+        paintKrill(face, 3, skin.id, (st.accessories && st.accessories.equipped) || 'none');
         card.appendChild(face);
         card.appendChild(el('div', 'ko-skin-name', skinName(skin.id)));
         if (worn) card.appendChild(el('span', 'ko-skin-state', t('equipped')));
@@ -1510,17 +1975,28 @@
       }
       shop.appendChild(grid);
       drawerEl.appendChild(shop);
+
       const back = button(t('close'), 'drawer-close2', '', () => { drawerOpen = false; paint(); });
       drawerEl.appendChild(back);
       drawerEl.scrollTop = prevScroll;
     }
-    function act(kind, skinId) {
+    function act(kind, itemId) {
       const h = host();
       if (!h) return;
       try {
-        const r = kind === 'buy' ? h.buy(skinId) : h.equip(skinId);
+        let r = null;
+        if (kind === 'buy') r = h.buy(itemId);
+        else if (kind === 'equip') r = h.equip(itemId);
+        else if (kind === 'buyAccessory') r = h.buyAccessory(itemId);
+        else if (kind === 'equipAccessory') r = h.equipAccessory(itemId);
+        else if (kind === 'buyTrail') r = h.buyTrail(itemId);
+        else if (kind === 'equipTrail') r = h.equipTrail(itemId);
         if (r && r.ok === false) {
-          const reasonKey = { 'no such skin': 'errSkin', 'you already own that krill': 'errOwned', 'not enough Ocean Gems': 'errGems', 'you have not bought that krill yet': 'errNotOwned' }[r.reason];
+          const reasonKey = {
+            'no such skin': 'errSkin', 'you already own that krill': 'errOwned', 'not enough Ocean Gems': 'errGems', 'you have not bought that krill yet': 'errNotOwned',
+            'no such accessory': 'errAccessory', 'you already own that accessory': 'errOwnedAccessory', 'not enough Krilli Bucks': 'errBucks', 'you have not bought that accessory yet': 'errNotOwnedAccessory',
+            'no such trail': 'errTrail', 'you already own that trail': 'errOwnedTrail', 'you have not bought that trail yet': 'errNotOwnedTrail'
+          }[r.reason];
           oops = reasonKey ? t(reasonKey) : t('writeFail');
           showToast(oops);
         }
@@ -1545,6 +2021,9 @@
       }
       topbarRefs.purseVal.textContent = num(stSafe.gems || 0);
       topbarRefs.purse.setAttribute('aria-label', t('gems') + ': ' + num(stSafe.gems || 0));
+      topbarRefs.bucksVal.textContent = num(stSafe.bucks || 0);
+      topbarRefs.bucks.setAttribute('aria-label', t('bucks') + ': ' + num(stSafe.bucks || 0));
+      topbarRefs.bucks.dataset.bucks = String(stSafe.bucks || 0);
       paintSound();
       topbarRefs.lv.textContent = t('levelShort') + num(stSafe.level || 1);
       if (stSafe.next) {
@@ -1662,7 +2141,8 @@
         promptId: prompt.id, prompt: prompt, text: text || '', timedOut: timedOut === true,
         correct: r.correct === true, depth: Number(r.depth) || 0, rarity: r.rarity || prompt.rarity,
         weird: r.weird === true, weirdScore: Number(r.weirdScore) || 0, weirdBand: r.weirdBand || null,
-        xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0
+        crit: r.crit === true, xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0,
+        bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0
       };
       runAnswers.push(ans);
       if (ans.depth > runDepth) runDepth = ans.depth;
@@ -1744,7 +2224,8 @@
       clockStarted = false; duplicateMsg = null; levelNote = null;
       paint();
       stopSink();
-      const delay = motionOK() ? SINK_MS : 0;
+      const speed = oceanSpeedInfo().value;
+      const delay = motionOK() ? SINK_MS / (speed > 0 ? speed : 1) : 0;
       if (delay <= 0) { finishSink(); return; }
       sinkTimer = setTimeout(() => { sinkTimer = null; finishSink(); }, delay);
     }
@@ -1757,6 +2238,7 @@
     function levelNoteFor(r) {
       if (!r || free) return null;
       const parts = [];
+      if (r.crit) parts.push(t('crit') + ' · ' + t('critNote'));
       if (r.levelUp) parts.push(tf('levelUp', { n: num(r.levelAfter || 0) }));
       if (Array.isArray(r.unlocked) && r.unlocked.length) {
         const names = r.unlocked.map((id) => (id === 'krillion' ? t('skinPrime') : skinName(id)));
@@ -1789,14 +2271,43 @@
       if (free) return freeDepth;
       return Math.max(runDepth, st ? st.depth || 0 : 0);
     }
+    function oceanSpeedInfo() {
+      try {
+        const GS = root.BOGameSpeedPresentation;
+        if (GS && typeof GS.globalSpeed === 'function') {
+          const gs = GS.globalSpeed();
+          const value = Number(gs.value) > 0 ? Number(gs.value) : 1;
+          const scale = Number(gs.durationScale) > 0 ? Number(gs.durationScale) : 1;
+          return { value: value, scale: scale, display: String(gs.display || value) };
+        }
+      } catch (_) {}
+      return { value: 1, scale: 1, display: '1' };
+    }
+    function applyOceanSpeed() {
+      if (!overlay) return;
+      const sp = oceanSpeedInfo();
+      const dur = String(sp.scale);
+      if (overlay.style.getPropertyValue('--ko-dur') !== dur) overlay.style.setProperty('--ko-dur', dur);
+      if (overlay.dataset.speed !== sp.display) overlay.dataset.speed = sp.display;
+    }
+    function stopSpeedWatch() {
+      if (speedTimer !== null) { clearInterval(speedTimer); speedTimer = null; }
+    }
+    function startSpeedWatch() {
+      stopSpeedWatch();
+      if (typeof setInterval !== 'function') return;
+      speedTimer = setInterval(() => { try { applyOceanSpeed(); } catch (_) {} }, 250);
+    }
     function paint() {
       if (!overlay) return;
       const st = statusNow();
       if (!st && mode !== 'entry') { mode = 'entry'; current = null; clockStarted = false; stopClock(); stopSink(); }
-      const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, timerMs: KO.TIMER_MS };
+      const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, bucks: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, accessories: { owned: [], equipped: 'none' }, trails: { owned: [], equipped: 'none' }, timerMs: KO.TIMER_MS };
       const depth = depthForPaint(st || safe);
       currentDepth = depth;
       paintSea(depth);
+      applyOceanSpeed();
+      paintSceneKrill(st || safe);
       paintTopbar(st || safe, depth);
       paintRuler(depth);
       if (centerEl) {
@@ -1834,7 +2345,7 @@
       }
     }
     function dispose() {
-      stopClock(); stopSink();
+      stopClock(); stopSink(); stopSpeedWatch();
       if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
       if (layoutRaf !== null) { const cancel = root.cancelAnimationFrame || clearTimeout; try { cancel(layoutRaf); } catch (_) {} layoutRaf = null; }
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
@@ -1871,6 +2382,8 @@
       buildStage();
       document.body.appendChild(overlay);
       if (HUD_ABOVE_DIVE) document.body.classList.add('ko-dive-open');
+      applyOceanSpeed();
+      startSpeedWatch();
       try { window.BOWorldMap?.suspendScene?.(); } catch (_) {}
       try { prevScroll = window.scrollY || 0; window.scrollTo(0, 0); } catch (_) {}
       initAudio();
@@ -1905,7 +2418,7 @@
         return {
           open: !!overlay, mode: mode, free: free === true,
           prompt: current ? current.id : null, index: qpos,
-          depth: st ? st.depth : 0, gems: st ? st.gems : 0, xp: st ? st.xp : 0,
+          depth: st ? st.depth : 0, gems: st ? st.gems : 0, bucks: st ? st.bucks : 0, xp: st ? st.xp : 0,
           remaining: st ? st.remaining : 0,
           level: st ? st.level : 1, kp: st ? st.kp : 0,
           dayPrompts: st ? st.dayPrompts : KO.DAY_PROMPTS, timerMs: st ? st.timerMs : KO.TIMER_MS,
@@ -1917,13 +2430,23 @@
           duplicateSeen: duplicateSeen,
           promptNo: promptNo,
           runDepth: free ? freeDepth : runDepth,
-          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand })),
-          closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
+          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true })),
+          closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, bucksBalance: closing.bucksBalance || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
           levelNote: levelNote || null,
           drawerOpen: drawerOpen === true,
+          soundOn: diveSoundOn === true,
           musicFactor: musicFactor,
           musicDepthScale: lastMusicScale,
-          audio: ast ? { musicEnabled: ast.musicEnabled, fxEnabled: ast.fxEnabled, muted: ast.muted, musicDepthScale: ast.musicDepthScale, musicBusGain: ast.musicBusGain, scene: ast.scene, playingMusic: ast.playingMusic } : null,
+          audio: ast ? { musicEnabled: ast.musicEnabled, fxEnabled: ast.fxEnabled, muted: ast.muted, musicDepthScale: ast.musicDepthScale, musicBusGain: ast.musicBusGain, scene: ast.scene, playingMusic: ast.playingMusic, externalMusicActive: ast.externalMusicActive === true } : null,
+          ambience: { mode: ambienceMode, external: ambienceExternal === true, available: ambienceAvailable === true, blocks: ambienceBlocks, blockMs: AMBIENCE_BLOCK_MS, fadeS: AMBIENCE_FADE_S, src: ambienceSource(), playing: !!(ambienceEl && ambienceEl.paused === false) },
+          scene: (ocean && ocean.krill) ? {
+            present: true,
+            skin: ocean.krill.root.dataset.skin || 'krill',
+            accessory: ocean.krill.root.dataset.accessory || 'none',
+            trail: ocean.krill.root.dataset.trail || 'none',
+            bubbles: ocean.krill.mouth ? ocean.krill.mouth.children.length : 0,
+            aria: ocean.krill.root.getAttribute('aria-label') || ''
+          } : { present: false },
           hudBottom: hudBottomPx, topbarBottom: topbarBottomPx,
           hudAboveDive: HUD_ABOVE_DIVE,
           pills: runAnswers.filter((a) => !a.timedOut && a.depth > 0).length,
@@ -1954,30 +2477,30 @@
       'body.ko-dive-open #passive-earnings-stack,body.ko-dive-open .topbar>.passive-xp-button{display:none!important}',
       /* sea: hard pixel bands + dither, never a smooth gradient */
       '.ko-sea{position:absolute;inset:0;z-index:0;overflow:hidden}',
-      '.ko-band{position:absolute;left:0;right:0;height:12.5%;transition:background-color .55s linear}',
+      '.ko-band{position:absolute;left:0;right:0;height:12.5%;transition:background-color calc(.55s * var(--ko-dur,1)) linear}',
       '.ko-band:nth-child(1){top:0}.ko-band:nth-child(2){top:12.5%}.ko-band:nth-child(3){top:25%}.ko-band:nth-child(4){top:37.5%}',
       '.ko-band:nth-child(5){top:50%}.ko-band:nth-child(6){top:62.5%}.ko-band:nth-child(7){top:75%}.ko-band:nth-child(8){top:87.5%}',
       '.ko-dither{position:absolute;inset:0;background-size:32px 32px;background-repeat:repeat;pointer-events:none;opacity:.8}',
       /* scrolling world: surface, rocks, creatures, answer pills */
-      '.ko-world{position:absolute;left:0;right:0;top:0;z-index:1;transition:transform .7s cubic-bezier(.2,.7,.2,1);will-change:transform;pointer-events:none}',
+      '.ko-world{position:absolute;left:0;right:0;top:0;z-index:1;transition:transform calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1);will-change:transform;pointer-events:none}',
       '.ko-sky{position:absolute;left:0;right:0;top:0;height:19vh;background:linear-gradient(#8fe3ff 0 28%,#b8f0ff 28% 52%,#e6fbff 52% 68%,#6fd0e8 68% 100%);background-size:100% 100%}',
       '.ko-surface{position:absolute;left:0;right:0;top:0;height:26vh}',
       '.ko-island{position:absolute;left:3vw;bottom:5vh;width:clamp(160px,22vw,250px);height:auto}',
-      '.ko-boat{position:absolute;left:42%;bottom:6vh;width:clamp(80px,10vw,130px);height:auto;animation:ko-bob 6s steps(8) infinite alternate}',
-      '.ko-buoy{position:absolute;right:20%;bottom:7vh;width:clamp(20px,3vw,34px);height:auto;animation:ko-bob 5s steps(6) infinite alternate}',
+      '.ko-boat{position:absolute;left:42%;bottom:6vh;width:clamp(80px,10vw,130px);height:auto;animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}',
+      '.ko-buoy{position:absolute;right:20%;bottom:7vh;width:clamp(20px,3vw,34px);height:auto;animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}',
       '.ko-waterline{position:absolute;left:0;right:0;top:18vh;height:2vh;background-size:64px 32px;background-repeat:repeat-x;opacity:.9}',
       '.ko-rock{position:absolute;top:0;height:100%;width:auto;z-index:1;pointer-events:none}',
       '.ko-rock-l{left:0}.ko-rock-r{right:0;transform:scaleX(-1)}',
       '.ko-life{position:absolute;inset:0;pointer-events:none;overflow:hidden}',
       '.ko-crit{position:absolute;image-rendering:pixelated;height:auto;transform-origin:center}',
-      '.ko-fish{width:clamp(56px,8vw,92px);opacity:var(--ko-fish,0);animation:ko-swim 7s steps(8) infinite alternate}',
-      '.ko-fish2{width:clamp(44px,6vw,72px);opacity:var(--ko-fish,0);animation:ko-swim 9s steps(10) infinite alternate-reverse}',
-      '.ko-jelly{width:clamp(38px,5vw,60px);opacity:var(--ko-jelly,0);animation:ko-bob 5s steps(6) infinite alternate}',
-      '.ko-jelly2{width:clamp(30px,4vw,48px);opacity:var(--ko-jelly,0);animation:ko-bob 6s steps(8) infinite alternate-reverse}',
-      '.ko-jelly3{width:clamp(34px,4.5vw,54px);opacity:var(--ko-jelly,0);animation:ko-bob 7s steps(7) infinite alternate}',
-      '.ko-angler{width:clamp(82px,11vw,128px);opacity:var(--ko-angler,0);animation:ko-sway 6s steps(8) infinite alternate}',
-      '.ko-squid{width:clamp(52px,7vw,86px);opacity:var(--ko-squid,0);animation:ko-sway 8s steps(10) infinite alternate-reverse}',
-      '.ko-whale{width:clamp(180px,28vw,340px);opacity:var(--ko-whale,0);animation:ko-cross 26s steps(20) infinite alternate}',
+      '.ko-fish{width:clamp(56px,8vw,92px);opacity:var(--ko-fish,0);animation:ko-swim calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}',
+      '.ko-fish2{width:clamp(44px,6vw,72px);opacity:var(--ko-fish,0);animation:ko-swim calc(9s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}',
+      '.ko-jelly{width:clamp(38px,5vw,60px);opacity:var(--ko-jelly,0);animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}',
+      '.ko-jelly2{width:clamp(30px,4vw,48px);opacity:var(--ko-jelly,0);animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate-reverse}',
+      '.ko-jelly3{width:clamp(34px,4.5vw,54px);opacity:var(--ko-jelly,0);animation:ko-bob calc(7s * var(--ko-dur,1)) steps(7) infinite alternate}',
+      '.ko-angler{width:clamp(82px,11vw,128px);opacity:var(--ko-angler,0);animation:ko-sway calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}',
+      '.ko-squid{width:clamp(52px,7vw,86px);opacity:var(--ko-squid,0);animation:ko-sway calc(8s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}',
+      '.ko-whale{width:clamp(180px,28vw,340px);opacity:var(--ko-whale,0);animation:ko-cross calc(26s * var(--ko-dur,1)) steps(20) infinite alternate}',
       'body.reduced-motion .ko-whale,body.motion-off .ko-whale{left:4%}',
       'body.reduced-motion .ko-card,body.reduced-motion .ko-pill,body.reduced-motion .ko-prev-label,body.reduced-motion .ko-ruler-marker,body.motion-off .ko-card,body.motion-off .ko-pill,body.motion-off .ko-prev-label,body.motion-off .ko-ruler-marker{transition:none}',
       '@media (prefers-reduced-motion: reduce){.ko-avatar{filter:none}.ko-whale{left:4%}}',
@@ -1986,15 +2509,15 @@
       /* fixed pixel layers */
       '.ko-vig{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(to bottom,transparent 0 58%,#00120e33 58% 72%,#00120e77 72% 85%,#00120ebb 85% 94%,#00120ee6 94% 100%);opacity:var(--ko-vig,0)}',
       '.ko-eyes{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-eye,0)}',
-      '.ko-eye{position:absolute;width:28px;height:16px;image-rendering:pixelated;animation:ko-breathe 3.2s steps(4) infinite alternate}',
+      '.ko-eye{position:absolute;width:28px;height:16px;image-rendering:pixelated;animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}',
       '.ko-eye-l{left:5%;top:72%}.ko-eye-r{right:6%;top:22%;width:36px;height:20px}',
       '.ko-rays{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-ray,0);background:repeating-linear-gradient(104deg,transparent 0 6%,rgba(190,240,255,.11) 6% 8%,transparent 8% 15%)}',
-      '.ko-snow{position:absolute;left:0;right:0;top:-100%;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-snow,0);background-size:128px 128px;background-repeat:repeat;animation:ko-fall 18s linear infinite;will-change:transform}',
-      '.ko-bubbles{position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-bubble,0);background-size:128px 128px;background-repeat:repeat;animation:ko-rise 14s linear infinite;will-change:transform}',
-      '.ko-glow{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-glow,0);background-size:96px 96px;background-repeat:repeat;animation:ko-glow 4s steps(4) infinite alternate}',
+      '.ko-snow{position:absolute;left:0;right:0;top:-100%;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-snow,0);background-size:128px 128px;background-repeat:repeat;animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite;will-change:transform}',
+      '.ko-bubbles{position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-bubble,0);background-size:128px 128px;background-repeat:repeat;animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite;will-change:transform}',
+      '.ko-glow{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-glow,0);background-size:96px 96px;background-repeat:repeat;animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate}',
       '.ko-sonar{position:absolute;right:4%;bottom:16%;width:18px;height:18px;pointer-events:none;z-index:2;opacity:var(--ko-sonar,0)}',
-      '.ko-sonar::before,.ko-sonar::after{content:\'\';position:absolute;left:0;top:0;width:18px;height:18px;border:2px solid #8ff0d8;border-radius:0;animation:ko-ping 3s steps(6) infinite}',
-      '.ko-sonar::after{animation-delay:1.5s}',
+      '.ko-sonar::before,.ko-sonar::after{content:\'\';position:absolute;left:0;top:0;width:18px;height:18px;border:2px solid #8ff0d8;border-radius:0;animation:ko-ping calc(3s * var(--ko-dur,1)) steps(6) infinite}',
+      '.ko-sonar::after{animation-delay:calc(1.5s * var(--ko-dur,1))}',
       /* stage: top bar, ruler, center card, gear, drawer */
       '.ko-panel{position:absolute;inset:0;z-index:3;pointer-events:none}',
       '.ko-topbar{position:absolute;left:0;right:0;top:calc(var(--ko-hud-bottom,0px) + 6px);z-index:5;display:flex;flex-direction:column;gap:3px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}',
@@ -2028,7 +2551,7 @@
       '.ko-ruler-tick{position:absolute;right:8px;top:0;width:4px;height:1px;background:#9fc4e0;opacity:.55;transform:translateY(-50%)}',
       '.ko-ruler-tick.ko-major{width:7px;opacity:.85}',
       '.ko-ruler-label{position:absolute;right:18px;top:0;transform:translateY(-50%);background:#04121fe6;color:#fff;font-size:clamp(8px,1.2vh,11px);line-height:1.2;padding:1px 5px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.2px;pointer-events:none}',
-      '.ko-ruler-marker{position:absolute;right:0;top:0;transform:translateY(-50%);display:flex;align-items:center;gap:2px;transition:transform .55s cubic-bezier(.2,.7,.2,1);z-index:2}',
+      '.ko-ruler-marker{position:absolute;right:0;top:0;transform:translateY(-50%);display:flex;align-items:center;gap:2px;transition:transform calc(.55s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1);z-index:2}',
       '.ko-ruler-flag{display:block;width:12px;height:14px;background:#ff4fd8;clip-path:polygon(0 0,100% 50%,0 100%)}',
       '.ko-ruler-current{display:block;background:#04121f;border:2px solid #ff4fd8;color:#ff7adf;font-size:clamp(8px,1.1vh,10px);line-height:1.2;padding:1px 4px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}',
       'body.reduced-motion .ko-ruler-marker,body.motion-off .ko-ruler-marker{transition:none}',
@@ -2075,6 +2598,7 @@
       '.ko-entry-head{display:flex;align-items:center;gap:10px;margin-bottom:4px}',
       '.ko-avatar-wrap{display:flex;align-items:center;justify-content:center;flex:none}',
       '.ko-avatar{display:block;image-rendering:pixelated;width:auto;height:auto;max-width:100%}',
+      '.ko-avatar,.ko-skin-face canvas,.ko-scene-sprite,.ko-scene-accessory,.ko-scene-trail{image-rendering:pixelated;-ms-interpolation-mode:nearest-neighbor}',
       '.ko-entry-titles{min-width:0}',
       '.ko-stats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}',
       '.ko-stat{display:flex;flex-direction:column;gap:1px;padding:4px 6px;border:2px solid #164a6b;background:#061a2b;min-width:76px}',
@@ -2132,11 +2656,27 @@
       'body.reduced-motion .ko-toast,body.motion-off .ko-toast{transition:none}',
       /* answer pills in the water */
       '.ko-pills{position:absolute;inset:0;pointer-events:none;z-index:2}',
-      '.ko-pill{position:absolute;left:6%;transform:translateY(-50%);display:flex;align-items:center;gap:4px;transition:top .6s cubic-bezier(.2,.7,.2,1)}',
+      '.ko-pill{position:absolute;left:6%;transform:translateY(-50%);display:flex;align-items:center;gap:4px;transition:top calc(.6s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}',
       '.ko-pill-blob{display:block;width:14px;height:14px;background:#ff4fd8;border:2px solid #ffb3f2;border-radius:0;box-shadow:2px 2px 0 #001018;image-rendering:pixelated}',
       '.ko-pill-label{background:#04121f;color:#fff;border:1px solid #9fc4e0;font-size:10px;line-height:14px;padding:0 4px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}',
-      '.ko-prev-label{position:absolute;left:6%;transform:none;color:#9fc4e0;font-size:9px;letter-spacing:1px;background:#04121fcc;padding:1px 3px;border:1px solid #1b4a63;white-space:nowrap;transition:top .6s cubic-bezier(.2,.7,.2,1)}',
+      '.ko-prev-label{position:absolute;left:6%;transform:none;color:#9fc4e0;font-size:9px;letter-spacing:1px;background:#04121fcc;padding:1px 3px;border:1px solid #1b4a63;white-space:nowrap;transition:top calc(.6s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}',
+      /* Krillion in the dive scene: sprite + accessory + trail + mouth bubbles */
+      '.ko-scene-krill{position:absolute;right:clamp(78px,9vw,132px);bottom:clamp(16px,8vh,72px);width:clamp(128px,15vw,180px);height:auto;aspect-ratio:2/1;z-index:2;pointer-events:none}',
+      '.ko-scene-trail,.ko-scene-sprite,.ko-scene-accessory{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}',
+      '.ko-scene-trail{z-index:0}',
+      '.ko-krill-bob{position:absolute;inset:0;z-index:1}',
+      '.ko-scene-sprite{position:absolute;inset:0;z-index:1}',
+      '.ko-scene-accessory{position:absolute;inset:0;z-index:2}',
+      '.ko-krill-mouth{position:absolute;right:11%;top:44%;width:1px;height:1px;z-index:3}',
+      '.ko-mouth-bubble{position:absolute;left:0;top:0;width:4px;height:4px;background:#d9f7ff;box-shadow:0 0 0 1px rgba(7,20,28,.35);opacity:.6}',
+      '.ko-buck-icon{color:#ffe14d}',
+      '.ko-reward-note{display:block;width:100%;color:#9fc4e0;font-size:10px}',
+      '.ko-crit-note{margin:4px 0 0;color:#ffe14d;font-size:11px;letter-spacing:1px}',
+      '.ko-summary-crit{color:#ffe14d;font-size:10px;margin-left:4px}',
+      '.ko-trail-face{background:repeating-linear-gradient(135deg,#0b2a3a 0 6px,#123d52 6px 12px);min-height:42px;border:1px solid #1b4a63}',
       /* motion: cheap transform animations only, off for reduced motion/effects off */
+      '@keyframes ko-krill-bob{from{transform:translateY(-4px)}to{transform:translateY(5px)}}',
+      '@keyframes ko-mouth-rise{0%{opacity:0;transform:translate(0,0) scale(1)}12%{opacity:.95}100%{opacity:0;transform:translate(-20px,-38px) scale(.35)}}',
       '@keyframes ko-swim{from{transform:translateX(-12px) translateY(-3px)}to{transform:translateX(18px) translateY(3px)}}',
       '@keyframes ko-bob{from{transform:translateY(-6px)}to{transform:translateY(8px)}}',
       '@keyframes ko-sway{from{transform:translateX(-6px) translateY(-4px)}to{transform:translateX(8px) translateY(4px)}}',
@@ -2146,8 +2686,12 @@
       '@keyframes ko-rise{from{transform:translateY(0)}to{transform:translateY(-50%)}}',
       '@keyframes ko-glow{from{opacity:.65}to{opacity:1}}',
       '@keyframes ko-ping{0%{transform:scale(.35);opacity:.85}100%{transform:scale(5.5);opacity:0}}',
-      '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-boat{animation:ko-bob 6s steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-buoy{animation:ko-bob 5s steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish{animation:ko-swim 7s steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish2{animation:ko-swim 9s steps(10) infinite alternate-reverse}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly2,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly3{animation:ko-bob 6s steps(7) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-angler,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-squid{animation:ko-sway 7s steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-whale{animation:ko-cross 26s steps(20) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-eye{animation:ko-breathe 3.2s steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-snow{animation:ko-fall 18s linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-bubbles{animation:ko-rise 14s linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-glow{animation:ko-glow 4s steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::before,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::after{animation:ko-ping 3s steps(6) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-band{transition:background-color .55s linear}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-world{transition:transform .7s cubic-bezier(.2,.7,.2,1)}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ruler-marker{transition:transform .55s cubic-bezier(.2,.7,.2,1)}}',
+      '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-boat{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-buoy{animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish{animation:ko-swim calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish2{animation:ko-swim calc(9s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly2,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly3{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(7) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-angler,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-squid{animation:ko-sway calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-whale{animation:ko-cross calc(26s * var(--ko-dur,1)) steps(20) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-eye{animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-snow{animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-bubbles{animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-glow{animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::before,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::after{animation:ko-ping calc(3s * var(--ko-dur,1)) steps(6) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-band{transition:background-color calc(.55s * var(--ko-dur,1)) linear}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-world{transition:transform calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ruler-marker{transition:transform calc(.55s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}}',
       '@media (prefers-reduced-motion: reduce){.ko-world,.ko-ruler-marker,.ko-band{transition:none}.ko-boat,.ko-buoy,.ko-fish,.ko-fish2,.ko-jelly,.ko-jelly2,.ko-jelly3,.ko-angler,.ko-squid,.ko-whale,.ko-eye,.ko-snow,.ko-bubbles,.ko-glow,.ko-sonar::before,.ko-sonar::after{animation:none}.ko-whale{left:4%}}',
+      '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-krill-bob{animation:ko-krill-bob calc(2.8s * var(--ko-dur,1)) steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-mouth-bubble{animation:ko-mouth-rise calc(2.4s * var(--ko-dur,1)) steps(8) infinite;animation-delay:calc(var(--i,0)*-.4s*var(--ko-dur,1))}}',
+      'body.reduced-motion .ko-krill-bob,body.motion-off .ko-krill-bob,body.ko-effects-off .ko-krill-bob,body.reduced-motion .ko-mouth-bubble,body.motion-off .ko-mouth-bubble,body.ko-effects-off .ko-mouth-bubble{animation:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-krill-bob,.ko-mouth-bubble{animation:none!important}}',
+      '@media (max-width: 620px){.ko-scene-krill{right:64px;bottom:10px;width:112px}}',
       '@media (max-width: 620px){.ko-overlay{--ko-ruler-w:60px}.ko-center{left:max(46px,env(safe-area-inset-left));right:66px}.ko-ruler{width:60px}.ko-ruler-label{right:16px}.ko-topbar-main{grid-template-columns:auto 1fr auto;gap:6px}.ko-chipbox{padding:4px 7px;font-size:10px}.ko-prompt{font-size:17px}}',
       '@media (max-height: 480px){.ko-card{padding:6px 8px}.ko-weirder{display:none}.ko-prompt{font-size:15px}.ko-summary-list{max-height:26vh}}'
     ].join('\n');

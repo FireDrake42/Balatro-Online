@@ -722,6 +722,15 @@
     for (let i = 0; i < key.length; i += 1) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
     return h >>> 0;
   };
+  /* A critical answer is one in a hundred, fixed by the date, the prompt and
+     the exact answer: the same answer can be retried on another device and
+     gets the same result, and no roll of a runtime dice is involved. */
+  const CRIT_CHANCE = 1 / 100;
+  const critFor = (date, promptId, answer) => (hashDate(String(date || '') + String(promptId || '') + String(answer || '')) % 100) === 0;
+  const BUCKS_PER_METRE = 200;
+  const MAX_INTEREST = 5;
+  const bucksForDepth = (depth) => Math.floor((Number(depth) || 0) / BUCKS_PER_METRE);
+  const interestFor = (balance) => Math.min(MAX_INTEREST, Math.floor((Number(balance) || 0) / 10));
   const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
   const dayKey = (now) => {
     const d = now instanceof Date ? now : new Date(Number(now) || Date.now());
@@ -781,8 +790,17 @@
   };
 
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 } });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
+  const readCosmetic = (rawObj, table, outObj) => {
+    if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
+    if (Array.isArray(rawObj.owned)) {
+      const owned = [];
+      for (const id of rawObj.owned) if (typeof id === 'string' && table[id] && !owned.includes(id)) owned.push(id);
+      outObj.owned = owned;
+    }
+    if (typeof rawObj.equipped === 'string' && (rawObj.equipped === NONE || (outObj.owned.includes(rawObj.equipped) && table[rawObj.equipped]))) outObj.equipped = rawObj.equipped;
+  };
   /* Anything that cannot be read reads as a fresh dive, never as a free one. */
   const normalize = (raw) => {
     const base = EMPTY();
@@ -797,7 +815,9 @@
         if (!rec || typeof rec !== 'object') continue;
         if (rec.correct !== true && rec.correct !== false) continue;
         if (!count(rec.xp) || !count(rec.depth) || !RARITIES[rec.rarity]) continue;
-        out.answered[id] = { correct: rec.correct === true, xp: rec.xp, depth: rec.depth, rarity: rec.rarity };
+        const outRec = { correct: rec.correct === true, xp: rec.xp, depth: rec.depth, rarity: rec.rarity };
+        if (rec.crit === true) outRec.crit = true;
+        out.answered[id] = outRec;
       }
     }
     /* Today's counters are derived from the ledger and never read, so a save
@@ -826,6 +846,9 @@
     if (life && typeof life === 'object' && !Array.isArray(life)) {
       for (const k of ['xp', 'gems', 'earned', 'dives', 'best', 'kp']) if (count(life[k])) out.lifetime[k] = life[k];
     }
+    if (count(raw.bucks)) out.bucks = raw.bucks;
+    readCosmetic(raw.accessories, ACCESSORY_BY_ID, out.accessories);
+    readCosmetic(raw.trails, TRAIL_BY_ID, out.trails);
     return out;
   };
   const validate = (raw) => {
@@ -834,12 +857,31 @@
     if (!raw.skins || typeof raw.skins !== 'object' || !Array.isArray(raw.skins.owned) || !raw.skins.owned.includes('krill')) return false;
     if (typeof raw.skins.equipped !== 'string' || !SKIN_BY_ID[raw.skins.equipped]) return false;
     if (!count(raw.gems)) return false;
+    if (raw.bucks !== undefined && !count(raw.bucks)) return false;
+    const validCosmetic = (obj, table) => {
+      if (!obj || typeof obj !== 'object' || Array.isArray(obj) || !Array.isArray(obj.owned)) return false;
+      if (typeof obj.equipped !== 'string') return false;
+      if (obj.equipped !== NONE && !(table[obj.equipped] && obj.owned.includes(obj.equipped))) return false;
+      const seen = [];
+      for (const id of obj.owned) {
+        if (typeof id !== 'string' || !table[id] || seen.includes(id)) return false;
+        seen.push(id);
+      }
+      return true;
+    };
+    if (raw.accessories !== undefined && !validCosmetic(raw.accessories, ACCESSORY_BY_ID)) return false;
+    if (raw.trails !== undefined && !validCosmetic(raw.trails, TRAIL_BY_ID)) return false;
     /* A record written before the Krillion levels (v19-27·h) has no
        lifetime.kp: it reads as 0 KP and the next write stores the field.
        Nothing else about that record is different, so it validates as it
        stands.  Anything with a broken kp still fails the canonical check. */
     const legacy = raw.lifetime && typeof raw.lifetime === 'object' && !Array.isArray(raw.lifetime) && raw.lifetime.kp === undefined;
-    const current = legacy ? Object.assign({}, raw, { lifetime: Object.assign({}, raw.lifetime, { kp: 0 }) }) : raw;
+    /* A record written before Krilli Bucks (v19-27·ac) has no wallet or
+       cosmetics: they read as empty and the next write stores the fields. */
+    const legacyWallet = raw.bucks === undefined && raw.accessories === undefined && raw.trails === undefined;
+    let current = raw;
+    if (legacy) current = Object.assign({}, current, { lifetime: Object.assign({}, current.lifetime, { kp: 0 }) });
+    if (legacyWallet) current = Object.assign({}, current, { bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
     const clean = normalize(current);
     return JSON.stringify(clean) === JSON.stringify(current);
   };
@@ -885,6 +927,34 @@
   const SKIN_BY_ID = {};
   for (const s of SKINS) SKIN_BY_ID[s.id] = s;
 
+  /* -------------------------------------------- Krilli Bucks cosmetics -- */
+  /* Accessories sit on the Krillion and trails follow it through the dive.
+     Both are bought with Krilli Bucks earned at the end of a daily dive. */
+  const ACCESSORIES = Object.freeze([
+    { id: 'bow', price: 15, name: { en: 'Bow Tie', es: 'Pajarita', fr: 'Nœud papillon' } },
+    { id: 'floaties', price: 20, name: { en: 'Floaties', es: 'Manguitos', fr: 'Brassards' } },
+    { id: 'ears', price: 25, name: { en: 'Ears', es: 'Orejas', fr: 'Oreilles' } },
+    { id: 'tie', price: 30, name: { en: 'Tie', es: 'Corbata', fr: 'Cravate' } },
+    { id: 'hula', price: 35, name: { en: 'Hula Hoop', es: 'Hula Hoop', fr: 'Hula hoop' } },
+    { id: 'shades', price: 45, name: { en: 'Shades', es: 'Gafas de sol', fr: 'Lunettes de soleil' } },
+    { id: 'wings', price: 60, name: { en: 'Wings', es: 'Alas', fr: 'Ailes' } },
+    { id: 'tophat', price: 120, name: { en: 'Top Hat', es: 'Chistera', fr: 'Haut-de-forme' } }
+  ]);
+  const TRAILS = Object.freeze([
+    { id: 'icy', price: 35, name: { en: 'Icy', es: 'Helada', fr: 'Glacée' } },
+    { id: 'snowflakes', price: 40, name: { en: 'Snowflakes', es: 'Copos de nieve', fr: 'Flocons' } },
+    { id: 'bubbly', price: 40, name: { en: 'Bubbly', es: 'Burbujeante', fr: 'Bulles' } },
+    { id: 'venomous', price: 50, name: { en: 'Venomous', es: 'Venenosa', fr: 'Venimeuse' } },
+    { id: 'fire', price: 55, name: { en: 'Fire', es: 'Fuego', fr: 'Feu' } },
+    { id: 'bat', price: 65, name: { en: 'Bat', es: 'Murciélago', fr: 'Chauve-souris' } },
+    { id: 'dollar', price: 80, name: { en: 'Dollar', es: 'Dólar', fr: 'Dollar' } }
+  ]);
+  const ACCESSORY_BY_ID = {};
+  for (const a of ACCESSORIES) ACCESSORY_BY_ID[a.id] = a;
+  const TRAIL_BY_ID = {};
+  for (const tr of TRAILS) TRAIL_BY_ID[tr.id] = tr;
+  const NONE = 'none';
+
   const paletteFor = (skinId) => {
     const skin = SKIN_BY_ID[skinId] || SKIN_BY_ID.krill;
     return Object.freeze({ id: skin.id, crown: skin.crown === true, colors: Object.freeze(Object.assign({}, skin.colors)) });
@@ -927,6 +997,9 @@
       kp: kp, level: level, maxLevel: MAX_LEVEL, next: next, levels: LEVELS, buffs: buffs,
       lifetime: Object.assign({}, state.lifetime),
       skins: Object.freeze({ owned: state.skins.owned.slice(), equipped: state.skins.equipped }),
+      bucks: state.bucks, bucksInterest: interestFor(state.bucks),
+      accessories: Object.freeze({ owned: state.accessories.owned.slice(), equipped: state.accessories.equipped }),
+      trails: Object.freeze({ owned: state.trails.owned.slice(), equipped: state.trails.equipped }),
       timerMs: buffs.timerMs, dayPrompts: dayCount
     });
   };
@@ -948,13 +1021,15 @@
       const timedOut = options.timeout === true;
       const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
       const rarity = timedOut || !typed ? prompt.rarity : (found || weird.rarity);
-      const depth = timedOut || !typed ? 0 : (found ? RARITIES[found].m : weird.depth);
+      const baseDepth = timedOut || !typed ? 0 : (found ? RARITIES[found].m : weird.depth);
+      const crit = baseDepth > 0 && critFor(today, promptId, typed);
+      const depth = crit ? Math.round(baseDepth * 1.4) : baseDepth;
       return {
         ok: true, unlimited: true, correct: depth > 0, rarity: rarity,
         answerRarity: found, promptRarity: prompt.rarity, timedOut: timedOut,
         weird: weird !== null, weirdScore: weird ? weird.score : 0,
         weirdBand: weird ? weird.band : null, listed: found !== null,
-        depth: depth, xp: 0, gems: 0, bonus: 0, answer: typed,
+        depth: depth, crit: crit, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, bucksBalance: state.bucks, answer: typed,
         promptId: promptId, reason: null, state: state
       };
     }
@@ -982,7 +1057,9 @@
        stays on the surface and banks nothing. */
     const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
     const paidRarity = timedOut || !typed ? null : (found || weird.rarity);
-    const depth = paidRarity === null ? 0 : (found ? RARITIES[found].m : weird.depth);
+    const baseDepth = paidRarity === null ? 0 : (found ? RARITIES[found].m : weird.depth);
+    const crit = baseDepth > 0 && critFor(today, promptId, typed);
+    const depth = crit ? Math.round(baseDepth * 1.4) : baseDepth;
     const isCorrect = paidRarity !== null;
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
@@ -991,7 +1068,9 @@
     const xp = paidRarity === null ? 0 : Math.floor(payFor(paidRarity) * xpMult);
     const kpEarn = paidRarity === null ? 0 : kpForAnswer(paidRarity);
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
-    next.answered[promptId] = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
+    const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
+    if (crit) nextRec.crit = true;
+    next.answered[promptId] = nextRec;
     let totalXp = 0, correct = 0, krillion = 0, best = 0, answers = 0;
     for (const id of Object.keys(next.answered)) {
       const rec = next.answered[id];
@@ -1008,7 +1087,7 @@
     const levelAfter = levelFor(kpAfter);
     const dayCountAfter = buffsFor(levelAfter).dayPrompts;
     next.answers = answers; next.correct = correct; next.krillion = krillion;
-    next.xp = totalXp; next.depth = best; next.gems = state.gems;
+    next.xp = totalXp; next.depth = best; next.gems = state.gems; next.bucks = state.bucks;
     next.lifetime.kp = kpAfter;
     /* The dive closes the moment its last slot fills.  The ledger is the
        answered map under today's date, so replaying the same save answers the
@@ -1036,13 +1115,25 @@
       patch.lifetime.best = Math.max(state.lifetime.best, best);
       patch.gems = patch.lifetime.gems;
     }
+    /* Krilli Bucks are paid once, when the daily dive closes: one for every
+       full 200 m of the deepest answer, plus interest on the wallet held
+       before this payout (1 per full 10, capped at 5).  A critical answer
+       already deepened the best, so its ×1.4 depth counts here too. */
+    const baseBucks = bucksForDepth(best);
+    const interest = interestFor(state.bucks);
+    const payout = baseBucks + interest;
+    if (finished) {
+      patch.bucks = state.bucks + payout;
+      next.bucks = patch.bucks;
+    }
     return {
       ok: true, correct: isCorrect, timedOut: timedOut,
       rarity: paidRarity || prompt.rarity, answerRarity: found,
       weird: weird !== null, weirdScore: weird ? weird.score : 0,
       weirdBand: weird ? weird.band : null, listed: found !== null,
-      promptRarity: prompt.rarity, depth: depth, bestDepth: best, xp: xp,
+      promptRarity: prompt.rarity, depth: depth, crit: crit, bestDepth: best, xp: xp,
       gems: finished ? gems : 0, gemsToday: gems, bonus: finished ? bonus : 0,
+      bucks: finished ? payout : 0, bucksBase: baseBucks, bucksInterest: interest, bucksBalance: next.bucks,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
       kp: kpEarn, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
@@ -1073,10 +1164,55 @@
     if (state.skins.equipped === skinId) return { ok: true, skinId: skinId, patch: Object.assign({}, state) };
     return { ok: true, skinId: skinId, patch: Object.assign({}, state, { skins: { owned: state.skins.owned.slice(), equipped: skinId } }) };
   };
+  const buyAccessory = (rawState, accessoryId) => {
+    const state = normalize(rawState);
+    const item = ACCESSORY_BY_ID[accessoryId];
+    if (!item) return { ok: false, reason: 'no such accessory' };
+    if (state.accessories.owned.includes(accessoryId)) return { ok: false, reason: 'you already own that accessory' };
+    if (state.bucks < item.price) return { ok: false, reason: 'not enough Krilli Bucks' };
+    const balance = state.bucks - item.price;
+    const patch = Object.assign({}, state, {
+      bucks: balance,
+      accessories: { owned: state.accessories.owned.concat([accessoryId]), equipped: accessoryId }
+    });
+    return { ok: true, accessoryId: accessoryId, itemId: accessoryId, bucks: balance, cost: item.price, patch: patch };
+  };
+  const equipAccessory = (rawState, accessoryId) => {
+    const state = normalize(rawState);
+    if (accessoryId !== NONE && !ACCESSORY_BY_ID[accessoryId]) return { ok: false, reason: 'no such accessory' };
+    if (accessoryId !== NONE && !state.accessories.owned.includes(accessoryId)) return { ok: false, reason: 'you have not bought that accessory yet' };
+    if (state.accessories.equipped === accessoryId) return { ok: true, accessoryId: accessoryId, patch: Object.assign({}, state) };
+    return { ok: true, accessoryId: accessoryId, patch: Object.assign({}, state, { accessories: { owned: state.accessories.owned.slice(), equipped: accessoryId } }) };
+  };
+  const buyTrail = (rawState, trailId) => {
+    const state = normalize(rawState);
+    const item = TRAIL_BY_ID[trailId];
+    if (!item) return { ok: false, reason: 'no such trail' };
+    if (state.trails.owned.includes(trailId)) return { ok: false, reason: 'you already own that trail' };
+    if (state.bucks < item.price) return { ok: false, reason: 'not enough Krilli Bucks' };
+    const balance = state.bucks - item.price;
+    const patch = Object.assign({}, state, {
+      bucks: balance,
+      trails: { owned: state.trails.owned.concat([trailId]), equipped: trailId }
+    });
+    return { ok: true, trailId: trailId, itemId: trailId, bucks: balance, cost: item.price, patch: patch };
+  };
+  const equipTrail = (rawState, trailId) => {
+    const state = normalize(rawState);
+    if (trailId !== NONE && !TRAIL_BY_ID[trailId]) return { ok: false, reason: 'no such trail' };
+    if (trailId !== NONE && !state.trails.owned.includes(trailId)) return { ok: false, reason: 'you have not bought that trail yet' };
+    if (state.trails.equipped === trailId) return { ok: true, trailId: trailId, patch: Object.assign({}, state) };
+    return { ok: true, trailId: trailId, patch: Object.assign({}, state, { trails: { owned: state.trails.owned.slice(), equipped: trailId } }) };
+  };
+  const buyCosmetic = (rawState, kind, id) => kind === 'accessory' ? buyAccessory(rawState, id) : kind === 'trail' ? buyTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
+  const equipCosmetic = (rawState, kind, id) => kind === 'accessory' ? equipAccessory(rawState, id) : kind === 'trail' ? equipTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
 
   return Object.freeze({
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
     RARITIES: RARITIES, RARITY_KEYS: RARITY_KEYS, PROMPTS: PROMPTS, POOLS: POOLS, SKINS: SKINS, SPRITE: SPRITE,
+    ACCESSORIES: ACCESSORIES, TRAILS: TRAILS, ACCESSORY_BY_ID: ACCESSORY_BY_ID, TRAIL_BY_ID: TRAIL_BY_ID,
+    CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, MAX_INTEREST: MAX_INTEREST,
+    bucksForDepth: bucksForDepth, interestFor: interestFor,
     DEPTH_BONUS_PER_METRE: DEPTH_BONUS_PER_METRE, GEM_PER_METRE: GEM_PER_METRE,
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
@@ -1084,8 +1220,9 @@
     promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
-    skinById: (id) => SKIN_BY_ID[id] || null, paletteFor: paletteFor,
+    skinById: (id) => SKIN_BY_ID[id] || null, accessoryById: (id) => ACCESSORY_BY_ID[id] || null, trailById: (id) => TRAIL_BY_ID[id] || null, paletteFor: paletteFor,
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, buy: buy, equip: equip,
+    buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
     empty: EMPTY, label: label, LOCALES: LOCALES
   });
 });

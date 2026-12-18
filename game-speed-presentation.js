@@ -1,6 +1,7 @@
 /* View-only native GS adapter: no rewards, storage, event minting or clock scaling. */
 (function(root){'use strict';
  let receipt,dialgaUntil=0;const wall=Date.now.bind(Date);
+ const OCEAN_FACTOR=0.8;
  const multiplier=()=>{const t=wall();return dialgaUntil&&t>=dialgaUntil-3000&&t<dialgaUntil?5:root.BOGameSpeed.info(receipt,t).multiplier;};
  function setDialgaDeadline(until){dialgaUntil=Number.isSafeInteger(until)&&until>0?until:0;}
  function tr(key,fallback,params){
@@ -15,6 +16,26 @@
  }
  function escape(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
  const ICON='<span class="passive-panel-icon game-speed-icon" aria-hidden="true"><svg viewBox="0 0 24 24" focusable="false"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.6" opacity=".45"/><path d="M13 4 6.5 13H11l-1 7 7.5-9H13z" fill="currentColor"/></svg></span>';
+ const round2=(value)=>{const n=Number(value);return Number.isFinite(n)?Math.round((n+Number.EPSILON)*100)/100:1;};
+ const fmt=(value)=>{const n=round2(value);return Number.isInteger(n)?String(n):String(n);};
+ function oceanOpen(){try{return !!(root.BOKrillionOceanUI&&typeof root.BOKrillionOceanUI.isOpen==='function'&&root.BOKrillionOceanUI.isOpen());}catch(_){return false;}}
+ function speedParts(){
+  let anim=1,voucher=1,boost=1;
+  try{const prefs=root.BOApp&&typeof root.BOApp.getSettings==='function'?root.BOApp.getSettings():null;const n=Number(prefs&&prefs.speed);if(Number.isFinite(n)&&n>0)anim=Math.max(.25,Math.min(4,n));}catch(_){}
+  try{const run=root.BOApp&&typeof root.BOApp.getRun==='function'?root.BOApp.getRun():null;const v=Number(root.BO&&typeof root.BO.runSpeed==='function'?root.BO.runSpeed(run):1);if(Number.isFinite(v)&&v>0)voucher=v;}catch(_){}
+  try{const m=Number(multiplier());if(Number.isFinite(m)&&m>0)boost=m;}catch(_){}
+  const open=oceanOpen(),ocean=open?OCEAN_FACTOR:1,base=anim*voucher*boost,effective=base*ocean;
+  return {anim,voucher,boost,ocean,oceanOpen:open,base,effective};
+ }
+ function globalSpeed(){
+  const p=speedParts(),display=fmt(p.effective);
+  const label=tr('uiC.gameSpeed.globalLabel','Global Game Speed');
+  const breakdown=tr('uiC.gameSpeed.globalBreakdown','Animation speed ×{anim} · Speed voucher ×{voucher} · Global Game Speed boost ×{boost}',{anim:fmt(p.anim),voucher:fmt(p.voucher),boost:fmt(p.boost)})+(p.oceanOpen?' · '+tr('uiC.gameSpeed.globalOcean','Ocean ×{ocean}',{ocean:fmt(OCEAN_FACTOR)}):'');
+  const valueText=tr('uiC.gameSpeed.globalValue','Global Game Speed ×{value}',{value:display});
+  const aria=tr('uiC.gameSpeed.globalAria','{title}. {breakdown}.',{title:valueText,breakdown});
+  const durationScale=Math.max(1e-6,Math.round((1/p.effective)*1e6)/1e6);
+  return Object.freeze({label,display,value:round2(p.effective),valueText,breakdown,aria,titleAttr:valueText+' · '+breakdown,anim:p.anim,voucher:p.voucher,boost:p.boost,ocean:p.ocean,oceanOpen:p.oceanOpen,base:p.base,durationScale});
+ }
  function update(state,level,writable){
   receipt=state;const d=root.document;if(!d)return;
   const stack=d.querySelector('#passive-earnings-stack');if(!stack)return;
@@ -27,7 +48,7 @@
   const ms=info.phase==='active'?info.activeRemainingMs:info.phase==='cooldown'?info.cooldownRemainingMs:0;
   const seconds=Math.ceil(Math.max(0,ms)/1000),clock=Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
   button.hidden=lvl<50;button.disabled=!writable||info.phase!=='ready';button.dataset.phase=info.phase;button.dataset.state=info.phase;
-  const title=tr('uiC.gameSpeed.title','Game Speed ×{boost}',{boost});
+  const title=tr('uiC.gameSpeed.title','Global Game Speed ×{boost}',{boost});
   const stateLabel=info.phase==='active'?tr('uiC.gameSpeed.active','Active'):info.phase==='cooldown'?tr('uiC.gameSpeed.cooldown','Cooldown'):tr('uiC.gameSpeed.ready','Ready');
   const note=info.phase==='cooldown'?tr('uiC.gameSpeed.cooldownNote','{cooldown} min cooldown',{cooldown:cooldownMinutes}):tr('uiC.gameSpeed.note','60 s boost · {cooldown} min cooldown',{cooldown:cooldownMinutes});
   const clockText=info.phase==='ready'?stateLabel:clock;
@@ -44,5 +65,5 @@
   button.style.setProperty('--passive-progress',progress+'%');
   button.setAttribute('aria-label',aria);button.title=tooltip;
  }
- root.BOGameSpeedPresentation=Object.freeze({update,multiplier,setDialgaDeadline});
+ root.BOGameSpeedPresentation=Object.freeze({update,multiplier,setDialgaDeadline,globalSpeed,OCEAN_FACTOR});
 })(typeof globalThis!=='undefined'?globalThis:this);

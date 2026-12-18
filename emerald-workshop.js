@@ -7,6 +7,11 @@
 (function(root,factory){'use strict';const node=typeof module==='object'&&module.exports;const api=factory(node?require('./emerald-progress.js'):root.BOEmeraldProgress,node?require('./emerald-poker-events.js'):root.BOEmeraldPokerEvents);if(node)module.exports=api;else root.BOEmeraldWorkshop=api;})(typeof globalThis!=='undefined'?globalThis:this,function(P,E){'use strict';
  const VERSION=1,WORK_MS=120000,COOLDOWN_MS=300000,MAX_TIME=8640000000000000,MAX_CARDS=20000;
  const EDITIONS=Object.freeze(['foil','holo','poly']),NATIVE_ENHANCEMENTS=Object.freeze(['bonus','mult','wild','glass','steel','stone','gold','lucky']),ENHANCEMENTS=Object.freeze([...NATIVE_ENHANCEMENTS,'chitin']),SEALS=Object.freeze(['red','blue','gold','purple']),MODIFIERS=Object.freeze([...EDITIONS,...NATIVE_ENHANCEMENTS]);
+ // Engine-legal saved-card vocabulary (engine.js ENHANCEMENTS / EDITIONS /
+ // SEALS, exposed as BO.enhancements / editions / seals). Validation only:
+ // the roll pools and exported values above stay frozen so workshop
+ // transforms remain byte-identical.
+ const CARD_ENHANCEMENTS=Object.freeze([...ENHANCEMENTS,'anyrank','echo','mosaic','cursed']),CARD_EDITIONS=Object.freeze([...EDITIONS,'negative','ghost','prism']),CARD_SEALS=Object.freeze([...SEALS,'green','silver']);
  const own=(o,k)=>Object.prototype.hasOwnProperty.call(o,k),count=n=>Number.isSafeInteger(n)&&n>=0,timestamp=n=>count(n)&&n<=MAX_TIME;
  function check(ok,message){if(!ok)throw new Error(message)}
  function dataKeys(value){
@@ -36,9 +41,13 @@
  function runId(id){return !!P&&P.validRunId(id)}
  function cardId(id){return typeof id==='string'&&id.length>=1&&id.length<=160&&!['__proto__','constructor','prototype'].includes(id)||count(id)}
  function engineModel(){return typeof module==='object'&&module.exports?require('./engine'):globalThis.BO}
+ function cardVocabulary(){
+  const engine=engineModel(),keys=(map,fallback)=>{try{const list=map&&typeof map==='object'?Object.keys(map):[];return list.length?list:fallback}catch(_){return fallback}};
+  return {enhancements:keys(engine&&engine.enhancements,CARD_ENHANCEMENTS),editions:keys(engine&&engine.editions,CARD_EDITIONS),seals:keys(engine&&engine.seals,CARD_SEALS)};
+ }
  function cardData(c){
   const card=jsonCopy(c,4096);dataKeys(card);check(own(card,'id')&&cardId(card.id)&&Number.isInteger(card.rank)&&card.rank>=2&&card.rank<=14&&['S','H','D','C'].includes(card.suit),'Invalid workshop playing card.');
-  for(const [key,allowed]of [['enhancement',ENHANCEMENTS],['edition',EDITIONS],['seal',SEALS]])if(own(card,key))check(card[key]===null||allowed.includes(card[key]),'Invalid single card '+key+'.');
+  const vocab=cardVocabulary();for(const [key,allowed]of [['enhancement',vocab.enhancements],['edition',vocab.editions],['seal',vocab.seals]])if(own(card,key))check(card[key]===null||allowed.includes(card[key]),'Invalid single card '+key+'.');
   if(own(card,'paper')||own(card,'emeraldLayers'))check(engineModel()?.validCardModifiers(card),'Invalid layered workshop card.');
   if(own(card,'bonusChips'))check(typeof card.bonusChips==='number'&&Number.isFinite(card.bonusChips)&&card.bonusChips>=0,'Invalid permanent card Chips.');
   for(const k of ['faceDown','debuffed'])if(own(card,k))check(typeof card[k]==='boolean','Invalid card visibility metadata.');return card;
