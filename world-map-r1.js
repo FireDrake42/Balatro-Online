@@ -211,6 +211,8 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
   ];
   let region = 'reef';
   let oceanScene = null;
+  let sceneHost = null;
+  let sceneSuspended = false;
   function disposeScene() {
     if (oceanScene && typeof oceanScene.dispose === 'function') { try { oceanScene.dispose(); } catch (_) {} }
     oceanScene = null;
@@ -218,10 +220,23 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
   /* Exactly one canvas and one animation loop, owned by the frozen scene. */
   function mountScene(host) {
     disposeScene();
-    if (!host || !window.BOOceanScene) return null;
+    sceneHost = host || null;
+    if (sceneSuspended || !host || !window.BOOceanScene) return null;
     const r = REGIONS.find((x) => x.id === region) || REGIONS[1];
     try { oceanScene = window.BOOceanScene.mount(host, { seed: 75, speed: r.speed }); } catch (_) { oceanScene = null; }
     return oceanScene;
+  }
+  /* The frozen scene keeps painting its 30 fps canvas even when another
+     full-screen overlay covers it. Suspend it while the Krill Dive is open;
+     resuming remounts the same host only if the map is still showing. */
+  function suspendScene() {
+    sceneSuspended = true;
+    disposeScene();
+  }
+  function resumeScene() {
+    if (!sceneSuspended) return;
+    sceneSuspended = false;
+    if (overlay && sceneHost && sceneHost.isConnected && !oceanScene && !sceneHost.closest('.wm-scene[hidden]')) mountScene(sceneHost);
   }
 
   let overlay = null;
@@ -235,7 +250,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
      visible; it cannot be entered and it never paints its scene. */
   function reachable(index, p) { return unlocked(index, p) || !!AREAS[index].scene; }
 
-  function close() { disposeScene(); if (overlay) { overlay.remove(); overlay = null; document.removeEventListener('keydown', key); } }
+  function close() { disposeScene(); sceneHost = null; sceneSuspended = false; if (overlay) { overlay.remove(); overlay = null; document.removeEventListener('keydown', key); } }
   function key(e) {
     if (e.key === 'Escape') close();
     else if (e.key === 'ArrowLeft') { current = Math.max(0, current - 1); paint(); }
@@ -511,7 +526,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
   document.head.appendChild(style);
 
   window.BOWorldMap = {
-    open, close, sync: syncChip, areas: AREAS.map((a) => a.id),
+    open, close, sync: syncChip, suspendScene, resumeScene, areas: AREAS.map((a) => a.id),
     ocean: { region: () => region, need: () => AREAS[AREAS.length - 1].goals.map((g) => g.need) },
     inspect: () => ({
       current, area: AREAS[current].id, region,

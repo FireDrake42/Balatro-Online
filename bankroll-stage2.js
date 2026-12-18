@@ -97,7 +97,8 @@ const BLACK_FRIDAY=Object.freeze({
  }
  function priceLabel(price){
    check(price&&nat(price.gems)&&nat(price.stones),'invalid material quote');
-   return [price.gems?price.gems+'◆':'',price.stones?price.stones+'●':''].filter(Boolean).join(' ')||'0 materials';
+   const zero=globalThis.BOTranslation?.t?.('bankroll.materials.zero');
+   return [price.gems?price.gems+'◆':'',price.stones?price.stones+'●':''].filter(Boolean).join(' ')||(typeof zero==='string'&&zero!=='bankroll.materials.zero'?zero:'0 materials');
   }
   function affordable(price,held){
   check(price&&held,'materials are required');

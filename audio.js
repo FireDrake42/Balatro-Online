@@ -41,6 +41,8 @@
   const BLACKJACK_ID = 'blackjack_playlist', BLACKJACK_NAME = 'Original Blackjack Playlist — After Hours';
   const DEFAULTS = Object.freeze({ sound: true, music: true, sfxVolume: 0.62,
     musicVolume: 0.44, muted: false, track: 'poker_lounge', bossDrama: false, playerLevel: 1 });
+  /* Runtime-only depth attenuation for the Ocean dive; never stored in prefs. */
+  let musicDepthScale = 1;
   const BPM = 92, BEAT = 60 / BPM, LOOP_BEATS = 64;
   const LOOKAHEAD = 0.15, TICK_MS = 50, FX_LIMIT = 16, MUSIC_LIMIT = 36;
   const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
@@ -122,7 +124,7 @@
     graph.fxBus = own(ctx.createGain()); graph.musicBus = own(ctx.createGain());
     graph.master = own(ctx.createGain());
     graph.fxBus.gain.value = prefs.sound && !prefs.muted ? prefs.sfxVolume : 0;
-    graph.musicBus.gain.value = prefs.music && !prefs.muted ? prefs.musicVolume : 0;
+    graph.musicBus.gain.value = prefs.music && !prefs.muted ? prefs.musicVolume * musicDepthScale : 0;
     graph.master.gain.value = 0.9;
     const highpass = own(ctx.createBiquadFilter());
     highpass.type = 'highpass'; highpass.frequency.value = 28; highpass.Q.value = 0.5;
@@ -1360,7 +1362,7 @@
     if (!root.dispatchEvent || typeof root.CustomEvent !== 'function') return;
     const value = status(), signature = JSON.stringify([value.track,value.scene,value.effectiveTrack,
       value.assetStatus,value.assetError,value.playingMusic,value.licensedPlaying,value.contextState,value.muted,value.unlocked,
-      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume,value.packMega,value.sceneAssetStatus]);
+      value.fxEnabled,value.musicEnabled,value.bossDrama,value.bossDramaActive,value.playerLevel,value.externalMusicActive,value.musicVolume,value.musicDepthScale,value.packMega,value.sceneAssetStatus]);
     if (signature === lastStatusSignature) return;
     lastStatusSignature = signature;
     try { root.dispatchEvent(new root.CustomEvent('bo-audio-status', { detail:value })); } catch (_) {}
@@ -1464,7 +1466,7 @@
   function sync() {
     if (!context || !graph) return;
     ramp(graph.fxBus.gain, fxEnabled() ? prefs.sfxVolume : 0, context.currentTime, 0.025);
-    ramp(graph.musicBus.gain, musicAllowed() ? prefs.musicVolume : 0, context.currentTime, 0.04);
+    ramp(graph.musicBus.gain, musicAllowed() ? prefs.musicVolume * musicDepthScale : 0, context.currentTime, 0.04);
     if (!fxEnabled()) cancelKind(graph, 'fx', false);
     if (musicAllowed()) startMusic(); else pauseMusic();
     notifyStatus();
@@ -1648,6 +1650,18 @@
   }
   function gameEffect(game,action,options){const id=GAME_AUDIO?.idFor(game,action);return id?sfx(id,options):false;}
   function setScene(nextScene){return configure({scene:nextScene});}
+  /* Runtime-only music attenuation used by the Ocean dive.  The caller passes
+     1 on leaving the dive; preferences, saved volume and unlocks are untouched. */
+  function setMusicDepthGain(scale, seconds) {
+    const value = Number(scale);
+    musicDepthScale = Number.isFinite(value) ? Math.max(0, Math.min(1, value)) : 1;
+    const fade = Number.isFinite(Number(seconds)) ? Math.max(0, Math.min(2, Number(seconds))) : 0.5;
+    if (context && graph) {
+      try { ramp(graph.musicBus.gain, musicAllowed() ? prefs.musicVolume * musicDepthScale : 0, context.currentTime, fade); } catch (_) {}
+    }
+    notifyStatus();
+    return status();
+  }
   function pokerSelect(){return sfx('poker_select');}
   function pokerUnselect(){return sfx('poker_unselect');}
   function pokerLevelUp(){return sfx('poker_level_up');}
@@ -1663,6 +1677,7 @@
       contextState: context ? context.state : lastContextState, playingMusic,
       fxEnabled: fxEnabled(), musicEnabled: musicEnabled(), muted: prefs.muted,
       externalMusicActive, musicVolume: prefs.musicVolume, sfxVolume: prefs.sfxVolume,
+      musicDepthScale, musicBusGain: graph ? graph.musicBus.gain.value : null,
       scheduledVoices: graph ? graph.fx.size + graph.music.size : 0,
       lastSfx, eventsTriggered, track: prefs.track,
       bossDrama: prefs.bossDrama, bossDramaActive: prefs.bossDrama === true && bossScene(scene),
@@ -1691,6 +1706,7 @@
     listening = false; unlocked = false; context = null;
     disposeGraph(graph); graph = null;
     musicPosition = 0; lastCalls.clear(); lastSfx = null; eventsTriggered = 0; xpVoice = null;
+    musicDepthScale = 1;
     lastContextState = 'closed'; activeComposition = null;
     notifyStatus();
     try {
@@ -1781,6 +1797,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, moneyGain, setScene, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({ configure, unlock, sfx, gameEffect, moneyGain, setScene, setMusicDepthGain, pokerSelect, pokerUnselect, pokerLevelUp, cancelEffects, status, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

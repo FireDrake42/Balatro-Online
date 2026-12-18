@@ -9,6 +9,10 @@
   'use strict';
   const Kart=typeof module==='object'&&module.exports?require('./mario-kart-policy-v1.js'):globalThis.BOMarioKart;
   const KART_JOKER='mario_kart_world';
+  // Krill Deck (v19-27·t): locked 4-card hand; every created/acquired card,
+  // Joker and consumable is independently 10% likely to be Negative, from seed.
+  const KRILL_NEGATIVE_RATE=0.10;
+  const KRILL_LOCK_IGNORES_NEGATIVES=true; // false: base 4 + 1 per Negative playing card
   const SAGA_A=[
     ['goomba','Goomba','common',10,'+2 Mult.'],
     ['dry_bones','Dry Bones','uncommon',20,'+2 hand size. −10 Chips (minimum 0).'],
@@ -156,7 +160,7 @@
     }catch(_){return false;}
   }
   function validateRunVersion(s) {
-    try{if('world' in s&&!worldRecord(s.world))return false;if('difficulty' in s&&['easy','normal','advanced'].indexOf(s.difficulty)<0)return false;if('companionPet' in s&&['none','mothling','beetle'].indexOf(s.companionPet)<0)return false;if(!validateRunMode(s)||!validStudyRun(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
+    try{if('krillNegativeSeq' in s&&(!modeField(s,'krillNegativeSeq')||s.deckId!=='krill'||!Number.isSafeInteger(s.krillNegativeSeq)||s.krillNegativeSeq<0))return false;if('world' in s&&!worldRecord(s.world))return false;if('difficulty' in s&&['easy','normal','advanced'].indexOf(s.difficulty)<0)return false;if('companionPet' in s&&['none','mothling','beetle'].indexOf(s.companionPet)<0)return false;if(!validateRunMode(s)||!validStudyRun(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
   }
   // Optional classic-RUN data only. An absent field is exactly zero charge;
   // 100 is a trigger, not a stored meter state. No migration or external receipt.
@@ -758,7 +762,8 @@
     ['critical','Critical Deck','#d94f6a','Every scoring card has a flat 10% crit chance. Interest is $1 per $10. Everything costs double. Jokers cannot be fused.'],
     ['inflated','Inflated-Interest Deck','#e5b34a','Start with an Eternal Compound Interest ($$$) and $0. Money income is divided by 3. Jokers cost 1.4× and sell for 0.6×.'],
     ['negative','Negative Deck','#8d62d8','Every Joker and consumable obtained is Negative, and every playing card starts Negative (+1 hand size each). Only 1 hand and no discards each round. Each hand score is divided by 10.'],
-    ['yanma','Yanma Deck','#3fa66b','Start with 3 Yanma Jokers. Cards are only 3s and 6s with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots and 3 consumable slots. Every shop has 3 card slots and 3 Booster Packs; packs offer 3 choices. Jokers cost $3 or $6, all Joker values are 3 or 6, and poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.']
+    ['yanma','Yanma Deck','#3fa66b','Start with 3 Yanma Jokers. Cards are only 3s and 6s with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots and 3 consumable slots. Every shop has 3 card slots and 3 Booster Packs; packs offer 3 choices. Jokers cost $3 or $6, all Joker values are 3 or 6, and poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.'],
+    ['krill','Krill Deck','#f08a3c','Hand size is locked at 4 — one card per krill leg. Every card, Joker and consumable is 10% likely to be Negative (seeded).']
   ].map(function (d) { return {id: d[0], name: d[1], colour: d[2], description: d[3]}; });
   decks.slice(15).forEach(function(d){d.unlockLevel=29;});
    // The Study Deck is new in v19-26·z, so it belongs to the level-45 set: the
@@ -772,7 +777,7 @@
   function deckDefinition(id){return playableDecks.find(function(d){return d.id===id;});}
   // Enhanced decks are a NEW-run contract. Missing snapshot always means the
   // historical deck, even after the live player-level sync passes Level 45.
-  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.',study:'+3 hand size. Every card asks a French Unit 7 question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.',runic:'Start with two random Runes. The first shop always offers a Rune Pack.',duet:'Start with a Joker and a Lusty Joker. Fused Jokers start at Level 3.',xp:'Balatro XP ×3 from every XP award. All Blind requirements are 5× higher.',critical:'Every scoring card has a flat 10% crit chance. Interest is $1 per $10. Everything costs double. Jokers cannot be fused.',inflated:'Start with an Eternal Compound Interest ($$$) and $0. Money income is divided by 3. Jokers cost 1.4× and sell for 0.6×.',negative:'Every Joker and consumable obtained is Negative, and every playing card starts Negative (+1 hand size each). Only 1 hand and no discards each round. Each hand score is divided by 10.',yanma:'Start with 3 Yanma Jokers. Every card is a 3 or 6 with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots, 3 consumable slots, 3 shop card slots and 3 Booster Packs; packs offer 3 choices. Joker prices are $3 or $6 and all Joker values are 3 or 6. Poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.'};
+  var DECK45_DESCRIPTIONS={red:'+2 discards every round.',blue:'+2 hands every round.',yellow:'Start with $20 extra.',green:'No interest. At winning cashout earn $3 per remaining hand, $2 per remaining discard, and $1 extra per completed round.',black:'+2 Joker slots; -1 hand size. No hand-count penalty.',magic:'Start with Omen Globe, Crystal Ball and two copies of The Fool.',nebula:'Start with Telescope and Observatory; no consumable-slot penalty.',ghost:'Exactly 20% of ordinary shop shelf selections are Spectral. Start with Hex and Ankh.',abandoned:'Start with Ride the Bus and 40 cards: no Jacks, Queens or Kings.',checkered:'Start with exactly 80 cards: 40 Hearts and 40 Spades. Each suit adds A, K, Q, J, 10 through 2, A to its original 26 cards.',zodiac:'Start with Tarot Merchant, Tarot Tycoon, Planet Merchant, Planet Tycoon, Overstock, Overstock Plus, Reroll Surplus and Reroll Glut.',painted:'+3 hand size; -1 Joker slot.',anaglyph:'Gain two Double Tags after each real Boss Blind.',plasma:'Balance Chips and Mult to their average before multiplication. Normal Blind requirements.',erratic:'The saved seed independently sets starting hands, discards, hand size, Joker slots, consumable slots and Bank to 1–10 each; ranks and suits are randomized separately.',copper:'Earn $5 extra at every winning round cashout.',scholar:'Every poker hand, including custom hands, starts at Level 3.',twilight:'+2 hand size and +2 consumable slots.',prism:'All 52 starting cards are Wild. Start with The Tribe.',sprout:'Starting ranks 2–10 are Bonus cards: +30 Chips when scored.',bugs:'Start with 8 Chitin cards. Their ranks and suits come from the seed.',study:'+3 hand size. Every card asks a French Unit 7 question before it scores: a right answer keeps it scoring, adds +5 Chips and raises its colour; a wrong answer benches it for the round and raises the Blind target by 1% each time.',runic:'Start with two random Runes. The first shop always offers a Rune Pack.',duet:'Start with a Joker and a Lusty Joker. Fused Jokers start at Level 3.',xp:'Balatro XP ×3 from every XP award. All Blind requirements are 5× higher.',critical:'Every scoring card has a flat 10% crit chance. Interest is $1 per $10. Everything costs double. Jokers cannot be fused.',inflated:'Start with an Eternal Compound Interest ($$$) and $0. Money income is divided by 3. Jokers cost 1.4× and sell for 0.6×.',negative:'Every Joker and consumable obtained is Negative, and every playing card starts Negative (+1 hand size each). Only 1 hand and no discards each round. Each hand score is divided by 10.',yanma:'Start with 3 Yanma Jokers. Every card is a 3 or 6 with +1 Extra Chip. 3 hands, 6 discards, hand size 6, 6 Joker slots, 3 consumable slots, 3 shop card slots and 3 Booster Packs; packs offer 3 choices. Joker prices are $3 or $6 and all Joker values are 3 or 6. Poker hands start at Level 3 or 6. Interest is $6 per $36 held, capped at $36. Antimatter never appears; Oops! All 6s appears 36% more often.',krill:'Hand size is locked at 4 — one card per krill leg. Every card, Joker and consumable is 10% likely to be Negative (seeded). No level, potion, voucher, Joker or card effect can add a fifth.'};
   var ERRATIC_KEYS=['hands','discards','handSize','jokerSlots','consumableSlots','money'];
   function dataFields(value,keys){if(!value||typeof value!=='object'||![Object.prototype,null].includes(Object.getPrototypeOf(value)))return false;var names=Reflect.ownKeys(value);return names.length===keys.length&&names.every(function(k){var d=Object.getOwnPropertyDescriptor(value,k);return keys.indexOf(k)>=0&&d&&d.enumerable&&Object.prototype.hasOwnProperty.call(d,'value');});}
   function validateDeckProfile(s){try{if(!s||!('deckProfile' in s))return true;var d=Object.getOwnPropertyDescriptor(s,'deckProfile');if(!d||!d.enumerable||!Object.prototype.hasOwnProperty.call(d,'value'))return false;var p=d.value,erratic=s.deckId==='erratic';return dataFields(p,['version','startingLevel','deckId'].concat(erratic?['stats']:[]))&&p.version===1&&Number.isInteger(p.startingLevel)&&p.startingLevel>=45&&p.startingLevel<=100&&p.deckId===s.deckId&&Object.prototype.hasOwnProperty.call(DECK45_DESCRIPTIONS,p.deckId)&&(!erratic||dataFields(p.stats,ERRATIC_KEYS)&&ERRATIC_KEYS.every(function(k){return Number.isInteger(p.stats[k])&&p.stats[k]>=1&&p.stats[k]<=10;}));}catch(_){return false;}}
@@ -1434,6 +1439,8 @@
   function pick(s,a) {return a[int(s,a.length)];}
   function shuffle(s,a) {for(var i=a.length-1;i>0;i--){var j=int(s,i+1),v=a[i];a[i]=a[j];a[j]=v;}return a;}
   function uid(s,prefix) {return prefix+(s.nextId++);}
+  function krillNegativeRoll(s,kind) {if(!s||s.deckId!=='krill')return false;var seq=Number.isSafeInteger(s.krillNegativeSeq)?s.krillNegativeSeq:0;s.krillNegativeSeq=seq+1;var dice={rng:hash('krill-negative|'+String(s.seed)+'|'+kind+'|'+seq)};return int(dice,1000)<Math.max(0,Math.min(1000,Math.round(KRILL_NEGATIVE_RATE*1000)));}
+  function krillNegativeEdition(s,kind,edition) {if(!s||s.deckId!=='krill')return edition;if(edition==='negative')return edition;return krillNegativeRoll(s,kind)?'negative':edition;}
   // Boss disable is temporary; Perishable expiry survives every phase/reset/copy.
   // Always test the actual owned object, never a copied ability projection.
   function isJokerActive(j) {return !(j.disabled||j.permanentDisabled||j.perishable&&j.perishTally<=0);}
@@ -2023,8 +2030,9 @@
     hand+=negativeCards;
     if(s.phase==='play')hand+=s.roundHandBonus||0;
     if(s.deckId==='yanma')hand=6;
+    if(s.deckId==='krill')hand=KRILL_LOCK_IGNORES_NEGATIVES?4:4+negativeCards;
     const surge=s.phase==='play'&&s.momentum?.nextHand===true&&momentumRun(s)?1:0;
-    return {handSize:s.deckId==='yanma'?6:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n,
+    return {handSize:s.deckId==='yanma'?6:s.deckId==='krill'?hand:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n,
       consumableSlots:s.deckId==='yanma'?3:Math.max(0,(stats?stats.consumableSlots:2)-(s.deckId==='nebula'&&!enhanced?1:0)+(s.deckId==='twilight'?(enhanced?2:1):0)+(owned(s,'crystal_ball')?1:0)+s.consumables.filter(function(c){return c.edition==='negative';}).length-2*count(s,'cons_mult_joker')+(tier>=6?1:0)+(tier>=9?1:0)+(tier>=10?1:0)),
       handsPerRound:s.deckId==='yanma'?3:s.deckId==='negative'?1:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')+count(s,'six_swarm')+count(s,'hive_nursery'))+(s.companionPet==='beetle'?1:0),
       discardsPerRound:s.deckId==='yanma'?6:s.deckId==='negative'?0:sealedDiscards(s)?0:Math.max(0,(stats?stats.discards:3)-runStake(s).discardPenalty+(s.deckId==='red'?(enhanced?2:1):0)+(s.discardsBonus||0)+(owned(s,'wasteful')?1:0)+(owned(s,'recyclomancy')?1:0)+count(s,'drunkard')+3*count(s,'merry_andy')+(tier>=9?1:0)+(tier>=12?1:0))+(s.companionPet==='mothling'?1:0),
@@ -2393,7 +2401,7 @@
     // Keep ordinals 0–6 for existing box picks. Only this instance's initial
     // target uses its own lap ordinal; the real UID cursor still advances once.
     refresh(s);check(s.jokers.length<s.jokerSlots,'No free Joker slots.');
-    const init={...s,rng:initializer*4294967296},reward=jokerInstance(init,j.id);
+    const krillReward=s.deckId==='krill'&&krillNegativeRoll(s,'joker')?'negative':undefined;const init={...s,rng:initializer*4294967296},reward=jokerInstance(init,j.id,krillReward);
     s.nextId=init.nextId;s.jokers.push(reward);refresh(s);return j.name;
   }
   function kartRarity(s,draw){
@@ -2403,11 +2411,11 @@
   }
   function selected(s,ids,pool,max,min) {check(Array.isArray(ids),'Choose cards first.');check(ids.length>=(min===undefined?1:min)&&ids.length<=(max||5),'Choose '+(min||1)+' to '+(max||5)+' cards.');var seen={};return ids.map(function(id){check(!seen[id],'A card cannot be selected twice.');seen[id]=true;var c=pool.find(function(x){return x.id===id;});check(c,'A selected card is not available.');return c;});}
   function newCard(s,rank,whichSuit) {
-    if(s&&s.deckId==='yanma'&&rank!==3&&rank!==6)rank=yanmaPick(s,'card-rank|'+(s.nextId||0))===6?6:3;var c={id:uid(s,'c'),rank:rank,suit:whichSuit,enhancement:null,edition:s&&s.deckId==='negative'?'negative':null,seal:null};if(s&&s.deckId==='yanma')c.bonusChips=1;
+    if(s&&s.deckId==='yanma'&&rank!==3&&rank!==6)rank=yanmaPick(s,'card-rank|'+(s.nextId||0))===6?6:3;var c={id:uid(s,'c'),rank:rank,suit:whichSuit,enhancement:null,edition:s&&s.deckId==='negative'?'negative':krillNegativeEdition(s,'card',null),seal:null};if(s&&s.deckId==='yanma')c.bonusChips=1;
     if(s.colourfulDeck?.version===1){var dice={rng:hash('colourful-card-v1|'+c.id+'|'+s.seed)};if(int(dice,3)===0)c.colourfulHue=COLOURFUL_HUES[int(dice,6)];}
     return studyAssign(s,c);
   }
-  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;delete d.studyDown;return d;}
+  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;delete d.studyDown;if(s&&s.deckId==='krill')d.edition=krillNegativeEdition(s,'card',d.edition);return d;}
   function addCard(s,c,where) {s.cards.push(c);if(where==='hand')s.hand.push(c);else s.drawPile.push(c);s.jokers.forEach(function(j){if(j.id==='hologram'&&isJokerActive(j))j.counter+=0.25;});}
   function destroyCards(s,cards) {var ids={};cards.forEach(function(c){ids[c.id]=true;s.jokers.forEach(function(j){if(!isJokerActive(j))return;if(j.id==='glass_joker'&&c.enhancement==='glass')j.counter+=0.75;if(j.id==='canio'&&face(s,c))j.counter+=1;});});['cards','hand','drawPile','discardPile'].forEach(function(k){s[k]=s[k].filter(function(c){return !ids[c.id];});});pruneSagaLinks(s);}
   function retargetIdol(s,j) {var candidates=s.cards.filter(function(c){return c.enhancement!=='stone';}),target=candidates.length?pick(s,candidates):{rank:14,suit:'S'};j.targetRank=target.rank;j.targetSuit=target.suit;}
@@ -2576,7 +2584,7 @@
     }
     return out;
   }
-  function addJoker(s,id,edition) {refresh(s);if(s.deckId==='negative')edition='negative';check(s.jokers.length<s.jokerSlots+(edition==='negative'?1:0),'No free Joker slots.');var j=jokerInstance(s,id,edition);s.jokers.push(j);refresh(s);return j;}
+  function addJoker(s,id,edition) {refresh(s);if(s.deckId==='negative')edition='negative';else if(s.deckId==='krill')edition=krillNegativeEdition(s,'joker',edition);check(s.jokers.length<s.jokerSlots+(edition==='negative'?1:0),'No free Joker slots.');var j=jokerInstance(s,id,edition);s.jokers.push(j);refresh(s);return j;}
   function fusionCost(s) {return 3;}
   function fuseJokers(s,uidA,uidB) {
     phase(s,['select','play','shop']);check(s.deckId!=='critical','Critical Deck cannot fuse Jokers.');check(typeof uidA==='string'&&typeof uidB==='string'&&uidA!==uidB,'Choose two different Jokers to fuse.');
@@ -2625,7 +2633,7 @@
     return pick(s,pool);
   }
   function consumable(s,id) {check(consumableById[id],'Unknown consumable: '+id);var c=clone(consumableById[id]);c.uid=uid(s,'u');return c;}
-  function addConsumable(s,id,negative) {refresh(s);if(s.deckId==='negative')negative=true;if(s.consumables.length>=s.consumableSlots&&(!negative||s.deckId==='yanma'))return false;var c=consumable(s,id);if(negative)c.edition='negative';s.consumables.push(c);refresh(s);return true;}
+  function addConsumable(s,id,negative) {refresh(s);if(s.deckId==='negative')negative=true;else if(s.deckId==='krill'&&!negative&&krillNegativeRoll(s,'consumable'))negative=true;if(s.consumables.length>=s.consumableSlots&&(!negative||s.deckId==='yanma'))return false;var c=consumable(s,id);if(negative)c.edition='negative';s.consumables.push(c);refresh(s);return true;}
   function planetEligible(s,c) {var need=(['eight_flush','eight_straight'].indexOf(c.hand)>=0?8:['seven_straight','seven'].indexOf(c.hand)>=0?7:(['double_triple','six','three_pairs','quad_house'].indexOf(c.hand)>=0?6:0));return (!need||selectionLimit(s)>=need)&&(['five','flush_house','flush_five','double_triple','six','three_pairs','quad_house','seven_straight','seven','eight_flush','eight_straight'].indexOf(c.hand)<0||s.stats.handCounts[c.hand]);}
   function randomConsumable(s,type,exclude,skipNegacardotic) {if(type==='tarot'&&!skipNegacardotic&&random(s)<0.002)return consumableById.negacardotic;var pool=type==='tarot'?tarots.filter(function(c){return c.id!=='negacardotic';}):type==='planet'?planets:type==='rune'?runes:spectrals.filter(function(c){return c.id!=='soul'&&c.id!=='black_hole';});if(type==='planet')pool=pool.filter(function(c){return planetEligible(s,c);});var eligible=pool.filter(function(c){return (!exclude||exclude.indexOf(c.id)<0)&&(has(s,'showman')||!s.consumables.some(function(x){return x.id===c.id;}));});return pick(s,eligible.length?eligible:pool);}
   // Old v1 runs have only twelve hand keys. Missing new keys mean Level1;
@@ -2885,7 +2893,7 @@
     var levels={};Object.keys(HANDS).forEach(function(k){levels[k]=deckId==='scholar'?(enhanced?3:2):1;});
     if(deckId==='yanma'){var yanLevelDice={rng:hash(seed+'|deck:yanma:levels')};Object.keys(HANDS).forEach(function(k){levels[k]=random(yanLevelDice)<0.5?3:6;});}
     if(chosen&&deckId!=='yanma')levels[options.rankStartHand]+=3;
-    var s={version:1,seed:seed,rng:hash(seed),nextId:1,deckId:deckId,stake:stakeId,stakeIndex:stakeById[stakeId].index,difficulty:difficulty,phase:'select',ante:1,blindIndex:0,round:0,money:deckId==='yellow'?14:4,hands:0,discards:0,handSize:8,jokerSlots:5,consumableSlots:2,target:0,score:0,hand:[],drawPile:[],discardPile:[],cards:[],jokers:[],consumables:[],levels:levels,vouchers:{},tags:[],doubleTags:0,skips:0,unusedDiscards:0,handSizeBonus:0,handsBonus:0,discardsBonus:0,tarotsUsed:0,planetTypes:{},ectoplasms:0,antePlayed:[],roundHandBonus:0,endless:false,shop:{items:[],rerollCost:5,voucher:null,packs:[]},pack:null,payout:{lines:[],total:0},lastResult:{name:'',chips:0,mult:0,total:0,glassBroken:0,lines:[]},log:[],stats:{handsPlayed:0,discardsUsed:0,cardsPlayed:0,cardsDiscarded:0,blindsWon:0,moneyEarned:0,bestHand:0,highestAnte:1,handCounts:{},runesUsed:0}};
+    var s={version:1,seed:seed,rng:hash(seed),nextId:1,deckId:deckId,stake:stakeId,stakeIndex:stakeById[stakeId].index,difficulty:difficulty,phase:'select',ante:1,blindIndex:0,round:0,money:deckId==='yellow'?14:4,hands:0,discards:0,handSize:deckId==='krill'?4:8,jokerSlots:5,consumableSlots:2,target:0,score:0,hand:[],drawPile:[],discardPile:[],cards:[],jokers:[],consumables:[],levels:levels,vouchers:{},tags:[],doubleTags:0,skips:0,unusedDiscards:0,handSizeBonus:0,handsBonus:0,discardsBonus:0,tarotsUsed:0,planetTypes:{},ectoplasms:0,antePlayed:[],roundHandBonus:0,endless:false,shop:{items:[],rerollCost:5,voucher:null,packs:[]},pack:null,payout:{lines:[],total:0},lastResult:{name:'',chips:0,mult:0,total:0,glassBroken:0,lines:[]},log:[],stats:{handsPlayed:0,discardsUsed:0,cardsPlayed:0,cardsDiscarded:0,blindsWon:0,moneyEarned:0,bestHand:0,highestAnte:1,handCounts:{},runesUsed:0}};
     if(sourceProfile&&sourceProfile.world)s.world=readWorld(sourceProfile);
     if(companionPet!=='none')s.companionPet=companionPet;
     if(rush){check(Frenzy,'Load the native Frenzy model before Boss Rush.');s.version=2;s.runMode={version:1,id:'boss-rush',cleared:0,history:[]};s.blindIndex=2;s.frenzy=Frenzy.create();}
@@ -2902,6 +2910,7 @@
     if(coinUnlocks!==null)s.coinUnlocks=coinUnlocks;
     // A Study run always carries its own counters; every other deck never does.
     if(deckId==='study'){s.studyWrong=0;s.studyStreak=0;s.studySeq=0;s.studyMarks='';}
+    if(deckId==='krill')s.krillNegativeSeq=0;
     if(deckId==='magic'){s.vouchers.crystal_ball=true;if(enhanced)s.vouchers.omen_globe=true;}if(deckId==='nebula'){s.vouchers.telescope=true;if(enhanced)s.vouchers.observatory=true;}if(deckId==='zodiac'){s.vouchers.tarot_merchant=true;s.vouchers.planet_merchant=true;s.vouchers.overstock=true;if(enhanced)['tarot_tycoon','planet_tycoon','overstock_plus','reroll_surplus','reroll_glut'].forEach(function(id){s.vouchers[id]=true;});}
     if(deckId==='yanma'){var yanDice={rng:hash(seed+'|deck:yanma:cards')},yanRanks=[];for(var yr=0;yr<26;yr++)yanRanks.push(3,6);for(var ys=yanRanks.length-1;ys>0;ys--){var yk=Math.floor(random(yanDice)*(ys+1)),yv=yanRanks[ys];yanRanks[ys]=yanRanks[yk];yanRanks[yk]=yv;}SUITS.forEach(function(whichSuit){for(var yc=0;yc<13;yc++){var c=newCard(s,yanRanks.pop(),whichSuit);s.cards.push(c);}});}else SUITS.forEach(function(whichSuit){for(var rank=2;rank<=14;rank++){if(deckId==='abandoned'&&rank>=11&&rank<=13)continue;var c=newCard(s,deckId==='erratic'?int(s,13)+2:rank,deckId==='erratic'?pick(s,SUITS):deckId==='checkered'?(whichSuit==='C'?'S':whichSuit==='D'?'H':whichSuit):whichSuit);if(deckId==='prism')c.enhancement='wild';if(deckId==='sprout'&&rank<=(enhanced?10:5))c.enhancement='bonus';s.cards.push(c);}});
     // Bug Deck: Chitin cards whose ranks and suits come from the seed. The
@@ -2928,7 +2937,7 @@
       if(continues||fairy&&!fairy.eternal&&rescueCards(s)&&!rescueBones(s)){
         advanceMomentum(s,playedMomentumDelta,true);playedMomentumDelta=undefined;
       }else if(had)saveMomentum(s,s.momentum.value,false,s.momentum.rerolls);
-      if(s.deckId!=='yanma')s.handSize+=Number(s.momentum?.nextHand===true)-Number(had);
+      if(s.deckId!=='yanma'&&s.deckId!=='krill')s.handSize+=Number(s.momentum?.nextHand===true)-Number(had);
     }
     var serpent=activeBoss(s,'serpent'),before=s.hand.length,n=serpent?3:Math.max(0,s.handSize-before);
     if(afterPlay&&before&&n>0&&s.drawPile.length&&activeBoss(s,'scrim')){
@@ -4185,7 +4194,7 @@
   function bugChitinCount(s) {return s.cards.filter(function(c){return c.enhancement==='chitin';}).length;}
   function bugJokerCount(s) {return s.jokers.filter(function(j){return isBugJoker(j.id)&&isJokerActive(j);}).length;}
   function chitinItem(s) {var item=cardItem(s,true);item.card.enhancement='chitin';item.description=describeCard(item.card);return item;}
-  function cardItem(s,standard) {var c=newCard(s,int(s,13)+2,pick(s,SUITS));c.edition=s.deckId==='negative'?'negative':edition(s,standard?'standard':'shop_card');if(!standard&&owned(s,'illusion')&&random(s)<0.4)c.enhancement=pick(s,ROLL_ENHANCEMENTS);if(!standard&&owned(s,'illusion')&&random(s)<0.2)c.seal=pick(s,Object.keys(SEALS));return {type:'card',id:c.id,name:(RANK_NAMES[c.rank]||c.rank)+' of '+SUIT_NAMES[c.suit],description:describeCard(c),card:c,price:price(s,1)};}
+  function cardItem(s,standard) {var c=newCard(s,int(s,13)+2,pick(s,SUITS));c.edition=s.deckId==='negative'?'negative':(s.deckId==='krill'&&c.edition==='negative'?'negative':edition(s,standard?'standard':'shop_card'));if(!standard&&owned(s,'illusion')&&random(s)<0.4)c.enhancement=pick(s,ROLL_ENHANCEMENTS);if(!standard&&owned(s,'illusion')&&random(s)<0.2)c.seal=pick(s,Object.keys(SEALS));return {type:'card',id:c.id,name:(RANK_NAMES[c.rank]||c.rank)+' of '+SUIT_NAMES[c.suit],description:describeCard(c),card:c,price:price(s,1)};}
   function shelfWeights(s) {var weights=[{type:'joker',w:20},{type:'tarot',w:owned(s,'tarot_tycoon')?32:owned(s,'tarot_merchant')?9.6:4},{type:'planet',w:owned(s,'planet_tycoon')?32:owned(s,'planet_merchant')?9.6:4},{type:'rune',w:owned(s,'rune_merchant')?1:0.5}];if(s.deckId==='ghost'&&!enhancedDeck(s))weights.push({type:'spectral',w:2});if(owned(s,'magic_trick'))weights.push({type:'card',w:4});if(s.deckId==='ghost'&&enhancedDeck(s))weights.push({type:'spectral',w:weights.reduce(function(n,x){return n+x.w;},0)/4});return weights;}
   function shelfItem(s) {var weights=shelfWeights(s),roll=random(s)*weights.reduce(function(n,x){return n+x.w;},0),type='joker';for(var i=0;i<weights.length;i++){roll-=weights[i].w;if(roll<0){type=weights[i].type;break;}}
     if(type==='joker')return jokerItem(s,undefined,undefined,undefined,true);if(type==='card')return cardItem(s);var c=clone(randomConsumable(s,type));if(s.deckId==='negative')c.edition='negative';c.price=price(s,c.price);return c;
@@ -4378,7 +4387,7 @@
   function buyUse(s,index,ids,payment,options) {
     shopTender(payment);phase(s,['shop']);check(Number.isInteger(index)&&s.shop.items[index]&&!s.shop.items[index].sold,'Choose an available shop item.');
     var item=s.shop.items[index],def=consumableById[item.id];check(def&&['tarot','planet','rune'].indexOf(item.type)>=0&&def.type===item.type,'Only shop Tarot, Planet and Rune cards can be used immediately.');
-    var quote=offerQuote(s,item);payOffer(s,quote,payment);var c=consumable(s,item.id);if(item.edition==='negative'||s.deckId==='negative')c.edition='negative';var at=s.consumables.length;s.consumables.push(c);
+    var quote=offerQuote(s,item);payOffer(s,quote,payment);var c=consumable(s,item.id);if(item.edition==='negative'||s.deckId==='negative')c.edition='negative';else if(s.deckId==='krill'&&krillNegativeRoll(s,'consumable'))c.edition='negative';var at=s.consumables.length;s.consumables.push(c);
     item.sold=true;spendFoodCoupon(s,item);refreshPrices(s);note(s,'Bought '+item.name+' for '+paidPriceText(quote,payment)+'.');useConsumable(s,at,ids,options);
   }
   function reroll(s,payment) {

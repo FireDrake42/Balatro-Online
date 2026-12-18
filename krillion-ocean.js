@@ -30,7 +30,7 @@
   const VERSION = 1;
   const MAX_LEVEL = 20;
   /* Cumulative lifetime KP needed to REACH level 2..20 (level 1 is 0 KP). */
-  const KP_THRESHOLDS = Object.freeze([10, 25, 45, 70, 100, 135, 175, 220, 270, 325, 385, 450, 520, 600, 690, 790, 900, 1020, 1150]);
+  const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300]);
 
   /* Depth in metres, the XP and the KP each rarity of ANSWER pays, and the
      name Dani gave it: six rarities, lowest to highest, the same name in all
@@ -148,6 +148,104 @@
     return out;
   };
   const diveKey = (text) => wordKey(text);
+
+  /* ------------------------------------------------------------ weirdness -- */
+  /* An answer the lists never heard of is not a miss any more.  The weirder
+     it is -- rarer letters, stranger pairs, length, digits, symbols, runs --
+     the deeper it sinks.  The score is local, deterministic and only depends
+     on the answer and the tongue, so a reload always lands on the same depth.
+     Common words are politely kept near the surface, and keyboard mash is
+     caught before it can pretend to be a deep-sea monster. */
+  const WEIRD_BANDS = Object.freeze([
+    Object.freeze({ key: 'shallow',  min: 0,  max: 14, depth: 50,   rarity: 'common' }),
+    Object.freeze({ key: 'ripple',   min: 15, max: 29, depth: 100,  rarity: 'common' }),
+    Object.freeze({ key: 'plankton', min: 30, max: 44, depth: 200,  rarity: 'common' }),
+    Object.freeze({ key: 'tide',     min: 45, max: 59, depth: 400,  rarity: 'uncommon' }),
+    Object.freeze({ key: 'undertow', min: 60, max: 74, depth: 800,  rarity: 'uncommon' }),
+    Object.freeze({ key: 'scholar',  min: 75, max: 87, depth: 1300, rarity: 'schoolar' }),
+    Object.freeze({ key: 'abyss',    min: 88, max: 100, depth: 2000, rarity: 'rare' })
+  ]);
+  const WEIRD_COMMON = Object.freeze({
+    en: Object.freeze(('a an the and or but if of to in on at by for with from as is are was were be been am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no yes hi hello hey ok okay test cat dog fish bird tree house home car bus boat ship sea ocean water rock sand shell star sun moon sky cloud rain wind fire earth stone wood glass paper book pen cup plate table chair door window wall floor roof road street city town country world man woman boy girl child people friend family mother father sister brother baby good bad big small long short hot cold old new young fast slow easy hard happy sad angry tired hungry thirsty red blue green yellow black white brown pink purple orange grey gray one two three four five six seven eight nine ten zero banana apple bread milk egg meat rice pasta pizza cake cookie chocolate school class teacher student work job money time day night week month year today tomorrow yesterday here there where when why how what who which all some any many much more most less few little every each other another same different please thanks thank sorry love like want need know think see look go come get make take give say tell ask help play run walk swim jump sit stand sleep eat drink read write sing dance laugh cry smile big small thing stuff stuffs blah bleh hmm um uh oh ah eh yeah yep nope maybe sure fine cool nice great awesome weird strange silly funny random word words answer answers nothing something anything everything nobody somebody anybody everybody').split(/\s+/)),
+    es: Object.freeze(('el la los las un una unos unas y o pero si de a en por para con desde como es son era fue ser estar esta estan hay tengo tiene tengo yo tu el ella nosotros ellos me te le nos mi mis su sus este esa esto eso no si hola bueno vale casa perro gato pez pajaro arbol mar agua roca arena concha estrella sol luna cielo nube lluvia viento fuego tierra piedra madera vidrio papel libro boligrafo taza plato mesa silla puerta ventana pared suelo techo camino calle ciudad pueblo pais mundo hombre mujer chico chica nino nina gente amigo familia madre padre hermana hermano bebe bueno malo grande pequeno largo corto caliente frio viejo nuevo joven rapido lento facil dificil feliz triste enfadado cansado hambre sed rojo azul verde amarillo negro blanco marron rosa morado naranja gris uno dos tres cuatro cinco seis siete ocho nueve diez cero platano manzana pan leche huevo carne arroz pasta pizza pastel galleta chocolate escuela clase profesor alumno trabajo dinero tiempo dia noche semana mes ano hoy manana ayer aqui alli donde cuando por que como que quien cual todo alguno mucho poco mas menos cada otro mismo diferente por favor gracias perdon amor gustar querer necesitar saber pensar ver mirar ir venir coger hacer dar decir preguntar ayudar jugar correr caminar nadar saltar sentar estar dormir comer beber leer escribir cantar bailar reir llorar sonreir cosa cosas algo nada todo alguien nadie').split(/\s+/)),
+    fr: Object.freeze(('le la les un une des et ou mais si de a en par pour avec depuis comme est sont etait etre avoir je tu il elle nous vous ils elles me te lui nos mes mon ma ton ta son sa ses ce cette ces cela ca non oui bonjour bonsoir salut maison chien chat poisson oiseau arbre mer eau roche sable coquillage etoile soleil lune ciel nuage pluie vent feu terre pierre bois verre papier livre stylo tasse assiette table chaise porte fenetre mur sol toit chemin rue ville village pays monde homme femme garcon fille enfant gens ami famille mere pere soeur frere bebe bon mauvais grand petit long court chaud froid vieux nouveau jeune rapide lent facile difficile heureux triste fache fatigue faim soif rouge bleu vert jaune noir blanc marron rose violet orange gris un deux trois quatre cinq six sept huit neuf dix zero banane pomme pain lait oeuf viande riz pates pizza gateau biscuit chocolat ecole classe professeur eleve travail argent temps jour nuit semaine mois an aujourd hui demain hier ici la ou quand pourquoi comment qui quoi lequel tout quelque beaucoup peu plus moins chaque autre meme different s il vous plait merci pardon amour aimer vouloir besoin savoir penser voir regarder aller venir prendre faire donner dire demander aider jouer courir marcher nager sauter asseoir dormir manger boire lire ecrire chanter danser rire pleurer sourire chose choses quelque chose rien tout quelqu un personne').split(/\s+/))
+  });
+  const WEIRD_RARE = Object.freeze({
+    en: Object.freeze({ q: 5, x: 5, z: 5, j: 4, k: 3.5, v: 3, w: 3, y: 1.5 }),
+    es: Object.freeze({ q: 5, k: 4.5, w: 4, x: 4, z: 4, j: 3.5, v: 3, y: 2 }),
+    fr: Object.freeze({ q: 5, x: 4.5, z: 4.5, k: 4, w: 4, j: 3.5, v: 3, y: 2 })
+  });
+  const WEIRD_KEYBOARD_ROWS = ['qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
+  const weirdLocale = (locale) => {
+    const raw = String(locale || 'en').toLowerCase();
+    return raw === 'es' || raw === 'fr' ? raw : 'en';
+  };
+  const weirdness = (text, locale) => {
+    const loc = weirdLocale(locale);
+    const raw = String(text == null ? '' : text).trim().toLowerCase();
+    const folded = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/ß/g, 'ss');
+    const letters = (folded.match(/[a-z]/g) || []).join('');
+    const len = letters.length;
+    const words = folded.split(/[^a-z]+/).filter(Boolean);
+    const weights = WEIRD_RARE[loc];
+    let score = 0;
+    let rareScore = 0;
+    for (const ch of letters) if (weights[ch]) rareScore += weights[ch];
+    score += Math.min(35, rareScore);
+    score += Math.min(36, Math.max(0, len - 3) * 3);
+    /* Strange neighbours: q without its u, x against a consonant, and any
+       pair of rare letters pressed together. */
+    let pairScore = 0;
+    for (let i = 0; i < letters.length; i += 1) {
+      const a = letters[i], b = letters[i + 1] || '';
+      if (a === 'q' && b !== 'u') pairScore += 5;
+      if (a === 'x' && b && !'aeiouy'.includes(b)) pairScore += 2;
+      if (b && weights[a] && weights[b]) pairScore += 3;
+    }
+    score += Math.min(20, pairScore);
+    /* Digits and symbols are sea-glass in the answer: odd, and worth a little. */
+    const extras = (folded.match(/[^a-z\s'\-]/g) || []).length;
+    score += Math.min(15, extras * 2);
+    /* A letter that keeps repeating (or a long run) is strange too. */
+    let runScore = 0;
+    const runRe = /([a-z])\1{2,}/g;
+    let run;
+    while ((run = runRe.exec(letters))) runScore += 4 + Math.max(0, run[0].length - 3) * 2;
+    score += Math.min(12, runScore);
+    /* Common words are the opposite of weird: the list is in the player's
+       tongue, so the same string can sink differently in another language. */
+    const commonSet = WEIRD_COMMON[loc];
+    const commonWords = words.filter((w) => commonSet.includes(w)).length;
+    const allCommon = words.length > 0 && commonWords === words.length;
+    if (allCommon) score -= 35;
+    else if (commonWords) score -= Math.min(30, commonWords * 12);
+    /* Keyboard mash guard: rows, staircases, no-vowel consonant soup and
+       two-letter loops are kept near the surface instead of rewarded. */
+    let mash = false;
+    const unique = new Set(letters).size;
+    if (letters.length >= 4) {
+      for (const row of WEIRD_KEYBOARD_ROWS) {
+        for (let i = 0; i + 4 <= row.length; i += 1) {
+          const chunk = row.slice(i, i + 4);
+          if (letters.includes(chunk) || letters.includes(chunk.split('').reverse().join(''))) mash = true;
+        }
+      }
+      if (/([a-z])(?!\1)([a-z])\1\2\1\2/.test(letters)) mash = true;
+      if (/(?:abcd|bcde|cdef|defg|efgh|fghi|ghij|hijk|ijkl|jklm|klmn|lmno|mnop|nopq|opqr|pqrs|qrst|rstu|stuv|tuvw|uvwx|vwxy|wxyz)/.test(letters)) mash = true;
+      if (/(?:0123|1234|2345|3456|4567|5678|6789|9876|8765|7654|6543|5432|4321|3210)/.test(folded)) mash = true;
+    }
+    const vowels = (letters.match(/[aeiouy]/g) || []).length;
+    if (letters.length >= 5 && unique >= 3 && vowels / letters.length < 0.2) mash = true;
+    if (mash) score = Math.min(score, 12);
+    score = Math.max(0, Math.min(100, Math.round(score)));
+    let band = WEIRD_BANDS[WEIRD_BANDS.length - 1];
+    for (const b of WEIRD_BANDS) if (score >= b.min && score <= b.max) { band = b; break; }
+    return Object.freeze({
+      score: score, band: band.key, depth: band.depth, rarity: band.rarity,
+      mash: mash === true, common: allCommon === true, locale: loc
+    });
+  };
 
   /* --------------------------------------------------------------- pools -- */
   /* Each pool is a set of accepted answers, split by how rare the ANSWER is.
@@ -653,16 +751,34 @@
   const dayShelf = (key, count) => {
     const want = Math.max(1, Math.min(PROMPTS.length, Math.floor(count) || DAY_PROMPTS));
     const base = promptsForDay(key, 9);
-    const shelf = base.slice(0, want);
-    if (!shelf.some((p) => RARITIES[p.rarity].order >= 4)) {
-      const deep = base.find((p) => RARITIES[p.rarity].order >= 4 && shelf.indexOf(p) < 0);
-      if (deep) shelf[shelf.length - 1] = deep;
+    /* Keep the deep prompt inside the first seven of the nine-prompt draw, so
+       every shelf 7 -> 8 -> 9 is a true prefix of the same order and a
+       level-up never rewrites a prompt the player has not answered yet. */
+    if (!base.slice(0, 7).some((p) => RARITIES[p.rarity].order >= 4)) {
+      const at = base.findIndex((p, i) => i >= 7 && RARITIES[p.rarity].order >= 4);
+      if (at >= 0) { const keep = base[6]; base[6] = base[at]; base[at] = keep; }
     }
-    return shelf;
+    return base.slice(0, want);
   };
-  /* Unlimited mode walks the whole shelf, always in the same order, so a long
-     practice session never repeats until it has seen everything. */
-  const unlimitedOrder = () => PROMPTS.slice();
+  /* Unlimited mode walks the whole shelf in a fresh order every session, so
+     a long practice session never repeats until it has seen everything.  A
+     caller may pass a seed to make a session repeatable; without one the
+     session gets its own shuffle. */
+  const shufflePrompts = (seedKey) => {
+    const rand = lcg(hashDate(String(seedKey)));
+    const bag = PROMPTS.slice();
+    for (let i = bag.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      const keep = bag[i]; bag[i] = bag[j]; bag[j] = keep;
+    }
+    return bag;
+  };
+  const unlimitedOrder = (seedKey) => {
+    const key = seedKey === undefined || seedKey === null
+      ? 'krillion-practice|' + String(Date.now()) + '|' + String(Math.random())
+      : 'krillion-practice|' + String(seedKey);
+    return shufflePrompts(key);
+  };
 
   /* ------------------------------------------------------------ the state -- */
   const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 } });
@@ -738,8 +854,8 @@
     '..............6..6....',
     '...............66.....',
     '............711111111.',
-    '.....77771111111111444',
-    '....711111111111111454',
+    '.....77771111144414441',
+    '....711111111145414541',
     '...771112222222222211.',
     '....7111111111111111..',
     '.......3..3..3..3.....',
@@ -829,11 +945,17 @@
     if (!typed && options.timeout !== true) return { ok: false, reason: 'write an answer first' };
     if (unlimited) {
       const found = answerRarity(prompt.pool, options.locale, typed);
+      const timedOut = options.timeout === true;
+      const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
+      const rarity = timedOut || !typed ? prompt.rarity : (found || weird.rarity);
+      const depth = timedOut || !typed ? 0 : (found ? RARITIES[found].m : weird.depth);
       return {
-        ok: true, unlimited: true, correct: found !== null, rarity: found || prompt.rarity,
-        answerRarity: found, promptRarity: prompt.rarity, timedOut: options.timeout === true,
-        depth: found === null ? 0 : RARITIES[found].m, xp: 0, gems: 0, bonus: 0, answer: typed,
-        promptId: promptId, reason: found === null ? 'not in the sea' : null, state: state
+        ok: true, unlimited: true, correct: depth > 0, rarity: rarity,
+        answerRarity: found, promptRarity: prompt.rarity, timedOut: timedOut,
+        weird: weird !== null, weirdScore: weird ? weird.score : 0,
+        weirdBand: weird ? weird.band : null, listed: found !== null,
+        depth: depth, xp: 0, gems: 0, bonus: 0, answer: typed,
+        promptId: promptId, reason: null, state: state
       };
     }
     const staleDay = state.date !== today;
@@ -854,17 +976,22 @@
     if (state.answered[promptId]) return { ok: false, reason: 'you already dived this one today' };
     if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'all the prompts a day are the dive' };
     const found = answerRarity(prompt.pool, options.locale, typed);
-    /* The depth is what the player actually named, not what the prompt asked
-       for: a wrong answer stays on the surface and banks no metres. */
-    const depth = found === null ? 0 : RARITIES[found].m;
+    const timedOut = options.timeout === true;
+    /* A listed answer keeps its own tier.  An unlisted answer is no longer a
+       miss: its local weirdness score chooses a depth band.  A timeout still
+       stays on the surface and banks nothing. */
+    const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
+    const paidRarity = timedOut || !typed ? null : (found || weird.rarity);
+    const depth = paidRarity === null ? 0 : (found ? RARITIES[found].m : weird.depth);
+    const isCorrect = paidRarity !== null;
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
     const xpMult = 1 + buffs.xpPct / 100;
     const gemMult = 1 + buffs.gemsPct / 100;
-    const xp = found === null ? 0 : Math.floor(payFor(found) * xpMult);
-    const kpEarn = found === null ? 0 : kpForAnswer(found);
+    const xp = paidRarity === null ? 0 : Math.floor(payFor(paidRarity) * xpMult);
+    const kpEarn = paidRarity === null ? 0 : kpForAnswer(paidRarity);
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
-    next.answered[promptId] = { correct: found !== null, xp: xp, depth: depth, rarity: found || prompt.rarity };
+    next.answered[promptId] = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     let totalXp = 0, correct = 0, krillion = 0, best = 0, answers = 0;
     for (const id of Object.keys(next.answered)) {
       const rec = next.answered[id];
@@ -910,8 +1037,10 @@
       patch.gems = patch.lifetime.gems;
     }
     return {
-      ok: true, correct: found !== null, timedOut: options.timeout === true,
-      rarity: found || prompt.rarity, answerRarity: found,
+      ok: true, correct: isCorrect, timedOut: timedOut,
+      rarity: paidRarity || prompt.rarity, answerRarity: found,
+      weird: weird !== null, weirdScore: weird ? weird.score : 0,
+      weirdBand: weird ? weird.band : null, listed: found !== null,
       promptRarity: prompt.rarity, depth: depth, bestDepth: best, xp: xp,
       gems: finished ? gems : 0, gemsToday: gems, bonus: finished ? bonus : 0,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
@@ -953,6 +1082,7 @@
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,
     promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, payFor: payFor,
+    WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
     skinById: (id) => SKIN_BY_ID[id] || null, paletteFor: paletteFor,
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, buy: buy, equip: equip,
