@@ -1941,6 +1941,8 @@
     style.textContent = [
       /* full screen, safe areas, no modal card or dimmed backdrop */
       'body.ko-dive-open{overflow:hidden!important}',
+      /* ·y perf: the home body behind the dive keeps its 100 ms heartbeat and DOM mutations; suspend its paint/layout while the dive is open. HUD/topbar live outside #app. */
+      'body.ko-dive-open #app{visibility:hidden!important;content-visibility:hidden!important}',
       '.ko-overlay,.ko-overlay *,.ko-overlay *::before,.ko-overlay *::after{box-sizing:border-box}',
       '.ko-overlay{position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483100;overflow:hidden;overflow:clip;background:#04121f;color:#eaf7ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;touch-action:manipulation;isolation:isolate}',
       '.ko-overlay *{box-sizing:border-box}',
