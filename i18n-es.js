@@ -5280,6 +5280,7 @@
   "pet.ban.note": "Todo el juego está bloqueado mientras el veto está activo.",
   "pet.ban.lockedAction": "Jugar está bloqueado mientras el veto está activo.",
   "pet.helper.title": "Ayudantes mascota",
+  "pet.strip.label": "Mascotas",
   "pet.helper.emerald": "Emerald",
   "pet.helper.yanma": "Yanma",
   "pet.helper.tip.interest": "Guarda ${amount} y recibirás intereses cada vez.",

@@ -1,36 +1,11 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. audio.js
- 2. bankroll-stage2.js
- 3. bankroll-ui.js
- 4. cloud-save-r172.js
- 5. engine.js
- 6. i18n-en-US.js
- 7. i18n-es.js
- 8. i18n-fr.js
- 9. krillion-ocean-ui.js
-10. krillion-ocean.js
-11. levels-ui-r172.js
-12. table-app-r172.js
-13. table-audio-r156.js
-14. world-map-r1.js
-15. combo-lab.html
-16. manual-recovery.html
-17. originalgames/circuit-weaver.html
-18. originalgames/crystal-catch.html
-19. originalgames/dodge-slimes.html
-20. originalgames/dragon-drill.html
-21. originalgames/emerald-clicker.html
-22. originalgames/honey-hop.html
-23. originalgames/idle-dice.html
-24. originalgames/lantern-guard.html
-25. originalgames/money-idle-maker.html
-26. originalgames/mossbound-critters.html
-27. originalgames/prism-stack.html
-28. originalgames/rocket-hit.html
-29. originalgames/snake.html
-30. originalgames/star-harbor.html
-31. version.json
-32. index.html   <-- LAST, ALWAYS
+ 1. style-r168.css
+ 2. i18n-en-US.js
+ 3. i18n-es.js
+ 4. i18n-fr.js
+ 5. table-app-r172.js
+ 6. version.json
+ 7. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

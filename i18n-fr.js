@@ -5280,6 +5280,7 @@
   "pet.ban.note": "Tout le jeu est verrouillé pendant le bannissement.",
   "pet.ban.lockedAction": "Le jeu est verrouillé pendant le bannissement.",
   "pet.helper.title": "Aides animaliers",
+  "pet.strip.label": "Compagnons",
   "pet.helper.emerald": "Emerald",
   "pet.helper.yanma": "Yanma",
   "pet.helper.tip.interest": "Garde ${amount} et tu recevras des intérêts à chaque fois.",

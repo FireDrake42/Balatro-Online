@@ -1428,31 +1428,15 @@ body[data-deck="yanma"] .deck-tile.active{border-color:#ef6b68;box-shadow:0 0 0 
 .pet-card-meta,.pet-card-personality,.pet-card-quirk{margin:0;font-size:11px;line-height:1.4;color:var(--muted)}
 .pet-card-quirk{font-size:10px;opacity:.8}
 .pet-rent-button{width:100%;min-height:40px}
-.pet-helpers{position:fixed;right:14px;bottom:14px;z-index:70;width:min(360px,calc(100vw - 28px));max-height:min(62vh,620px);overflow:auto;display:flex;flex-direction:column;gap:8px;padding:12px;border:1px solid #39647a;border-radius:16px;background:linear-gradient(160deg,#102832f2,#071720f2);box-shadow:0 14px 36px #000b;color:var(--text);font-size:12px;line-height:1.45}
-.pet-helpers-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
-.pet-helpers-head h3{margin:0;font-size:13px;color:var(--gold)}
-.pet-helpers-head span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.pet-helper-list{display:flex;flex-direction:column;gap:8px}
-.pet-helper{display:grid;grid-template-columns:42px minmax(0,1fr);gap:9px;align-items:start;padding:8px;border:1px solid #2b4f60;border-radius:11px;background:#0b202a}
-.pet-helper-art{display:block;width:42px;height:42px;border-radius:10px;overflow:hidden;background:#08161d}
-.pet-helper-art svg{display:block;width:100%;height:100%}
-.pet-helper strong{display:block;font-size:12px;color:#ffe4a0;margin-bottom:2px}
-.pet-helper p{margin:0}
-.pet-build-prompt,.pet-path-card{padding:9px;border:1px solid #3d5e6e;border-radius:12px;background:#0a1a23}
-.pet-build-prompt h3,.pet-path-card h3{margin:0 0 4px;font-size:12px;color:#ffe4a0}
-.pet-build-row{display:flex;gap:6px;margin-top:6px}
-.pet-build-row input{flex:1 1 auto;min-width:0;min-height:38px;padding:7px 9px;border:1px solid #44687a;border-radius:8px;background:#06141b;color:var(--text);font:inherit;font-size:12px}
-.pet-build-row .btn{flex:0 0 auto;min-height:38px}
-.pet-path-head{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.pet-path-head span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
-.pet-path-list{margin:6px 0;padding-left:20px;display:flex;flex-direction:column;gap:4px}
-.pet-path-list li{font-size:11px;line-height:1.4;color:#b9c9d1}
-.pet-path-list li.current{color:#fff3b0;font-weight:750}
-.pet-path-list li[data-done="true"]{color:#7fbf98;text-decoration:line-through;opacity:.8}
-.pet-focus{outline:2px solid #ffd45a!important;outline-offset:2px;box-shadow:0 0 0 3px #ffd45a33,0 0 18px #ffd45a44!important;border-radius:10px}
+body.clean-game-ui #app .clean-table .clean-controls .clean-pets-group{flex:1 1 100%;align-items:center;gap:8px;padding:6px 8px}
+.clean-pets-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;min-width:0;max-width:100%}
+.clean-pet{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 8px 3px 4px;border:1px solid #2b4f60;border-radius:999px;background:#0b202a;color:#ffe4a0;font-size:11px;font-weight:750;line-height:1.2;max-width:100%;min-width:0}
+.clean-pet-art{display:block;width:24px;height:24px;flex:0 0 24px;border-radius:50%;overflow:hidden;background:#08161d}
+.clean-pet-art svg{display:block;width:100%;height:100%}
+.clean-pet-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:160px}
+@media (max-width:520px){.clean-pets-row{flex-wrap:wrap}.clean-pet-name{max-width:130px}}
+@media (prefers-reduced-motion:reduce){.clean-pet,.clean-pet-art{transition:none!important;animation:none!important}}
 .pet-ban-screen{max-width:560px;margin:10vh auto;padding:22px;text-align:center;border:2px solid #b64b4b;background:linear-gradient(160deg,#35161b,#160b0d);color:#ffe8e8}
 .pet-ban-screen h2{margin:0 0 8px;color:#ff9b9b}
 .pet-ban-screen [data-pet-ban-remaining]{font-size:20px;font-weight:850;color:#ffd45a;font-variant-numeric:tabular-nums}
 body.pet-banned .tabbar,body.pet-banned .topbar-actions{pointer-events:none;opacity:.45}
-@media (max-width:900px){.pet-helpers{position:static;width:auto;max-height:none;margin:8px 0;overflow:visible}}
-@media (prefers-reduced-motion:reduce){.pet-helpers,.pet-helper,.pet-focus{transition:none!important;animation:none!important}}

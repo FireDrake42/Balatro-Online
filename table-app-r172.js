@@ -2700,7 +2700,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-27\u00b7y';
+const BUILD_STAMP='v19-27\u00b7z';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3896,7 +3896,7 @@ function tableControls(){
  const shortcuts='<span class="bo-inline-controls" data-streak-entry="button">'+(dailyStreak?.buttonHTML()||'')+'</span>'+ (playerLevel()>=12?btn('Potions','potions-open','ghost small',false,viewSurface('potions')):'')+(playerLevel()>=21&&attentiveFeatureEnabled('market')?btn('Stock Market','market-open','ghost small',false,viewSurface('stockMarket')):'');
  const escape=btn('Back to menu','menu','ghost small');
  if(page!=='game'||playerLevel()<3)return `<div class="table-subnav">${shortcuts}${movingModeButton()}${level10DealButton()}${main}${escape}</div>`;
- return `<nav class="table-subnav clean-controls" aria-label="Table controls"><div class="clean-control-group" role="group" aria-label="Run controls"><div class="bo-inline-controls"${viewSurface('run')}><span class="clean-control-label">Run</span>${main}</div>${escape}</div><div class="clean-control-group" role="group" aria-label="Optional table controls"><div class="bo-inline-controls"${viewSurface('tools')}><span class="clean-control-label">Tools</span>${level10DealButton()}</div>${shortcuts}${movingModeButton()}</div></nav>`;
+ return `<nav class="table-subnav clean-controls" aria-label="Table controls"><div class="clean-control-group" role="group" aria-label="Run controls"><div class="bo-inline-controls"${viewSurface('run')}><span class="clean-control-label">Run</span>${main}</div>${escape}</div><div class="clean-control-group" role="group" aria-label="Optional table controls"><div class="bo-inline-controls"${viewSurface('tools')}><span class="clean-control-label">Tools</span>${level10DealButton()}</div>${shortcuts}${movingModeButton()}</div>${petStripHTML(run)}</nav>`;
 }
 function viewAbandonedRun(){if(!run?.abandoned)return;cancelMotion();closeModal();let facts=[];if(playerLevel()>=31){const snapshot={level:playerLevel(),language:(window.BOI18n?.getLocale?.()||'en-US').split('-')[0],page:'game',run:{abandoned:true,ante:run.ante,score:run.score,target:run.target,hands:run.hands,discards:run.discards,money:run.money}};facts=window.BOEmerald.abandonedFeedback(snapshot)}abandonedReview={run,profile,slot:runSlotStamp(),facts};page='game';render();window.scrollTo(0,0)}
 function abandonedReviewHTML(){const r=abandonedReview;if(playerLevel()<31||!run?.abandoned||!r||r.run!==run||r.profile!==profile||r.slot!==runSlotStamp()||!r.facts.length)return '';return `<section class="panel abandoned-run-review" data-abandoned-run-review data-i18n-skip><h2>${esc(companionName())} · run review</h2>${r.facts.map(text=>'<p>'+esc(text)+'</p>').join('')}</section>`}
@@ -4023,38 +4023,6 @@ function petBuildFor(run){
  const P=petPets(),b=profile?.petBuild;if(!P||!b||!run||b.runId!==(run._uiId||''))return null;
  try{return P.validateBuild(b)?b:null;}catch(_){return null;}
 }
-function petSynergyTip(run){
- if(!run||!E)return null;
- const jokers=(run.jokers||[]).filter(j=>j&&!j.faceDown);if(!jokers.length)return null;
- const ids=Object.keys(typeof handNames!=='undefined'?handNames:{}).sort((a,b)=>((handNames[b]||'').length-(handNames[a]||'').length));
- for(const j of jokers){
-  const desc=String(j.description||'').toLowerCase();if(!desc)continue;
-  const match=ids.find(id=>{const name=String(handNames[id]||'').toLowerCase();return name&&new RegExp('\\b'+name.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b').test(desc);});
-  if(!match)continue;
-  const hand=petHandName(match),level=petHandLevel(run,match);
-  const otherEntry=ids.filter(id=>id!==match).map(id=>[id,petHandLevel(run,id)]).sort((a,b)=>b[1]-a[1])[0];
-  const other=otherEntry?petHandName(otherEntry[0]):hand,otherLevel=otherEntry?otherEntry[1]:level;
-  return {tip:viewText('pet.helper.tip.synergy','Oh! {hand} is level {level} and {other} is level {otherLevel}, so play {handPlural} as you have {joker}.',{hand,level,other,otherLevel,handPlural:petPlural(hand),joker:j.name}),kind:'synergy',target:'[data-move-panel="jokers"]'};
- }
- return null;
-}
-function petPlanetTip(run){
- if(!run||!E||!Array.isArray(E.planets))return null;
- const counts=run.stats?.handCounts||{};let best=null;
- for(const [id,count] of Object.entries(counts)){const n=Number(count);if(Number.isFinite(n)&&n>0&&(!best||n>best.count))best={id,count:n};}
- if(!best){
-  let top=null;for(const id of Object.keys(typeof handNames!=='undefined'?handNames:{})){const lvl=petHandLevel(run,id);if(!top||lvl>top.level)top={id,level:lvl};}
-  if(top)best={id:top.id,count:0};
- }
- if(!best)return null;
- const planet=E.planets.find(p=>p&&p.hand===best.id);if(!planet)return null;
- return {tip:viewText('pet.helper.tip.planet','This levels up {hand}, a fluent hand I\'ve seen you play a total of {count} times.',{hand:petHandName(best.id),count:best.count}),kind:'planet',target:'[data-move-panel="consumables"]'};
-}
-function petInterestTip(run){
- const money=Number(run?.money);if(!Number.isFinite(money))return null;
- const amount=Number.isInteger(money)?String(money):money.toFixed(2);
- return {tip:money<25?viewText('pet.helper.tip.interestNow','You have ${amount}. Keep $25 and you\'ll get interest every time.',{amount}):viewText('pet.helper.tip.interest','Keep ${amount} and you\'ll get interest every time.',{amount:25}),kind:'interest',target:'[data-bankroll-bank]'};
-}
 function petHelperIcon(id){
  if(id==='emerald')return '<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#143c31" stroke="#69e0a8" stroke-width="3"/><path d="M32 13c9 8 13 15 13 22a13 13 0 0 1-26 0c0-7 4-14 13-22z" fill="#7bf0b9"/><path d="M32 20v29M22 37h20" stroke="#0d2b23" stroke-width="3" stroke-linecap="round"/></svg>';
  return '<svg viewBox="0 0 64 64" role="img" aria-hidden="true"><circle cx="32" cy="32" r="27" fill="#203858" stroke="#8bc8ff" stroke-width="3"/><path d="M16 34 32 17l16 17-8 15H24z" fill="#8bc8ff"/><circle cx="26" cy="35" r="3" fill="#10233b"/><circle cx="38" cy="35" r="3" fill="#10233b"/><path d="M27 43h10" stroke="#10233b" stroke-width="2.6" stroke-linecap="round"/></svg>';
@@ -4068,60 +4036,10 @@ function petHelperList(run){
  if(pet)list.push({id:'rental',name:pet.name,tone:pet.tone||'curious',pet});
  return list;
 }
-function petYanmaTip(){
- if(!profile||!window.BOYanmaAnorithUI)return null;
- try{
-  const d=window.BOYanmaAnorithUI.describe(profile,1);
-  if(!d||d.unlocked!==true||!Number.isInteger(d.level))return null;
-  return {tip:viewText('pet.helper.tip.yanmaLevel','Yanma is level {level} and watching the table with you.',{level:d.level}),kind:'yanma',target:'#pet-helpers'};
- }catch(_){return null;}
-}
-function petTipForHelper(helper,run,build,carryPath){
- let tip='',kind='generic',target=null;
- if(build&&carryPath){
-  const P=petPets(),path=P.pathFor(build.type),i=Math.max(0,Math.min(path.length-1,build.step||0)),stepText=viewText('pet.path.'+build.type+'.'+i,path[i]);
-  tip=viewText('pet.helper.tip.path','Step {n} of {total}: {step}',{n:i+1,total:path.length,step:stepText});kind='path';target='.pet-path-card';
- }
- if(!tip&&helper.id==='emerald'){
-  let advice='';try{const a=window.BOEmerald?.advice?.(E,{level:playerLevel(),page:'game',run,language:petLocale()});if(a&&Array.isArray(a.messages)&&typeof a.messages[0]==='string')advice=a.messages[0];}catch(_){}
-  if(advice){tip=advice;kind='advice';}
- }
- if(!tip){
-  const candidates=[];
-  if(helper.id==='yanma'){const syn=petSynergyTip(run);if(syn)candidates.push(syn);const plan=petPlanetTip(run);if(plan)candidates.push(plan);const own=petYanmaTip();if(own)candidates.push(own);}
-  else if(helper.id==='emerald'){const plan=petPlanetTip(run);if(plan)candidates.push(plan);const intr=petInterestTip(run);if(intr)candidates.push(intr);}
-  else {const syn=petSynergyTip(run);if(syn)candidates.push(syn);const plan=petPlanetTip(run);if(plan)candidates.push(plan);const intr=petInterestTip(run);if(intr)candidates.push(intr);}
-  if(!candidates.length){const intr=petInterestTip(run);if(intr)candidates.push(intr);}
-  if(candidates.length){const pick=candidates[0];tip=pick.tip;kind=pick.kind;target=pick.target;}
- }
- if(!tip)tip=viewText('pet.helper.tip.generic','I\'m watching the table. Ask me for a tip during a run.');
- const wrapped=viewText('pet.tone.'+helper.tone,'{pet}: {tip}',{pet:helper.name,tip});
- return {tip:wrapped,raw:tip,kind,target};
-}
-function petBuildPathHTML(build){
- const P=petPets(),type=build.type,path=P.pathFor(type),step=Math.max(0,Math.min(path.length-1,build.step||0)),typeName=viewText('pet.build.type.'+type,type);
- const items=path.map((text,i)=>{const local=viewText('pet.path.'+type+'.'+i,text);const current=i===step;return `<li data-pet-path-step="${i}"${current?' aria-current="step" class="current"':''}${i<step?' data-done="true"':''}><span>${esc(local)}</span></li>`;}).join('');
- const atEnd=step>=path.length-1;
- return `<div class="pet-path-card" data-pet-build-type="${esc(type)}" data-pet-build-step="${step}"><div class="pet-path-head"><h3>${esc(viewText('pet.build.pathTitle','{type} path',{type:typeName}))}</h3><span>${esc(viewText('pet.build.step','Step {n} of {total}',{n:step+1,total:path.length}))}</span></div><p class="build-note">${esc(viewText('pet.build.answered','Got it — a {type} build. Here is your path.',{type:typeName}))}</p><ol class="pet-path-list">${items}</ol><button type="button" class="btn ghost small" data-action="pet-path-next" ${atEnd?'disabled':''}>${esc(viewText('pet.build.nextStep','Next step'))}</button>${atEnd?`<p class="build-note">${esc(viewText('pet.build.stepDone','You reached the end of this path. Keep going until you win or lose!'))}</p>`:''}</div>`;
-}
-function petHelperHTML(){
- if(!run||!petPets())return '';
- const P=petPets(),level=playerLevel(),build=petBuildFor(run),helpers=petHelperList(run);
- const snap=petRentalSnapshot(Date.now()),rentalPet=snap?.active?P.petByName(snap.active.pet):null;
- const askName=rentalPet?rentalPet.name:(helpers.find(h=>h.id==='emerald')?.name||viewText('pet.helper.emerald','Emerald'));
- const buildCard=build?petBuildPathHTML(build):`<div class="pet-build-prompt" data-pet-build-prompt><h3>${esc(viewText('pet.build.question','What build are you planning for this exact run???'))}</h3><p class="build-note">${esc(viewText('pet.build.warnRule','No swearing. 3 warnings, then a 1-day ban, then 1 week, 1 month and forever.'))}</p><label class="sr-only" for="pet-build-answer">${esc(viewText('pet.build.answerLabel','Build plan answer'))}</label><div class="pet-build-row"><input id="pet-build-answer" data-pet-build-input type="text" maxlength="240" value="${esc(petBuildDraft)}" placeholder="${esc(viewText('pet.build.placeholder','e.g. A Flush Build, A Straight Build, A Rank Farming Build, A Leveling Up Build'))}" autocomplete="off"><button type="button" class="btn primary small" data-action="pet-build-submit">${esc(viewText('pet.build.submit','Tell {pet}',{pet:askName}))}</button></div></div>`;
- const pathOwner=build?(rentalPet?'rental':(helpers.find(h=>h.id==='emerald')?'emerald':(helpers[0]?.id||''))):'';
- const bubbles=helpers.map(h=>{const t=petTipForHelper(h,run,build,h.id===pathOwner);return `<div class="pet-helper" data-pet-helper="${h.id}" data-pet-tone="${esc(h.tone)}"><span class="pet-helper-art" aria-hidden="true">${h.pet?P.artFor(h.pet):petHelperIcon(h.id)}</span><div><strong>${esc(h.name)}</strong><p>${esc(t.tip)}</p></div></div>`;}).join('');
- return `<aside id="pet-helpers" class="pet-helpers" aria-label="${esc(viewText('pet.helper.title','Pet helpers'))}" data-pet-helper-count="${helpers.length}"><div class="pet-helpers-head"><h3>${esc(viewText('pet.helper.title','Pet helpers'))}</h3><span>${helpers.length} / 3</span></div>${buildCard}${bubbles?`<div class="pet-helper-list">${bubbles}</div>`:''}</aside>`;
-}
-function paintPetHighlights(){
- document.querySelectorAll('.pet-focus').forEach(el=>el.classList.remove('pet-focus'));
- if(!run||!petPets())return;
- const build=petBuildFor(run),targets=new Set();
- if(build)targets.add('.pet-path-card');
- const helpers=petHelperList(run),owner=build?(petRentalSnapshot(Date.now())?.active?'rental':(helpers.find(h=>h.id==='emerald')?'emerald':(helpers[0]?.id||''))):'';
- for(const helper of helpers){const t=petTipForHelper(helper,run,build,helper.id===owner);if(t.target)targets.add(t.target);}
- for(const sel of targets){try{document.querySelectorAll(sel).forEach(el=>el.classList.add('pet-focus'));}catch(_){}}
+function petStripHTML(run){
+ const P=petPets(),helpers=petHelperList(run);if(!P||!helpers.length)return '';
+ const items=helpers.map(h=>`<span class="clean-pet" data-pet-strip-item="${esc(h.id)}" data-pet-tone="${esc(h.tone)}" title="${esc(h.name)}"><span class="clean-pet-art" aria-hidden="true">${h.pet?P.artFor(h.pet):petHelperIcon(h.id)}</span><span class="clean-pet-name">${esc(h.name)}</span></span>`).join('');
+ return `<div class="clean-control-group clean-pets-group" role="group" aria-label="${esc(viewText('pet.strip.label','Pets'))}" data-pet-strip-count="${helpers.length}"><span class="clean-control-label">${esc(viewText('pet.strip.label','Pets'))}</span><div class="clean-pets-row">${items}</div></div>`;
 }
 function petBanScreenHTML(){
  const P=petPets();if(!P||!profile)return '';
@@ -4139,7 +4057,7 @@ function submitPetBuild(){
  if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
  if(!run){return false;}
  const P=petPets();if(!P||!profile)return false;
- const input=document.querySelector('#pet-build-answer'),raw=String((input?input.value:petBuildDraft)||'').trim();
+ const raw=String(petBuildDraft||'').trim();
  if(!raw){toast(viewText('pet.build.empty','Write your build plan first.'));return false;}
  const check=P.checkProfanity(raw);
  if(!check.clean){
@@ -4169,7 +4087,7 @@ function petCheckFreeText(el){
  if(!el||!profile||!petPets()||petBanActive())return false;
  try{
   if(!el.matches('input[type=text],input:not([type]),textarea'))return false;
-  if(el.matches('[data-pet-build-input],[data-no-profanity],input[type=search],input[type=password],input[type=email],input[type=number]'))return false;
+  if(el.matches('[data-no-profanity],input[type=search],input[type=password],input[type=email],input[type=number]'))return false;
   const value=String(el.value||'');if(!value.trim())return false;
   const P=petPets(),check=P.checkProfanity(value);if(check.clean)return false;
   const res=P.recordOffense(profile.petConduct,Date.now());profile.petConduct=res.conduct;
@@ -4217,7 +4135,7 @@ function petTick(){
   }
  }catch(_){}
 }
-function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${petHelperHTML()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
+function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
 /* A pack replaces the shop in the same flow, so the page keeps the shop's scroll
  * and the shorter panel is clamped to the top — where the full-width level HUD
  * covers its header (the title and `Skip remaining`) and the fixed rank panel
@@ -4669,7 +4587,7 @@ function projectTableMarkup(html){
  grid.classList.toggle('clean-table',nextGrid.classList.contains('clean-table'));
  paintBankrollBalance(bank.querySelector('[data-bankroll-counter]'));
 }
-function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}petSyncProfile();if(profile&&petBanActive()){document.body.classList.add('pet-banned');const banHtml=petBanScreenHTML();if(banHtml&&$('#app'))$('#app').innerHTML=banHtml;return;}document.body.classList.remove('pet-banned');syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();const progressPainted=refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');if(!progressPainted)paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();paintPetHighlights();try{window.BOWorldMap?.sync?.();}catch(_){}if(tableBootProbe===tableBoot)return true;}
+function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}petSyncProfile();if(profile&&petBanActive()){document.body.classList.add('pet-banned');const banHtml=petBanScreenHTML();if(banHtml&&$('#app'))$('#app').innerHTML=banHtml;return;}document.body.classList.remove('pet-banned');syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();const progressPainted=refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');if(!progressPainted)paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();try{window.BOWorldMap?.sync?.();}catch(_){}if(tableBootProbe===tableBoot)return true;}
  function bindPlayingEmeraldRoadmap(){
   const level=playerLevel(),portrait=window.BOEmeraldPortrait;if(level<10||!portrait||page!=='home')return;
   const photos=document.querySelectorAll('#app [data-playing-portrait="true"] .emerald-framed-portrait,#app .strict-portrait .emerald-framed-portrait,#app .darts-portrait .emerald-framed-portrait'),slotsPhoto=$('#app .slots-companion-photo');
@@ -5954,7 +5872,7 @@ for(const ev of ['pointerup','pointercancel','contextmenu'])document.addEventLis
 document.addEventListener('keydown',e=>{if(cloudRestoring||surveyViewActive())return;if(e.key==='Escape'&&$('#overlay').hidden&&tutorialActive()&&!e.target.closest('input,select,textarea')){e.preventDefault();const s=profile.nativeTutorial;void tutorialCommand(s.paused?'resume':'pause',s.seq);return;}if(e.key==='Enter'&&e.target.matches('#cloud-reset-email')){e.preventDefault();void cloudRequestReset();return;}if(e.key==='Enter'&&e.target.matches('#cloud-new-password,#cloud-confirm-password')){e.preventDefault();if($('#cloud-recovery-confirm-account')?.checked)void cloudUpdatePassword();return;}if(e.key==='Enter'&&e.target.matches('#cloud-email,#cloud-password')){e.preventDefault();void cloudCredentials('login');return;}if(viewAllowed('sound')&&e.key.toLowerCase()==='m'&&!e.target.closest('input,select,textarea')){e.preventDefault();toggleAudio();return}if(animating){if(e.key==='Escape')window.BOMotion?.skip();return}if(e.key==='Escape'&&!$('#overlay').hidden){closeModal();return}if(e.key==='Tab'&&!$('#overlay').hidden){const els=[...$('.sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(node=>!node.matches(':disabled')&&!node.closest('[hidden],[inert]')&&node.getClientRects().length);if(!els.length)return;const first=els[0],last=els.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.sheet'))){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}if((e.key==='i'||e.key==='I')&&e.target.matches('[data-card][data-context="hand"],[data-card][data-context="deck"]'))inspectCard(e.target.dataset.card,e.target.dataset.context)});
 document.addEventListener('click',captureViewGesture,true);
  document.addEventListener('change',e=>{if(e.target.matches('[data-view-option]')){changeViewOption(e);return}if(e.target.id==='stake-select'&&tutorialActive()){const s=profile.nativeTutorial;if(s.step===3&&e.target.value==='white')void tutorialCommand('select-white',s.seq);else{toast('Choose White Stake for the current lesson.');render();}return;}if(e.target.id==='preferred-language'){changePreferredLanguage(e.target);return}if(e.target.id==='progress-transfer-file'){void readProgressTransferFile(e.target);return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.matches('[data-custom-image-input]')){const file=e.target.files?.[0],kind=e.target.dataset.customImageInput;e.target.value='';if(file)void changeCustomImage(kind,file);return}if(e.target.id==='cloud-recovery-confirm-account'){paintCloud();return;}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='stake-select'){const s=stakeList().find(x=>x.id===e.target.value);if(s&&stakeUnlocked(s)){prefs.stake=s.id;store(SETTINGS,prefs);$('#home-content').innerHTML=renderHomeTab();decorateMoney($('#home-content'))}return}if(e.target.id==='difficulty-select'){setDifficulty(e.target.value);return}if(e.target.id==='collection-kind'&&e.target===$('#collection-kind')&&viewAllowed('collection')){collectionKind=e.target.value;search='';$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-rarity'&&e.target===$('#collection-rarity')&&viewAllowed('collection')){collectionRarity=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-owned'&&e.target===$('#collection-owned')&&viewAllowed('collection')){collectionOwned=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}});
-document.addEventListener('input',e=>{if(e.target.matches('[data-pet-build-input]')){petBuildDraft=e.target.value;return}if(e.target.id==='pet-catalog-search'){petCatalogQuery=e.target.value||'';const q=petCatalogQuery.trim().toLowerCase();let shown=0;document.querySelectorAll('.pet-catalogue .pet-card').forEach(card=>{const hit=!q||(card.dataset.petSearch||'').includes(q);card.hidden=!hit;if(hit)shown++;});const count=document.querySelector('#pet-shop .catalog-controls .count');if(count)count.textContent=viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length});return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.id==='slot-delete-confirm'){const b=document.querySelector('[data-action="slot-confirm-delete"]');if(b)b.disabled=e.target.value!=='DELETE '+e.target.dataset.slot;return}if(e.target.id==='market-stake'){if(!viewAllowed('stockMarket')||e.target!==$('#market-stake'))return;market?.setStake(e.target.value);if(!marketMultiUnlocked())decorateMoney($('#market-payout'));return}if(e.target.id==='reset-confirm-input'){if($('#confirm-reset-progress-button'))$('#confirm-reset-progress-button').disabled=e.target.value!=='RESET';return}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='pet-catalog-search'){if(page!=='home'||tab!=='pet-shop'||playerLevel()<50||!viewAllowed('pets')||e.target!==$('#pet-catalog-search'))return;const input=e.target,start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection,content=$('#home-content');petCatalogQuery=input.value;if(!content)return;content.innerHTML=renderPetShop();const next=$('#pet-catalog-search');if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction||'none')}return}if(e.target.id==='catalog-search'&&e.target===$('#catalog-search')&&viewAllowed('collection')){const start=e.target.selectionStart;search=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));const inp=$('#catalog-search');inp.focus();inp.setSelectionRange(start,start)}});
+document.addEventListener('input',e=>{if(e.target.id==='pet-catalog-search'){petCatalogQuery=e.target.value||'';const q=petCatalogQuery.trim().toLowerCase();let shown=0;document.querySelectorAll('.pet-catalogue .pet-card').forEach(card=>{const hit=!q||(card.dataset.petSearch||'').includes(q);card.hidden=!hit;if(hit)shown++;});const count=document.querySelector('#pet-shop .catalog-controls .count');if(count)count.textContent=viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length});return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.id==='slot-delete-confirm'){const b=document.querySelector('[data-action="slot-confirm-delete"]');if(b)b.disabled=e.target.value!=='DELETE '+e.target.dataset.slot;return}if(e.target.id==='market-stake'){if(!viewAllowed('stockMarket')||e.target!==$('#market-stake'))return;market?.setStake(e.target.value);if(!marketMultiUnlocked())decorateMoney($('#market-payout'));return}if(e.target.id==='reset-confirm-input'){if($('#confirm-reset-progress-button'))$('#confirm-reset-progress-button').disabled=e.target.value!=='RESET';return}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='pet-catalog-search'){if(page!=='home'||tab!=='pet-shop'||playerLevel()<50||!viewAllowed('pets')||e.target!==$('#pet-catalog-search'))return;const input=e.target,start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection,content=$('#home-content');petCatalogQuery=input.value;if(!content)return;content.innerHTML=renderPetShop();const next=$('#pet-catalog-search');if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction||'none')}return}if(e.target.id==='catalog-search'&&e.target===$('#catalog-search')&&viewAllowed('collection')){const start=e.target.selectionStart;search=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));const inp=$('#catalog-search');inp.focus();inp.setSelectionRange(start,start)}});
 function viewAudioPointer(e){if(e.isTrusted&&!surveyViewActive()&&!e.target.closest('#audio-toggle'))unlockAudio()}
 function viewAudioKey(e){if(e.isTrusted&&!surveyViewActive()&&['Enter',' '].includes(e.key)&&e.target.id!=='audio-toggle')unlockAudio()}
 if($('#audio-toggle'))$('#audio-toggle').onclick=event=>{if(viewAllowed('sound'))return nativePlayerButton(event,toggleAudio,'app:audio');};
@@ -6622,7 +6540,7 @@ tableBoot('story');
 if(!storyEndingActive())interest?.start();
 if(market){marketHeartbeat();clearInterval(marketTimer);marketTimer=setInterval(()=>{if(!document.hidden)marketHeartbeat()},1000)}
 if(PT){clearInterval(potionTimer);potionTimer=setInterval(()=>{if(!document.hidden){potionHeartbeat();paintStageB();}},250)}clearInterval(petTimer);petTimer=setInterval(petTick,250);petTick();
-try{document.addEventListener('change',e=>{petCheckFreeText(e.target)});document.addEventListener('keydown',e=>{if(e.target&&e.target.matches&&e.target.matches('[data-pet-build-input]')&&e.key==='Enter'){e.preventDefault();submitPetBuild();}});}catch(_){}
+try{document.addEventListener('change',e=>{petCheckFreeText(e.target)});}catch(_){}
 startStageDPresentation();
  if(cloudCallback.handled)cloudOpen({resume:false});else if(resumeSlotManager)openSaveSlots();
 window.addEventListener('pagehide',()=>{closeCloud();cloudClient?.cancel();});

@@ -5280,6 +5280,7 @@
   "pet.ban.note": "The whole game is locked while the ban is active.",
   "pet.ban.lockedAction": "Playing is locked while the ban is active.",
   "pet.helper.title": "Pet helpers",
+  "pet.strip.label": "Pets",
   "pet.helper.emerald": "Emerald",
   "pet.helper.yanma": "Yanma",
   "pet.helper.tip.interest": "Keep ${amount} and you'll get interest every time.",
