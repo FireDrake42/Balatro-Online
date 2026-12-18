@@ -262,6 +262,20 @@
   // A level reward is a pure gate on a real run: it writes no save key of its own.
   function levelBenefit(s,n) {return !!s&&s.progressionEnabled===true&&Number.isInteger(s.playerLevel)&&s.playerLevel>=n&&s.playerLevel<=100;}
   function rankBenefitRun(s){return modeField(s,'progressionEnabled')&&s.progressionEnabled===true&&!isLabMarked(s)&&!practiceRuns.has(s)&&!tutorialContexts.has(s)&&!(typeof s.seed==='string'&&s.seed.startsWith('BO-TUTORIAL-'));}
+  var CARD_LEVEL_MAX=20;
+  function cardLevelXpReq(level){check(Number.isInteger(level)&&level>=1&&level<=CARD_LEVEL_MAX,'Invalid Card Level.');return Math.ceil(level/3);}
+  function hasCardLevelFields(c){return !!c&&typeof c==='object'&&('cardLevel' in c||'cardXp' in c);}
+  function cardLevelsActive(s){return rankRewardTier(s)>=RANK_PHENOMENAL&&rankBenefitRun(s);}
+  function cardLevelFactor(c){var lv=c&&c.cardLevel||0;return 1+0.05*lv;}
+  function cardScale(c,v){var lv=c&&c.cardLevel||0;if(!lv)return v;return Math.round(v*(100+5*lv)*100)/10000;}
+  function runHasCardLevelFields(s){
+    if(!s||typeof s!=='object')return false;
+    var lists=[s.cards,s.hand,s.drawPile,s.discardPile];
+    for(var list of lists)if(Array.isArray(list)&&list.some(hasCardLevelFields))return true;
+    for(var rows of [s.shop?.items,s.pack?.choices])if(Array.isArray(rows)&&rows.some(function(item){return hasCardLevelFields(item&&item.card);}))return true;
+    var job=s.emeraldWorkshop?.job;
+    return !!job&&(hasCardLevelFields(job.input)||hasCardLevelFields(job.result));
+  }
   function validRankShop(s){
     if(!('rankShop' in s))return true;
     if(!modeField(s,'rankShop')||!rankBenefitRun(s)||!['shop','pack'].includes(s.phase)||!modeField(s,'shop'))return false;
@@ -279,6 +293,7 @@
     const m=frozenInterestReceipt(s);
     check(!m?.rankTier||m.rankTier<=tier,'Rank Interest requires its whole eligible PROFILE.');
     check(!('rankBossSkip' in s)||tier>=RANK_LEGENDARY,'The Legendary Boss choice requires its whole Legendary-rank PROFILE.');
+    check(tier>=RANK_PHENOMENAL||!runHasCardLevelFields(s),'Card Levels require their whole eligible PROFILE.');
     return true;
   }
   function rankRewardWitness(s){
@@ -1259,11 +1274,12 @@
     ['illusion','Illusion','Shop playing cards can have enhancements and Seals.'],['petroglyph','Petroglyph','Go back 1 Ante (minimum Ante 1); permanently lose 1 discard per round.'],['retcon','Retcon','Reroll the next Boss any number of times for $10 each.'],['palette','Palette','Another +1 hand size.'],
     ['negatimic','Negatimic','X2 chance for a Negative Joker to show up.'],['negatomical','Negatomical','X4 chance for a Negative Joker to show up.'],
     ['buggstatic','Buggstatic','X2 chance for a Bug Pack to appear in the shop.'],['buggy_friends','Buggy Friends','X4 chance for a Bug Pack to appear in the shop.'],
+    ['speed_1','Speed I','Run speed ×1.1. This run only.'],['speed_2','Speed II','Run speed ×1.2. This run only.'],['speed_3','Speed III','Run speed ×1.25. This run only.'],
     ['giant_grips','Giant Grips','+2 card selection limit, up to 8 cards. Unlocks 8-card hands.'],
     ['fusion_forge','Fusion Forge','Fused Jokers start at Level 2.'],['echo_chamber','Echo Chamber','Echo cards retrigger one extra time.'],['rune_merchant','Rune Merchant','Runes are twice as likely in the shop and packs.']
   ].map(function (v) { return {id:v[0],name:v[1],description:v[2],price:10}; });
   var voucherById={}; vouchers.forEach(function (v) { voucherById[v.id]=v; });
-  var UPGRADES={negatomical:'negatimic',buggy_friends:'buggstatic',overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
+  var UPGRADES={speed_2:'speed_1',speed_3:'speed_2',negatomical:'negatimic',buggy_friends:'buggstatic',overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
   var tags = [
     ['uncommon','Uncommon Tag','The next shop has a free Uncommon Joker.'],['rare','Rare Tag','The next shop has a free Rare Joker.'],['negative','Negative Tag','The next generated shop Joker is free and Negative.'],
     ['foil','Foil Tag','The next generated shop Joker is free and Foil.'],['holo','Holographic Tag','The next generated shop Joker is free and Holographic.'],['poly','Polychrome Tag','The next generated shop Joker is free and Polychrome.'],
@@ -1424,7 +1440,7 @@
     // A copy is a new physical card: a fresh id keeps id-based selection exact,
     // and the cap keeps endless mode from inflating the deck without bound.
     if(s.cards.length>=58)return false;
-    var copy=clone(last);copy.id=uid(s,'c');copy.mirrored=true;copy.faceDown=false;
+    var copy=clone(last);copy.id=uid(s,'c');copy.mirrored=true;copy.faceDown=false;delete copy.cardLevel;delete copy.cardXp;
     s.cards.push(copy);s.hand.push(copy);sortHand(s);
     if(s.lastResult&&Array.isArray(s.lastResult.lines)&&s.lastResult.lines.length<250)s.lastResult.lines.push('The Mirror: copied '+describeCard(copy)+' into your next hand.');
     recordBossEffect(s,'mirror','copy-card');
@@ -1491,6 +1507,7 @@
   function abilityCount(s,snapshot,event,id) {var n=0;eachAbility(s,snapshot,event,function(j){if(j.id===id)n++;});return n;}
   function abilityLabel(b) {var name=jokerById[b.ability.id].name;return b.copied?jokerById[b.source.id].name+' → '+name:name;}
   function owned(s,id) {return !!s.vouchers[id];}
+  function runSpeed(s) {return s&&s.vouchers?(owned(s,'speed_3')?1.25:owned(s,'speed_2')?1.2:owned(s,'speed_1')?1.1:1):1;}
   function activeBoss(s,id) {return s.blindIndex===2 && s.phase==='play' && s.bossId===id && !s.bossDisabled && !has(s,'chicot') && !potionBossSuppressed(s);}
   // Pure legacy lookup: missing HP means the original 3, never write it during
   // queries/hydration. Present malformed HP fails closed instead of healing.
@@ -2110,12 +2127,21 @@
       check(!('studyDown' in c)||c.studyDown===true,'Invalid saved Study debuff.');
       return c.studyQ+'.'+c.studyTier+'.'+c.studyChips+(c.studyDown===true?'d':'');
     }
-    function marks(c){var bits=(zap(c)?8:0)+cardLayerBits(c)+16*(hue(c)+1)+256*sagaCardBits(c);return study?bits+'|'+studyKey(c):bits;}
+    function levelKey(c){
+      if(!hasCardLevelFields(c))return '';
+      check('cardLevel' in c&&'cardXp' in c,'Invalid saved Card Level.');
+      check(Number.isInteger(c.cardLevel)&&c.cardLevel>=1&&c.cardLevel<=CARD_LEVEL_MAX,'Invalid saved Card Level.');
+      check(Number.isInteger(c.cardXp)&&c.cardXp>=0,'Invalid saved Card Level.');
+      if(c.cardLevel>=CARD_LEVEL_MAX)check(c.cardXp===0,'Invalid saved Card Level.');
+      else check(c.cardXp<cardLevelXpReq(c.cardLevel+1),'Invalid saved Card Level.');
+      return c.cardLevel+'.'+c.cardXp;
+    }
+    function marks(c){var bits=(zap(c)?8:0)+cardLayerBits(c)+16*(hue(c)+1)+256*sagaCardBits(c),lv=levelKey(c);return (study?bits+'|'+studyKey(c):bits)+(lv?'|L'+lv:'');}
     var marked=colourful?new Map():null,used=colourful?new Set():null;
     if(Array.isArray(s.cards))for(var c of s.cards){var bits=marks(c);if(colourful||bits){var id=String(c.id);if(!marked)marked=new Map();check(!colourful||!marked.has(id),'Duplicate canonical Colourful Deck card.');marked.set(id,bits);}}
     for(var pile of [s.hand,s.drawPile,s.discardPile])if(Array.isArray(pile))for(var c of pile)if(c){var id=String(c.id);if(colourful){check(marked.has(id)&&!used.has(id),'Unknown or duplicate Colourful Deck pile card.');used.add(id);}check(marks(c)===(marked?.get(id)||0),'Mismatched Zap, colour or modifier layers across RUN card piles.');}
-    for(var rows of [s.shop?.items,s.pack?.choices])if(Array.isArray(rows))for(var item of rows)marks(item?.card);
-    var job=s.emeraldWorkshop?.job;if(job){check(hue(job.input)===hue(job.result)&&sagaCardBits(job.input)===sagaCardBits(job.result),'Mismatched reserved playing-card layers.');check(!colourful||!marked.has(String(job.input?.id)),'Duplicated reserved Colourful Deck card.');}
+    for(var rows of [s.shop?.items,s.pack?.choices])if(Array.isArray(rows))for(var item of rows){check(!hasCardLevelFields(item?.card),'New playing cards start without Card Levels.');marks(item?.card);}
+    var job=s.emeraldWorkshop?.job;if(job){check(hue(job.input)===hue(job.result)&&sagaCardBits(job.input)===sagaCardBits(job.result)&&levelKey(job.input)===levelKey(job.result),'Mismatched reserved playing-card layers.');check(!colourful||!marked.has(String(job.input?.id)),'Duplicated reserved Colourful Deck card.');}
     var result=s.lastResult;if(result&&typeof result==='object'&&'colourfulPairs' in result)check(colourful&&modeField(result,'colourfulPairs')&&interestNat(result.colourfulPairs,3)&&result.colourfulPairs>0,'Invalid saved Complementary Pair result.');
   }
   function goldClock(t){
@@ -2415,7 +2441,7 @@
     if(s.colourfulDeck?.version===1){var dice={rng:hash('colourful-card-v1|'+c.id+'|'+s.seed)};if(int(dice,3)===0)c.colourfulHue=COLOURFUL_HUES[int(dice,6)];}
     return studyAssign(s,c);
   }
-  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;delete d.studyDown;if(s&&s.deckId==='krill')d.edition=krillNegativeEdition(s,'card',d.edition);return d;}
+  function copyCard(s,c) {var d=clone(c);d.id=uid(s,'c');delete d.debuffed;delete d.faceDown;delete d.studyDown;delete d.cardLevel;delete d.cardXp;if(s&&s.deckId==='krill')d.edition=krillNegativeEdition(s,'card',d.edition);return d;}
   function addCard(s,c,where) {s.cards.push(c);if(where==='hand')s.hand.push(c);else s.drawPile.push(c);s.jokers.forEach(function(j){if(j.id==='hologram'&&isJokerActive(j))j.counter+=0.25;});}
   function destroyCards(s,cards) {var ids={};cards.forEach(function(c){ids[c.id]=true;s.jokers.forEach(function(j){if(!isJokerActive(j))return;if(j.id==='glass_joker'&&c.enhancement==='glass')j.counter+=0.75;if(j.id==='canio'&&face(s,c))j.counter+=1;});});['cards','hand','drawPile','discardPile'].forEach(function(k){s[k]=s[k].filter(function(c){return !ids[c.id];});});pruneSagaLinks(s);}
   function retargetIdol(s,j) {var candidates=s.cards.filter(function(c){return c.enhancement!=='stone';}),target=candidates.length?pick(s,candidates):{rank:14,suit:'S'};j.targetRank=target.rank;j.targetSuit=target.suit;}
@@ -3274,7 +3300,7 @@
       case 'midas_mask':scored.forEach(function(c){if(!c.debuffed&&face(s,c)&&canSetNativeCardModifier(c,'enhancement',modifierCap))c.enhancement='gold';});break;
       case 'vampire':scored.forEach(function(c){if(c.debuffed)return;if(c.enhancement){c.enhancement=null;j.counter+=0.1;}if(c.paper){delete c.paper;j.counter+=0.1;}});break;
     }});
-    const combo=wigglerCombo(s,cards),extraPass=combo?[]:null,ordinals=combo?[]:null;
+    const combo=wigglerCombo(s,cards),extraPass=combo?[]:null,ordinals=combo?[]:null,levelOn=cardLevelsActive(s);
     const penguins=count(s,'penguin'),pokeys=count(s,'pokey'),cata=has(s,'cataquack')?[]:null;
     const physical=(pokeys||cata||cards.some(c=>c.sagaThorn))?s.hand.filter(c=>cards.includes(c)):cards;
     var h=HANDS[r.key],realLv=s.levels[r.key]-1,levelPenalty=activeBoss(s,'planthopper')&&s.deckId!=='yanma'?4:0,lv=Math.max(0,realLv-levelPenalty);
@@ -3343,35 +3369,36 @@
       var scoringRow=frenzyContext||eel||practiceRuns.has(s)?{cardId:c.id,firstTrigger:scoringTriggers+1,triggers:0}:null;if(scoringRow)scoringCards.push(scoringRow);
        function trigger(t){
         if(scoringRow){check(scoringTriggers<Number.MAX_SAFE_INTEGER,'Physical scoring-trigger count is exhausted.');scoringTriggers++;scoringRow.triggers++;}
-        var label=(RANK_NAMES[c.rank]||c.rank)+' '+SUIT_NAMES[c.suit]+(t?' retrigger':'');var baseChips=c.enhancement==='stone'?(newBoss==='quartz_sieve'?40:50):rankChips(c);if(c.enhancement==='stone'&&newBoss==='quartz_sieve')bossScore('stone-chip-loss','Stone starts at 40 base Chips');
+        var label=(RANK_NAMES[c.rank]||c.rank)+' '+SUIT_NAMES[c.suit]+(levelOn&&c.cardLevel?' Lv'+c.cardLevel:'')+(t?' retrigger':'');var baseChips=c.enhancement==='stone'?(newBoss==='quartz_sieve'?40:50):rankChips(c);if(c.enhancement==='stone'&&newBoss==='quartz_sieve')bossScore('stone-chip-loss','Stone starts at 40 base Chips');
         if(eel){
           if(!c.zapped&&random(s)<zapChance){c.zapped=true;lines.push('Eelecktrik Joker: '+label+' Zapped');}
           if(c.zapped){baseChips/=2;if(!electricActive)charge=Math.min(CHARGE_CAP,charge+baseChips*CHARGE_SCALE);}
           if(!electricActive&&charge===CHARGE_CAP&&chargeTrigger===null)chargeTrigger=scoringTriggers;
         }
+        if(levelOn)baseChips=cardScale(c,baseChips);
         if(c===firstLive&&t===0){bossScore('card-chip-loss','−'+baseChips+' base Chips from '+label);baseChips=0;}
         if(activeBoss(s,'blind_spot')&&scoredIndex===0&&t===0){var halved=Math.max(1,Math.floor(baseChips/2));if(halved!==baseChips)bossScore('blind-spot','first scoring card base Chips halved');baseChips=halved;}
          if(gears&&baseChips>1){var gearLoss=Math.min(4,baseChips-1);baseChips-=gearLoss;bossScore('late-card-chip-loss','−'+gearLoss+' base Chips from '+label);}
            C(baseChips,label);
-          if(c.sagaIce)C([5,10,30][c.sagaIce.stage-1],['Ice','Packed Ice','Frozen'][c.sagaIce.stage-1]);
+          if(c.sagaIce)C(levelOn?cardScale(c,[5,10,30][c.sagaIce.stage-1]):[5,10,30][c.sagaIce.stage-1],['Ice','Packed Ice','Frozen'][c.sagaIce.stage-1]);
          if(roundBoss==='carbon_plate'&&t>0&&c.bonusChips&&s.deckId!=='yanma')bossScore('permanent-chip-limit','no permanent bonus Chips on '+label);
-         else C(c.bonusChips||0,'Permanent bonus');
-        if(c.studyChips){if(roundBoss==='carbon_plate'&&t>0){if(!c.bonusChips)bossScore('permanent-chip-limit','no permanent bonus Chips on '+label);}else C(c.studyChips,'Study');}
-        if(c.studyTier)M(STUDY_TIER_MULT[c.studyTier]||0,'Study '+STUDY_TIER_NAMES[c.studyTier]);
-        if(c.enhancement==='bonus'){if(newBoss==='ribbon_press')bossScore('bonus-chip-loss','Bonus gives +18 Chips');C(newBoss==='ribbon_press'?18:30,'Bonus');}
-        if(c.enhancement==='chitin')C(40,'Chitin');
-         if(c.enhancement==='mult'){if(newBoss==='chalk_mill')bossScore('card-mult-loss','Mult card gives +2 Mult');M(newBoss==='chalk_mill'?2:4,'Mult card');}if(c.enhancement==='glass'){if(roundBoss==='faultline'&&mult>0)bossScore('glass-mult-loss','Glass gives ×1.65 Mult');if(activeBoss(s,'brittle'))bossScore('brittle-glass','Glass gives ×1.2 Mult');X(roundBoss==='faultline'?1.65:activeBoss(s,'brittle')?1.2:2,'Glass');}
-        if(c.enhancement==='lucky'){var lucky=false;if(favorableChance(s,5)){if(newBoss==='star_thimble')bossScore('lucky-mult-loss','Lucky gives +15 Mult');M(newBoss==='star_thimble'?15:20,'Lucky');lucky=true;}if(favorableChance(s,15)){addMoney(s,20);lines.push('Lucky: +$20');lucky=true;}if(lucky)s.jokers.forEach(function(j){if(j.id==='lucky_cat'&&isJokerActive(j))j.counter+=0.25;});}
-        if(c.enhancement==='mosaic'){var distinct=SUITS.filter(function(su){return scored.some(function(x){return !x.debuffed&&suit(x,su,s);});}).length;if(distinct){C(8*distinct,'Mosaic');M(2*distinct,'Mosaic');}}
-        if(c.enhancement==='cursed'){X(2.5,'Cursed');if(s.money>=1){addMoney(s,-1);lines.push('Cursed: −$1');}}
-        if(c.seal==='silver'){C(15,'Silver Seal');M(1,'Silver Seal');}
-        if(c.paper){if(newBoss==='mica_vault')bossScore('paper-chip-loss','Paper gives +12 Chips');C(newBoss==='mica_vault'?12:20,'Paper');mult=finite(mult-3);lines.push('Paper −3 Mult');}
-        if(c.seal==='gold'){var goldPay=newBoss==='gold_gutter'?2:3;if(goldPay===2)bossScore('gold-seal-loss','Gold Seal pays $2');addMoney(s,goldPay);lines.push('Gold Seal: +$'+goldPay);}
-        if(c.edition==='foil'){if(newBoss==='silver_rain')bossScore('card-foil-loss','playing-card Foil gives +35 Chips');C(newBoss==='silver_rain'?35:50,'Foil');}
-         if(c.edition==='holo'){if(roundBoss==='milkglass')bossScore('card-holo-loss','playing-card Holographic gives +4 Mult');M(roundBoss==='milkglass'?4:10,'Holographic');}
-        if(c.edition==='poly'){if(roundBoss==='dimmer'&&mult>0)bossScore('card-poly-loss','playing-card Polychrome gives ×1.2 Mult');X(roundBoss==='dimmer'?1.2:1.5,'Polychrome');}
-        if(c.edition==='ghost'){C(40,'Ghost');M(5,'Ghost');}
-        for(var layer=0;layer<layers;layer++)X(5,'Emerald');
+         else C(levelOn?cardScale(c,c.bonusChips||0):c.bonusChips||0,'Permanent bonus');
+        if(c.studyChips){if(roundBoss==='carbon_plate'&&t>0){if(!c.bonusChips)bossScore('permanent-chip-limit','no permanent bonus Chips on '+label);}else C(levelOn?cardScale(c,c.studyChips):c.studyChips,'Study');}
+        if(c.studyTier)M(levelOn?cardScale(c,STUDY_TIER_MULT[c.studyTier]||0):STUDY_TIER_MULT[c.studyTier]||0,'Study '+STUDY_TIER_NAMES[c.studyTier]);
+        if(c.enhancement==='bonus'){var bonusChips=newBoss==='ribbon_press'?18:30;if(newBoss==='ribbon_press')bossScore('bonus-chip-loss','Bonus gives +18 Chips');C(levelOn?cardScale(c,bonusChips):bonusChips,'Bonus');}
+        if(c.enhancement==='chitin')C(levelOn?cardScale(c,40):40,'Chitin');
+         if(c.enhancement==='mult'){var multCard=newBoss==='chalk_mill'?2:4;if(newBoss==='chalk_mill')bossScore('card-mult-loss','Mult card gives +2 Mult');M(levelOn?cardScale(c,multCard):multCard,'Mult card');}if(c.enhancement==='glass'){var glassMult=roundBoss==='faultline'?1.65:activeBoss(s,'brittle')?1.2:2;if(roundBoss==='faultline'&&mult>0)bossScore('glass-mult-loss','Glass gives ×1.65 Mult');if(activeBoss(s,'brittle'))bossScore('brittle-glass','Glass gives ×1.2 Mult');X(levelOn?cardScale(c,glassMult):glassMult,'Glass');}
+        if(c.enhancement==='lucky'){var lucky=false;if(favorableChance(s,5)){var luckyMult=newBoss==='star_thimble'?15:20;if(newBoss==='star_thimble')bossScore('lucky-mult-loss','Lucky gives +15 Mult');M(levelOn?cardScale(c,luckyMult):luckyMult,'Lucky');lucky=true;}if(favorableChance(s,15)){var luckyPay=levelOn?Math.floor(cardScale(c,20)):20;addMoney(s,luckyPay);lines.push('Lucky: +$'+luckyPay);lucky=true;}if(lucky)s.jokers.forEach(function(j){if(j.id==='lucky_cat'&&isJokerActive(j))j.counter+=0.25;});}
+        if(c.enhancement==='mosaic'){var distinct=SUITS.filter(function(su){return scored.some(function(x){return !x.debuffed&&suit(x,su,s);});}).length;if(distinct){C(levelOn?cardScale(c,8*distinct):8*distinct,'Mosaic');M(levelOn?cardScale(c,2*distinct):2*distinct,'Mosaic');}}
+        if(c.enhancement==='cursed'){X(levelOn?cardScale(c,2.5):2.5,'Cursed');if(s.money>=1){addMoney(s,-1);lines.push('Cursed: −$1');}}
+        if(c.seal==='silver'){C(levelOn?cardScale(c,15):15,'Silver Seal');M(levelOn?cardScale(c,1):1,'Silver Seal');}
+        if(c.paper){var paperChips=newBoss==='mica_vault'?12:20;if(newBoss==='mica_vault')bossScore('paper-chip-loss','Paper gives +12 Chips');C(levelOn?cardScale(c,paperChips):paperChips,'Paper');mult=finite(mult-3);lines.push('Paper −3 Mult');}
+        if(c.seal==='gold'){var goldPay=newBoss==='gold_gutter'?2:3;if(goldPay===2)bossScore('gold-seal-loss','Gold Seal pays $2');var goldScaled=levelOn?Math.floor(cardScale(c,goldPay)):goldPay;addMoney(s,goldScaled);lines.push('Gold Seal: +$'+goldScaled);}
+        if(c.edition==='foil'){var foilChips=newBoss==='silver_rain'?35:50;if(newBoss==='silver_rain')bossScore('card-foil-loss','playing-card Foil gives +35 Chips');C(levelOn?cardScale(c,foilChips):foilChips,'Foil');}
+         if(c.edition==='holo'){var holoMult=roundBoss==='milkglass'?4:10;if(roundBoss==='milkglass')bossScore('card-holo-loss','playing-card Holographic gives +4 Mult');M(levelOn?cardScale(c,holoMult):holoMult,'Holographic');}
+        if(c.edition==='poly'){var polyMult=roundBoss==='dimmer'?1.2:1.5;if(roundBoss==='dimmer'&&mult>0)bossScore('card-poly-loss','playing-card Polychrome gives ×1.2 Mult');X(levelOn?cardScale(c,polyMult):polyMult,'Polychrome');}
+        if(c.edition==='ghost'){C(levelOn?cardScale(c,40):40,'Ghost');M(levelOn?cardScale(c,5):5,'Ghost');}
+        for(var layer=0;layer<layers;layer++)X(levelOn?cardScale(c,5):5,'Emerald');
         if(potion.cardMult)M(potion.cardMult,'Mult Potion');if(potion.cardChips)C(potion.cardChips,'Chips Potion');
          var baseCrit=permanent+potion.baseCritChance;if(baseCrit&&favorableChance(s,1/baseCrit,()=>critOdds(permanent,potion.baseCritChance))){cardCrit=true;CRIT(c,(permanent?(s.deckId==='critical'?'Critical Deck':(permanent===.02?'Level 53':'Level 32'))+(potion.baseCritChance?' + Potion':''):potion.gamingHP!==null?'Gaming Potion':'Critical Potion')+' CRIT!');}
         eachAbility(s,bindings,'scored',function(j,b){var ranked=c.enhancement!=='stone',label=abilityLabel(b);
@@ -3448,15 +3475,23 @@
        cata.sort((a,b)=>physical.indexOf(a)-physical.indexOf(b));
        if(cata.every((c,i)=>c.enhancement===['lucky','gold','mult'][i]))for(const j of s.jokers)if(j.id==='cataquack'&&isJokerActive(j)&&j.counter<SAGA_STEP_MAX){j.counter++;lines.push('Cataquack: +5 permanent Mult');}
      }
+    if(levelOn)scored.forEach(function(c,scoredIndex){
+      if(c.debuffed||scoredIndex>=spittleLimit)return;
+      var lv=c.cardLevel||0;if(lv>=CARD_LEVEL_MAX)return;
+      var xp=(c.cardXp||0)+1,need=cardLevelXpReq(lv+1),rose=false;
+      if(xp>=need){lv++;xp=0;rose=true;}
+      c.cardLevel=lv;c.cardXp=lv>=CARD_LEVEL_MAX?0:xp;
+      if(rose)lines.push(describeCard(c).split('\n')[0]+' reached Lv'+lv+'.');
+    });
     var lowestHeld=held.filter(function(c){return c.enhancement!=='stone';}).reduce(function(low,c){return !low||c.rank<=low.rank?c:low;},null);
     var aphidOff=activeBoss(s,'aphid');if(aphidOff&&held.length){r.bossTriggered=true;bugScore('aphid','held-effects-off','held cards have no effect');}
     held.forEach(function(c){if(aphidOff||c.debuffed)return;var repeats=(c.seal==='red'&&!activeBoss(s,'thrips')?1:0)+abilityCount(s,bindings,'heldRetrigger','mime'),eligible=false;
       for(var t=0;t===0||eligible&&t<=repeats;t++){
         // A held repeat queue exists only if an initial effect actually fired.
         // Failed Parking rolls alone do not unlock Red Seal / Mime reroll attempts.
-         if(c.enhancement==='steel'){if(roundBoss==='cold_seat'&&mult>0)bossScore('steel-mult-loss','Held Steel gives ×1.25 Mult');X(roundBoss==='cold_seat'?1.25:1.5,'Held Steel');eligible=true;}
-         if(c.enhancement==='chitin'){M(1,'Held Chitin');eligible=true;}
-         if(c.sagaIce?.stage===3){X(1.10,'Held Frozen');eligible=true;}
+         if(c.enhancement==='steel'){var steelMult=roundBoss==='cold_seat'?1.25:1.5;if(roundBoss==='cold_seat'&&mult>0)bossScore('steel-mult-loss','Held Steel gives ×1.25 Mult');X(levelOn?cardScale(c,steelMult):steelMult,'Held Steel');eligible=true;}
+         if(c.enhancement==='chitin'){M(levelOn?cardScale(c,1):1,'Held Chitin');eligible=true;}
+         if(c.sagaIce?.stage===3){X(levelOn?cardScale(c,1.10):1.10,'Held Frozen');eligible=true;}
         eachAbility(s,bindings,'held',function(j,b){var label=abilityLabel(b);
           if(j.id==='raised_fist'&&c===lowestHeld){M(2*rankChips(c),label);eligible=true;}
           if(j.id==='baron'&&c.enhancement!=='stone'&&c.rank===13){X(PER_CARD_JOKER.baron.xmult,label);eligible=true;}
@@ -3888,10 +3923,10 @@
     // Held-card end-of-round triggers resolve before expiry (the foundation
     // records Gold money in payout lines), unlike cash-out Joker dollar bonuses.
     var roundEndBindings=captureJokerBindings(s),mimes=abilityCount(s,roundEndBindings,'roundEnd','mime');
-    var goldRestricted=false,blueRestricted=false;
+    var goldRestricted=false,blueRestricted=false,levelOn=cardLevelsActive(s);
     s.hand.forEach(function(c){if(c.debuffed)return;var triggers=1+(c.seal==='red'?1:0)+mimes;
-      if(c.enhancement==='gold'){if(lockbox&&triggers>1)goldRestricted=true;pay('Held Gold card',3*(lockbox?1:triggers));}
-      if(c.seal==='green')pay('Held Green Seal',triggers);
+      if(c.enhancement==='gold'){if(lockbox&&triggers>1)goldRestricted=true;var goldBase=3*(lockbox?1:triggers);pay('Held Gold card',levelOn?cardScale(c,goldBase):goldBase);}
+      if(c.seal==='green')pay('Held Green Seal',levelOn?cardScale(c,triggers):triggers);
       if(c.seal==='blue'&&s.lastResult.key){if(siding){blueRestricted=true;return;}var p=planets.find(function(p){return p.hand===s.lastResult.key;});for(var t=0;t<triggers;t++)addConsumable(s,p.id);}
     });
     if(goldRestricted)note(s,'The Lockbox: held Gold payouts did not retrigger.');
@@ -4608,13 +4643,14 @@
     if(c.studyChips)lines.push('Study: +'+c.studyChips+' permanent Chips when scored.');
     if(c.studyTier)lines.push('Study colour '+STUDY_TIER_NAMES[c.studyTier]+': +'+STUDY_TIER_MULT[c.studyTier]+' Mult when scored.');
     if(c.studyDown)lines.push('Study: answered wrong this round; it does not score until the next round.');
+    if(c.cardLevel)lines.push('Card Level '+c.cardLevel+': +'+(5*c.cardLevel)+'% card effects. '+(c.cardLevel>=CARD_LEVEL_MAX?'Max level.':(c.cardXp||0)+'/'+cardLevelXpReq(c.cardLevel+1)+' XP to next level.'));
     return lines.join('\n');
   }
-  const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,runes:runes,fusions:FUSION_RECIPES,fuseJokers:fuseJokers,fusionCost:fusionCost,vouchers:vouchers,shopEditionOdds:shopEditionOdds,editionRank:editionRank,editionRollTable:editionRollTable,editionRollPreview:editionRollPreview,applyEdition:applyEdition,edition:edition,editionWeights:editionWeights,bosses:bosses,packs:PACKS,curses:CURSES,booster:BOOSTER_DEF,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
+  const api={version:1,decks:decks,playableDecks:playableDecks,colourfulHues:COLOURFUL_HUES,startingHandKeys:startingHandKeys,stakes:stakes,jokers:jokers,tags:tags,planets:planets,tarots:tarots,spectrals:spectrals,runes:runes,fusions:FUSION_RECIPES,fuseJokers:fuseJokers,fusionCost:fusionCost,vouchers:vouchers,runSpeed:runSpeed,shopEditionOdds:shopEditionOdds,editionRank:editionRank,editionRollTable:editionRollTable,editionRollPreview:editionRollPreview,applyEdition:applyEdition,edition:edition,editionWeights:editionWeights,bosses:bosses,packs:PACKS,curses:CURSES,booster:BOOSTER_DEF,enhancements:clone(ENHANCEMENTS),editions:clone(EDITIONS),seals:clone(SEALS),hands:clone(HANDS),
     readWorld:readWorld,worldRecord:worldRecord,isBossRush:isBossRush,isKartRun:isKartRun,hasKartMarker:hasKartMarker,kartOpen:kartOpen,kartLive:kartLive,kartGrid:kartGrid,kartGo:atomic(kartGo),kartTime:atomic(kartTime),kartPassiveClock:kartPassiveClock,kartSpeedSource:kartSpeedSource,kartSaleBlocked:kartSaleBlocked,retireBlockedKart:atomic(retireBlockedKart),kartFinishBonus:kartFinishBonus,kartListedOdds:kartListedOdds,lapVoucherBlocked:lapVoucherBlocked,raceCash:raceCash,
     achievements:[{id:'first_blind',name:'First Blind',description:'Win a Blind.'},{id:'ante_eight',name:'Eight Antes',description:'Defeat the Ante 8 Boss.'}],
     adderChips:adderChips,adderHidden:ADDER_HIDDEN,canSellPotion:canSellPotion,sellPotion:atomic(sellPotion),cookieJokerUids:cookieJokerUids,cookieClick:atomic(cookieClick),isSagaJoker:function(id){return SAGA_IDS.has(id);},cofferCoins:cofferCoins,sagaCardLayers:sagaCardLayers,honeyStock:honeyStock,canSellHoney:canSellHoney,sellHoney:atomic(sellHoney),selectionGroup:selectionGroup,canMoveHandCard:canMoveHandCard,moveHandCard:atomic(moveHandCard),
-    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,studyQuiz:studyQuiz,studyCheck:studyCheck,studyTierMult:function(t){return STUDY_TIER_MULT[t]||0;},studyBank:studyQuestions,studyTitle:studyTitle,frenzyInfo:frenzyInfo,describeCard:describeCard,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,yanmaJokerDescription:yanmaDescription,jokerDescription:function(s,j){var d=jokerById[j&&j.id]||j;return s&&s.deckId==='yanma'?yanmaDescription(s,d):(d&&d.description);},jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
+    isLabMarked:isLabMarked,jokerRunScaling:jokerRunScaling,validateRunVersion:validateRunVersion,validateRunMode:validateRunMode,validateJokerEvolution:validateJokerEvolution,validateRunEvolution:validateRunEvolution,evolutionInfo:evolutionInfo,simulate:simulate,validateDeckProfile:validateDeckProfile,deckDescription:deckDescription,withPokerEvents:withPokerEvents,withTutorialPolicy:withTutorialPolicy,prepareTutorial:atomic(prepareTutorial),newRun:newRun,evaluate:evaluate,preview:preview,selectionLimit:selectionLimit,blindInfo:blindInfo,studyQuiz:studyQuiz,studyCheck:studyCheck,studyTierMult:function(t){return STUDY_TIER_MULT[t]||0;},studyBank:studyQuestions,studyTitle:studyTitle,frenzyInfo:frenzyInfo,describeCard:describeCard,cardLevelMax:CARD_LEVEL_MAX,cardLevelXpReq:cardLevelXpReq,cardLevelFactor:cardLevelFactor,cardScale:cardScale,cardLevelsActive:cardLevelsActive,summary:summary,isJokerActive:isJokerActive,isBugJoker:isBugJoker,jokerScaling:jokerScaling,perCardJoker:PER_CARD_JOKER,yanmaJokerDescription:yanmaDescription,jokerDescription:function(s,j){var d=jokerById[j&&j.id]||j;return s&&s.deckId==='yanma'?yanmaDescription(s,d):(d&&d.description);},jokerCounterStart:jokerCounterStart,orbitalTarget:orbitalTarget,orbitalLevels:ORBITAL_LEVELS,isJokerCoinLocked:isJokerCoinLocked,creditLimit:creditLimit,currencyInfo:currencyInfo,goldState:goldState,withGoldClock:withGoldClock,ownsStageBProvider:function(s,id){return RUN_CURRENCIES.some(function(row){return row.id===id&&physicalJoker(s,row.joker);});},isPracticeJoker:isPracticeJoker,cardModifierCap:cardModifierCap,cardModifierCount:cardModifierCount,canSetNativeCardModifier:canSetNativeCardModifier,validCardModifiers:validCardModifiers,validRunCardLayers:validRunCardLayers,hasStageDData:hasStageDData,validStageDData:validStageDData,dialgaInfo:dialgaInfo,canActivateDialga:canActivateDialga,activateDialga:stageDAction(activateDialga),settleDialga:stageDAction(settleDialga),watchAd:stageDAction(watchAd),ownsMusicJoker:function(s){return liveStageD(s)&&physicalJoker(s,'music_joker');},xpMultiplier:xpMultiplier,bossRerollCost:bossRerollCost,purchaseQuote:purchaseQuote,shopOfferQuote:shopOfferQuote,withBankrollSource:withBankrollSource,validateBankrollPair:validateBankrollPair,mothimHP:mothimHP,canMothimAttack:canMothimAttack,copyInfo:copyInfo,probabilityInfo:probabilityInfo,copyCompatibility:clone(COPY_COMPATIBILITY),
     setHandSort:atomic(setHandSort),setLevel10Deal:atomic(setLevel10Deal),setPotionState:atomic(setPotionState),drinkPotion:atomic(drinkPotion),setCoinUnlocks:atomic(setCoinUnlocks),setPlayerLevel:atomic(setPlayerLevel),disableBossOnce:atomic(disableBossOnce),rankBossSkip:atomic(armRankBossSkip),rankBossSkipState:rankBossSkipState,mothimAttack:atomic(mothimAttack),startBlind:atomic(startBlind),skipBlind:atomic(skipBlind),play:yanmaAtomicPlay,discard:atomic(discard),cashout:atomic(cashout),buyFood:atomic(buyFood),buy:atomic(buy),buyUse:atomic(buyUse),reroll:atomic(reroll),buyVoucher:atomic(buyVoucher),openPack:atomic(openPack),openPendingTagPack:atomic(openPendingTagPack),choosePack:atomic(choosePack),sellJoker:atomic(sellJoker),moveJoker:atomic(moveJoker),useConsumable:atomic(useConsumable),sellConsumable:atomic(sellConsumable),abandon:atomic(abandon),continueRun:atomic(continueRun),leaveShop:atomic(leaveShop),nextRound:atomic(leaveShop),rerollBoss:atomic(rerollBoss),sellValue:sellValue,
     moneyInterestEstimate:moneyInterestEstimate,bankrollInterestEstimate:bankrollInterestEstimate,interestAtCap:interestAtCap,momentumStatus:momentumStatus,momentumFreeReroll:momentumFreeReroll,
     coverage:{decks:decks.length,jokers:jokers.length,tarots:tarots.length,planets:planets.length,spectrals:spectrals.length,vouchers:vouchers.length,tags:tags.length,bosses:bosses.length,stakes:stakes.length,stickers:3},
