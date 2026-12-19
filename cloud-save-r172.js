@@ -268,17 +268,21 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   if(!bankIsObject(history))return bankCache;
   let m=bankHistoryCache.get(history);if(!m){m=new Map();bankHistoryCache.set(history,m)}return m;
  }
+ function bankScope(history){return bankIsObject(history)?'':history===null||history===undefined?'|none':'|'+typeof history}
  function bankCached(key,raw,history){
-  const b=bankBuckets(key,history).get(key+(bankIsObject(history)?'':'|'+typeof history));
+  const b=bankBuckets(key,history).get(key+bankScope(history));
   return b&&b.has(raw)?b.get(raw):undefined;
  }
  function bankRemember(key,raw,history,json){
-  const k=key+(bankIsObject(history)?'':'|'+typeof history),m=bankBuckets(key,history);
+  const k=key+bankScope(history),m=bankBuckets(key,history);
   let b=m.get(k);if(!b){b=new Map();m.set(k,b)}
   if(b.size>=BANK_CACHE_LIMIT)b.delete(b.keys().next().value);
   b.set(raw,json);
  }
- function clearBankCache(){bankCache.clear()}
+ const mirrorCache=new Map();
+ function clearBankCache(){bankCache.clear();mirrorCache.clear();auxLast=null}
+ function mirrorCached(profileRaw,runRaw){const b=mirrorCache.get(profileRaw);return !!(b&&b.has(runRaw))}
+ function mirrorRemember(profileRaw,runRaw){let b=mirrorCache.get(profileRaw);if(!b){b=new Set();mirrorCache.set(profileRaw,b)}if(b.size>=8)b.delete(b.values().next().value);b.add(runRaw);if(mirrorCache.size>8)mirrorCache.delete(mirrorCache.keys().next().value)}
  function checkedBank(key,raw,history){check(KEYS.includes(key)||sessionKey(key),'Unsupported recovery bank.');if(raw===null){check(KEYS.includes(key),'A survey session cannot be null.');return null;}
   const __hit=bankCached(key,raw,history);
   if(__hit!==undefined)return JSON.parse(__hit);
@@ -286,10 +290,10 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   if(!Object.isFrozen(value)){try{bankRemember(key,raw,history,JSON.stringify(value))}catch(_){}}
   return value;
  }
- function validateBank(key,raw,history){const __hit=bankCached(key,raw,history);if(__hit!==undefined)return JSON.parse(__hit);const value=checkedBank(key,raw,history);return value===null?null:copy(value);}
+ function validateBank(key,raw,history,validateOnly){const __hit=bankCached(key,raw,history);if(__hit!==undefined)return validateOnly?true:JSON.parse(__hit);const value=checkedBank(key,raw,history);if(value===null)return null;return validateOnly?true:copy(value);}
  // Source-inclusive native journal ONLY. Generic Cloud/profile/RUN validation
  // above/below remains self-contained and never consults a physical daily bank.
- function nativeAuxBanks(image,history){fields(image,KEYS,'native source image');check(Object.keys(image).length===KEYS.length&&KEYS.every(k=>own(image,k)),'Incomplete native source image.');for(const key of KEYS)checkedBank(key,image[key],history);check(image[PROFILE]!==null,'Native source needs a confirmed profile.');const known=(key)=>history&&nativeHistoryReader?.(image[key],key,history),profile=known(PROFILE)||json(image[PROFILE],'native source profile'),run=image[RUN]===null?null:known(RUN)||json(image[RUN],'native source run');validateMirrors(profile,run,history);return {profile,run};}
+ function nativeAuxBanks(image,history){fields(image,KEYS,'native source image');check(Object.keys(image).length===KEYS.length&&KEYS.every(k=>own(image,k)),'Incomplete native source image.');const pRaw=image[PROFILE],rRaw=image[RUN],known=(key)=>history&&nativeHistoryReader?.(image[key],key,history),mirrored=mirrorCached(pRaw,rRaw);let profile=null,run=null;for(const key of KEYS){let value;if(mirrored&&key===PROFILE)value=known(PROFILE)||json(pRaw,'native source profile');else if(mirrored&&key===RUN)value=rRaw===null?null:known(RUN)||json(rRaw,'native source run');else value=checkedBank(key,image[key],history);if(key===PROFILE)profile=value;else if(key===RUN)run=value;}check(profile!==null,'Native source needs a confirmed profile.');if(!mirrored){if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateMirrorCross(profile,run,history);mirrorRemember(pRaw,rRaw);}return {profile,run};}
  function nativeAuxSlot(raw){check(typeof raw==='string','Native source slot context is required.');const c=JSON.parse(raw);fields(c,['meta','reset'],'native source context');check(Object.keys(c).length===2&&typeof c.meta==='string'&&(c.reset===null||typeof c.reset==='string'),'Invalid native source slot context.');const meta=requireModel('SS','validateMeta').validateMeta(JSON.parse(c.meta)),selected=meta.slots[meta.active-1];return {id:meta.active,generation:selected.generation};}
  function nativeSourceHalf(streak,tasks){return {streakHalf:streak.medalsHalf,tasksHalf:tasks.earnedMedalsHalf};}
  // Primary Balatro source: original counters/RUN and final achievement200 are
@@ -329,13 +333,17 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
     const c={slot,at:source.at,source:{kind:source.kind,id},beforeRun,afterRun:run,beforeSources,afterSources:nativeSourceHalf(streak,tasks)},configuration={...NH.PLAYER_XP_CONFIG,now:source.at,sourceKind:'achievement',xpSource:'achievement',...(source.levelInterestPolicy===2?{levelInterestPolicy:2}:{legacyLevelInterest:source.levelInterestPolicy!==1}),...(profile.potions?{potionState:profile.potions}:{}),...(profile.emeraldPokerEvents!==undefined?{pokerEvents:profile.emeraldPokerEvents}:{}),...(choice?{interestChoice:choice}:{})},reward=AX.prepare(prior,profile,c,configuration);
    profile=reward.profile;ids.push(...reward.ids);summaries.push(...reward.summaries);results.push(result);
   }
-  run=NH.mirror(profile,run,parsed.sources.at(-1).at);after[PROFILE]=JSON.stringify(profile);after[RUN]=run===null?null:JSON.stringify(run);nativeAuxBanks(after);return {accepted:true,profile,run,after,results,result:results.at(-1),ids,summaries};
+  run=NH.mirror(profile,run,parsed.sources.at(-1).at);after[PROFILE]=JSON.stringify(profile);after[RUN]=run===null?null:JSON.stringify(run);nativeAuxBanks(after);try{auxLast={context:input.context,sourceKeys:[...input.sourceKeys],sourcesJSON:JSON.stringify(input.sources),before:{...before},after:{...after}};}catch(_){auxLast=null;}return {accepted:true,profile,run,after,results,result:results.at(-1),ids,summaries};
  }
+ let auxLast=null;
+ function auxMatches(input,key){if(!auxLast||auxLast.context!==input.context)return false;const sk=input.sourceKeys;if(!sk||sk.length!==auxLast.sourceKeys.length)return false;for(let i=0;i<sk.length;i++)if(sk[i]!==auxLast.sourceKeys[i])return false;let sj;try{sj=JSON.stringify(input.sources);}catch(_){return false;}if(sj!==auxLast.sourcesJSON)return false;const b=input.before;if(!b||Object.keys(b).length!==Object.keys(auxLast.before).length)return false;for(const k of Object.keys(auxLast.before))if(!own(b,k)||b[k]!==auxLast.before[k])return false;if(!key)return true;const a=input.after;if(!a||Object.keys(a).length!==Object.keys(auxLast.after).length)return false;for(const k of Object.keys(auxLast.after))if(!own(a,k)||a[k]!==auxLast.after[k])return false;return true;}
  function validateAuxTransition(input){
-  fields(input,['context','sourceKeys','sources','before','after'],'native source transition');const actual=nativeAuxBanks(input.after),options={context:input.context,sourceKeys:input.sourceKeys,sources:input.sources,before:input.before};if(actual.profile.advancedStats&&own(actual.profile.advancedStats,'visibleSeconds'))options.visibleSeconds=actual.profile.advancedStats.visibleSeconds;
+  fields(input,['context','sourceKeys','sources','before','after'],'native source transition');if(auxMatches(input,true))return true;
+  const actual=nativeAuxBanks(input.after),options={context:input.context,sourceKeys:input.sourceKeys,sources:input.sources,before:input.before};if(actual.profile.advancedStats&&own(actual.profile.advancedStats,'visibleSeconds'))options.visibleSeconds=actual.profile.advancedStats.visibleSeconds;
   const expected=prepareNativeAux(options);check(expected.accepted,'A refused native source cannot authorize a journal.');for(const key of KEYS)check(input.after[key]===expected.after[key],'Native source whole image/payout/receipt budget disagrees: '+key+'.');return true;
  }
-  function validateMirrors(profile,run,history){if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateProfile(profile,history);if(run){validateRun(run,history);const engine=requireModel('BO','validateRankRewardCoverage');engine.validateRankRewardCoverage(run,rankRoundTier(profile,run));engine.validateBankrollPair(profile,run);if(own(run,'chargeFrenzy'))requireModel('FZ','electrical').electrical(run.chargeFrenzy,profile.frenzy);}if(run&&(profile?.emerald?.version===4||run._emeraldProfile?.version===4))requireModel('EP','validateGBMirror').validateGBMirror(profile.emerald,run._emeraldProfile);const mirror=run?._potionProfile;if(M.AX||own(profile,'achievementXp')||own(mirror||{},'achievementXp')||hasAchievementReceipt(profile)||hasAchievementReceipt(mirror))requireModel('AX','validateMirrors').validateMirrors(profile,run);if(record(mirror?.progression?.xpDiscountSavings))requireModel('PG','validateCostMirror').validateCostMirror(profile,mirror);if(own(profile,'compoundInterest')||own(mirror||{},'compoundInterest'))compoundReader().pair(profile,run);return true}
+  function validateMirrorCross(profile,run,history){if(run){const engine=requireModel('BO','validateRankRewardCoverage');engine.validateRankRewardCoverage(run,rankRoundTier(profile,run));engine.validateBankrollPair(profile,run);if(own(run,'chargeFrenzy'))requireModel('FZ','electrical').electrical(run.chargeFrenzy,profile.frenzy);}if(run&&(profile?.emerald?.version===4||run._emeraldProfile?.version===4))requireModel('EP','validateGBMirror').validateGBMirror(profile.emerald,run._emeraldProfile);const mirror=run?._potionProfile;if(M.AX||own(profile,'achievementXp')||own(mirror||{},'achievementXp')||hasAchievementReceipt(profile)||hasAchievementReceipt(mirror))requireModel('AX','validateMirrors').validateMirrors(profile,run);if(record(mirror?.progression?.xpDiscountSavings))requireModel('PG','validateCostMirror').validateCostMirror(profile,mirror);if(own(profile,'compoundInterest')||own(mirror||{},'compoundInterest'))compoundReader().pair(profile,run);return true}
+ function validateMirrors(profile,run,history,profileRaw,runRaw){const keyed=typeof profileRaw==='string'&&(runRaw===null||typeof runRaw==='string');if(keyed&&mirrorCached(profileRaw,runRaw))return true;if(own(profile,'faucetChatAuthority')||run&&own(run,'faucetChatAuthority'))originalAuthoritySchema().read(profile,run);globalThis.BOYanmaAnorith.validateMirror(profile,run);validateProfile(profile,history);if(run)validateRun(run,history);validateMirrorCross(profile,run,history);if(keyed)mirrorRemember(profileRaw,runRaw);return true}
  function validateSnapshot(value){return validateSnapshotImage(value,null);}
  function validateSnapshotImage(value,currentUrl,allowEmpty=false){
   fields(value,['version','capturedAt','keys'],'snapshot');check(value.version===(currentUrl===null?1:2)&&count(value.capturedAt)&&value.capturedAt<=8640000000000000&&record(value.keys),'Unsupported cloud save format.');check(new TextEncoder().encode(JSON.stringify(value)).length<=MAX_BYTES,'Cloud save exceeds the 4 MB limit.');check(KEYS.every(k=>own(value.keys,k))&&Object.keys(value.keys).every(k=>KEYS.includes(k)||sessionKey(k)),'Cloud save must contain the complete allowlisted save, not a partial merge.');
@@ -662,7 +670,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
-  const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,rankCoins,bindRankRewards,capture,validateBank,clearBankCache,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
+  const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,rankCoins,bindRankRewards,capture,validateBank,clearBankCache,mirrorCached,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });

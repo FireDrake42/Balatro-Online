@@ -111,12 +111,13 @@
      try{return execute();}finally{activeHistory=null;validating=false;}
     }
    function bank(key,raw){
-    const schema=M.CS.validateBank;schema.call(M.CS,key,raw,activeHistory);options.validateBank(key,raw,schema,activeHistory);if(key===PROFILE&&raw!==null)M.AX.validateProfile(JSON.parse(raw));
+    const schema=M.CS.validateBank;schema.call(M.CS,key,raw,activeHistory,true);options.validateBank(key,raw,schema,activeHistory);
     return true;
    }
    function image(image){
     const profileRaw=image[PROFILE],runRaw=image[RUN];
-    const parse=(raw,key)=>raw===null?null:(activeHistory&&options.readOwnedCI?.(raw,key,activeHistory))||JSON.parse(raw);const p=parse(profileRaw,PROFILE),r=parse(runRaw,RUN);check(p!==null,'whole selected PROFILE required');const schema=M.CS.validateMirrors;schema.call(M.CS,p,r,activeHistory);M.AX.validateMirrors?.(p,r);options.validateImage(image,schema,profileRaw,runRaw);
+    const schema=M.CS.validateMirrors;if(typeof profileRaw==='string'&&(runRaw===null||typeof runRaw==='string')&&M.CS.mirrorCached?.(profileRaw,runRaw)){options.validateImage(image,schema,profileRaw,runRaw);return true;}
+    const parse=(raw,key)=>raw===null?null:(activeHistory&&options.readOwnedCI?.(raw,key,activeHistory))||JSON.parse(raw);const p=parse(profileRaw,PROFILE),r=parse(runRaw,RUN);check(p!==null,'whole selected PROFILE required');schema.call(M.CS,p,r,activeHistory,profileRaw,runRaw);options.validateImage(image,schema,profileRaw,runRaw);
     return true;
    }
     const tx=M.NFT.create({storage,assertOwner(frame){writable();activeGuard?.(frame)},assertContext:options.assertContext,validateBank:bank,validateImage:image,validateAuxTransition:request=>M.CS.validateAuxTransition(request),validateBuildTransition:options.validateBuildTransition,assertBuildLock:options.assertBuildLock,validateRankTransition:rankCoins.validateTransition,validateRankBank:rankCoins.registry,readRankContext:options.context,token:options.token,onPause:pause});

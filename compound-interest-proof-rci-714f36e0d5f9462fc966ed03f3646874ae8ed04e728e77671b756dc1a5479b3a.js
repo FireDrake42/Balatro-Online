@@ -28,7 +28,7 @@ function runProjection(run){return projectRun(run,data)}
  function projectRun(run,walk,historical=false){
   if(run===null||run===undefined)return null;walk(run);
   if(historical){const replay=storedJSON?.historicalRunProjection?.(cloud(),run);if(replay!==undefined)return replay;}
-  const r=clone(run);delete r._potionProfile;cloud().validateBank('danis-table.run.v1',JSON.stringify(r));return r;
+  const r=clone(run);delete r._potionProfile;cloud().validateBank('danis-table.run.v1',JSON.stringify(r),undefined,true);return r;
  }
 function source(profile,prefs={},run=null,at,id){safe(at);data(profile);const choice=IS.read(prefs),s={version:1,at,levelInterestPolicy:1,interestChoice:choice===undefined||choice===null?null:choice,run:runProjection(run),potions:own(profile,'potions')?clone(profile.potions):null,pokerEvents:own(profile,'emeraldPokerEvents')?clone(profile.emeraldPokerEvents):null};if(own(prefs,'costContext')){const c=config(s);c.costContext=prefs.costContext;s.costContext={...PG.captureCostContext(profile.progression,c),id:id||'interest:'+((profile.expInterest?.revision||0)+1)};s.version=2;XP.validateSourceContext(s.costContext,s.at)}return s}
 function config(s){return configCore(s,data)}
