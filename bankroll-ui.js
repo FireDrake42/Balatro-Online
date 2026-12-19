@@ -129,7 +129,7 @@
    if(show)try{estimate=host.estimate(d.run);}catch(_){/* Hide an unprovable quote. */}
    flag(node,'hidden',!estimate);if(!estimate)return;
    const {payout,principal,principalLimit,tickStep:estTickStep,tickCount:estTickCount,pending:bill,green,rentalCost}=estimate;
-   const text=tr(bill?'bankroll.interest.bill':'bankroll.interest.expected',bill?'On the current bill':'Expected money interest')+': $'+payout;
+   const text=tr(bill?'bankroll.interest.bill':'bankroll.interest.expected',bill?'On the current bill':'Expected money interest')+': '+money2(payout);
    txt(n(target,'payout'),text+(green?' · '+tr('bankroll.interest.green','Green Deck'):rentalCost?' · '+(bill?tr('bankroll.interest.after','after'):tr('bankroll.interest.allowing','allowing for'))+' $'+rentalCost+' '+tr('bankroll.interest.rental','Rental'):''));
    const tickStep=estTickStep||5,tickCount=estTickCount||Math.max(1,Math.round(principalLimit/tickStep)),fill=Math.min(tickCount,Math.floor(Math.max(0,principal)/tickStep));
    const rail=n(target,'rail'),key=String(tickCount)+':'+fill;
@@ -152,6 +152,11 @@
    try{const q=host.interestAdvice(d);return q?.tier===v.levels.interest&&Number.isFinite(q.bank)?q:null;}catch(_){return null;}
   }
   function cents(s){const text=s.padStart(3,'0');return '$'+text.slice(0,-2)+'.'+text.slice(-2);}
+  function money2(value){
+   const n=Number(value)||0,parts=String(Math.abs(n)).toLowerCase().split('e'),digits=parts[0].replace('.',''),point=parts[0].split('.')[0].length+Number(parts[1]||0);
+   const text=point<=0?'0.'+'0'.repeat(-point)+digits:point>=digits.length?digits+'0'.repeat(point-digits.length):digits.slice(0,point)+'.'+digits.slice(point),split=text.split('.');
+   return (n<0?'-':'')+'$'+split[0]+'.'+((split[1]||'').padEnd(2,'0').slice(0,2));
+  }
   /* The teaching paragraph is advice, not a quote. It follows the PLAYER level:
    * from level 3 it is on screen whenever the Bankroll panel is, at any Interest
    * project level, with or without a run. Below 3 the section is hidden outright.
@@ -185,7 +190,8 @@
     const fill=n(target,'interest-fill'),width=q.progress+'%';
     if(fill&&fill.dataset.fill!==width){fill.dataset.fill=width;fill.style?.setProperty('--bankroll-interest-fill',width);}
    }
-   txt(n(target,'interest-streak'),q.tier>=3?tr('bankroll.advice.streak','{streak} of 5 committed max-interest payouts in a row · {bumps} cap {boostWord}. Five raise the next cap by 10%, not the payout at low balances.',{streak:String(q.streak),bumps:String(q.bumps),boostWord:q.bumps===1?tr('bankroll.advice.boostOne','boost'):tr('bankroll.advice.boostMany','boosts')}):'');
+   const nextCap=q.nextCapCents!==null&&q.nextCapCents!==undefined?cents(String(q.nextCapCents)):null,nextTarget=q.nextTarget!==null&&q.nextTarget!==undefined?String(q.nextTarget):null;
+   txt(n(target,'interest-streak'),q.tier>=3?(nextCap&&nextTarget?tr('bankroll.advice.streak','{streak} of 5 capped cashouts in a row · next cap {next} at {target}+ in the Bank. A cashout below the cap resets the streak.',{streak:String(q.streak),next:nextCap,target:nextTarget.startsWith('$')?nextTarget:'$'+nextTarget}):tr('bankroll.advice.streakLegacy','{streak} of 5 committed max-interest payouts in a row · {bumps} cap {boostWord}. Five raise the next cap by 10%, not the payout at low balances.',{streak:String(q.streak),bumps:String(q.bumps),boostWord:q.bumps===1?tr('bankroll.advice.boostOne','boost'):tr('bankroll.advice.boostMany','boosts')})):'');
    const mood=n(target,'mood');flag(mood,'hidden',q.tier<4);
    if(q.tier>=4){const [tone,label]=q.bank<10?['calm',tr('bankroll.mood.calm','Calm · here with you')]:q.bank<25?['cheery',tr('bankroll.mood.cheery','Cheery · leaf up')]:q.bank<75?['bright',tr('bankroll.mood.bright','Bright · happy little hops')]:['beaming',tr('bankroll.mood.beaming','Beaming · big leafy grin')];
     attr(mood,'data-mood',tone);txt(mood,tr('bankroll.mood.prefix','Bankroll’s mood: {label}',{label}));

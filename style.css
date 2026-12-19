@@ -556,6 +556,11 @@ body.level41-light:not(.bo-survey-page) .grain{opacity:.04}
 .faucet-speed{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;flex-wrap:wrap;padding:10px 12px;margin:0 0 12px;border:1px solid var(--line);border-radius:10px;background:#12262b;font-size:12px;line-height:1.35}
 .faucet-speed-label{min-width:0;color:var(--muted);overflow-wrap:anywhere}
 .faucet-speed-value{font-size:clamp(15px,4vw,18px);color:#ffe89a;font-variant-numeric:tabular-nums;white-space:nowrap}
+/* v19-30: live Global Game Speed bar at the top of the power panel stack. */
+#passive-earnings-stack>.faucet-speed.panel-speed{flex:0 0 auto;width:100%;min-width:0;margin:0;padding:7px 11px;border-color:#edc77759;background:linear-gradient(135deg,#173237,#0f2025);box-shadow:0 5px 14px #0002,inset 0 1px #fff1;font-size:11.5px;line-height:1.3}
+#passive-earnings-stack>.faucet-speed.panel-speed .faucet-speed-label{font-size:11px;font-weight:650;color:#dcc891;letter-spacing:.01em}
+#passive-earnings-stack>.faucet-speed.panel-speed .faucet-speed-value{font-size:clamp(15px,3.8vw,18px);font-weight:800;color:#ffe89a;text-shadow:0 0 10px #ffd45a33}
+
 .faucet-claim-control{display:grid;gap:10px;min-width:0;padding:16px;border:1px solid #89c9a7;border-radius:12px;background:#17382d;margin:0 0 16px;overflow-wrap:anywhere}
 .faucet-claim-label{font-size:11px;color:var(--muted);font-weight:650}
 .faucet-claim-control>[data-faucet-claim-reward]{font-size:clamp(15px,4vw,20px);line-height:1.4;color:#d6ffe1;font-variant-numeric:tabular-nums}
@@ -608,3 +613,8 @@ html.fps-boost :is(.faucet-shortcut,.passive-up,.passive-clock-hand,.passive-mon
 html.fps-boost :is(.panel,.tray-wrap,.deck-selected,.stat-box,.table-surface,.shop-item,.resource,.sheet,.blind-panel,.blind-choice,.blind-symbol,.money-amount,.btn,.icon-button,.sort-buttons>button,.yac-photo,.yac-portrait,.yac-message,#faucet-hud-button,.faucet-shortcut){box-shadow:none!important;text-shadow:none!important}
 html.fps-boost :is(.btn,.icon-button,.sort-buttons>button,.faucet-shortcut){transition:none!important;filter:none!important}
 html.fps-boost :is(#level-hud,.topbar,.sheet,#overlay),html.fps-boost #interest-graphs-panel::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.compound-meter{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;flex:1 1 100%;width:100%;margin-top:3px;font-size:8px;line-height:1.25;color:#d9c8ff;letter-spacing:.1px;white-space:normal}
+.compound-track{position:relative;display:block;flex:0 0 44px;width:44px;height:5px;border-radius:3px;background:#243c31;overflow:hidden}
+.compound-track:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#0e211a calc(20% - 1px),#0e211a 20%)}
+.compound-fill{position:absolute;inset:0;background:#7fedab;transform:scaleX(var(--compound-fill,0));transform-origin:left center;transition:transform .18s ease}
+.compound-text{flex:1 1 110px;min-width:0}

@@ -2,33 +2,37 @@ BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
  1. style-r168.css
  2. style.css
- 3. emerald-workshop.js
- 4. game-speed-presentation.js
- 5. i18n-en-US.js
- 6. i18n-es.js
- 7. i18n-fr.js
- 8. interest-graphs.js
- 9. krillion-ocean-ui.js
-10. krillion-ocean.js
-11. levels-ui-r172.js
-12. table-app-r172.js
-13. manual-recovery.html
-14. originalgames/circuit-weaver.html
-15. originalgames/crystal-catch.html
-16. originalgames/dodge-slimes.html
-17. originalgames/dragon-drill.html
-18. originalgames/emerald-clicker.html
-19. originalgames/honey-hop.html
-20. originalgames/idle-dice.html
-21. originalgames/lantern-guard.html
-22. originalgames/money-idle-maker.html
-23. originalgames/mossbound-critters.html
-24. originalgames/prism-stack.html
-25. originalgames/rocket-hit.html
-26. originalgames/snake.html
-27. originalgames/star-harbor.html
-28. krill-dive-sound.mp3
-29. version.json
-30. index.html   <-- LAST, ALWAYS
+ 3. bankroll-ui.js
+ 4. compound-interest-controller-v1.js
+ 5. engine.js
+ 6. game-speed-presentation.js
+ 7. i18n-bindings.js
+ 8. i18n-en-US.js
+ 9. i18n-es.js
+10. i18n-fr.js
+11. interest-graphs-r168.js
+12. krillion-ocean-ui.js
+13. krillion-ocean.js
+14. levels-ui-r172.js
+15. motion-r172.js
+16. table-app-r172.js
+17. combo-lab.html
+18. manual-recovery.html
+19. originalgames/circuit-weaver.html
+20. originalgames/crystal-catch.html
+21. originalgames/dodge-slimes.html
+22. originalgames/dragon-drill.html
+23. originalgames/emerald-clicker.html
+24. originalgames/honey-hop.html
+25. originalgames/idle-dice.html
+26. originalgames/lantern-guard.html
+27. originalgames/money-idle-maker.html
+28. originalgames/mossbound-critters.html
+29. originalgames/prism-stack.html
+30. originalgames/rocket-hit.html
+31. originalgames/snake.html
+32. originalgames/star-harbor.html
+33. version.json
+34. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

@@ -10,7 +10,8 @@
   if(!root.BONativeObservedWork.isNative(W))throw Error('Original Compound Interest observation required.');
   let running=false,paused=false,parked=false,destroyed=false,timer=null,pending=null,error='',epoch=0,advertisement=null,grant=null,decay=null;
   const visible=()=>!parked&&root.document.visibilityState==='visible';
-  const power=()=>!paused&&api.enabled()===true;
+  const featureEnabled=()=>typeof api.featureEnabled==='function'?api.featureEnabled()!==false:true;
+  const power=()=>!paused&&featureEnabled()&&api.enabled()===true;
   const live=()=>api.getProfile();
   const canWrite=()=>!!locks?.request&&api.saveStatus()?.writable===true;
   const state=()=>live().compoundInterest;
@@ -50,7 +51,8 @@
    const target=ms===null?0:P.target(ms),work=bank>0?Math.min(target,W.amount()):0;
    const blocked=!!error||!canWrite(),reason=error||api.saveStatus()?.reason||(!locks?.request?'Safe Compound Interest requires supported Web Locks.':'');
    const remainingWork=target-work,boostMs=valid&&ms>50?root.BOGameSpeed.info(p.gameSpeed,s.at).activeRemainingMs:0,boostWork=Math.min(remainingWork,boostMs*3000);
-   return {active,blocked,reason,paused:!power()||!visible()||!running||api.busy(),pending:pending!==null,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at),lastAward:q?.last?.rows.reduce((sum,row)=>sum+row.award,0)??0,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
+   const off=!featureEnabled(),pausedNow=!power()||!visible()||!running||api.busy(),pausedBy=off?'feature':!visible()?'hidden':api.busy()?'busy':(!running||paused)?'idle':!power()?'feature':'';
+   return {active,blocked,reason,paused:pausedNow,off,pausedBy,pending:pending!==null,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at),lastAward:q?.last?.rows.reduce((sum,row)=>sum+row.award,0)??0,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
   }
   function cue(q){
    const s=W.reading(),v=q&&s.valid&&s.at>=q.at?P.project(q.anchor,s.at):null;

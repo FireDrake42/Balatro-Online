@@ -261,78 +261,86 @@
       'common:tuna;salmon;cod;trout;sardine;anchovy;herring;perch;sole;flounder||uncommon:swordfish;marlin;halibut;snapper;mackerel;anchovy;turbot||schoolar:pollock;bass;gilthead||rare:coelacanth;moonfish;goatfish;dragonfish;scorpionfish;lionfish;mandarinfish;tilefish;remora;angelfish||legendary:sailfish;atlantic bluefin;great white;opah;dorado||krillion:oarfish;frilled shark;gharial;coelacanth',
       'common:atun;salmon;bacalao;trucha;sardina;anchoa;arenque;perca; lenguado;corvina||uncommon:pez espada;pez vela;fletan;pargo;caballa;rodaballo;abadejo||schoolar:lubina;dorada;merluza||rare:celacanto;pez luna;pez cabra;escorfa;pez escorpión;pez leon;pez mandarín;reloj;remora;pez angel||legendary:marlin azul;atun rojo;gran tiburón blanco;jeteador;pez espada negro||krillion:pez remo;tiburón erizado;coho;celacanto',
       'common:thon;saumon;cabillaud;truite;sardine;anchois;hareng;perche;sole;carrelet||uncommon:espadon;marlin;flétan;vivaneau;maquereau;turbot;lieu||schoolar:bar;daurade;merlu||rare:coelacanthe;poisson lune;rouget;poisson perroquet;poisson scorpion;poisson lion;poisson mandarín;chevalier;remora;poisson ange||legendary:marlin bleu;thon rouge;grand requin blanc;lampris;mahe-mahe||krillion:poisson lune oarfish;requin fraise;poisson scie;cœlacanthe'),
-    oceanFind: P(
-      'common:sand;shell;rock;water;weed;seaweed;bottle;pebble;salt;foam||uncommon:pearl;coral;amber;driftwood;anchor;net;bubble||schoolar:current;reef;tide||rare:shipwreck;bioluminescence;trench;hydrothermal vent;pearl oyster;manganese nodule;sea glass;glacier;atoll;abyss||legendary:lost city;atlantis;golden fleece;black pearl;king crab pot||krillion:living fossil;deep scatters;brine pool;whale fall',
-      'common:arena;concha;piedra;agua;alga;botella;guijarro;sal;espuma;roca||uncommon:perla;coral;ambar;madera a la deriva;ancla;red;burbuja||schoolar:corriente;arrecife;marea||rare:naufragio;bioluminiscencia;fosa;concha perlera;nodulo de manganeso;cristal de mar;glaciar;atolon;abismo||legendary:ciudad perdida;atlantida;vellocino;perla negra;trampa de centollos||krillion:fosil viviente;salmuera profunda;pozo de salmuera;ballena caida',
-      'common:sable;coquillage;pierre;eau;algue;bouteille;galet;sel;ecume;roche||uncommon:perle;corail;ambre;bois flotté;ancre;filet;bulle||schoolar:courant;recif;maree||rare:naufrage;bioluminescence;fosse;bet nacre;concretion de manganese;verre de mer;glacier;atoll;abysse||legendary:cité perdue;atlantide;tison d’or;perle noire;casier a crabes||krillion:fossile vivant;saumure profonde;source de saumure;chute de baleine'),
-    colour: P(
-      'common:red;blue;green;yellow;black;white;orange;purple;brown;grey;gray;pink||uncommon:teal;turquoise;indigo;crimson;cyan;magenta;gold||schoolar:silver;beige;olive||rare:azure;scarlet;emerald;amber;viridian;cerulean;ochre;vermilion;ultramarine;chartreuse||legendary:viridian deep;abyssal blue;bioluminescent green||krillion:krillion pink',
-      'common:rojo;azul;verde;amarillo;negro;blanco;naranja;morado;marron;gris;rosa||uncommon:azul verdoso;turquesa;indigo;carmesi;cián;magenta;dorado||schoolar:plateado;beige;oliva||rare:azure;escarlata;esmeralda;ambar;viridian;ceruleo;ocre;bermellon;ultramar;verde lima||legendary:azul abisal;verde bioluminiscente;azul profundo||krillion:rosa krillion',
-      'common:rouge;bleu;vert;jaune;noir;blanc;orange;violet;marron;gris;rose||uncommon:canard;turquoise;indigo;cramoisi;cyan;magenta;or||schoolar:argent;beige;olive||rare:azure;ecarlate;emeraude;ambre;viridien;ceruleen;ocre;vermillon;outremer;chartreuse||legendary:bleu abyssal;vert bioluminescent;bleu profond||krillion:rose krillion'),
-    number: P(
-      'common:1;2;3;4;5;6;7;8;9;10||uncommon:11;12;13;14;15;16;17||schoolar:18;19;20||rare:seven;twelve;nineteen||legendary:twenty||krillion:zero',
-      'common:1;2;3;4;5;6;7;8;9;10||uncommon:11;12;13;14;15;16;17||schoolar:18;19;20||rare:siete;doce;diecinueve||legendary:veinte||krillion:cero',
-      'common:1;2;3;4;5;6;7;8;9;10||uncommon:11;12;13;14;15;16;17||schoolar:18;19;20||rare:sept;douze;dix-neuf||legendary:vingt||krillion:zéro'),
-    boatName: P(
-      'common:boat;ship;ship;canoe;kayak;raft;dinghy;barge;ferry;yacht||uncommon:sailboat;schooner;galleon;cruiser;submarine;catamaran;trawler||schoolar:skiff;coracle;longboat||rare:galleass;trimaran;caravel;clipper;hydrofoil;icebreaker;submersible;hovercraft;tugboat;lifeboat||legendary:titanic;nautilus;ark;golden hind;beagle||krillion:ghost ship;flying dutchman',
-      'common:barco;barca;canoa;kayak;balsa;piragua;barcaza;ferry;velero;yate||uncommon:vela;goleta;galen;crucero;submarino;catamaran;palangrero||schoolar:lancha;coracle;chalupa||rare:carabela;cliper;trimaran;rompehielos;sumergible;deslizador;remolcador;salvavidas;bergantin;nao||legendary:titanic;nautilo;arca;golden hind;beagle||krillion:barco fantasma;holandes errante',
-      'common:bateau;navire;canoe;kayak;radeau;doris;barge;ferry;yacht||uncommon:voilier;goelette;galion;croiseur;sous-marin;catamaran;chalutier||schoolar:canot;coracle;pirogue||rare:caravelle;clipper;trimaran;brise-glace;submersible;hydroglisseur;remorqueur;bateau de sauvetage;brick;nao||legendary:titanic;nautilus;arche;golden hind;beagle||krillion:vaisseau fantome;vaisseau pirate'),
-    seaPlant: P(
-      'common:seaweed;kelp;algae;moss;coral;mangrove||uncommon:seagrass;sea lettuce;dulse;spirulina;phytoplankton||schoolar:sea palm;zostera;urchin weed||rare:wakame;kombu;hijiki;agar;sea fennel;salicornia;blade kelp;gulfweed;maerl;sea oak||legendary:giant kelp;posidonia;sea grass meadow||krillion:deep sea coral;black coral',
-      'common:alga;kelp;alga verde;musgo;coral;manglar||uncommon:fanerogama;lechuga de mar;dulce;espirulina;fitoplancton||schoolar:palma de mar;zostera;hierba marina||rare:wakame;kombu;hijiki;agar;hinojo de mar;salicornia;laminaria;sargazo;maerl;roble de mar||legendary:kelp gigante;posidonia;pradera marina||krillion:coral de profundidad;coral negro',
-      'common:algue;kelp;algue verte;mousse;coral;mangrove||uncommon:herbier;laitue de mer;dulse;spiruline;phytoplancton||schoolar:palmier de mer;zostere;herbe marine||rare:wakame;kombu;hijiki;agar;fenouil de mer;slicorne;laminaire;sargasse;maerl;chene de mer||legendary:kelp geant;posidonie;prairie marine||krillion:coral de profondeur;coral noir'),
-    weather: P(
-      'common:storm;wind;rain;cloud;fog;sun;breeze;wave;calm; Mist||uncommon:squall;monsoon;typhoon;hurricane;cyclone;drizzle;gale||schoolar:tempest;shower;overcast||rare:maelstrom;williwaw;petrel wind;sea smoke;whitecap;rip current;storm surge;waterspout;lee shore;swell||legendary:perfect calm;hundred year storm;rogue wave||krillion:typhoon eye',
-      'common:tormenta;viento;lluvia;nube;niebla;sol;brisa;ola;calma;calina||uncommon:chubasco;monzon;tifon;huracan;ciclon;llovizna;vendaval||schoolar:tempestad;aguacero;nublado||rare:maelstrom;williwaw;humo de mar;crestas blancas;corriente de resaca;marejada;tromba marina;barlovento;olaso;mar de fondo||legendary:calma total;tormenta del siglo;ola gigante||krillion:ojo del tifon',
-      'common:tempete;vent;pluie;nuage;brouillard;soleil;brise;vague;calme;brume||uncommon:grain;mousson;typhon;ouragan;cyclone;bruine;averse||schoolar:nuageux;coup de vent;bourrasque||rare:maelstrom;williwaw;fumee de mer;lames blanches;courant de retournement;submersion;tornade;vent arriere;houle;ressac||legendary:calme plat;tempete du siecle;vague scelerate||krillion:oeil du typhon'),
-    feeling: P(
-      'common:happy;calm;scared;cold;wet;salty;free;tired;curious;hungry||uncommon:peaceful;amazed;nervous;weightless;lonely;excited;breathless||schoolar:small;quiet;brave||rare:sublime;serene;overwhelmed;hypoxic;euphoric;disoriented;awed;solitude;deep joy;patient||legendary:transcendent;profoundly calm||krillion:krillion bliss',
-      'common:feliz;calmado;asustado;frio;mojado;salado;libre;cansado;curioso;hambriento||uncommon:en paz;asombrado;nervioso;ingravido;solo;emocionado;sin aliento||schoolar:pequeno;tranquilo;valiente||rare:sublime;sereno;abrumado;hipoxico;euforico;desorientado;embelesado;soledad;alegria profunda;paciente||legendary:trascendente;profundamente en paz||krillion:felicidad krillion',
-      'common:heureux;calme;peur;froid;mouillé;sale;libre;fatigue;curieux;faim||uncommon:serein;stupefait;nerveux;apaisant;seul;excite;essouffle||schoolar:petit;silencieux;courageux||rare:sublime;sereine;submerge;hypoxique;euphorique;desoriente;admiration;solitude;joie profonde;patient||legendary:transcendant;profondement calme||krillion:bonheur krillion'),
-    swimwear: P(
-      'common:goggles;fins;mask;snorkel;swimsuit;trunks;towel;shirt;hat;sandals||uncommon:wetsuit;dry suit;booties;webbed gloves;buoy;flippers;earplugs||schoolar:reef shoes;surf leash;rash guard||rare:dive computer;regulator;BCD;scooter;trimix;rebreather;slate;torch;line;spool||legendary:experimental dive suit||krillion:krillion shell armour',
-      'common:gafas;aletas;mascara;snorkel;bañador;short;toalla;camiseta;gorra;sandalias||uncommon:neopreno;traje seco;escarpines;guantes de pala;boya;aletas de buceo;tapones||schoolar:zapatos de arrecife;coleadora;camiseta termica||rare:ordenador de buceo;regulador;chaleco;DPV;trimix;rebreatidor;pizarra;linterna;carrete;linea||legendary:traje de buceo experimental||krillion:armadura de krillion',
-      'common:masque;palmes;lunettes;tuba;maillot;short;serviette;combinaison;sandales;pieds palmes||uncommon:combinaison;combinaison seche;chaussons;gants palmes;bouee;pingouins;bouchons||schoolar:chaussons de recif;leash;rash guard||rare:ordinateur de plongee;detecteur;gilet;propulseur;trimix;rebreatheur;ardoise;lampe; moulinet;ligne||legendary:combinaison experimentale||krillion:armure krillion'),
-    pokemon: P(
-      'common:squirtle;wartortle;blastoise;psyduck;goldeen;magikarp;gyarados;staryu;starmie;seel||uncommon:tentacool;tentacruel;krabby;kingler;horsea;seadra;shellder||schoolar:cloyster;chinchou;lanturn||rare:qwilfish;corsola;remoraid;mantine;barboach;whiscash;corphish;crawdaunt;wailmer;wailord||legendary:suicune;lapras;slowking;raikou;entei||krillion:kyogre;manaphine',
-      'common:squirtle;wartortle;blastoise;psyduck;goldeen;magikarp;gyarados;staryu;starmie;seel||uncommon:tentacool;tentacruel;krabby;kingler;horsea;seadra;shellder||schoolar:cloyster;chinchou;lanturn||rare:qwilfish;corsola;remoraid;mantine;barboach;whiscash;corphish;crawdaunt;wailmer;wailord||legendary:suicune;lapras;slowking;raikou;entei||krillion:kyogre;manaphine',
-      'common:carapuce;carabaffe;tortank;psykokwak;polisson;magicarpe;leviator;stari;staross;lamantine||uncommon:tentacool;tentacruel;krabby;lockwin;hypotrempe;hypocean;potikha||schoolar:coxyclaude;locookie;lanturn||rare:qwilfish;corayon;remora;demanta;barbicha;barbiche;ecrevisse;colhomard;wailmer;wailord||legendary:suicune;laggron;roigada;raikou;entei||krillion:kyogre;manaphy'),
-    bug: P(
-      'common:dragonfly;mayfly;mosquito;beetle;bug;fly;ant;bee;moth;spinner||uncommon:caddisfly;water strider;dobsonfly;fishfly;alderfly;stonefly;hellgramite||schoolar:damselfly;midge;boat bug||rare:whirligig;backswimmer;water scorpion;toe biter;predaceous diving beetle;rat-tailed maggot;mosquito fish;water boatman;great diving beetle;gyrinus||legendary:giant water bug;royal water strider||krillion:krillion shrimp louse',
-      'common:libelula;efímera;mosquito;escarabajo;bicho;mosca;hormiga;abeja;polilla;mosca||uncommon:triquetra;patinador de agua;sialis;crisopa;falcatula;plecoptero;hellgramite||schoolar:libelula damisela;quironomido;nepo||rare:girino;heteroptera;nepa;chinche;escarabajo buceador;larva de cola de rata;pecille;barco de agua;ditisco;gyrinus||legendary:chinche gigante de agua;patinador real||krillion:piojo de krillion',
-      'common:libellule;ephemere;moustique;coléoptère;insecte;mouche;fourmi;abeille;papillon de nuit;mouche||uncommon:trichoptere;patineur;cordule;perle;aphrodile;phrygane;hellgramite||schoolar:agrion;chironome;nephe||rare:gyrin;notonecte;nèpe;scorpion d’eau;dytique;asticot;pou d’eau;punaise d’eau;grand dytique;gyrinus||legendary:bigarrade geante;patineur royal||krillion:pou de krillion'),
-    treasure: P(
-      'common:gold;coin;gem;ruby;emerald;silver;pearl;ring;crown;cup||uncommon:doubloon;chest;amulet;chalice;idol;map;scepter||schoolar:tiara;statue;lantern||rare:astrolabe;pearl necklace;byzantine coin;golden amphora;coral cameo;ivory chessman;sextant;signet;basin;chandelier||legendary:fountain of youth;golden fleeces;amber room;king ransom||krillion:krillion heart;krillion pearl',
-      'common:oro;moneda;gema;rub;esmeralda;plata;perla;anillo;corona;taza||uncommon:doblón;cofre;amuleto;caliz;idolo;mapa;cetro||schoolar:tiara;estatua;linterna||rare:astrolabio;collar de perlas;moneda bizantina;ánfora dorada;cameo de coral;peón de marfil;sextante;sello;cuenco;candelabro||legendary:fuente de la juventud;vellocino;camara ambar;rescate del rey||krillion:corazon krillion;perla krillion',
-      'common:or;piece;gemme;rubis;emeraude;argent;perle;bague;couronne;coupe||uncommon:doublon;coffre;amulette;calice;idole;carte;sceptre||schoolar:tiare;statue;lanterne||rare:astrolabe;collier de perles;piece byzantine;amphore d’or;camee de corail;piion d ivoire;sextant;cachet;cuve;chandelier||legendary:fontaine de jouvence;tison d or;chambre d ambre;rancon du roi||krillion:coeur krillion;perle krillion'),
-    seaSound: P(
-      'common:splash;crash;roar;wave;hiss;pop;bubble;snap;hum;whoosh||uncommon:squawk;groan;shriek;gull cry;slap;gurgle;clang||schoolar:moan;rumble;chime||rare:whale song;dolphin click;snapping shrimp crack;hydrophone ping;abyssal drone;bubble curtain;trench groan;ice calving;storm roar;reef crackle||legendary:the deep song;leviathan call||krillion:krillion chorus',
-      'common:salpicadura;golpe;rugido;onda;siseo;pop;burbuja;chasquido;zumbido;silbido||uncommon:grito;quejido;chillido;grito de gaviota;azote;glu glu;clangor||schoolar:gemido;retumbar;cascabel||rare:canto de ballena;clic de delfín;chasquido de alfeia;pitido de hidrófono;zumbido abisal;cortina de burbujas;quejido de la fosa;desprendimiento;rugido de tormenta;crujido de arrecife||legendary:el canto profundo;llamada del leviatan||krillion:coro krillion',
-      'common:eclaboussure;clash;rugissement;vague;sifflement;pop;bulle;clic;bourdonnement;whoosh||uncommon:cri;grognement;hurlement;cris de goeland;claquement;glouglou;clang||schoolar:gémissement;grondement;carillon||rare:chant de baleine;clic de dauphin;claquement d alfee;ping d hydrophone;drone abyssal;rideau de bulles;grognement de fosse;velage de glace;rugissement de tempete;craquement de recif||legendary:le chant profond;appel du Léviathan||krillion:choeur krillion'),
-    deepWord: P(
-      'common:dark;cold;deep;quiet;blue;heavy;wide;salt;pressure;night||uncommon:midnight;abyssal;crushing;freezing;silent;endless;black||schoolar:strange;alien;hollow||rare:hadal;pelagic;aphotic;bioluminescent;brine;snellius;chemosynthesis;subduction;seep;vent field||legendary:the hadal zone;the midnight zone||krillion:krillion trench',
-      'common:oscuro;frio;hondo;silencioso;azul;pesado;amplio;sal;presion;noche||uncommon:medianoche;abisal;aplastante;helado;silencioso;infinito;negro||schoolar:extraño;ajeno;hueco||rare:hadal;pelagico;afotico;bioluminiscente;salmuera;snellius;quimiosintesis;subduccion;manantial;campo hidrotermal||legendary:la zona hadal;la zona de medianoche||krillion:fosa krillion',
-      'common:sombre;froid;profond;silencieux;bleu;lourd;large;sel;pression;nuit||uncommon:minuit;abyssal;ecrasant;glacial;silencieux;sans fin;noir||schoolar:etrange;alien;creux||rare:hadal;pélagique;aphotique;bioluminescent;saumure;snellius;chimiosynthese;subduction;suintement;champ hydrothermal||legendary:la zone hadale;la zone de minuit||krillion:fosse krillion'),
-    islandWord: P(
-      'common:island;beach;sand;palm;sun;rock;hill;cave;reef;coast||uncommon:atoll;lagoon;archipelago;peninsula;cove;isthmus;shoreline||schoolar:headland;dune;harbour||rare:fjord;seamount;seiche;seastack;tidal flat;spit;bar;caldera;islet;bayou||legendary:atlantis;avalon;thule;ys;hy tere||krillion:krillion isle',
-      'common:isla;playa;arena;palma;sol;roca;colina;cueva;arrecife;costa||uncommon:atolon;laguna;archipielago;peninsula;calita;istmo;linea de costa||schoolar:cabo;duna;puerto||rare:fiordo;monte submarino;seiche;farallon;llanura de marea;flecha;barra;caldera;isleta;bayou||legendary:atlantida;avalon;tule;ys;hy tere||krillion:isla krillion',
-      'common:ile;plage;sable;palmier;soleil;roche;colline;grotte;recif;cote||uncommon:atoll;lagon;archipel;peninsule;crique;isthme;littoral||schoolar:cap;dune;port||rare:fjord;mont sous-marin;seiche;aiguille de mer;vasiere;fleche;sabliere;caldera;ilot;bayou||legendary:atlantide;avalon;thule;ys;hy tere||krillion:ile krillion'),
+    game: P(
+      'common:minecraft;roblox;fortnite;chess;checkers;uno;monopoly;bingo;hide and seek||uncommon:tetris;pac-man;among us;rocket league;mario kart;connect four;dominoes;scrabble||schoolar:celeste;hades;stardew valley;hollow knight;portal;slay the spire||rare:elden ring;dark souls;outer wilds;disco elysium;undertale;chrono trigger;zelda||legendary:the witcher 3;breath of the wild;super mario 64;half-life 2||krillion:balatro;krillion quest',
+      'common:minecraft;roblox;fortnite;ajedrez;damas;uno;monopoly;bingo;escondite||uncommon:tetris;comecocos;among us;rocket league;mario kart;cuatro en raya;domino;scrabble||schoolar:celeste;hades;stardew valley;hollow knight;portal;slay the spire||rare:elden ring;dark souls;outer wilds;disco elysium;undertale;chrono trigger;zelda||legendary:the witcher 3;breath of the wild;super mario 64;half-life 2||krillion:balatro;krillion quest',
+      'common:minecraft;roblox;fortnite;echecs;dames;uno;monopoly;bingo;cache-cache||uncommon:tetris;pac-man;among us;rocket league;mario kart;puissance quatre;dominos;scrabble||schoolar:celeste;hades;stardew valley;hollow knight;portal;slay the spire||rare:elden ring;dark souls;outer wilds;disco elysium;undertale;chrono trigger;zelda||legendary:the witcher 3;breath of the wild;super mario 64;half-life 2||krillion:balatro;krillion quest'),
+    magnetic: P(
+      'common:fridge magnet;compass;speaker;phone;credit card;door;key;coin;nail;needle||uncommon:magnet;electric motor;hard drive;headphones;microwave;television;generator;lock||schoolar:crane;mri machine;loudspeaker;transformer;relay||rare:maglev train;fusion reactor;mass spectrometer;galvanometer;electromagnet||legendary:quantum levitation;magnetic monopole;fusion tokamak||krillion:krillion magnet',
+      'common:iman de nevera;brujula;altavoz;telefono;tarjeta de credito;puerta;llave;moneda;clavo;aguja||uncommon:iman;motor electrico;disco duro;auriculares;microondas;television;generador;cerradura||schoolar:grua;maquina de resonancia;altavoz;transformador;rele||rare:tren magnetico;reactor de fusion;espectrometro de masas;galvanometro;electroiman||legendary:levitacion cuantica;monopolo magnetico;tokamak de fusion||krillion:iman krillion',
+      'common:aimant de frigo;boussole;haut-parleur;telephone;carte de credit;porte;cle;piece;clou;aiguille||uncommon:aimant;moteur electrique;disque dur;casque;micro-ondes;television;generateur;serrure||schoolar:grue;irm;haut-parleur;transformateur;relais||rare:train maglev;reacteur a fusion;spectrometre de masse;galvanometre;electroaimant||legendary:levitation quantique;monopole magnetique;tokamak||krillion:aimant krillion'),
+    titleName: P(
+      'common:mr;mrs;ms;miss;dr;king;queen;prince;princess;lord;lady;captain||uncommon:professor;president;sir;dame;general;colonel;sheriff;mayor;judge||schoolar:chancellor;archbishop;emperor;empress;pharaoh;sultan||rare:archduke;grand vizier;field marshal;prime minister;high priest||legendary:his majesty;her royal highness;your honour||krillion:krillion overlord',
+      'common:senor;senora;senorita;don;dona;rey;reina;principe;princesa;capitan;doctor||uncommon:profesor;presidente;sir;dama;general;coronel;sheriff;alcalde;juez||schoolar:canciller;arzobispo;emperador;emperatriz;faraon;sultan||rare:archiduque;gran visir;mariscal de campo;primer ministro;sumo sacerdote||legendary:su majestad;su alteza real;su senoria||krillion:senor krillion',
+      'common:monsieur;madame;mademoiselle;docteur;roi;reine;prince;princesse;seigneur;dame;capitaine||uncommon:professeur;president;sir;grand general;colonel;sherif;maire;juge;prefet||schoolar:chancelier;archeveque;empereur;imperatrice;pharaon;sultan||rare:archiduc;grand vizir;marechal;premier ministre;grand pretre||legendary:sa majeste;son altesse royale;votre honneur||krillion:seigneur krillion'),
+    cardGame: P(
+      'common:poker;blackjack;snap;go fish;war;solitaire;uno;hearts;rummy;crazy eights||uncommon:bridge;spades;euchre;pinochle;canasta;cribbage;whist;old maid||schoolar:tarot;skat;bezique;baccarat;sette e mezzo||rare:contract bridge;durak;belote;mus;truco||legendary:gwent;the game of death||krillion:krillion trumps',
+      'common:poker;blackjack;carta;veo veo;guerra;solitario;uno;corazones;rummy;ocho loco||uncommon:bridge;espadas;euchre;pinochle;canasta;cribbage;whist;la vieja||schoolar:tarot;skat;bezique;bacara;sette e mezzo||rare:bridge contrato;durak;belote;mus;truco||legendary:gwent;el juego de la muerte||krillion:triunfos krillion',
+      'common:poker;blackjack;bataille;go fish;solitaire;uno;coeur;rami;crazy eights;pouilleux||uncommon:bridge;pique;euchre;pinochle;canasta;cribbage;whist;old maid||schoolar:tarot;skat;bezique;baccara;sette e mezzo||rare:bridge contrat;durak;belote;mus;truco||legendary:gwent;le jeu de la mort||krillion:atouts krillion'),
+    hoofed: P(
+      'common:horse;cow;sheep;goat;pig;deer;donkey;buffalo;bison;moose||uncommon:elk;reindeer;antelope;gazelle;zebra;giraffe;hippo;rhino;camel;llama||schoolar:alpaca;ibex;chamois;yak;wildebeest;okapi||rare:saiga;markhor;takin;pronghorn;bongo;gerenuk;kudu;musk ox||legendary:giant eland;saola;greater kudu||krillion:krillion unicorn',
+      'common:caballo;vaca;oveja;cabra;cerdo;ciervo;burro;bufalo;bisonte;alce||uncommon:ciervo canadiense;reno;antilope;gacela;cebra;jirafa;hipopotamo;rinoceronte;camello;llama||schoolar:alpaca;ibice;rebeco;yak;nu;okapi||rare:saiga;markhor;takin;berrendo;bongo;gerenuk;kudu;buey almizclero||legendary:eland gigante;saola;gran kudu||krillion:unicornio krillion',
+      'common:cheval;vache;mouton;chevre;cochon;cerf;ane;buffle;bison;elan||uncommon:wapiti;renne;antilope;gazelle;zebre;girafe;hippopotame;rhinoceros;chameau;lama||schoolar:alpaga;bouquetin;chamois;yak;gnou;okapi||rare:saiga;markhor;takin;pronghorn;bongo;gerenuk;koudou;boeuf musque||legendary:eland geant;saola;grand koudou||krillion:licorne krillion'),
+    schoolJob: P(
+      'common:teacher;janitor;principal;coach;librarian;nurse;cook;bus driver;student;helper||uncommon:counselor;vice principal;secretary;caretaker;lab assistant;music teacher;art teacher||schoolar:curator;registrar;superintendent;speech therapist;school psychologist||rare:headmaster;provost;inspector;exam board chair||legendary:minister of education;head of state school||krillion:krillion professor',
+      'common:profesor;conserje;director;entrenador;bibliotecario;enfermera;cocinero;conductor de autobus;estudiante;ayudante||uncommon:consejero;vicedirector;secretario;bedel;ayudante de laboratorio;profesor de musica;profesor de arte||schoolar:conservador;registrador;superintendente;logopeda;psicologo escolar||rare:rector;preboste;inspector;presidente de tribunal||legendary:ministro de educacion;jefe de escuela publica||krillion:profesor krillion',
+      'common:professeur;concierge;directeur;entraineur;bibliothecaire;infirmiere;cuisinier;chauffeur de bus;eleve;aide||uncommon:conseiller;directeur adjoint;secretaire;gardien;assistant de laboratoire;professeur de musique;professeur d art||schoolar:conservateur;greffier;inspecteur d academie;orthophoniste;psychologue scolaire||rare:proviseur;recteur;inspecteur general;president du jury||legendary:ministre de l education;directeur d ecole publique||krillion:professeur krillion'),
+    gymExercise: P(
+      'common:push-up;pull-up;bench press;curl;shoulder press;plank;dip;row;chest press;shrug||uncommon:bicep curl;tricep extension;lat pulldown;incline press;fly;upright row;face pull;hammer curl||schoolar:overhead press;dumbbell press;cable crossover;preacher curl;arnold press||rare:muscle-up;handstand push-up;weighted dip;front lever;planche||legendary:one-arm pull-up;iron cross||krillion:krillion press',
+      'common:flexiones;dominadas;press de banca;curl;press de hombros;plancha;fondos;remo;press de pecho;encogimiento||uncommon:curl de biceps;extension de triceps;jalon al pecho;press inclinado;aperturas;remo al menton;face pull;curl martillo||schoolar:press militar;press con mancuernas;cruce de poleas;curl predicador;press arnold||rare:muscle-up;flexiones a pino;fondos con peso;palanca frontal;plancha||legendary:dominada a una mano;cruz de hierro||krillion:press krillion',
+      'common:pompes;tractions;developpe couche;curl;developpe epaules;planche;dips;tirage;developpe poitrine;haussement||uncommon:curl biceps;extension triceps;tirage vertical;developpe incline;ecarte;tirage menton;face pull;curl marteau||schoolar:developpe militaire;developpe halteres;croise aux poulies;curl pupitre;developpe arnold||rare:muscle-up;pompes en poirier;dips lestes;levee de jambe;planche||legendary:traction a un bras;croix de fer||krillion:developpe krillion'),
+    famousJohn: P(
+      'common:john lennon;john wayne;john travolta;john cena;johnny depp;elton john;john cleese;john legend||uncommon:john mayer;john malkovich;john goodman;john hurt;john candy;john boyega;john krasinski||schoolar:john donne;john milton;john keats;john constable;john cage||rare:john von neumann;john maynard keynes;john bardeen;john b goodenough||legendary:john the baptist;king john;john the apostle||krillion:john krillion',
+      'common:john lennon;john wayne;john travolta;john cena;johnny depp;elton john;john cleese;john legend||uncommon:john mayer;john malkovich;john goodman;john hurt;john candy;john boyega;john krasinski||schoolar:john donne;john milton;john keats;john constable;john cage||rare:john von neumann;john maynard keynes;john bardeen;john b goodenough||legendary:juan el bautista;rey juan;juan el apostol||krillion:juan krillion',
+      'common:john lennon;john wayne;john travolta;john cena;johnny depp;elton john;john cleese;john legend||uncommon:john mayer;john malkovich;john goodman;john hurt;john candy;john boyega;john krasinski||schoolar:john donne;john milton;john keats;john constable;john cage||rare:john von neumann;john maynard keynes;john bardeen;john b goodenough||legendary:jean le baptiste;roi jean;jean l apotre||krillion:jean krillion'),
+    famousRobert: P(
+      'common:robert downey jr;robert de niro;robert pattinson;robert redford;bob dylan;bob marley;bob ross;bob saget||uncommon:robert duvall;robert wagner;robert carlyle;bob newhart;bob odenkirk;bob barker;bob hope||schoolar:robert frost;robert burns;robert louis stevenson;robert hooke;robert boyle||rare:robert oppenheimer;robert goddard;robert koch;robert bunsen||legendary:robert the bruce;robert the devil||krillion:robert krillion',
+      'common:robert downey jr;robert de niro;robert pattinson;robert redford;bob dylan;bob marley;bob ross;bob saget||uncommon:robert duvall;robert wagner;robert carlyle;bob newhart;bob odenkirk;bob barker;bob hope||schoolar:robert frost;robert burns;robert louis stevenson;robert hooke;robert boyle||rare:robert oppenheimer;robert goddard;robert koch;robert bunsen||legendary:roberto el bruce;roberto el diablo||krillion:roberto krillion',
+      'common:robert downey jr;robert de niro;robert pattinson;robert redford;bob dylan;bob marley;bob ross;bob saget||uncommon:robert duvall;robert wagner;robert carlyle;bob newhart;bob odenkirk;bob barker;bob hope||schoolar:robert frost;robert burns;robert louis stevenson;robert hooke;robert boyle||rare:robert oppenheimer;robert goddard;robert koch;robert bunsen||legendary:robert le bruce;robert le diable||krillion:robert krillion'),
+    foodCube: P(
+      'common:cheese;tofu;potato;carrot;cucumber;watermelon;bread;ham;chicken;apple||uncommon:paneer;halloumi;mango;pineapple;beef;salmon;butter;fudge;polenta||schoolar:turkey;melon;avocado;jicama;daikon;tempeh||rare:wagyu beef;foie gras;tuna sashimi;aged cheddar;black truffle||legendary:gold leaf;royal jelly||krillion:krillion cubes',
+      'common:queso;tofu;patata;zanahoria;pepino;sandia;pan;jamon;pollo;manzana||uncommon:paneer;halloumi;mango;pina;ternera;salmon;mantequilla;dulce de leche;polenta||schoolar:pavo;melon;aguacate;jicama;daikon;tempeh||rare:carne wagyu;foie gras;sashimi de atun;cheddar curado;trufa negra||legendary:pan de oro;jalea real||krillion:cubos krillion',
+      'common:fromage;tofu;pomme de terre;carotte;concombre;pasteque;pain;jambon;poulet;pomme||uncommon:paneer;halloumi;mangue;ananas;boeuf;saumon;beurre;fudge;polenta||schoolar:dinde;melon;avocat;jicama;daikon;tempeh||rare:boeuf wagyu;foie gras;sashimi de thon;cheddar affine;truffe noire||legendary:feuille d or;gelee royale||krillion:cubes krillion'),
+    collar: P(
+      'common:shirt;dog;cat;coat;jacket;dress;polo;uniform;suit||uncommon:pet;priest;labrador;parrot;blouse;tuxedo;life jacket||schoolar:clown;robe;clerical collar;ruff;cape||rare:academic gown;judge robe;pet cone;space suit||legendary:armour gorget;royal ruff||krillion:krillion collar',
+      'common:camisa;perro;gato;abrigo;chaqueta;vestido;polo;uniforme;traje||uncommon:mascota;sacerdote;labrador;loro;blusa;esmoquin;chaleco salvavidas||schoolar:payaso;toga;alzacuellos;gorguera;capa||rare:toga academica;toga de juez;cono para mascotas;traje espacial||legendary:gorguera de armadura;gorguera real||krillion:collar krillion',
+      'common:chemise;chien;chat;manteau;veste;robe;polo;uniforme;costume||uncommon:animal;pretre;labrador;perroquet;blouse;smoking;gilet de sauvetage||schoolar:clown;robe;col romain;fraise;cape||rare:toge universitaire;robe de juge;cone de soin;combinaison spatiale||legendary:gorgerin;fraise royale||krillion:collier krillion'),
     food: P(
-      'common:fish;tuna;salmon;shrimp;crab;cod;rice;bread;lemon;salt||uncommon:lobster;squid;mussel;oyster;calamari;sardine;haddock||schoolar:roe;seaweed;prawn||rare:sea urchin roe;geoduck;abalone;langoustine;turbott;cuttlefish ink;surimi;kelp noodle;fish sauce;octopus salad||legendary:blue fin toro;king crab;perlina||krillion:krillion roe',
-      'common:pescado;atun;salmon;gamba;cangrejo;bacalao;arroz;pan;limon;sal||uncommon:bogavante;calamar;mejillon;ostra;calamares;sardina;abadejo||schoolar:huevas;alga;cigala||rare:erizo de mar;geoduck;abalon;cigala;rodaballo;tinta de sepia;surimi;fideos de alga;salsa de pescado;ensalada de pulpo||legendary:toro de atun rojo;centollo;perla||krillion:huevas krillion',
-      'common:poisson;thon;saumon;crevette;crabe;cabillaud;riz;pain;citron;sel||uncommon:homard;calamar;moule;huitre;calamars;sardine;eglefin||schoolar:oeufs;algue;gambas||rare:oursin geoduc;ormeau;langoustine;turbot;seiche;surimi;ramen d algue;sauce poisson;salade de poulpe||legendary:toro de thon rouge;tourteau;perle||krillion:oeufs de krillion'),
-    action: P(
-      'common:swim;dive;float;splash;kick;reach;look;hold;turn;rest||uncommon:glide;tumble;drift;hover;hunt;hide;breathe||schoolar:surf;tangle;surge||rare:echolocate;migrate;bioluminesce;regenerate;filter feed;camouflage;venomize;brood;burrow;molt||legendary:synchronise a pod;whale fall;deep scattering||krillion:krillion swarm',
-      'common:nadar;sumergirse;flotar;salpicar;patear;alcanzar;mirar;aguantar;girar;descansar||uncommon:deslizar;voltear;derivar;flotar;cazar;esconder;respirar||schoolar:surcar;enredarse;embestir||rare:ecolocalizar;migrar;bioluminiscencia;regenerar;filtrar;camuflarse;envenenar;incubar;enterrarse;mudar||legendary:sincronizar una manada;ballena caida;dispersion profunda||krillion:enjambre krillion',
-      'common:nager;plonger;flotter;eclabousser;donner un coup;atteindre;regarder;tenir;tourner;reposer||uncommon:glisser;basculer;dériver;planer;chasser;cacher;respirer||schoolar:surfer;embreler;subir||rare:echolocaliser;migrer;bioluminescence;regenerer;filtrer;camoufler;empoisonner;couver;creuser;muer||legendary:synchroniser une baleine;chute de baleine;diffusion profonde||krillion:nuage krillion'),
-    shape: P(
-      'common:round;long;flat;spiral;oval;cone;fan;star;tube;ball||uncommon:crescent;hexagon;ribbon;branch;bell;arrow;heart||schoolar:shell;zigzag;wave||rare:torus;dodecahedron;fractal;helix;paraboloid;crescent moon;sphere;discoid;lens;amoeba||legendary:infinite spiral;perfect sphere||krillion:krillion spiral',
-      'common:redondo;largo;plano;espiral;oval;cono;abanico;estrella;tubo;bola||uncommon:creciente;hexagono;cinta;rama;campana;flecha;corazon||schoolar:concha;zigzag;onda||rare:toroide;dodecaedro;fractal;helice;paraboloide;media luna;esfera;discoide;lente;ameba||legendary:espiral infinita;esfera perfecta||krillion:espiral krillion',
-      'common:rond;long;plat;spirale;ovale;cone;eventail;etoile;tube;boule||uncommon:croissant;hexagone;ruban;branche;cloche;fleche;coeur||schoolar:coquillage;zigzag;vague||rare: tore;sphere;dodecaedre;fractale;helice;paraboloïde;croissant de lune;sphere;discoide;lentille;amibe||legendary:spirale infinie;sphere parfaite||krillion:spirale krillion'),
-    size: P(
-      'common:tiny;small;big;huge;large;long;tall;short;wide;thick||uncommon:enormous;gigantic;microscopic;massive;slender;lofty;vast||schoolar:broad;slim;stout||rare:colossal;immense;minute;towering;boundless;lilliputian;herculean;capacious;threadlike;bulky||legendary:leviathan sized;planet wide||krillion:krillion scale',
-      'common:minusculo;pequeno;grande;enorme;large;largo;alto;corto;ancho;grueso||uncommon:descomunal;gigantesco;microscopico;masivo;esbelto;elevado;vasto||schoolar:amplio;fino;robusto||rare:colosal;inmenso;diminuto;impresionante;ilimitado;liliputiense;herculeo;capaz;filiforme;voluminoso||legendary:tamano leviatan;ancho del planeta||krillion:escala krillion',
-      'common:minuscule;petit;grand;enorme;large;long;haut;court;large;epais||uncommon:monumental;gigantesque;microscopique;massif;mince;haut;vaste||schoolar:large;fine;trapu||rare:colossal;immense;menu;imposant;illimite;lilliputien;heruleen;capace;filamenteux;volumineux||legendary:taille léviathan;largeur de la planete||krillion:echelle krillion')
+      'common:pizza;burger;pasta;rice;bread;apple;banana;cheese;egg;chicken||uncommon:sushi;tacos;curry;ramen;paella;lasagna;noodles;soup;salad;steak||schoolar:risotto;couscous;tikka masala;pho;dumplings;falafel;gnocchi||rare:bouillabaisse;coq au vin;beef wellington;croque en bouche;chocolate souffle||legendary:royal banquet;aged wine steak||krillion:krillion feast',
+      'common:pizza;hamburguesa;pasta;arroz;pan;manzana;platano;queso;huevo;pollo||uncommon:sushi;tacos;curry;ramen;paella;lasana;fideos;sopa;ensalada;filete||schoolar:risotto;cuscos;tikka masala;pho;empanadillas;falafel;noquis||rare:bullabesa;coq au vin;solomillo wellington;croque en bouche;souffle de chocolate||legendary:banquete real;filete madurado||krillion:festin krillion',
+      'common:pizza;burger;pates;riz;pain;pomme;banane;fromage;oeuf;poulet||uncommon:sushi;tacos;curry;ramen;paella;lasagnes;nouilles;soupe;salade;steak||schoolar:risotto;couscous;tikka masala;pho;raviolis;falafel;gnocchis||rare:bouillabaisse;coq au vin;boeuf wellington;croque en bouche;souffle au chocolat||legendary:banquet royal;steak mature||krillion:festin krillion'),
+    countryA: P(
+      'common:china;india;canada;australia;russia;argentina;colombia;kenya||uncommon:ethiopia;tanzania;uganda;angola;bolivia;costa rica;guatemala;panama||schoolar:slovakia;slovenia;croatia;serbia;romania;bulgaria;latvia;moldova||rare:equatorial guinea;papua new guinea;micronesia;polynesia;mauritania;mozambique;madagascar;botswana||legendary:antigua and barbuda;bosnia and herzegovina||krillion:krillandia',
+      'common:china;india;canada;australia;rusia;argentina;colombia;kenia||uncommon:etiopia;tanzania;uganda;angola;bolivia;costa rica;guatemala;panama||schoolar:eslovaquia;eslovenia;croacia;serbia;rumania;bulgaria;letonia;moldavia||rare:guinea ecuatorial;papua nueva guinea;micronesia;polinesia;mauritania;mozambique;madagascar;botsuana||legendary:antigua y barbuda;bosnia y herzegovina||krillion:krillandia',
+      'common:chine;inde;canada;australie;russie;argentine;colombie;kenya||uncommon:ethiopie;tanzanie;ouganda;angola;bolivie;costa rica;guatemala;panama||schoolar:slovaquie;slovenie;croatie;serbie;roumanie;bulgarie;lettonie;moldavie||rare:guinee equatoriale;papouasie nouvelle guinee;micronesie;polynesie;mauritanie;mozambique;madagascar;botswana||legendary:antigua et barbuda;bosnie herzegovine||krillion:krillandie'),
+    shapeSides: P(
+      'common:square;triangle;rectangle;pentagon;hexagon;diamond;star;rhombus;trapezoid;octagon||uncommon:heptagon;nonagon;decagon;parallelogram;kite;quadrilateral;polygon;cube||schoolar:hendecagon;dodecagon;icosagon;megagon;tetrahedron||rare:myriagon;apeirogon;googolgon;hypercube||legendary:perfect polygon;infinite-sided shape||krillion:krillion prism',
+      'common:cuadrado;triangulo;rectangulo;pentagono;hexagono;rombo;estrella;romboide;trapecio;octogono||uncommon:heptagono;nonagono;decagono;paralelogramo;cometa;cuadrilatero;poligono;cubo||schoolar:endecagono;dodecagono;icosagono;megagono;tetraedro||rare:miriagono;apeirogono;gugolagono;hipercubo||legendary:poligono perfecto;forma de infinitos lados||krillion:prisma krillion',
+      'common:carre;triangle;rectangle;pentagone;hexagone;losange;etoile;rhombe;trapeze;octogone||uncommon:heptagone;nonagone;decagone;parallelogramme;cerf-volant;quadrilatere;polygone;cube||schoolar:hendecagone;dodecagone;icosagone;megagone;tetraedre||rare:myriagone;apeirogone;gogolgone;hypercube||legendary:polygone parfait;forme a cotes infinis||krillion:prisme krillion'),
+    scienceField: P(
+      'common:biology;chemistry;physics;math;astronomy;geology;medicine;geography;history;computer science||uncommon:zoology;botany;ecology;genetics;psychology;engineering;archaeology;meteorology||schoolar:astrophysics;biochemistry;neuroscience;microbiology;oceanography;paleontology;quantum physics||rare:epigenetics;cryogenics;cosmology;seismology;mycology;entomology;virology||legendary:theoretical physics;molecular biology||krillion:krillionology',
+      'common:biologia;quimica;fisica;matematicas;astronomia;geologia;medicina;geografia;historia;informatica||uncommon:zoologia;botanica;ecologia;genetica;psicologia;ingenieria;arqueologia;meteorologia||schoolar:astrofisica;bioquimica;neurociencia;microbiologia;oceanografia;paleontologia;fisica cuantica||rare:epigenetica;criogenia;cosmologia;sismologia;micologia;entomologia;virologia||legendary:fisica teorica;biologia molecular||krillion:krillologia',
+      'common:biologie;chimie;physique;maths;astronomie;geologie;medecine;geographie;histoire;informatique||uncommon:zoologie;botanique;ecologie;genetique;psychologie;ingenierie;archeologie;meteorologie||schoolar:astrophysique;biochimie;neurosciences;microbiologie;oceanographie;paleontologie;physique quantique||rare:epigenetique;cryogenie;cosmologie;sismologie;mycologie;entomologie;virologie||legendary:physique theorique;biologie moleculaire||krillion:krillologie'),
+    phoneFeature: P(
+      'common:camera;screen;battery;speaker;microphone;button;flashlight;clock;maps;calculator||uncommon:bluetooth;wifi;fingerprint sensor;face unlock;gps;vibration;headphone jack;usb port||schoolar:nfc;gyroscope;accelerometer;barometer;lidar;oled display||rare:satellite messaging;thermal camera;foldable screen;under-display camera||legendary:quantum chip;hologram projector||krillion:krillion sensor',
+      'common:camara;pantalla;bateria;altavoz;microfono;boton;linterna;reloj;mapas;calculadora||uncommon:bluetooth;wifi;huella dactilar;desbloqueo facial;gps;vibracion;entrada de auriculares;puerto usb||schoolar:nfc;giroscopio;acelerometro;barometro;lidar;pantalla oled||rare:mensajeria por satelite;camara termica;pantalla plegable;camara bajo pantalla||legendary:chip cuantico;proyector de hologramas||krillion:sensor krillion',
+      'common:appareil photo;ecran;batterie;haut-parleur;micro;bouton;lampe torche;horloge;cartes;calculatrice||uncommon:bluetooth;wifi;capteur d empreinte;deverrouillage facial;gps;vibration;prise casque;port usb||schoolar:nfc;gyroscope;accelerometre;barometre;lidar;ecran oled||rare:messagerie satellite;camera thermique;ecran pliable;camera sous ecran||legendary:puce quantique;projecteur d hologrammes||krillion:capteur krillion'),
+    rolls: P(
+      'common:ball;wheel;marble;rock;coin;tire;carpet;dice;barrel;bottle||uncommon:boulder;log;can;cylinder;snowball;skateboard;bicycle;tank||schoolar:hoop;roller;scroll;ball bearing;wheelchair||rare:thunder egg;rolling pin;steamroller;conveyor belt||legendary:boulder of sisyphus;planet||krillion:krillion ball',
+      'common:pelota;rueda;canica;roca;moneda;neumatico;alfombra;dado;barril;botella||uncommon:pedrusco;tronco;lata;cilindro;bola de nieve;monopatin;bicicleta;tanque||schoolar:aro;rodillo;pergamino;rodamiento;silla de ruedas||rare:huevo de trueno;rodillo de cocina;apisonadora;cinta transportadora||legendary:roca de sisifo;planeta||krillion:bola krillion',
+      'common:balle;roue;bille;rocher;piece;pneu;tapis;de;tonneau;bouteille||uncommon:rocher;buche;canette;cylindre;boule de neige;skateboard;velo;char||schoolar:cerceau;rouleau;parchemin;roulement;fauteuil roulant||rare:oeuf de tonnerre;rouleau a patisserie;rouleau compresseur;tapis roulant||legendary:rocher de sisyphe;planete||krillion:balle krillion'),
+    tree: P(
+      'common:oak;pine;apple;maple;birch;willow;palm;cherry;pear;fig||uncommon:cedar;spruce;fir;redwood;sequoia;cypress;beech;ash;elm;poplar||schoolar:baobab;banyan;eucalyptus;jacaranda;magnolia;mangrove;acacia||rare:ginkgo;monkey puzzle tree;dragon blood tree;joshua tree;bristlecone pine||legendary:hyperion;methuselah||krillion:krillion tree',
+      'common:roble;pino;manzano;arce;abedul;sauce;palmera;cerezo;peral;higuera||uncommon:cedro;abeto;picea;secuoya;cipres;haya;fresno;olmo;alamo;tejo||schoolar:baobab;banyan;eucalipto;jacaranda;magnolia;mangle;acacia||rare:ginkgo;araucaria;drago;arbol de joshua;pino longevo||legendary:hyperion;matusalen||krillion:arbol krillion',
+      'common:chene;pin;pommier;erable;bouleau;saule;palmier;cerisier;poirier;figuier||uncommon:cedre;epicea;sapin;sequoia;cypres;hetre;frene;orme;peuplier;if||schoolar:baobab;banian;eucalyptus;jacaranda;magnolia;paletuvier;acacia||rare:ginkgo;araucaria;arbre du dragon;arbre de josue;pin bristlecone||legendary:hyperion;methuselah||krillion:arbre krillion'),
+    drinkCan: P(
+      'common:cola;soda;lemonade;beer;iced tea;energy drink;tomato juice;orange soda;ginger ale;root beer||uncommon:sparkling water;cold brew;kombucha;cider;malt drink;cream soda;pineapple juice||schoolar:espresso;tonic water;club soda;ginger beer;mate||rare:barley tea;ramune;kvass;tepache||legendary:vintage champagne;krillion soda||krillion:krillion fizz',
+      'common:cola;refresco;limonada;cerveza;te helado;bebida energetica;jugo de tomate;naranjada;ginger ale;root beer||uncommon:agua con gas;cafe frio;kombucha;sidra;bebida de malta;cream soda;jugo de pina||schoolar:espresso;agua tonica;club soda;cerveza de jengibre;mate||rare:te de cebada;ramune;kvass;tepache||legendary:champan vintage;soda krillion||krillion:krillion fizz',
+      'common:cola;soda;limonade;biere;the glace;boisson energetique;jus de tomate;orangeade;ginger ale;root beer||uncommon:eau gazeuse;cafe froid;kombucha;cidre;boisson malt;cream soda;jus d ananas||schoolar:espresso;eau tonique;club soda;biere de gingembre;mate||rare:the d orge;ramune;kvass;tepache||legendary:champagne millesime;soda krillion||krillion:krillion fizz'),
+    oneName: P(
+      'common:madonna;beyonce;rihanna;shakira;adele;cher;sting;bono;eminem;usher||uncommon:zendaya;lorde;seal;pink;tupac;drake;prince;bowie||schoolar:plato;aristotle;socrates;homer;virgil;confucius||rare:mozart;beethoven;michelangelo;raphael;leonardo||legendary:napoleon;cleopatra;charlemagne||krillion:krillion star',
+      'common:madonna;beyonce;rihanna;shakira;adele;cher;sting;bono;eminem;usher||uncommon:zendaya;lorde;seal;pink;tupac;drake;prince;bowie||schoolar:platon;aristoteles;socrates;homero;virgilio;confucio||rare:mozart;beethoven;miguel angel;rafael;leonardo||legendary:napoleon;cleopatra;carlomagno||krillion:estrella krillion',
+      'common:madonna;beyonce;rihanna;shakira;adele;cher;sting;bono;eminem;usher||uncommon:zendaya;lorde;seal;pink;tupac;drake;prince;bowie||schoolar:platon;aristote;socrate;homere;virgile;confucius||rare:mozart;beethoven;michel-ange;raphael;leonard||legendary:napoleon;cleopatre;charlemagne||krillion:star krillion')
   };
 
   /* A few answers carry a written accent the matching does not care about but
@@ -643,70 +651,70 @@
     Q('ocean-animal-deep', 'seaAnimal', 'uncommon', 'Name an ocean animal most people never see', 'Nombra un animal marino que casi nadie ve', 'Nomme un animal marin que presque personne ne voit'),
     Q('ocean-animal-rare', 'seaAnimal', 'rare', 'Name a strange animal that really lives in the sea', 'Nombra un animal raro que vive de verdad en el mar', 'Nomme un animal bizarre qui vit vraiment dans la mer'),
     Q('ocean-animal-legend', 'seaAnimal', 'legendary', 'Name an ocean animal that feels like a legend', 'Nombra un animal marino que parece una leyenda', 'Nomme un animal marin qui semble une légende'),
-    Q('ocean-animal-krillion', 'seaAnimal', 'krillion', 'Name the rarest thing you know that swims the deep', 'Nombra lo más raro que conozcas que nade en lo profundo', 'Nomme la chose la plus rare que tu connais et qui nage dans les profondeurs'),
     Q('big-fish', 'fishName', 'common', 'Name a fish you could eat', 'Nombra un pescado que te podrías comer', 'Nomme un poisson que tu pourrais manger'),
     Q('fast-fish', 'fishName', 'uncommon', 'Name a fish famous for being fast', 'Nombra un pez famoso por ser rápido', 'Nomme un poisson connu pour être rapide'),
     Q('weird-fish', 'fishName', 'rare', 'Name a fish that looks like an alien', 'Nombra un pez con aspecto de extraterrestre', 'Nomme un poisson qui ressemble à un extraterrestre'),
     Q('famous-fish', 'fishName', 'legendary', 'Name a fish from a story or a real legend', 'Nombra un pez de una historia o una leyenda real', 'Nomme un poisson d’une histoire ou d’une légende'),
-    Q('lost-fish', 'fishName', 'krillion', 'Name a fish that was a fossil before anyone saw one alive', 'Nombra un pez que era fósil antes de que nadie viera uno vivo', 'Nomme un poisson qui était un fossile avant qu’on en voie un vivant'),
-    Q('beach-find', 'oceanFind', 'common', 'Name something you can pick up on a beach', 'Nombra algo que puedes recoger en una playa', 'Nomme quelque chose que tu peux ramasser sur une plage'),
-    Q('floating-find', 'oceanFind', 'uncommon', 'Name something the sea carries for a long way', 'Nombra algo que el mar lleva muy lejos', 'Nomme quelque chose que la mer porte très loin'),
-    Q('deep-find', 'oceanFind', 'rare', 'Name something found only deep under water', 'Nombra algo que solo se encuentra muy bajo el agua', 'Nomme quelque chose qui se trouve seulement tout au fond de l’eau'),
-    Q('lost-find', 'oceanFind', 'legendary', 'Name a treasure people still look for at sea', 'Nombra un tesoro que todavía se busca en el mar', 'Nomme un trésor qu’on cherche encore en mer'),
-    Q('impossible-find', 'oceanFind', 'krillion', 'Name something impossible you would love to find down there', 'Nombra algo imposible que te encantaría encontrar allí abajo', 'Nomme quelque chose d’impossible que tu adorerais trouver là-dessous'),
-    Q('sea-colour', 'colour', 'common', 'Say a colour you see at the sea', 'Di un color que ves en el mar', 'Dis une couleur que tu vois dans la mer'),
-    Q('reef-colour', 'colour', 'uncommon', 'Say a colour of a coral reef', 'Di un color de un arrecife de coral', 'Dis une couleur d’un récif corallien'),
-    Q('deep-colour', 'colour', 'rare', 'Say a colour you only see deep down', 'Di un color que solo se ve en la profundidad', 'Dis une couleur que tu vois seulement en profondeur'),
-    Q('glow-colour', 'colour', 'legendary', 'Say the colour of living light in the sea', 'Di el color de la luz viva del mar', 'Dis la couleur de la lumière vivante de la mer'),
-    Q('one-number', 'number', 'common', 'Say a number from 1 to 10', 'Di un número del 1 al 10', 'Dis un nombre de 1 à 10'),
-    Q('teen-number', 'number', 'uncommon', 'Say a number from 11 to 20', 'Di un número del 11 al 20', 'Dis un nombre de 11 à 20'),
-    Q('lucky-number', 'number', 'rare', 'Say the luckiest number you can think of', 'Di el número más afortunado que se te ocurra', 'Dis le nombre le plus chanceux qui te vient'),
-    Q('count-number', 'number', 'legendary', 'Say how many prompts you have answered today, as a number', 'Di cuántas preguntas has respondido hoy, como número', 'Dis combien de questions tu as répondu aujourd’hui, en chiffres'),
-    Q('boat-name', 'boatName', 'common', 'Name something that floats and carries people', 'Nombra algo que flota y lleva gente', 'Nomme quelque chose qui flotte et porte des gens'),
-    Q('old-boat', 'boatName', 'uncommon', 'Name a ship from the age of sail', 'Nombra un barco de la época de la vela', 'Nomme un navire de l’âge de la voile'),
-    Q('deep-boat', 'boatName', 'rare', 'Name a vessel that goes under the water', 'Nombra una nave que se mete bajo el agua', 'Nomme un navire qui passe sous l’eau'),
-    Q('famous-boat', 'boatName', 'legendary', 'Name a ship from a famous story', 'Nombra un barco de una historia famosa', 'Nomme un navire d’une histoire célèbre'),
-    Q('ghost-boat', 'boatName', 'krillion', 'Name a ship nobody should ever sail again', 'Nombra un barco que nadie debería volver a navegar', 'Nomme un navire que personne ne devrait revoir naviguer'),
-    Q('sea-plant', 'seaPlant', 'common', 'Name something green that grows in the sea', 'Nombra algo verde que crece en el mar', 'Nomme quelque chose de vert qui pousse dans la mer'),
-    Q('reef-plant', 'seaPlant', 'uncommon', 'Name something that builds a reef', 'Nombra algo que construye un arrecife', 'Nomme quelque chose qui construit un récif'),
-    Q('kelp-plant', 'seaPlant', 'rare', 'Name a seaweed a diver could hide behind', 'Nombra un alga detrás de la que un buceador podría esconderse', 'Nomme une algue derrière laquelle un plongeur pourrait se cacher'),
-    Q('ancient-plant', 'seaPlant', 'legendary', 'Name a plant that has been in the sea for ages', 'Nombra una planta que lleva siglos en el mar', 'Nomme une plante qui est dans la mer depuis des siècles'),
-    Q('sea-weather', 'weather', 'common', 'Name the weather at sea today', 'Nombra el tiempo que hace en el mar hoy', 'Nomme le temps qu’il fait en mer aujourd’hui'),
-    Q('bad-weather', 'weather', 'uncommon', 'Name a storm with a famous name shape', 'Nombra una tormenta con nombre de tormenta de verdad', 'Nomme une tempête avec un vrai nom de tempête'),
-    Q('wild-weather', 'weather', 'rare', 'Name a sea danger that has swallowed ships', 'Nombra un peligro del mar que se ha tragado barcos', 'Nomme un danger marin qui a avalé des navires'),
-    Q('calm-weather', 'weather', 'legendary', 'Name the calmest thing the sea can do', 'Nombra lo más tranquilo que puede hacer el mar', 'Nomme la chose la plus calme que la mer puisse faire'),
-    Q('feel-swim', 'feeling', 'common', 'Say how it feels to swim in the sea', 'Di cómo se siente nadar en el mar', 'Dis ce que ça fait de nager dans la mer'),
-    Q('feel-deep', 'feeling', 'uncommon', 'Say how a diver feels in the dark water', 'Di cómo se siente un buceador en el agua oscura', 'Dis comment un plongeur se sent dans l’eau sombre'),
-    Q('feel-abyss', 'feeling', 'rare', 'Say how you would feel alone in the abyss', 'Di cómo te sentirías solo en el abismo', 'Dis comment tu te sentirais seul dans l’abysse'),
-    Q('feel-whale', 'feeling', 'legendary', 'Say how the sea makes you feel, in one deep word', 'Di cómo te hace sentir el mar, en una palabra profunda', 'Dis ce que la mer te fait ressentir, en un mot profond'),
-    Q('swim-gear', 'swimwear', 'common', 'Name something you wear to swim', 'Nombra algo que llevas para nadar', 'Nomme quelque chose que tu portes pour nager'),
-    Q('diver-gear', 'swimwear', 'uncommon', 'Name something a scuba diver wears', 'Nombra algo que lleva un buceador', 'Nomme quelque chose qu’un plongeur porte'),
-    Q('pro-gear', 'swimwear', 'rare', 'Name a tool a deep-sea pro carries', 'Nombra una herramienta que lleva un profesional de las profundidades', 'Nomme un outil qu’un pro de la plongée profonde emporte'),
-    Q('one-treasure', 'treasure', 'common', 'Name something a pirate would grab first', 'Nombra lo primero que agarraría un pirata', 'Nomme ce qu’un pirate attraperait en premier'),
-    Q('chest-treasure', 'treasure', 'uncommon', 'Name something you would find in a sunken chest', 'Nombra algo que encontrarías en un cofre hundido', 'Nomme quelque chose qu’on trouve dans un coffre coulé'),
-    Q('rich-treasure', 'treasure', 'rare', 'Name a treasure only a museum could hold', 'Nombra un tesoro que solo un museo podría guardar', 'Nomme un trésor qu’un musée seul pourrait garder'),
-    Q('true-treasure', 'treasure', 'legendary', 'Name the greatest treasure of all the seas', 'Nombra el mayor tesoro de todos los mares', 'Nomme le plus grand trésor de toutes les mers'),
-    Q('sea-noise', 'seaSound', 'common', 'Name a sound the sea makes', 'Nombra un sonido que hace el mar', 'Nomme un bruit que la mer fait'),
-    Q('reef-noise', 'seaSound', 'uncommon', 'Name a noise you hear on a reef', 'Nombra un ruido que oyes en un arrecife', 'Nomme un bruit que tu entends sur un récif'),
-    Q('whale-song', 'seaSound', 'rare', 'Name a sound only the deep makes', 'Nombra un sonido que solo hace la profundidad', 'Nomme un son que seule la profondeur produit'),
-    Q('deep-word', 'deepWord', 'common', 'Say one word for what the sea is like', 'Di una palabra sobre cómo es el mar', 'Dis un mot pour décrire la mer'),
-    Q('deeper-word', 'deepWord', 'uncommon', 'Say a word for the water far below you', 'Di una palabra para el agua muy por debajo de tus pies', 'Dis un mot pour l’eau très loin sous toi'),
-    Q('science-word', 'deepWord', 'rare', 'Say a science word for the deep sea', 'Di una palabra científica sobre el mar profundo', 'Dis un mot scientifique pour la mer profonde'),
-    Q('zone-word', 'deepWord', 'legendary', 'Name a layer of the sea by its real name', 'Nombra una capa del mar por su nombre real', 'Nomme une couche de la mer par son vrai nom'),
-    Q('island-thing', 'islandWord', 'common', 'Name something that makes an island an island', 'Nombra algo que hace que una isla sea una isla', 'Nomme quelque chose qui fait qu’une île est une île'),
-    Q('island-shape', 'islandWord', 'uncommon', 'Name a shape of coast or land in the sea', 'Nombra una forma de costa o tierra en el mar', 'Nomme une forme de côte ou de terre dans la mer'),
-    Q('lost-island', 'islandWord', 'legendary', 'Name an island that probably never existed', 'Nombra una isla que probablemente nunca existió', 'Nomme une île qui n’a probablement jamais existé'),
-    Q('sea-food', 'food', 'common', 'Name a food that came from the sea', 'Nombra una comida que vino del mar', 'Nomme un aliment qui vient de la mer'),
-    Q('fancy-sea-food', 'food', 'uncommon', 'Name a sea food a chef would serve cold', 'Nombra un marisco que un chef serviría frío', 'Nomme un fruit de mer qu’un chef servirait froid'),
-    Q('brave-sea-food', 'food', 'rare', 'Name a sea food you need courage to try', 'Nombra un marisco para el que hace falta valor', 'Nomme un fruit de mer qu’il faut du courage pour goûter'),
-    Q('sea-action', 'action', 'common', 'Name something you do in the water', 'Nombra algo que haces en el agua', 'Nomme quelque chose que tu fais dans l’eau'),
-    Q('animal-action', 'action', 'uncommon', 'Name something an ocean animal does all day', 'Nombra algo que un animal marino hace todo el día', 'Nomme quelque chose qu’un animal marin fait toute la journée'),
-    Q('deep-action', 'action', 'rare', 'Name something only deep-sea life can do', 'Nombra algo que solo puede hacer la vida abisal', 'Nomme quelque chose que seule la vie abyssale peut faire'),
-    Q('small-big', 'size', 'common', 'Say one word for how big the ocean is', 'Di una palabra sobre lo grande que es el océano', 'Dis un mot pour dire à quel point l’océan est grand'),
-    Q('shape-word', 'shape', 'common', 'Name a shape you can see in a shell', 'Nombra una forma que puedes ver en una concha', 'Nomme une forme que tu peux voir dans un coquillage'),
-    Q('bug-near-water', 'bug', 'uncommon', 'Name a bug that lives near water', 'Nombra un bicho que vive cerca del agua', 'Nomme un insecte qui vit près de l’eau'),
-    Q('pokemon-water', 'pokemon', 'rare', 'Name a water Pokemon', 'Nombra un Pokémon de agua', 'Nomme un Pokémon d’eau'),
-    Q('krillion-word', 'treasure', 'krillion', 'Name the rarest treasure a krill could guard', 'Nombra el tesoro más raro que un krill podría guardar', 'Nomme le trésor le plus rare qu’un krill pourrait garder')
+    Q('name-a-game', 'game', 'common', 'Name a game', 'Nombra un juego', 'Nomme un jeu'),
+    Q('name-a-video-game', 'game', 'uncommon', 'Name a video game you have played', 'Nombra un videojuego que hayas jugado', 'Nomme un jeu vidéo auquel tu as joué'),
+    Q('game-controller-button', 'game', 'rare', 'Name a video game controller button', 'Nombra un botón de un mando de videojuego', 'Nomme un bouton d’une manette de jeu vidéo'),
+    Q('thing-magnetic', 'magnetic', 'common', 'Name a thing that can be magnetic', 'Nombra algo que puede ser magnético', 'Nomme une chose qui peut être magnétique'),
+    Q('kitchen-magnet', 'magnetic', 'uncommon', 'Name something in a kitchen that uses a magnet', 'Nombra algo de una cocina que use un imán', 'Nomme un objet de cuisine qui utilise un aimant'),
+    Q('magnet-machine', 'magnetic', 'schoolar', 'Name a big machine that needs a magnet to work', 'Nombra una máquina grande que necesite un imán', 'Nomme une grande machine qui a besoin d’un aimant'),
+    Q('title-before-name', 'titleName', 'common', 'Name a title that goes before a name', 'Nombra un título que va antes de un nombre', 'Nomme un titre qui se met avant un nom'),
+    Q('title-famous-person', 'titleName', 'uncommon', 'Name a title a famous person might have', 'Nombra un título que podría tener alguien famoso', 'Nomme un titre qu’une personne célèbre pourrait avoir'),
+    Q('title-from-history', 'titleName', 'rare', 'Name a grand title from history', 'Nombra un gran título de la historia', 'Nomme un grand titre de l’histoire'),
+    Q('card-game-deck', 'cardGame', 'common', 'Name a card game with a deck', 'Nombra un juego de cartas con baraja', 'Nomme un jeu de cartes avec un jeu de cartes'),
+    Q('card-game-table', 'cardGame', 'uncommon', 'Name a card game people play around a table', 'Nombra un juego de cartas para jugar en mesa', 'Nomme un jeu de cartes auquel on joue autour d’une table'),
+    Q('card-game-thinking', 'cardGame', 'schoolar', 'Name a card game that needs a lot of thinking', 'Nombra un juego de cartas que exija mucho pensar', 'Nomme un jeu de cartes qui demande beaucoup de réflexion'),
+    Q('animal-hooves', 'hoofed', 'common', 'Name an animal with hooves', 'Nombra un animal con pezuñas', 'Nomme un animal avec des sabots'),
+    Q('hoofed-farm', 'hoofed', 'uncommon', 'Name a hoofed animal that lives on a farm', 'Nombra un animal con pezuñas que viva en una granja', 'Nomme un animal à sabots qui vit dans une ferme'),
+    Q('hoofed-wild', 'hoofed', 'rare', 'Name a wild hoofed animal people rarely see', 'Nombra un animal salvaje con pezuñas que casi nadie ve', 'Nomme un animal sauvage à sabots que l’on voit rarement'),
+    Q('school-job', 'schoolJob', 'common', 'Name a job at a school', 'Nombra un trabajo en una escuela', 'Nomme un métier dans une école'),
+    Q('school-helper', 'schoolJob', 'uncommon', 'Name someone who helps children at school', 'Nombra a alguien que ayude a los niños en la escuela', 'Nomme une personne qui aide les enfants à l’école'),
+    Q('school-boss', 'schoolJob', 'legendary', 'Name the person in charge of a whole school', 'Nombra a la persona que dirige una escuela entera', 'Nomme la personne qui dirige toute une école'),
+    Q('gym-upper-body', 'gymExercise', 'common', 'Name an upper-body gym exercise', 'Nombra un ejercicio de gimnasio de tren superior', 'Nomme un exercice de musculation du haut du corps'),
+    Q('gym-no-weights', 'gymExercise', 'uncommon', 'Name a gym exercise you can do without weights', 'Nombra un ejercicio de gimnasio sin pesas', 'Nomme un exercice de gym sans poids'),
+    Q('gym-hard', 'gymExercise', 'schoolar', 'Name a very hard gym exercise', 'Nombra un ejercicio de gimnasio muy difícil', 'Nomme un exercice de gym très difficile'),
+    Q('famous-john', 'famousJohn', 'common', 'Name a famous person called John', 'Nombra una persona famosa llamada John', 'Nomme une personne célèbre appelée John'),
+    Q('famous-john-music', 'famousJohn', 'uncommon', 'Name a famous John from music or film', 'Nombra un John famoso de la música o el cine', 'Nomme un John célèbre de la musique ou du cinéma'),
+    Q('famous-john-history', 'famousJohn', 'rare', 'Name a famous John from history or science', 'Nombra un John famoso de la historia o la ciencia', 'Nomme un John célèbre de l’histoire ou des sciences'),
+    Q('famous-robert', 'famousRobert', 'common', 'Name a famous person named Robert or Bob', 'Nombra una persona famosa llamada Robert o Bob', 'Nomme une personne célèbre appelée Robert ou Bob'),
+    Q('famous-bob-music', 'famousRobert', 'uncommon', 'Name a famous Bob from music or comedy', 'Nombra un Bob famoso de la música o la comedia', 'Nomme un Bob célèbre de la musique ou de l’humour'),
+    Q('famous-robert-science', 'famousRobert', 'schoolar', 'Name a famous Robert from science or history', 'Nombra un Robert famoso de la ciencia o la historia', 'Nomme un Robert célèbre des sciences ou de l’histoire'),
+    Q('food-cut-cubes', 'foodCube', 'common', 'Name a food people cut into cubes', 'Nombra una comida que se corta en cubos', 'Nomme un aliment que l’on coupe en cubes'),
+    Q('food-cubes-party', 'foodCube', 'uncommon', 'Name a cheese or meat people cut into cubes for a party', 'Nombra un queso o carne que se corta en cubos para una fiesta', 'Nomme un fromage ou une viande que l’on coupe en cubes pour une fête'),
+    Q('food-cubes-fancy', 'foodCube', 'rare', 'Name a fancy food served in little cubes', 'Nombra una comida elegante servida en cubitos', 'Nomme un aliment chic servi en petits cubes'),
+    Q('thing-collar', 'collar', 'common', 'Name a thing with a collar', 'Nombra una cosa con cuello', 'Nomme une chose avec un col'),
+    Q('animal-collar', 'collar', 'uncommon', 'Name an animal that wears a collar', 'Nombra un animal que lleva collar', 'Nomme un animal qui porte un collier'),
+    Q('collar-special', 'collar', 'schoolar', 'Name a collar people wear on special occasions', 'Nombra un cuello que se lleva en ocasiones especiales', 'Nomme un col que l’on porte en grande occasion'),
+    Q('name-a-food', 'food', 'common', 'Name a food', 'Nombra una comida', 'Nomme un aliment'),
+    Q('food-hot', 'food', 'uncommon', 'Name a food people eat hot', 'Nombra una comida que se come caliente', 'Nomme un aliment que l’on mange chaud'),
+    Q('food-royal', 'food', 'legendary', 'Name a dish served at a royal banquet', 'Nombra un plato servido en un banquete real', 'Nomme un plat servi lors d’un banquet royal'),
+    Q('country-ends-a', 'countryA', 'common', 'Name a country whose name ends in a', 'Nombra un país cuyo nombre termina en a', 'Nomme un pays dont le nom finit par a'),
+    Q('country-ends-a-outside', 'countryA', 'uncommon', 'Name a country ending in a outside Europe', 'Nombra un país que termine en a fuera de Europa', 'Nomme un pays finissant par a hors d’Europe'),
+    Q('country-ends-a-small', 'countryA', 'rare', 'Name a small country whose name ends in a', 'Nombra un país pequeño que termine en a', 'Nomme un petit pays dont le nom finit par a'),
+    Q('shape-straight-sides', 'shapeSides', 'common', 'Name a shape with straight sides', 'Nombra una forma con lados rectos', 'Nomme une forme avec des côtés droits'),
+    Q('shape-many-sides', 'shapeSides', 'uncommon', 'Name a shape with more than six straight sides', 'Nombra una forma con más de seis lados rectos', 'Nomme une forme avec plus de six côtés droits'),
+    Q('shape-long-name', 'shapeSides', 'rare', 'Name a polygon with a very long name', 'Nombra un polígono con un nombre muy largo', 'Nomme un polygone au nom très long'),
+    Q('science-field', 'scienceField', 'common', 'Name a scientific field', 'Nombra una rama de la ciencia', 'Nomme un domaine scientifique'),
+    Q('science-living', 'scienceField', 'uncommon', 'Name a science that studies living things', 'Nombra una ciencia que estudie seres vivos', 'Nomme une science qui étudie le vivant'),
+    Q('science-space-mind', 'scienceField', 'schoolar', 'Name a science that studies space or the mind', 'Nombra una ciencia que estudie el espacio o la mente', 'Nomme une science qui étudie l’espace ou l’esprit'),
+    Q('smartphone-feature', 'phoneFeature', 'common', 'Name a feature on a smartphone', 'Nombra una función de un móvil', 'Nomme une fonction d’un smartphone'),
+    Q('smartphone-sensor', 'phoneFeature', 'uncommon', 'Name a sensor inside a smartphone', 'Nombra un sensor dentro de un móvil', 'Nomme un capteur dans un smartphone'),
+    Q('smartphone-future', 'phoneFeature', 'krillion', 'Name a futuristic feature a phone might have', 'Nombra una función futurista que podría tener un móvil', 'Nomme une fonction futuriste qu’un téléphone pourrait avoir'),
+    Q('thing-rolls', 'rolls', 'common', 'Name something that rolls', 'Nombra algo que rueda', 'Nomme quelque chose qui roule'),
+    Q('thing-rolls-round', 'rolls', 'uncommon', 'Name a round thing that rolls', 'Nombra algo redondo que rueda', 'Nomme une chose ronde qui roule'),
+    Q('thing-rolls-huge', 'rolls', 'rare', 'Name a huge thing that rolls', 'Nombra algo enorme que rueda', 'Nomme une chose énorme qui roule'),
+    Q('type-of-tree', 'tree', 'common', 'Name a type of tree', 'Nombra un tipo de árbol', 'Nomme un type d’arbre'),
+    Q('tree-fruit', 'tree', 'uncommon', 'Name a tree that gives fruit', 'Nombra un árbol que da fruta', 'Nomme un arbre qui donne des fruits'),
+    Q('tree-rare', 'tree', 'legendary', 'Name a rare or famous tree', 'Nombra un árbol raro o famoso', 'Nomme un arbre rare ou célèbre'),
+    Q('drink-in-can', 'drinkCan', 'common', 'Name a drink served in a can', 'Nombra una bebida que viene en lata', 'Nomme une boisson servie en canette'),
+    Q('drink-can-fizzy', 'drinkCan', 'uncommon', 'Name a fizzy drink you can buy in a can', 'Nombra una bebida con gas que se venda en lata', 'Nomme une boisson gazeuse vendue en canette'),
+    Q('drink-can-rare', 'drinkCan', 'rare', 'Name an unusual drink sold in a can', 'Nombra una bebida poco común que se venda en lata', 'Nomme une boisson insolite vendue en canette'),
+    Q('famous-one-name', 'oneName', 'common', 'Name a famous person with a one-word name', 'Nombra una persona famosa con un solo nombre', 'Nomme une personne célèbre au nom d’un seul mot'),
+    Q('famous-one-name-2', 'oneName', 'uncommon', 'Name a celebrity known by one name', 'Nombra una celebridad conocida por un solo nombre', 'Nomme une célébrité connue par un seul nom'),
+    Q('famous-one-name-3', 'oneName', 'krillion', 'Name a famous one-word name from long ago', 'Nombra un nombre famoso de una sola palabra de hace mucho', 'Nomme un nom célèbre en un mot d’autrefois')
   ]);
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
@@ -788,9 +796,25 @@
       : 'krillion-practice|' + String(seedKey);
     return shufflePrompts(key);
   };
+  /* Classic dives walk a bank order: today's shelf first, then the rest of
+     the shuffled sea.  Each replay starts at the next prompt so no prompt
+     repeats until the whole bank has been dealt. */
+  const classicOrder = (key) => {
+    const shelf = dayShelf(key, 9);
+    const rest = shufflePrompts('krillion-classic|' + String(key)).filter((p) => !shelf.some((s) => s.id === p.id));
+    return shelf.concat(rest);
+  };
+  const classicShelf = (key, cursor, count) => {
+    const order = classicOrder(key);
+    const want = Math.max(1, Math.min(order.length, Math.floor(count) || DAY_PROMPTS));
+    const start = ((Number(cursor) || 0) % order.length + order.length) % order.length;
+    const out = [];
+    for (let i = 0; i < want; i += 1) out.push(order[(start + i) % order.length]);
+    return out;
+  };
 
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0 });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -849,6 +873,8 @@
     if (count(raw.bucks)) out.bucks = raw.bucks;
     readCosmetic(raw.accessories, ACCESSORY_BY_ID, out.accessories);
     readCosmetic(raw.trails, TRAIL_BY_ID, out.trails);
+    if (Number.isSafeInteger(raw.dive) && raw.dive >= 1) out.dive = raw.dive;
+    if (Number.isSafeInteger(raw.cursor) && raw.cursor >= 0 && raw.cursor < PROMPTS.length) out.cursor = raw.cursor;
     return out;
   };
   const validate = (raw) => {
@@ -879,9 +905,14 @@
     /* A record written before Krilli Bucks (v19-27·ac) has no wallet or
        cosmetics: they read as empty and the next write stores the fields. */
     const legacyWallet = raw.bucks === undefined && raw.accessories === undefined && raw.trails === undefined;
+    /* A record written before Classic replays (v19-30) has no dive counter or
+       bank cursor: it reads as dive 1 at the top of the bank and the next
+       write stores the fields. */
+    const legacyDive = raw.dive === undefined && raw.cursor === undefined;
     let current = raw;
     if (legacy) current = Object.assign({}, current, { lifetime: Object.assign({}, current.lifetime, { kp: 0 }) });
     if (legacyWallet) current = Object.assign({}, current, { bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
+    if (legacyDive) current = Object.assign({}, current, { dive: 1, cursor: 0 });
     const clean = normalize(current);
     return JSON.stringify(clean) === JSON.stringify(current);
   };
@@ -932,7 +963,7 @@
      Both are bought with Krilli Bucks earned at the end of a daily dive. */
   const ACCESSORIES = Object.freeze([
     { id: 'bow', price: 15, name: { en: 'Bow Tie', es: 'Pajarita', fr: 'Nœud papillon' } },
-    { id: 'floaties', price: 20, name: { en: 'Floaties', es: 'Manguitos', fr: 'Brassards' } },
+    { id: 'floaties', price: 20, name: { en: 'Float', es: 'Flotador', fr: 'Flotteur' } },
     { id: 'ears', price: 25, name: { en: 'Ears', es: 'Orejas', fr: 'Oreilles' } },
     { id: 'tie', price: 30, name: { en: 'Tie', es: 'Corbata', fr: 'Cravate' } },
     { id: 'hula', price: 35, name: { en: 'Hula Hoop', es: 'Hula Hoop', fr: 'Hula hoop' } },
@@ -976,9 +1007,14 @@
     const level = levelFor(kp);
     const buffs = buffsFor(level);
     const dayCount = buffs.dayPrompts;
+    const dive = fresh ? 1 : state.dive;
+    const cursor = fresh ? 0 : state.cursor;
     const answered = fresh ? {} : state.answered;
     const done = Object.keys(answered).filter((id) => answered[id].correct === true).length;
-    const day = dayShelf(today, options.count || dayCount);
+    const closed = !fresh && Object.keys(answered).length >= dayCount;
+    const day = (fresh || cursor === 0)
+      ? dayShelf(today, options.count || dayCount)
+      : classicShelf(today, cursor, options.count || dayCount);
     const remaining = fresh ? dayCount : Math.max(0, dayCount - Object.keys(answered).length);
     const depth = fresh ? 0 : state.depth;
     const nextLevel = level >= MAX_LEVEL ? null : level + 1;
@@ -990,7 +1026,8 @@
     });
     return Object.freeze({
       version: VERSION, today: today, fresh: fresh === true, prompts: day,
-      answered: Object.keys(answered).length, correct: fresh ? 0 : state.correct,
+      dive: dive, divesToday: fresh ? 0 : Math.max(0, dive - 1 + (closed ? 1 : 0)), cursor: cursor,
+      closed: closed, answered: Object.keys(answered).length, correct: fresh ? 0 : state.correct,
       answeredToday: done, remaining: remaining, left: Math.max(0, dayCount - done),
       xp: fresh ? 0 : state.xp, gems: state.gems, depth: depth,
       krillion: fresh ? 0 : state.krillion,
@@ -1038,6 +1075,7 @@
       /* A save from another day: today's dive starts clean, the shelf carries. */
       state.answered = {}; state.date = today;
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
+      state.dive = 1; state.cursor = 0;
     }
     /* The level the krill holds when the answer is given is the one that pays:
        the KP of this answer cannot lift its own XP or gems. */
@@ -1047,7 +1085,7 @@
     const dayCount = buffs.dayPrompts;
     /* Only today's shelf is today's dive: a prompt left over from before
        midnight must not spend a slot of the new day's sea. */
-    if (!dayShelf(today, dayCount).some((p) => p.id === promptId)) return { ok: false, staleDay: staleDay, reason: "that prompt is not on today's shelf" };
+    if (!classicShelf(today, state.cursor, dayCount).some((p) => p.id === promptId)) return { ok: false, staleDay: staleDay, reason: "that prompt is not on today's shelf" };
     if (state.answered[promptId]) return { ok: false, reason: 'you already dived this one today' };
     if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'all the prompts a day are the dive' };
     const found = answerRarity(prompt.pool, options.locale, typed);
@@ -1094,6 +1132,7 @@
        same prompts and closes once: the reward cannot be taken twice.  A
        level-up to 10 or 20 adds a prompt, so the day is not over yet. */
     const finished = Object.keys(next.answered).length >= dayCountAfter && Object.keys(state.answered).length < dayCountAfter;
+    const diveDone = state.dive;
     const patch = Object.assign({}, next, {
       answered: Object.assign({}, next.answered),
       skins: { owned: state.skins.owned.slice(), equipped: state.skins.equipped },
@@ -1137,12 +1176,32 @@
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
       kp: kpEarn, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
-      promptId: promptId, answer: typed, patch: patch, state: next
+      dive: diveDone, divesToday: finished ? diveDone : Math.max(0, diveDone - 1),
+      promptId: promptId, answer: typed, patch: patch, state: normalize(patch)
     };
   };
   /* The clock ran out on a prompt: the slot is spent, nothing pays, and the
      dive can still close on whatever else the player got right. */
   const fail = (rawState, promptId, now) => answer(rawState, promptId, '', now, { timeout: true });
+  /* Classic is unlimited: once a dive is closed, its paid ledger stays in
+     place until the player starts the next dive.  nextDive advances the bank
+     cursor without paying anything again. */
+  const nextDive = (rawState, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (state.date !== today) {
+      const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0 });
+      return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
+    }
+    const count = buffsFor(levelFor(state.lifetime.kp)).dayPrompts;
+    if (Object.keys(state.answered).length < count) {
+      return { ok: true, fresh: false, dive: state.dive, cursor: state.cursor, patch: Object.assign({}, state), state: state };
+    }
+    const dive = state.dive + 1;
+    const cursor = (state.cursor + count) % PROMPTS.length;
+    const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0 });
+    return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: patch, state: normalize(patch) };
+  };
   const buy = (rawState, skinId) => {
     const state = normalize(rawState);
     const skin = SKIN_BY_ID[skinId];
@@ -1217,11 +1276,11 @@
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,
-    promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, payFor: payFor,
+    promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
     skinById: (id) => SKIN_BY_ID[id] || null, accessoryById: (id) => ACCESSORY_BY_ID[id] || null, trailById: (id) => TRAIL_BY_ID[id] || null, paletteFor: paletteFor,
-    normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, buy: buy, equip: equip,
+    normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, nextDive: nextDive, buy: buy, equip: equip,
     buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
     empty: EMPTY, label: label, LOCALES: LOCALES
   });

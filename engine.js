@@ -1265,12 +1265,12 @@
   var vouchers = [
     ['overstock','Overstock','+1 item slot in every shop.'],['clearance_sale','Clearance Sale','Shop prices are 25% lower.'],['hone','Hone','Double the chance for shop Jokers and Standard cards to have an edition.'],
     ['reroll_surplus','Reroll Surplus','Shop rerolls cost $2 less.'],['crystal_ball','Crystal Ball','+1 consumable slot.'],['telescope','Telescope','Celestial Packs always include the Planet for your most played hand.'],
-    ['grabber','Grabber','+1 hand each round.'],['wasteful','Wasteful','+1 discard each round.'],['tarot_merchant','Tarot Merchant','Tarots are twice as likely in the shop.'],['planet_merchant','Planet Merchant','Planets are twice as likely in the shop.'],
+    ['grabber','Grabber','+1 hand each round.'],['wasteful','Wasteful','+1 discard each round.'],['tarot_merchant','Tarot Merchant','Tarots are twice as likely in the shop.'],['planet_merchant','Planet Merchant','Planets are twice as likely in the shop.'],['uncommon_merchant','Uncommon Merchant','Uncommon Jokers are twice as likely in the shop.'],
     ['seed_money','Seed Money','Raise the interest payout cap to $10.'],['blank','Blank','No immediate effect. Makes Antimatter eligible in future shops.'],['magic_trick','Magic Trick','Playing cards may appear in shop item slots.'],
     ['hieroglyph','Hieroglyph','Go back 1 Ante (minimum Ante 1); permanently lose 1 hand per round.'],['directors_cut',"Director's Cut",'May reroll the next Boss once per Ante for $10.'],['paint_brush','Paint Brush','+1 hand size.'],
     ['overstock_plus','Overstock Plus','Another +1 shop item slot.'],['liquidation','Liquidation','Replace the discount with 50% off.'],['glow_up','Glow Up','Edition chance is quadrupled instead of doubled.'],['reroll_glut','Reroll Glut','Shop rerolls cost another $2 less.'],
     ['omen_globe','Omen Globe','Arcana Pack choices have a 20% chance to become Spectral cards.'],['observatory','Observatory','Each held Planet for the played hand gives X1.5 Mult.'],['nacho_tong','Nacho Tong','Another +1 hand each round.'],['recyclomancy','Recyclomancy','Another +1 discard each round.'],
-    ['tarot_tycoon','Tarot Tycoon','Tarots are four times as likely in the shop.'],['planet_tycoon','Planet Tycoon','Planets are four times as likely in the shop.'],['money_tree','Money Tree','Raise interest payout cap to $20.'],['antimatter','Antimatter','+1 Joker slot.'],
+    ['tarot_tycoon','Tarot Tycoon','Tarots are four times as likely in the shop.'],['planet_tycoon','Planet Tycoon','Planets are four times as likely in the shop.'],['uncommon_tycoon','Uncommon Tycoon','Uncommon Jokers are four times as likely in the shop.'],['money_tree','Money Tree','Raise interest payout cap to $20.'],['antimatter','Antimatter','+1 Joker slot.'],
     ['illusion','Illusion','Shop playing cards can have enhancements and Seals.'],['petroglyph','Petroglyph','Go back 1 Ante (minimum Ante 1); permanently lose 1 discard per round.'],['retcon','Retcon','Reroll the next Boss any number of times for $10 each.'],['palette','Palette','Another +1 hand size.'],
     ['negatimic','Negatimic','X2 chance for a Negative Joker to show up.'],['negatomical','Negatomical','X4 chance for a Negative Joker to show up.'],
     ['buggstatic','Buggstatic','X2 chance for a Bug Pack to appear in the shop.'],['buggy_friends','Buggy Friends','X4 chance for a Bug Pack to appear in the shop.'],
@@ -1279,7 +1279,7 @@
     ['fusion_forge','Fusion Forge','Fused Jokers start at Level 2.'],['echo_chamber','Echo Chamber','Echo cards retrigger one extra time.'],['rune_merchant','Rune Merchant','Runes are twice as likely in the shop and packs.']
   ].map(function (v) { return {id:v[0],name:v[1],description:v[2],price:10}; });
   var voucherById={}; vouchers.forEach(function (v) { voucherById[v.id]=v; });
-  var UPGRADES={speed_2:'speed_1',speed_3:'speed_2',negatomical:'negatimic',buggy_friends:'buggstatic',overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
+  var UPGRADES={speed_2:'speed_1',speed_3:'speed_2',negatomical:'negatimic',buggy_friends:'buggstatic',overstock_plus:'overstock',liquidation:'clearance_sale',glow_up:'hone',reroll_glut:'reroll_surplus',omen_globe:'crystal_ball',observatory:'telescope',nacho_tong:'grabber',recyclomancy:'wasteful',tarot_tycoon:'tarot_merchant',planet_tycoon:'planet_merchant',uncommon_tycoon:'uncommon_merchant',money_tree:'seed_money',antimatter:'blank',illusion:'magic_trick',petroglyph:'hieroglyph',retcon:'directors_cut',palette:'paint_brush'};
   var tags = [
     ['uncommon','Uncommon Tag','The next shop has a free Uncommon Joker.'],['rare','Rare Tag','The next shop has a free Rare Joker.'],['negative','Negative Tag','The next generated shop Joker is free and Negative.'],
     ['foil','Foil Tag','The next generated shop Joker is free and Foil.'],['holo','Holographic Tag','The next generated shop Joker is free and Holographic.'],['poly','Polychrome Tag','The next generated shop Joker is free and Polychrome.'],
@@ -1561,6 +1561,11 @@
   }
   const nonFavorableListed=new Set(['glass','gros_michel','cavendish','wheel_boss','roulette_remove']);
   // Read-only Settings data: never refresh/hydrate a save or advance its RNG.
+  function rarityOdds(s) {
+    if(owned(s,'uncommon_tycoon'))return {common:0,uncommon:0.95,rare:0.048,legendary:0.002};
+    if(owned(s,'uncommon_merchant'))return {common:0.45,uncommon:0.5,rare:0.048,legendary:0.002};
+    return {common:0.7,uncommon:0.25,rare:0.048,legendary:0.002};
+  }
   function probabilityInfo(s,actualLevel) {
     s=s||{jokers:[],vouchers:{},stake:'white'};var activeOops=count(s,'oops_all_sixes'),oopsMultiplier=Math.pow(2,activeOops),playerLuck=playerLuckMultiplier(s),potion=potionEffects(s),multiplier=listedLuckMultiplier(s),stake=runStake(s),listed=[
       ['lucky_mult','Lucky +20 Mult',5],['lucky_money','Lucky $20',15],['glass','Glass break',4],['wheel_of_fortune','Wheel of Fortune success',4],
@@ -1570,7 +1575,7 @@
     ].map(function(x){const odds=nonFavorableListed.has(x[0])?null:kartListedOdds(s,x[2]),effective=odds?odds.effective:listedProbability(s,x[2]);return {id:x[0],label:x[1],denominator:x[2],numerator:odds?x[2]*effective:Math.min(x[2],multiplier),baseline:1/x[2],effective,...(odds?{oddsText:odds.text}:{})};});
     var packTotal=PACKS.reduce(function(n,p){return n+p.weight;},0),weights=shelfWeights(s),shelfTotal=weights.reduce(function(n,w){return n+w.w;},0);
     return {activeOops:activeOops,oopsMultiplier:oopsMultiplier,playerLuckMultiplier:playerLuck,luckyBonusPercent:luckyBasisPoints(s)/100,superCritBase:superCritBase(s),superCritEffective:Math.min(1,superCritBase(s)*multiplier),multiplier:multiplier,listed:listed,potionLuckMultiplier:potion.luckMultiplier,baseCritChance:permanentCrit(s,actualLevel)+potion.baseCritChance,baseCritEffectiveChance:Math.min(1,(permanentCrit(s,actualLevel)+potion.baseCritChance)*multiplier),permanentCritChance:permanentCrit(s,actualLevel),potionDropChance:Math.min(.5,multiplier/10),potionDropEligible:potionEligible(s)&&!(s.potions&&s.potions.blockedReason)&&(!s.potions||s.potions.inventory.length<potionCapacity(s)),bossDisablePotionChance:potion.bossDisableChance,potionDrop:{unlocked:potionEligible(s),full:!!(s.potions&&s.potions.inventory.length>=potionCapacity(s)),blocked:!!(s.potions&&s.potions.blockedReason),denominator:10,numerator:Math.min(5,multiplier),effective:Math.min(.5,multiplier/10),maximum:.5},potionCrit:{baseline:potion.baseCritChance,effective:Math.min(1,potion.baseCritChance*multiplier)},shopJokerEditions:editionWeights(s,'joker'),standardCardEditions:editionWeights(s,'standard'),
-      shopCardEditions:editionWeights(s,'shop_card'),wheelEditions:{foil:0.5,holo:0.35,poly:0.15},rarity:{common:0.7,uncommon:0.25,rare:0.048,legendary:0.002},
+      shopCardEditions:editionWeights(s,'shop_card'),wheelEditions:{foil:0.5,holo:0.35,poly:0.15},rarity:rarityOdds(s),
       shelf:weights.map(function(w){return {type:w.type,weight:w.w,probability:w.w/shelfTotal};}),packs:PACKS.map(function(p){return {id:p.id,weight:p.weight,probability:p.weight/packTotal};}),
       stickers:{eternal:stake.eternal?0.3:0,perishable:stake.perishable?0.3:0,rental:stake.rental?0.3:0,eternalPerishableDisjoint:true,rentalIndependent:true},
       notes:'Per eligible trigger; inventory capacity, rank/suit, debuffs and effect timing still apply. Each active physical Lucky Joker adds 10.00% within its own multiplier. Each active physical Oops doubles listed odds; Level 17+ player luck multiplies them by 1.25 (+25%); Level 57+ applies a further relative +10%, for 1.375 (+37.5%) total in progression-enabled runs. Combined proc odds cap at 100%, including harmful listed effects such as Glass breaks and extinction; shop rarity, editions and fixed rates are unchanged. Sticker rates require a compatible non-Legendary. Wheel edition rates are conditional on success. Pack weights exclude the guaranteed first Buffoon; rarity is the unforced paid shelf baseline (Buffoon has no Legendary roll). Illusion has 20% total editions but its conditional edition split is unverified; see PROBABILITY-REPORT.md.'};
@@ -2647,7 +2652,7 @@
   function randomJoker(s,rarity,exclude,paidShelf,kartOffer) {
     var tutorial=isTutorialRun(s);
     function inPool(j){return !j.fused&&!isBugJoker(j.id)&&(j.id!==KART_JOKER||kartOffer&&kartEntryAllowed(s))&&(!tutorial||STAGE_A_IDS.indexOf(j.id)<0&&STAGE_A2_IDS.indexOf(j.id)<0)&&(!(tutorial||practiceRuns.has(s))||isPracticeJoker(j.id))&&coinJokerEligible(s,j)&&j.rarity===rarity;}
-    if(!rarity){var rarityRoll=random(s);rarity=rarityRoll<0.7?'common':rarityRoll<0.95?'uncommon':'rare';
+    if(!rarity){var rarityRoll=random(s),odds=rarityOdds(s);rarity=rarityRoll<odds.common?'common':rarityRoll<odds.common+odds.uncommon?'uncommon':'rare';
       // Keep Adder's exact 0.1% band. A2 uses two adjacent 0.05% bands,
       // with the same single draw and no change to Buffoon/forced shelves.
       if(!tutorial&&paidShelf&&rarityRoll>=.998){var extra=rarityRoll>=.999?'adder':rarityRoll>=.9985?'deadly_roulette':'eternal_campfire';
@@ -3723,28 +3728,41 @@
   // native bill as-is (rentals were already charged); otherwise quote the same
   // win-time interest rules at the current state without replaying lifecycle.
   function moneyInterestEstimate(s) {
-    if(kartOpen(s))return {principal:raceCash(s),principalLimit:0,payout:0,pending:s.phase==='cashout',green:s.deckId==='green',rentalCost:0};
+    if(kartOpen(s))return {principal:raceCash(s),principalLimit:0,payout:0,pending:s.phase==='cashout',green:s.deckId==='green',rentalCost:0,capCents:null,target:null,nextCapCents:null,nextTarget:null,streak:null,bumps:null};
     var pending=s.phase==='cashout',green=s.deckId==='green';
     var rentalCost=pending?s.payout.rentalCost||0:s.jokers.reduce(function(sum,j){return sum+(j.rental?3:0);},0);
     var payout=pending?s.payout.lines.reduce(function(sum,line){return sum+(line.label==='Interest'?line.amount:0);},0):0,compoundLimit=null;
+    var capCents=null,target=null,nextCapCents=null,nextTarget=null,streak=null,bumps=null;
     if(!pending&&(s.progressionEnabled!==true||s.playerLevel>=3)){
       var receipt=captureInterestReceipt(s,s.money-rentalCost);
       try{
         var prior=interestState(s,false);
         if(prior.bumps>0||compoundInterestActive(s)){
+          streak=prior.streak;bumps=prior.bumps;
           var terms=interestTerms(s,receipt);
           var w={baseCap:terms.baseCap,divisor:terms.divisor,enabled:terms.enabled,step:terms.step||1,bumps:prior.bumps,principal:Math.max(0,s.money-rentalCost),moons:receipt.moons||0,bankDouble:!!receipt.bankDouble,dialgaDouble:!!receipt.dialgaDouble};
           if(w.enabled&&w.baseCap>0){
             var q=interestQuote(w),cap=interestAdviceCap(w,q.paid);
             payout=interestAmount(q.paid);
+            if(cap){capCents=cap.capCents;target=cap.target;nextCapCents=cap.nextCapCents;nextTarget=cap.nextTarget;}
             if(cap&&cap.target!==null){compoundLimit=Number(cap.target);if(!Number.isFinite(compoundLimit))compoundLimit=null;}
           }else payout=0;
         }else payout=Math.floor(normalInterest(s,receipt,s.money-rentalCost));
       }catch(_){payout=Math.floor(normalInterest(s,receipt,s.money-rentalCost));}
+    }else if(pending){
+      try{
+        var priorP=interestState(s,true);
+        streak=priorP.streak;bumps=priorP.bumps;
+        var bill=inspectBankrollInterest(s);
+        if(bill&&bill.mark&&bill.quote){
+          var capP=interestAdviceCap(bill.mark,bill.quote.paid);
+          if(capP){capCents=capP.capCents;target=capP.target;nextCapCents=capP.nextCapCents;nextTarget=capP.nextTarget;}
+        }
+      }catch(_){capCents=null;target=null;nextCapCents=null;nextTarget=null;streak=null;bumps=null;}
     }
     var estT=interestTerms(s,pending?frozenInterestReceipt(s):undefined),estStep=Math.max(1,estT.divisor||5),estTicks=Math.max(1,Math.ceil((estT.baseCap||0)/Math.max(1,estT.step||1))),estLimit=estTicks*estStep;
     if(compoundLimit!==null){estLimit=compoundLimit;estTicks=Math.max(1,Math.ceil(estLimit/estStep));}
-    return {principal:s.money,principalLimit:estLimit,tickStep:estStep,tickCount:estTicks,payout:payout,pending:pending,green:green,rentalCost:rentalCost};
+    return {principal:s.money,principalLimit:estLimit,tickStep:estStep,tickCount:estTicks,payout:payout,pending:pending,green:green,rentalCost:rentalCost,capCents:capCents,target:target,nextCapCents:nextCapCents,nextTarget:nextTarget,streak:streak,bumps:bumps};
   }
   // Presentation only. Confirmed PROFILE ownership belongs to the private APP;
   // no native scope, clock sync, receipt, ledger normalization or writes here.
@@ -3790,14 +3808,22 @@
     return true;
   }
   function interestAdviceCap(w,paid) {
-    if(!w.enabled||!w.baseCap)return {capCents:null,target:null,progress:null,unreachable:false};
-    const unreachable={capCents:null,target:null,progress:null,unreachable:true};
-    if(w.bumps>=8192)return unreachable; // same bounded native branch as interestQuote
-    const k=BigInt(w.bumps),unit=interestUnit(w),cap=BigInt(w.baseCap)*unit*11n**k/10n**k;
-    const step=BigInt(w.step===undefined?1:w.step),blocks=(cap+unit*step-1n)/(unit*step),target=BigInt(w.divisor)*blocks,n=Number(target);
-    if(!Number.isFinite(n)||BigInt(n)!==target||BigInt(Math.floor(n/w.divisor))<blocks)return unreachable;
-    try{interestAmount(cap);}catch(_){return unreachable;}
-    return {capCents:String(cap),target:String(target),progress:Number(100n*paid/cap),unreachable:false};
+    if(!w.enabled||!w.baseCap)return {capCents:null,target:null,progress:null,unreachable:false,nextCapCents:null,nextTarget:null};
+    const unreachable={capCents:null,target:null,progress:null,unreachable:true,nextCapCents:null,nextTarget:null};
+    const capAt=bumps=>{
+      if(bumps>=8192)return null;
+      try{
+        const k=BigInt(bumps),unit=interestUnit(w),cap=BigInt(w.baseCap)*unit*11n**k/10n**k;
+        const step=BigInt(w.step===undefined?1:w.step),blocks=(cap+unit*step-1n)/(unit*step),target=BigInt(w.divisor)*blocks,n=Number(target);
+        if(!Number.isFinite(n)||BigInt(n)!==target||BigInt(Math.floor(n/w.divisor))<blocks)return null;
+        interestAmount(cap);
+        return {capCents:String(cap),target:String(target),cap};
+      }catch(_){return null;}
+    };
+    const cur=capAt(w.bumps);
+    if(!cur)return unreachable; // same bounded native branch as interestQuote
+    const next=w.bumps<8191?capAt(w.bumps+1):null;
+    return {capCents:cur.capCents,target:cur.target,progress:Number(100n*paid/cur.cap),unreachable:false,nextCapCents:next?next.capCents:null,nextTarget:next?next.target:null};
   }
   function bankrollInterestEstimate(s,confirmedProfile,confirmedRank=0) {
     try{
@@ -3836,7 +3862,7 @@
           if(row.label==='Interest'){if(seen||green||row.amount<0)return null;seen=true;paid=BigInt(row.amount)*100n;}
         }
         if(total!==p.total)return null;
-        return {...base,principal:s.money,rentalCost,enabled:green?false:null,paidCents:String(paid),billTotal:p.total,capCents:null,target:null,progress:null,unreachable:false};
+        return {...base,principal:s.money,rentalCost,enabled:green?false:null,paidCents:String(paid),billTotal:p.total,capCents:null,target:null,progress:null,unreachable:false,nextCapCents:null,nextTarget:null};
       }
       for(const k of ['vouchers','jokers','foods','potions','potionNow'])interestAdviceField(s,k);
       if(!interestAdviceRecord(s.vouchers)||!modeArray(s.jokers,20000)||!interestAdviceData(s.foods)||!interestAdvicePotion(s))return null;

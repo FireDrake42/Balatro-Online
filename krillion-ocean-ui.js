@@ -33,14 +33,23 @@
     const T = {
       'en-US': {
         title: 'In the Ocean', sub: 'A new shelf of prompts every day. The rarer your answer, the deeper you go.',
-        close: 'Close', dive: 'Start the dive', resume: 'Keep diving', again: 'Back to the shelf',
+        close: 'Close', dive: 'Dive Classic', resume: 'Continue Classic', again: 'Back to the shelf',
         right: 'Right!', wrong: 'Not in these waters.', missed: 'Too slow.',
         answer: 'Your answer', noAnswer: 'not answered', submit: 'Answer',
         xp: 'XP', gems: 'Ocean Gems', best: 'Best depth', today: 'Today',
         depthBonus: 'Depth bonus', total: 'Dive complete', saved: 'Saved to your profile',
         closed: 'All of today\u2019s prompts dived. Come back tomorrow for a new sea.',
-        unlimited: 'Free practice · no timer, no XP, no gems',
-        unlimitedStart: 'Dive without limits', finished: 'Practice over', shop: 'Krill skins',
+        classic: 'Classic', endless: 'Endless',
+        classicNote: 'Classic · timed dives, unlimited replays',
+        divesToday: 'Dives today: {n}', depthNow: 'DEPTH {n} m',
+        unlimited: 'Endless · timed dives, no XP or gems',
+        unlimitedStart: 'Dive Endless', finished: 'Out of air', shop: 'Krill skins',
+        air: 'Air', airAria: '{n} of 3 tanks of air left',
+        noCatch: 'NO CATCH', passed: 'Passed', timeUp: 'Time is up',
+        noCatchNote: 'No answer counted for this prompt',
+        noCatchBadge: 'No catch', airDrop: 'Air −1 tank · {n} of 3 left',
+        notAccepted: '“{answer}” was not accepted',
+        outOfAir: 'Out of air',
         shopTitle: 'Krill skins · pay with Ocean Gems', equipped: 'Wearing it',
         buy: 'Buy', wear: 'Wear', cant: 'not enough gems', cantBucks: 'not enough Krilli Bucks',
         errOwned: 'You already own that krill', errGems: 'Not enough Ocean Gems', errNotOwned: 'You have not bought that krill yet', errSkin: 'No such skin',
@@ -66,15 +75,15 @@
         prompts8: '8 prompts a day', timer30: '30 s clock', prompts9: '9 prompts a day',
         prime: 'Krillion Prime skin free',
         levelUp: 'Krillion rises to Lv {n}!', unlocked: 'Unlocked: {what}', skinPrime: 'Krillion Prime',
-        score: 'SCORE', promptOf: 'PROMPT {a} OF {b}', practiceChip: 'PRACTICE', quit: 'QUIT',
+        score: 'SCORE', promptOf: 'PROMPT {a} OF {b}', practiceChip: 'ENDLESS', quit: 'QUIT',
         soundOn: 'Sound on', soundOff: 'Sound off', gear: 'Settings and krill',
         clockStart: 'CLOCK START', clockHint: 'Start the clock when you are ready.',
         pass: 'PASS', diveSubmit: 'DIVE', inputPlaceholder: 'Type one answer…',
         hint: '▼ rarer answers sink deeper ▼',
         weirder: 'the weirder your answer, the deeper you go',
         duplicate: 'Duplicate - not accepted', prevAnswer: 'YOUR PREVIOUS ANSWER',
-        summaryTitle: 'Dive complete', summaryPractice: 'Practice complete',
-        playAgain: 'PLAY AGAIN', share: 'SHARE', report: 'REPORT',
+        summaryTitle: 'Dive complete', summaryPractice: 'Out of air',
+        playAgain: 'DIVE AGAIN', share: 'SHARE', report: 'REPORT',
         shareCopied: 'Summary copied', reportCopied: 'Report copied', shareFailed: 'Could not copy',
         reportTitle: 'Krill Dive report',
         reward: 'Rewards', promptsToday: 'Today\u2019s prompts', ruler: 'Depth ruler',
@@ -83,14 +92,23 @@
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
-        close: 'Cerrar', dive: 'Empezar la inmersión', resume: 'Seguir buceando', again: 'Volver al estante',
+        close: 'Cerrar', dive: 'Bucear en Clásico', resume: 'Seguir en Clásico', again: 'Volver al estante',
         right: '¡Correcto!', wrong: 'No está en estas aguas.', missed: 'Demasiado lento.',
         answer: 'Tu respuesta', noAnswer: 'sin responder', submit: 'Responder',
         xp: 'XP', gems: 'Gemas del Océano', best: 'Récord de profundidad', today: 'Hoy',
         depthBonus: 'Bonus por profundidad', total: 'Inmersión completada', saved: 'Guardado en tu perfil',
         closed: 'Has buceado todas las preguntas de hoy. Vuelve mañana a un mar nuevo.',
-        unlimited: 'Práctica libre · sin reloj, sin XP, sin gemas',
-        unlimitedStart: 'Bucear sin límites', finished: 'Práctica terminada', shop: 'Pieles de krill',
+        classic: 'Clásico', endless: 'Sin fin',
+        classicNote: 'Clásico · inmersiones con reloj, repeticiones sin límite',
+        divesToday: 'Inmersiones hoy: {n}', depthNow: 'PROFUNDIDAD {n} m',
+        unlimited: 'Sin fin · inmersiones con reloj, sin XP ni gemas',
+        unlimitedStart: 'Bucear en Sin fin', finished: 'Sin aire', shop: 'Pieles de krill',
+        air: 'Aire', airAria: '{n} de 3 tanques de aire restantes',
+        noCatch: 'SIN CAPTURA', passed: 'Pasada', timeUp: 'Se acabó el tiempo',
+        noCatchNote: 'Ninguna respuesta cuenta para esta pregunta',
+        noCatchBadge: 'Sin captura', airDrop: 'Aire −1 tanque · quedan {n} de 3',
+        notAccepted: '«{answer}» no fue aceptada',
+        outOfAir: 'Sin aire',
         shopTitle: 'Pieles de krill · paga con Gemas del Océano', equipped: 'Puesto',
         buy: 'Comprar', wear: 'Ponerse', cant: 'no tienes suficientes gemas', cantBucks: 'no tienes suficientes Krilli Bucks',
         errOwned: 'Ya tienes ese krill', errGems: 'No tienes suficientes Gemas del Océano', errNotOwned: 'Todavía no has comprado ese krill', errSkin: 'Esa piel no existe',
@@ -116,31 +134,40 @@
         prompts8: '8 preguntas al día', timer30: 'Reloj de 30 s', prompts9: '9 preguntas al día',
         prime: 'Piel Krillion Prime gratis',
         levelUp: '¡Krillion sube a Nv {n}!', unlocked: 'Desbloqueado: {what}', skinPrime: 'Krillion Prime',
-        score: 'PUNTOS', promptOf: 'PREGUNTA {a} DE {b}', practiceChip: 'PRÁCTICA', quit: 'SALIR',
+        score: 'PUNTOS', promptOf: 'PREGUNTA {a} DE {b}', practiceChip: 'SIN FIN', quit: 'SALIR',
         soundOn: 'Sonido activado', soundOff: 'Sonido desactivado', gear: 'Ajustes y krill',
         clockStart: 'INICIAR RELOJ', clockHint: 'Inicia el reloj cuando quieras.',
         pass: 'PASAR', diveSubmit: 'BUCEAR', inputPlaceholder: 'Escribe una respuesta…',
         hint: '▼ las respuestas más raras bajan más hondo ▼',
         weirder: 'cuanto más rara sea tu respuesta, más hondo llegas',
         duplicate: 'Duplicada: no aceptada', prevAnswer: 'TU RESPUESTA ANTERIOR',
-        summaryTitle: 'Inmersión completada', summaryPractice: 'Práctica terminada',
-        playAgain: 'JUGAR OTRA VEZ', share: 'COMPARTIR', report: 'INFORME',
+        summaryTitle: 'Inmersión completada', summaryPractice: 'Sin aire',
+        playAgain: 'BUCEAR OTRA VEZ', share: 'COMPARTIR', report: 'INFORME',
         shareCopied: 'Resumen copiado', reportCopied: 'Informe copiado', shareFailed: 'No se pudo copiar',
         reportTitle: 'Informe de inmersión Krill',
         reward: 'Recompensas', promptsToday: 'Preguntas de hoy', ruler: 'Regla de profundidad',
-        endPractice: 'Terminar práctica', prompt: 'Pregunta',
+        endPractice: 'Terminar Sin fin', prompt: 'Pregunta',
         diffVeryEasy: 'MUY FÁCIL', diffEasy: 'FÁCIL', diffMedium: 'MEDIA', diffHard: 'DIFÍCIL', diffVeryHard: 'MUY DIFÍCIL', diffKrillion: '1 ENTRE UN KRILLÓN'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
-        close: 'Fermer', dive: 'Commencer la plongée', resume: 'Continuer à plonger', again: 'Retour à l’étagère',
+        close: 'Fermer', dive: 'Plonger en Classique', resume: 'Continuer en Classique', again: 'Retour à l’étagère',
         right: 'Bravo !', wrong: 'Pas dans ces eaux.', missed: 'Trop lent.',
         answer: 'Ta réponse', noAnswer: 'sans réponse', submit: 'Répondre',
         xp: 'XP', gems: 'Gemmes de l’Océan', best: 'Meilleure profondeur', today: 'Aujourd’hui',
         depthBonus: 'Bonus de profondeur', total: 'Plongée terminée', saved: 'Sauvegardé dans ton profil',
         closed: 'Toutes les questions du jour sont plongées. Reviens demain pour une mer nouvelle.',
-        unlimited: 'Entraînement libre · sans chrono, sans XP, sans gemmes',
-        unlimitedStart: 'Plonger sans limites', finished: 'Entraînement fini', shop: 'Peaux de krill',
+        classic: 'Classique', endless: 'Sans fin',
+        classicNote: 'Classique · plongées chronométrées, rejouables sans limite',
+        divesToday: 'Plongées aujourd’hui : {n}', depthNow: 'PROFONDEUR {n} m',
+        unlimited: 'Sans fin · plongées chronométrées, sans XP ni gemmes',
+        unlimitedStart: 'Plonger en Sans fin', finished: 'Plus d’air', shop: 'Peaux de krill',
+        air: 'Air', airAria: '{n} réservoirs d’air sur 3 restants',
+        noCatch: 'PAS DE PRISE', passed: 'Passé', timeUp: 'Temps écoulé',
+        noCatchNote: 'Aucune réponse comptée pour cette question',
+        noCatchBadge: 'Pas de prise', airDrop: 'Air −1 réservoir · {n} sur 3 restants',
+        notAccepted: '« {answer} » n’a pas été acceptée',
+        outOfAir: 'Plus d’air',
         shopTitle: 'Peaux de krill · paie en Gemmes de l’Océan', equipped: 'Porté',
         buy: 'Acheter', wear: 'Porter', cant: 'pas assez de gemmes', cantBucks: 'pas assez de Krilli Bucks',
         errOwned: 'Tu possèdes déjà ce krill', errGems: 'Pas assez de Gemmes de l’Océan', errNotOwned: 'Tu n’as pas encore acheté ce krill', errSkin: 'Cette peau n’existe pas',
@@ -166,19 +193,19 @@
         prompts8: '8 questions par jour', timer30: 'Chrono de 30 s', prompts9: '9 questions par jour',
         prime: 'Peau Krillion Prime offerte',
         levelUp: 'Krillion passe au Niv. {n} !', unlocked: 'Débloqué : {what}', skinPrime: 'Krillion Prime',
-        score: 'SCORE', promptOf: 'QUESTION {a} SUR {b}', practiceChip: 'ENTRAÎNEMENT', quit: 'QUITTER',
+        score: 'SCORE', promptOf: 'QUESTION {a} SUR {b}', practiceChip: 'SANS FIN', quit: 'QUITTER',
         soundOn: 'Son activé', soundOff: 'Son désactivé', gear: 'Réglages et krill',
         clockStart: 'DÉMARRER LE CHRONO', clockHint: 'Lance le chrono quand tu veux.',
         pass: 'PASSER', diveSubmit: 'PLONGER', inputPlaceholder: 'Écris une réponse…',
         hint: '▼ plus la réponse est rare, plus tu descends ▼',
         weirder: 'plus ta réponse est étrange, plus tu descends profond',
         duplicate: 'Doublon : refusé', prevAnswer: 'TA RÉPONSE PRÉCÉDENTE',
-        summaryTitle: 'Plongée terminée', summaryPractice: 'Entraînement terminé',
-        playAgain: 'REJOUER', share: 'PARTAGER', report: 'RAPPORT',
+        summaryTitle: 'Plongée terminée', summaryPractice: 'Plus d’air',
+        playAgain: 'REPLONGER', share: 'PARTAGER', report: 'RAPPORT',
         shareCopied: 'Résumé copié', reportCopied: 'Rapport copié', shareFailed: 'Copie impossible',
         reportTitle: 'Rapport de plongée Krill',
         reward: 'Récompenses', promptsToday: 'Questions du jour', ruler: 'Règle de profondeur',
-        endPractice: 'Terminer l’entraînement', prompt: 'Question',
+        endPractice: 'Terminer Sans fin', prompt: 'Question',
         diffVeryEasy: 'TRÈS FACILE', diffEasy: 'FACILE', diffMedium: 'MOYEN', diffHard: 'DIFFICILE', diffVeryHard: 'TRÈS DIFFICILE', diffKrillion: '1 SUR UN KRILLION'
       }
     };
@@ -216,6 +243,8 @@
       try { return a.status(); } catch (_) { return null; }
     };
     const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const AIR_PCT = [0, 34, 67, 100];
+    const airPct = () => AIR_PCT[clamp(air, 0, airMax)];
     const depthRatio = (d) => clamp((Number(d) || 0) / MAX_DEPTH, 0, 1);
     const depthTop = (d) => (DEPTH_TOP_VH + depthRatio(d) * CAMERA_VH) + 'vh';
 
@@ -223,6 +252,8 @@
     let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
     let closing = null, oops = null, levelNote = null, duplicateMsg = null, duplicateSeen = 0;
+    let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
+    let divePrompts = [], diveAnswered = {};
     let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [] };
     let accepted = new Set(), runAnswers = [], runDepth = 0, freeDepth = 0, freeCount = 0;
     let sink = null, drawerOpen = false;
@@ -250,6 +281,9 @@
       if (timer !== null) { clearTimeout(timer); timer = null; }
       if (ticker !== null) { clearInterval(ticker); ticker = null; }
       clockPrompt = null; clockEnd = 0; clockRefs = { clock: null, num: null, segs: [] };
+    };
+    const stopVerdict = () => {
+      if (verdictTimer !== null) { clearTimeout(verdictTimer); verdictTimer = null; }
     };
     const stopSink = () => {
       if (sinkTimer !== null) { clearTimeout(sinkTimer); sinkTimer = null; }
@@ -288,11 +322,23 @@
        same shapes scale crisply on any cell size. */
     function paintAccessory(accId, P) {
   if (accId === 'floaties') {
-    for (const x of [1, 18]) {
-      for (let y = 5; y <= 7; y += 1) {
-        P(x, y, '#ff9f43'); P(x + 1, y, '#ffd166'); P(x + 2, y, '#ff9f43');
+    /* Chunky yellow-and-white striped inflatable pool float ring around the
+       krill's lower-middle body.  The middle stays open so the body shows
+       through the ring; the dark rim keeps it readable at small avatar sizes. */
+    const ring = [
+      '....oooooooooooooo....',
+      '..ooLLYYYYYYYYYYYYoo..',
+      '.oLLYYWWYYYYYYYYWWYYo.',
+      '.oYYWWYY........YYWWo.',
+      '.oyyWWYY........YYWWo.',
+      '..ooyyWWYYWWYYWWyyoo..'
+    ];
+    const ink = { o: '#a86b00', L: '#fff2a8', Y: '#ffd93b', W: '#fffaf0', y: '#d9a21a' };
+    for (let r = 0; r < ring.length; r += 1) {
+      for (let x = 0; x < ring[r].length; x += 1) {
+        const ch = ring[r][x];
+        if (ink[ch]) P(x, 4 + r, ink[ch]);
       }
-      P(x, 5, '#ffe6a8'); P(x + 2, 7, '#b85c12');
     }
   } else if (accId === 'ears') {
     for (const x of [5, 14]) {
@@ -1568,7 +1614,13 @@
       titles.appendChild(el('p', 'ko-sub', t('weirder')));
       head.appendChild(titles);
       wrap.appendChild(head);
-      wrap.appendChild(el('p', 'ko-closed', st.remaining > 0 ? num(st.remaining) + ' ' + t('of') + ' ' + num(st.dayPrompts) + ' · ' + t('today') : t('closed')));
+      const closedEntry = st.answered >= st.dayPrompts;
+      const line = closedEntry
+        ? t('summaryTitle') + ' · ' + tf('divesToday', { n: num(st.divesToday || 0) })
+        : st.answered > 0
+          ? num(st.remaining) + ' ' + t('of') + ' ' + num(st.dayPrompts) + ' · ' + t('today')
+          : tf('divesToday', { n: num(st.divesToday || 0) });
+      wrap.appendChild(el('p', 'ko-closed', line));
       const stats = el('div', 'ko-stats');
       const stat = (label, value) => {
         const d = el('div', 'ko-stat');
@@ -1582,10 +1634,12 @@
       stat(t('bucks'), num(st.bucks || 0));
       stat(t('kp'), num(st.kp));
       wrap.appendChild(stats);
+      wrap.appendChild(el('p', 'ko-soft', t('classicNote')));
       wrap.appendChild(el('p', 'ko-soft', t('unlimited')));
       const row = el('div', 'ko-row ko-entry-row');
-      if (st.remaining > 0) row.appendChild(button(t('resume'), 'resume', 'ko-primary', () => startDay()));
-      row.appendChild(button(t('unlimitedStart'), 'free', '', () => startFree()));
+      const classicKey = closedEntry ? 'dive-again' : 'resume';
+      row.appendChild(button(t('classic'), classicKey, 'ko-primary', () => startDay()));
+      row.appendChild(button(t('endless'), 'free', '', () => startFree()));
       row.appendChild(button(t('shop'), 'open-shop', '', () => { drawerOpen = true; paint(); }));
       wrap.appendChild(row);
       return wrap;
@@ -1596,21 +1650,33 @@
       wrap.dataset.prompt = current.id;
       wrap.dataset.rarity = current.rarity;
       wrap.dataset.mode = free ? 'free' : 'daily';
+      wrap.dataset.modeName = free ? 'endless' : 'classic';
+      wrap.dataset.air = free ? String(air) : '';
       wrap.dataset.clock = clockStarted ? 'running' : 'idle';
       wrap.dataset.clockStarted = clockStarted ? 'true' : 'false';
+      const head = el('div', 'ko-ask-head');
       const diff = el('div', 'ko-diff', t(difficultyFor(current)));
       diff.dataset.ko = 'difficulty';
-      wrap.appendChild(diff);
+      head.appendChild(diff);
+      const modeChip = button(free ? t('endless') : t('classic'), 'mode', 'ko-chip ko-mode-chip', () => openModes());
+      modeChip.setAttribute('aria-label', free ? t('endless') : t('classic'));
+      head.appendChild(modeChip);
+      const dep = el('span', 'ko-ask-depth', tf('depthNow', { n: num(currentDepth) }));
+      dep.dataset.ko = 'ask-depth';
+      dep.dataset.depth = String(Math.round(currentDepth));
+      head.appendChild(dep);
+      wrap.appendChild(head);
       const prompt = el('div', 'ko-prompt', KO.label(current, short()));
       prompt.dataset.ko = 'prompt';
       wrap.appendChild(prompt);
       wrap.appendChild(el('p', 'ko-weirder', t('weirder')));
       wrap.appendChild(el('p', 'ko-hint', t('hint')));
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
-      const err = el('p', 'ko-error', duplicateMsg || '');
+      const alertMsg = refusedMsg || duplicateMsg || '';
+      const err = el('p', 'ko-error', alertMsg);
       err.dataset.ko = 'duplicate';
       err.setAttribute('role', 'alert');
-      if (!duplicateMsg) err.hidden = true;
+      if (!alertMsg) err.hidden = true;
       wrap.appendChild(err);
       if (!free && !clockStarted) {
         const startWrap = el('div', 'ko-start-wrap');
@@ -1620,7 +1686,7 @@
         wrap.appendChild(startWrap);
       } else {
         const row = el('div', 'ko-row ko-input-row');
-        if (!free) {
+        if (clockStarted) {
           const clock = el('div', 'ko-clock');
           clock.dataset.ko = 'clock';
           clock.setAttribute('role', 'timer');
@@ -1632,10 +1698,26 @@
             clock.appendChild(seg);
             segs.push(seg);
           }
-          const numEl = el('b', 'ko-clock-num', String(Math.ceil(KO.TIMER_MS / 1000)));
+          const numEl = el('b', 'ko-clock-num', String(Math.ceil(((st && st.timerMs) || KO.TIMER_MS) / 1000)));
           clock.appendChild(numEl);
           clockRefs = { clock, num: numEl, segs };
           row.appendChild(clock);
+        }
+        if (free) {
+          const meter = el('div', 'ko-air');
+          meter.dataset.ko = 'air';
+          meter.dataset.air = String(air);
+          meter.dataset.airPct = String(airPct());
+          meter.setAttribute('role', 'meter');
+          meter.setAttribute('aria-valuemin', '0');
+          meter.setAttribute('aria-valuemax', String(airMax));
+          meter.setAttribute('aria-valuenow', String(air));
+          meter.setAttribute('aria-label', tf('airAria', { n: num(air) }));
+          meter.appendChild(el('span', 'ko-air-label', t('air') + ' ' + airPct() + '%'));
+          const bubbles = el('span', 'ko-air-bubbles');
+          for (let i = 0; i < airMax; i += 1) bubbles.appendChild(el('i', 'ko-air-bubble' + (i < air ? ' ko-on' : '')));
+          meter.appendChild(bubbles);
+          row.appendChild(meter);
         }
         const input = el('input', 'ko-input');
         input.type = 'text';
@@ -1646,8 +1728,9 @@
         input.setAttribute('autocapitalize', 'off');
         input.setAttribute('spellcheck', 'false');
         input.addEventListener('input', () => {
-          if (duplicateMsg) {
+          if (duplicateMsg || refusedMsg) {
             duplicateMsg = null;
+            refusedMsg = null;
             const e2 = centerEl && centerEl.querySelector('[data-ko="duplicate"]');
             if (e2) { e2.textContent = ''; e2.hidden = true; }
           }
@@ -1674,23 +1757,24 @@
     }
     function summaryRows(st) {
       const rows = [];
+      const byId = {};
+      for (const ans of runAnswers) byId[ans.promptId] = ans;
       if (free) {
         for (const ans of runAnswers) {
           rows.push({
             promptId: ans.promptId,
             promptText: ans.prompt ? KO.label(ans.prompt, short()) : ans.promptId,
-            answerText: ans.timedOut ? t('missed') : (ans.text || '—'),
+            answerText: ans.timedOut ? t('noCatchBadge') : (ans.text || '—'),
             depth: ans.depth || 0,
+            rarity: ans.rarity,
             crit: ans.crit === true,
             status: ans.timedOut ? t('missed') : (ans.correct ? t('right') : t('wrong'))
           });
         }
         return rows;
       }
-      const led = ledger();
-      const prompts = (st && st.prompts) || [];
-      const byId = {};
-      for (const ans of runAnswers) byId[ans.promptId] = ans;
+      const led = Object.assign({}, diveAnswered || {}, ledger());
+      const prompts = (divePrompts && divePrompts.length) ? divePrompts : ((st && st.prompts) || []);
       for (const p of prompts) {
         const rec = led[p.id];
         const ans = byId[p.id];
@@ -1698,18 +1782,21 @@
         let status = t('noAnswer');
         let depth = 0;
         let crit = false;
+        let rarity = p.rarity;
         if (ans) {
-          answerText = ans.timedOut ? t('missed') : (ans.text || '—');
+          answerText = ans.timedOut ? t('noCatchBadge') : (ans.text || '—');
           status = ans.timedOut ? t('missed') : (ans.correct ? t('right') : t('wrong'));
           depth = ans.depth || 0;
           crit = ans.crit === true;
+          rarity = ans.rarity || p.rarity;
         } else if (rec) {
-          answerText = rec.correct ? t('right') : t('missed');
+          answerText = rec.correct ? t('right') : t('noCatchBadge');
           status = rec.correct ? t('right') : t('missed');
           depth = rec.depth || 0;
           crit = rec.crit === true;
+          rarity = rec.rarity || p.rarity;
         }
-        rows.push({ promptId: p.id, promptText: KO.label(p, short()), answerText, depth, crit, status });
+        rows.push({ promptId: p.id, promptText: KO.label(p, short()), answerText, depth, crit, status, rarity });
       }
       return rows;
     }
@@ -1764,6 +1851,23 @@
       lastReport = text;
       copyText(text, 'reportCopied');
     }
+    function verdictView() {
+      const wrap = el('div', 'ko-card ko-verdict');
+      wrap.dataset.ko = 'verdict';
+      wrap.dataset.air = String(air);
+      const v = verdict || {};
+      wrap.appendChild(el('div', 'ko-verdict-tag', v.timedOut ? t('timeUp') : t('passed')));
+      wrap.appendChild(el('h3', 'ko-title ko-verdict-title', t('noCatch')));
+      wrap.appendChild(el('p', 'ko-verdict-note', t('noCatchNote')));
+      if (free) {
+        const drop = el('p', 'ko-verdict-air', tf('airDrop', { n: num(air) }));
+        drop.dataset.ko = 'verdict-air';
+        wrap.appendChild(drop);
+        if (air <= 0) wrap.appendChild(el('p', 'ko-verdict-out', t('outOfAir')));
+      }
+      if (v.promptText) wrap.appendChild(el('p', 'ko-soft', v.promptText));
+      return wrap;
+    }
     function endView(st) {
       const wrap = el('div', 'ko-card ko-end');
       wrap.dataset.ko = 'end';
@@ -1773,6 +1877,12 @@
       const big = el('div', 'ko-summary-depth', num(depth) + ' m');
       big.dataset.ko = 'summary-depth';
       wrap.appendChild(big);
+      const rows = summaryRows(st);
+      const pips = el('div', 'ko-summary-progress');
+      pips.dataset.ko = 'summary-progress';
+      for (let i = 0; i < rows.length; i += 1) pips.appendChild(el('i', 'ko-pip ko-on'));
+      pips.appendChild(el('span', 'ko-summary-progress-text', tf('promptOf', { a: num(rows.length), b: num(rows.length) })));
+      wrap.appendChild(pips);
       const rewards = el('div', 'ko-rewards');
       rewards.dataset.ko = 'rewards';
       if (free) rewards.appendChild(el('span', 'ko-soft', t('unlimited')));
@@ -1790,20 +1900,27 @@
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
       if (c.crit || runAnswers.some((a) => a.crit)) wrap.appendChild(el('p', 'ko-crit-note', t('crit') + ' · ' + t('critNote')));
       const list = el('div', 'ko-summary-list');
-      for (const row of summaryRows(st)) {
+      let rowNo = 0;
+      for (const row of rows) {
+        rowNo += 1;
         const r = el('div', 'ko-summary-row');
         r.dataset.ko = 'summary-row';
         r.dataset.prompt = row.promptId;
-        const p = el('span', 'ko-summary-prompt', row.promptText);
+        r.dataset.rarity = row.rarity || '';
+        r.appendChild(el('span', 'ko-summary-no', String(rowNo)));
+        const p = el('span', 'ko-summary-prompt', String(row.promptText).toUpperCase());
         const a = el('span', 'ko-summary-answer', row.answerText);
         const d = el('b', 'ko-summary-meta', num(row.depth) + ' m');
-        r.appendChild(p); r.appendChild(el('span', 'ko-summary-arrow', '→')); r.appendChild(a); r.appendChild(d);
+        const chip = el('i', 'ko-chip ko-r-' + (row.rarity || 'common'), rarityName(row.rarity || 'common'));
+        chip.dataset.ko = 'summary-rarity';
+        chip.dataset.rarity = row.rarity || 'common';
+        r.appendChild(p); r.appendChild(el('span', 'ko-summary-arrow', '→')); r.appendChild(a); r.appendChild(chip); r.appendChild(d);
         if (row.crit) r.appendChild(el('span', 'ko-summary-crit', t('critBadge')));
         list.appendChild(r);
       }
       wrap.appendChild(list);
       const btns = el('div', 'ko-end-buttons');
-      btns.appendChild(button(t('playAgain'), 'play-again', 'ko-primary', () => startFree()));
+      btns.appendChild(button(t('playAgain'), 'play-again', 'ko-primary', () => { if (free) startFree(); else startDay(); }));
       btns.appendChild(button(t('share'), 'share', '', () => shareSummary(st, depth)));
       btns.appendChild(button(t('report'), 'report', '', () => reportSummary(st, depth)));
       wrap.appendChild(btns);
@@ -1872,7 +1989,7 @@
       const shelfRow = el('div', 'ko-row');
       if (st.remaining > 0) shelfRow.appendChild(button(t('resume'), 'resume', 'ko-primary', () => { drawerOpen = false; startDay(); }));
       shelfRow.appendChild(button(t('unlimitedStart'), 'free', '', () => { drawerOpen = false; startFree(); }));
-      if (free && (mode === 'ask' || mode === 'sink')) shelfRow.appendChild(button(t('endPractice'), 'end-practice', '', () => { stopClock(); stopSink(); closing = { bestDepth: freeDepth }; sink = null; current = null; mode = 'end'; clockStarted = false; drawerOpen = false; paint(); }));
+      if (free && (mode === 'ask' || mode === 'sink' || mode === 'verdict')) shelfRow.appendChild(button(t('endPractice'), 'end-practice', '', () => { stopClock(); stopSink(); stopVerdict(); verdict = null; closing = { bestDepth: freeDepth }; sink = null; current = null; mode = 'end'; clockStarted = false; drawerOpen = false; paint(); }));
       shelf.appendChild(shelfRow);
       drawerEl.appendChild(shelf);
 
@@ -2065,7 +2182,7 @@
     }
     function armClock() {
       stopClock();
-      if (!current || free) return;
+      if (!current) return;
       const st = statusNow();
       clockPrompt = current.id;
       clockTotal = (st && st.timerMs) || KO.TIMER_MS;
@@ -2075,9 +2192,10 @@
       timer = setTimeout(() => { timer = null; timeUp(); }, clockTotal);
     }
     function startClock() {
-      if (!current || free || clockStarted) return;
+      if (!current || clockStarted) return;
       clockStarted = true;
       duplicateMsg = null;
+      refusedMsg = null;
       armClock();
       paint();
       focusInput();
@@ -2095,14 +2213,14 @@
       if (qpos >= queue.length) {
         const shelf = (st.prompts || []).slice();
         if (shelf.length > queue.length) {
-          queue = shelf; qpos = 0;
+          queue = shelf; divePrompts = shelf.slice(); qpos = 0;
           while (qpos < queue.length && led[queue[qpos].id]) qpos += 1;
         }
       }
       if (qpos >= queue.length) { mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
       current = queue[qpos];
       promptNo = Math.min(st.dayPrompts, (st.answered || 0) + 1);
-      clockStarted = false; duplicateMsg = null; oops = null;
+      clockStarted = false; duplicateMsg = null; refusedMsg = null; oops = null; verdict = null;
       stopClock(); stopSink(); sink = null;
       mode = 'ask';
       paint();
@@ -2113,26 +2231,45 @@
       current = queue[qpos];
       qpos += 1;
       promptNo = freeCount + 1;
-      clockStarted = false; duplicateMsg = null; oops = null;
-      stopClock(); stopSink(); sink = null;
+      clockStarted = false; duplicateMsg = null; refusedMsg = null; oops = null; verdict = null;
+      stopClock(); stopSink(); stopVerdict(); sink = null;
       mode = 'ask';
+      startClock();
+    }
+    function openModes() {
+      stopClock(); stopSink(); stopVerdict(); sink = null; verdict = null;
+      mode = 'entry'; free = false; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
       paint();
     }
     function startDay() {
-      const st = statusNow();
+      let st = statusNow();
       if (!st) return;
+      if ((st.answered || 0) >= (st.dayPrompts || 0) || st.remaining <= 0) {
+        const h = host();
+        if (h && typeof h.nextDive === 'function') {
+          let r = null;
+          try { r = h.nextDive(); } catch (_) { showToast(t('writeFail')); return; }
+          if (!r || r.ok === false) { showToast(t('writeFail')); return; }
+          st = statusNow() || st;
+        }
+      }
       free = false; queue = (st.prompts || []).slice(); qpos = 0;
+      divePrompts = (st.prompts || []).slice();
+      diveAnswered = Object.assign({}, ledger());
       accepted = new Set(); runAnswers = []; runDepth = st.depth || 0; freeDepth = 0; freeCount = 0;
-      closing = null; oops = null; levelNote = null; duplicateMsg = null; clockStarted = false;
-      sink = null; stopClock(); stopSink(); drawerOpen = false;
+      closing = null; oops = null; levelNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false;
+      air = airMax; verdict = null;
+      sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       nextDailyPrompt();
     }
     function startFree() {
       if (!statusNow()) return;
       free = true; freeDepth = 0; freeCount = 0; runDepth = 0;
+      divePrompts = []; diveAnswered = {};
       queue = KO.unlimitedOrder(); qpos = 0;
-      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; duplicateMsg = null;
-      clockStarted = false; sink = null; stopClock(); stopSink(); drawerOpen = false;
+      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; duplicateMsg = null; refusedMsg = null;
+      clockStarted = false; air = airMax; verdict = null;
+      sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       nextFreePrompt();
     }
     function recordAnswer(r, text, timedOut) {
@@ -2153,68 +2290,116 @@
     function showDuplicate() {
       duplicateSeen += 1;
       duplicateMsg = t('duplicate');
+      refusedMsg = null;
       if (!centerEl) return;
       const e2 = centerEl.querySelector('[data-ko="duplicate"]');
       if (e2) { e2.textContent = duplicateMsg; e2.hidden = false; }
     }
-    function submitText() {
+    function showRefused(text) {
+      duplicateMsg = null;
+      refusedMsg = tf('notAccepted', { answer: text });
+      if (!centerEl) return;
+      const e2 = centerEl.querySelector('[data-ko="duplicate"]');
+      if (e2) { e2.textContent = refusedMsg; e2.hidden = false; }
+    }
+    function submitText(auto) {
       if (!current || mode !== 'ask') return;
       if (!free && !clockStarted) return;
       const input = centerEl && centerEl.querySelector('[data-ko="input"]');
       const raw = input ? input.value : '';
       const text = String(raw == null ? '' : raw).trim();
-      if (!text) { focusInput(); return; }
+      if (!text) { if (auto) passNow(true); else focusInput(); return; }
       const key = text.toLowerCase();
-      if (accepted.has(key)) { showDuplicate(); focusInput(); return; }
+      if (accepted.has(key)) {
+        if (auto) { passNow(true); return; }
+        showDuplicate(); focusInput(); return;
+      }
       const id = current.id;
       levelNote = null;
       const h = host();
-      if (!h) { showToast(t('noHost')); return; }
+      if (!h) { if (auto) { passNow(true); return; } showToast(t('noHost')); return; }
       let r = null;
-      try { r = free ? h.unlimited(id, text) : h.answer(id, text); } catch (_) { showToast(t('writeFail')); return; }
+      try { r = free ? h.unlimited(id, text) : h.answer(id, text); } catch (_) { if (auto) { passNow(true); return; } showToast(t('writeFail')); return; }
       if (!r || r.ok === false) {
-        if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; paint(); return; }
-        showToast(t('writeFail'));
+        if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
+        if (auto) { passNow(true); return; }
+        showRefused(text);
+        focusInput();
         return;
       }
-      if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; paint(); return; }
+      if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
       accepted.add(key);
+      refusedMsg = null;
       stopClock();
       const ans = recordAnswer(r, text, false);
-      if (free) freeCount += 1;
+      if (free) {
+        freeCount += 1;
+        if (r.rarity === 'krillion' || r.answerRarity === 'krillion') {
+          const before = air;
+          air = Math.min(airMax, air + 1);
+          ans.airGain = air - before;
+        }
+      }
       if (ans.depth > 0) {
         beginSink(r, ans, false);
       } else {
         finishAnswer(r, false);
       }
     }
-    function passNow() {
+    function passNow(auto) {
       if (!current || mode !== 'ask') return;
       if (!free && !clockStarted) return;
       const id = current.id;
+      const promptText = KO.label(current, short());
       levelNote = null;
       const h = host();
       let r = null;
       stopClock();
       if (free) {
         r = { ok: true, correct: false, depth: 0, rarity: current.rarity, timedOut: true, weird: false, weirdScore: 0, weirdBand: null, xp: 0, kp: 0, gems: 0, bonus: 0 };
+        air = Math.max(0, air - 1);
       } else {
         if (!h) { showToast(t('noHost')); return; }
         try { r = h.timeout(id); } catch (_) { showToast(t('writeFail')); return; }
         if (!r || r.ok === false) {
-          if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; paint(); return; }
+          if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; paint(); return; }
           showToast(t('writeFail'));
           return;
         }
-        if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; paint(); return; }
+        if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; paint(); return; }
+        levelNote = levelNoteFor(r);
       }
       const ans = recordAnswer(r, '', true);
       if (free) freeCount += 1;
-      finishAnswer(r, true);
+      verdict = { timedOut: true, promptText: promptText, result: r, finished: !!(r && r.finished), airDrop: free ? 1 : 0 };
+      mode = 'verdict'; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
+      paint();
+      stopVerdict();
+      verdictTimer = setTimeout(() => { verdictTimer = null; advanceVerdict(); }, 1200);
+    }
+    function advanceVerdict() {
+      stopVerdict();
+      if (mode !== 'verdict' || !verdict) return;
+      const v = verdict;
+      verdict = null;
+      if (v.finished) {
+        closing = v.result;
+        mode = 'end'; current = null; clockStarted = false;
+        paint();
+        return;
+      }
+      if (free && air <= 0) {
+        closing = { bestDepth: freeDepth, totalXp: 0, gems: 0, crit: false, bucks: 0 };
+        mode = 'end'; current = null; clockStarted = false;
+        paint();
+        return;
+      }
+      if (free) nextFreePrompt();
+      else nextDailyPrompt();
     }
     function timeUp() {
-      if (!current || mode !== 'ask' || free || !clockStarted) return;
-      passNow();
+      if (!current || mode !== 'ask' || !clockStarted) return;
+      submitText(true);
     }
     function beginSink(r, ans, timedOut) {
       stopClock();
@@ -2301,8 +2486,8 @@
     function paint() {
       if (!overlay) return;
       const st = statusNow();
-      if (!st && mode !== 'entry') { mode = 'entry'; current = null; clockStarted = false; stopClock(); stopSink(); }
-      const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, bucks: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, accessories: { owned: [], equipped: 'none' }, trails: { owned: [], equipped: 'none' }, timerMs: KO.TIMER_MS };
+      if (!st && mode !== 'entry') { mode = 'entry'; current = null; clockStarted = false; stopClock(); stopSink(); stopVerdict(); verdict = null; }
+      const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, bucks: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, accessories: { owned: [], equipped: 'none' }, trails: { owned: [], equipped: 'none' }, timerMs: KO.TIMER_MS, divesToday: 0, dive: 1 };
       const depth = depthForPaint(st || safe);
       currentDepth = depth;
       paintSea(depth);
@@ -2318,6 +2503,7 @@
           centerEl.textContent = '';
           if (mode === 'entry') centerEl.appendChild(entryView(safe));
           else if (mode === 'ask' && current) centerEl.appendChild(askView(safe));
+          else if (mode === 'verdict') centerEl.appendChild(verdictView());
           else if (mode === 'end') centerEl.appendChild(endView(safe));
           else if (mode === 'ask' && !current) { mode = 'entry'; centerEl.appendChild(entryView(safe)); }
         }
@@ -2345,7 +2531,7 @@
       }
     }
     function dispose() {
-      stopClock(); stopSink(); stopSpeedWatch();
+      stopClock(); stopSink(); stopVerdict(); stopSpeedWatch();
       if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
       if (layoutRaf !== null) { const cancel = root.cancelAnimationFrame || clearTimeout; try { cancel(layoutRaf); } catch (_) {} layoutRaf = null; }
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
@@ -2360,6 +2546,7 @@
       if (overlay) { try { overlay.remove(); } catch (_) {} }
       overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null;
       current = null; queue = []; qpos = 0; closing = null; oops = null; levelNote = null; duplicateMsg = null; duplicateSeen = 0;
+      refusedMsg = null; verdict = null; air = 3; divePrompts = []; diveAnswered = {};
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
@@ -2390,6 +2577,7 @@
       mode = 'entry'; free = false; current = null; queue = []; qpos = 0;
       accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; closing = null;
       drawerOpen = false; duplicateMsg = null; duplicateSeen = 0; clockStarted = false;
+      refusedMsg = null; verdict = null; air = airMax; divePrompts = []; diveAnswered = {};
       document.addEventListener('keydown', onKey);
       if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
       if (typeof ResizeObserver === 'function' && HUD_ABOVE_DIVE) {
@@ -2401,10 +2589,10 @@
           }
         } catch (_) { resizeObserver = null; }
       }
+      const st0 = statusNow();
+      const closed0 = !!st0 && ((st0.answered || 0) >= (st0.dayPrompts || 0) || st0.remaining <= 0);
       paint();
-      const st = statusNow();
-      if (st && st.remaining > 0) startDay();
-      else paint();
+      if (!closed0) startDay();
       return true;
     }
 
@@ -2420,6 +2608,9 @@
           prompt: current ? current.id : null, index: qpos,
           depth: st ? st.depth : 0, gems: st ? st.gems : 0, bucks: st ? st.bucks : 0, xp: st ? st.xp : 0,
           remaining: st ? st.remaining : 0,
+          dive: st ? (st.dive || 1) : 1,
+          divesToday: st ? (st.divesToday || 0) : 0,
+          divePrompts: divePrompts.map((p) => p.id),
           level: st ? st.level : 1, kp: st ? st.kp : 0,
           dayPrompts: st ? st.dayPrompts : KO.DAY_PROMPTS, timerMs: st ? st.timerMs : KO.TIMER_MS,
           depthMurk: overlay ? Number(overlay.dataset.murk || 0) : 0,
@@ -2428,9 +2619,12 @@
           clockLeft: clockEnd ? Math.max(0, Math.ceil((clockEnd - Date.now()) / 1000)) : 0,
           duplicate: duplicateMsg ? String(duplicateMsg) : null,
           duplicateSeen: duplicateSeen,
+          refused: refusedMsg ? String(refusedMsg) : null,
+          verdict: verdict ? { timedOut: verdict.timedOut === true, finished: verdict.finished === true, airDrop: verdict.airDrop || 0 } : null,
+          air: air, airMax: airMax, airPct: airPct(),
           promptNo: promptNo,
           runDepth: free ? freeDepth : runDepth,
-          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true })),
+          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, airGain: a.airGain || 0 })),
           closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, bucksBalance: closing.bucksBalance || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
           levelNote: levelNote || null,
           drawerOpen: drawerOpen === true,
@@ -2575,6 +2769,10 @@
       '.ko-title{margin:0 0 4px;font-size:16px;line-height:1.2;color:#fff}',
       '.ko-sub{margin:0 0 6px;font-size:11px;line-height:1.35;color:#bfe6f7}',
       '.ko-diff{font-size:10px;letter-spacing:1.6px;color:#ffe89a;margin:0 0 4px}',
+      '.ko-ask-head{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin:0 0 4px}',
+      '.ko-ask-head .ko-diff{margin:0}',
+      '.ko-mode-chip{font-size:9px;letter-spacing:.8px;color:#8ff0d8;border-color:#2f6ea8;text-transform:uppercase}',
+      '.ko-ask-depth{margin-left:auto;font-size:10px;color:#bfe6f7;font-variant-numeric:tabular-nums;white-space:nowrap}',
       '.ko-prompt{font-size:clamp(18px,2.8vh,26px);line-height:1.25;margin:0 0 6px;color:#fff;font-weight:700}',
       '.ko-weirder{margin:0 0 3px;font-size:10px;color:#9fc4e0;line-height:1.3}',
       '.ko-hint{margin:0 0 8px;font-size:11px;color:#8ff0d8;line-height:1.3}',
@@ -2591,6 +2789,19 @@
       '.ko-clock-seg{position:absolute;left:50%;top:50%;width:3px;height:6px;margin-left:-1.5px;margin-top:-3px;background:#234b5f}',
       '.ko-clock-seg.ko-on{background:#ff7ae3}',
       '.ko-clock-num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:13px;color:#fff;font-variant-numeric:tabular-nums}',
+      '.ko-air{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:3px 6px;border:2px solid #1b4a63;border-radius:4px;background:#02131f;min-width:74px}',
+      '.ko-air-label{font-size:10px;font-weight:700;color:#8ff0d8;letter-spacing:.4px;white-space:nowrap;font-variant-numeric:tabular-nums}',
+      '.ko-air[data-air="0"] .ko-air-label{color:#ff6b7d}',
+      '.ko-air-bubbles{display:flex;gap:3px}',
+      '.ko-air-bubble{display:block;width:9px;height:9px;border-radius:50%;border:1px solid #2f6ea8;background:#04121f}',
+      '.ko-air-bubble.ko-on{background:#8ff0d8;border-color:#dff3ff;box-shadow:0 0 4px #8ff0d880}',
+      /* no-catch verdict screen */
+      '.ko-verdict{width:min(440px,100%);text-align:center;padding:16px 14px}',
+      '.ko-verdict-tag{display:inline-block;margin:0 0 6px;padding:2px 8px;border:2px solid #2f6ea8;border-radius:3px;background:#061a2b;color:#bfe6f7;font-size:10px;letter-spacing:1.2px;text-transform:uppercase}',
+      '.ko-verdict-title{font-size:clamp(24px,4.4vh,34px);letter-spacing:2px;margin:0 0 6px;color:#ffe89a}',
+      '.ko-verdict-note{margin:0 0 8px;font-size:12px;color:#bfe6f7;line-height:1.35}',
+      '.ko-verdict-air{margin:4px 0;font-size:12px;font-weight:700;color:#8ff0d8}',
+      '.ko-verdict-out{margin:4px 0 0;font-size:13px;font-weight:800;color:#ff6b7d;letter-spacing:1px;text-transform:uppercase}',
       '.ko-input{flex:1;min-width:80px;min-height:36px;padding:5px 8px;border:2px solid #2f6ea8;border-radius:4px;background:#04121f;color:#eaf7ff;font:inherit;font-size:13px}',
       '.ko-input:focus-visible{border-color:#ffe89a;outline:none}',
       '.ko-input::placeholder{color:#7da7bf;opacity:1}',
@@ -2611,7 +2822,12 @@
       '.ko-rewards{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}',
       '.ko-reward{padding:2px 6px;border:2px solid #1b4a63;background:#061a2b;color:#ffe89a;font-size:11px}',
       '.ko-summary-list{display:flex;flex-direction:column;gap:3px;margin:6px 0;max-height:38vh;overflow:auto}',
+      '.ko-summary-progress{display:flex;align-items:center;flex-wrap:wrap;gap:3px;margin:2px 0 6px}',
+      '.ko-pip{display:block;width:11px;height:11px;border:1px solid #2f6ea8;background:#04121f}',
+      '.ko-pip.ko-on{background:#8ff0d8;border-color:#dff3ff}',
+      '.ko-summary-progress-text{margin-left:6px;font-size:10px;letter-spacing:1.2px;color:#ffe89a}',
       '.ko-summary-row{display:flex;align-items:center;gap:5px;padding:3px 5px;border:1px solid #164a6b;background:#061a2b;font-size:10px;line-height:1.3}',
+      '.ko-summary-no{flex:none;min-width:14px;color:#7da7bf;font-variant-numeric:tabular-nums}',
       '.ko-summary-prompt{flex:1;min-width:0;color:#dff3ff}',
       '.ko-summary-arrow{color:#7da7bf}',
       '.ko-summary-answer{color:#8ff0d8;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',

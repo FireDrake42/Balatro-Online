@@ -1,6 +1,6 @@
 /* View-only native GS adapter: no rewards, storage, event minting or clock scaling. */
 (function(root){'use strict';
- let receipt,dialgaUntil=0;const wall=Date.now.bind(Date);
+ let receipt,dialgaUntil=0,levelHint=null;const wall=Date.now.bind(Date);
  const OCEAN_FACTOR=0.8;
  const multiplier=()=>{const t=wall();return dialgaUntil&&t>=dialgaUntil-3000&&t<dialgaUntil?5:root.BOGameSpeed.info(receipt,t).multiplier;};
  function setDialgaDeadline(until){dialgaUntil=Number.isSafeInteger(until)&&until>0?until:0;}
@@ -20,25 +20,45 @@
  const fmt=(value)=>{const n=round2(value);return Number.isInteger(n)?String(n):String(n);};
  function oceanOpen(){try{return !!(root.BOKrillionOceanUI&&typeof root.BOKrillionOceanUI.isOpen==='function'&&root.BOKrillionOceanUI.isOpen());}catch(_){return false;}}
  function speedParts(){
-  let anim=1,voucher=1,boost=1;
+  let anim=1,voucher=1,boost=1,level50=1;
   try{const prefs=root.BOApp&&typeof root.BOApp.getSettings==='function'?root.BOApp.getSettings():null;const n=Number(prefs&&prefs.speed);if(Number.isFinite(n)&&n>0)anim=Math.max(.25,Math.min(4,n));}catch(_){}
   try{const run=root.BOApp&&typeof root.BOApp.getRun==='function'?root.BOApp.getRun():null;const v=Number(root.BO&&typeof root.BO.runSpeed==='function'?root.BO.runSpeed(run):1);if(Number.isFinite(v)&&v>0)voucher=v;}catch(_){}
   try{const m=Number(multiplier());if(Number.isFinite(m)&&m>0)boost=m;}catch(_){}
-  const open=oceanOpen(),ocean=open?OCEAN_FACTOR:1,base=anim*voucher*boost,effective=base*ocean;
-  return {anim,voucher,boost,ocean,oceanOpen:open,base,effective};
+  let lvl=levelHint;
+  try{const prog=root.BOApp&&typeof root.BOApp.getProgress==='function'?root.BOApp.getProgress():null;const n=Number(prog&&prog.level);if(prog&&Number.isFinite(n))lvl=n;}catch(_){}
+  if(Number.isFinite(Number(lvl))&&Number(lvl)>=50)level50=1.5;
+  const open=oceanOpen(),ocean=open?OCEAN_FACTOR:1,base=anim*voucher*boost*level50,effective=base*ocean;
+  return {anim,voucher,boost,level50,ocean,oceanOpen:open,base,effective};
  }
  function globalSpeed(){
   const p=speedParts(),display=fmt(p.effective);
   const label=tr('uiC.gameSpeed.globalLabel','Global Game Speed');
-  const breakdown=tr('uiC.gameSpeed.globalBreakdown','Animation speed ×{anim} · Speed voucher ×{voucher} · Global Game Speed boost ×{boost}',{anim:fmt(p.anim),voucher:fmt(p.voucher),boost:fmt(p.boost)})+(p.oceanOpen?' · '+tr('uiC.gameSpeed.globalOcean','Ocean ×{ocean}',{ocean:fmt(OCEAN_FACTOR)}):'');
+  const breakdown=tr('uiC.gameSpeed.globalBreakdown','Animation speed ×{anim} · Speed voucher ×{voucher} · Global Game Speed boost ×{boost}',{anim:fmt(p.anim),voucher:fmt(p.voucher),boost:fmt(p.boost)})+(p.level50>1?' · '+tr('uiC.gameSpeed.globalLevel50','Level 50 ×{level50}',{level50:fmt(p.level50)}):'')+(p.oceanOpen?' · '+tr('uiC.gameSpeed.globalOcean','Ocean ×{ocean}',{ocean:fmt(OCEAN_FACTOR)}):'');
   const valueText=tr('uiC.gameSpeed.globalValue','Global Game Speed ×{value}',{value:display});
   const aria=tr('uiC.gameSpeed.globalAria','{title}. {breakdown}.',{title:valueText,breakdown});
   const durationScale=Math.max(1e-6,Math.round((1/p.effective)*1e6)/1e6);
-  return Object.freeze({label,display,value:round2(p.effective),valueText,breakdown,aria,titleAttr:valueText+' · '+breakdown,anim:p.anim,voucher:p.voucher,boost:p.boost,ocean:p.ocean,oceanOpen:p.oceanOpen,base:p.base,durationScale});
+  return Object.freeze({label,display,value:round2(p.effective),valueText,breakdown,aria,titleAttr:valueText+' · '+breakdown,anim:p.anim,voucher:p.voucher,boost:p.boost,level50:p.level50,ocean:p.ocean,oceanOpen:p.oceanOpen,base:p.base,durationScale});
  }
- function update(state,level,writable){
-  receipt=state;const d=root.document;if(!d)return;
+ function paintPanelSpeed(d,stack){
+  let el=d.querySelector('#panel-game-speed');
+  if(!el){
+   el=d.createElement('div');el.id='panel-game-speed';el.className='faucet-speed panel-speed';el.dataset.panelSpeed='';
+   el.setAttribute('role','status');el.setAttribute('aria-live','off');el.setAttribute('aria-atomic','true');
+   el.innerHTML='<span class="faucet-speed-label" data-panel-speed-label></span><strong class="faucet-speed-value" data-panel-speed-value></strong>';
+  }
+  if(el.parentNode!==stack||stack.firstElementChild!==el)stack.insertBefore(el,stack.firstChild);
+  const gs=globalSpeed(),label=el.firstElementChild,value=el.lastElementChild;
+  if(label&&label.textContent!==gs.label)label.textContent=gs.label;
+  const valueText='×'+gs.display;if(value&&value.textContent!==valueText)value.textContent=valueText;
+  if(el.dataset.speed!==gs.display)el.dataset.speed=gs.display;
+  const aria=gs.aria||gs.valueText||('Global Game Speed ×'+gs.display);
+  if(el.getAttribute('aria-label')!==aria)el.setAttribute('aria-label',aria);
+  const tip=gs.titleAttr||aria;if(el.title!==tip)el.title=tip;
+}
+function update(state,level,writable){
+  receipt=state;levelHint=Number.isInteger(level)?level:levelHint;const d=root.document;if(!d)return;
   const stack=d.querySelector('#passive-earnings-stack');if(!stack)return;
+  paintPanelSpeed(d,stack);
   let button=d.querySelector('#game-speed-button');
   if(!button){button=d.createElement('button');button.id='game-speed-button';button.type='button';button.dataset.action='game-speed';stack.append(button);}
   button.className='passive-xp-button game-speed-button';
