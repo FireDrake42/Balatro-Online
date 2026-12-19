@@ -4055,7 +4055,7 @@
   "uiC.ranks.veteran": "Veteran",
   "uiC.ranks.expert": "Expert",
   "uiC.ranks.outstanding": "Radiant",
-  "uiC.ranks.phenomenal": "Transcendent",
+  "uiC.ranks.phenomenal": "Ethereal",
   "uiC.ranks.legendary": "Legendary",
   "uiC.ranks.the-greatest": "The Greatest",
   "uiC.ranks.the-ultimate": "The Ultimate",
