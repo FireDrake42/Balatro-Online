@@ -909,10 +909,39 @@
        bank cursor: it reads as dive 1 at the top of the bank and the next
        write stores the fields. */
     const legacyDive = raw.dive === undefined && raw.cursor === undefined;
+    /* A record written before the v19-30 prompt bank can still carry answers
+       for prompts that no longer exist in PROMPT_BY_ID.  Those old ids are no
+       longer part of the bank: drop them, re-derive today's counters from the
+       remaining ledger exactly as normalize does, and validate that shape.
+       Malformed entries under current ids stay in `answered` and still fail
+       the canonical check; every other field stays strict. */
+    const legacyPrompts = raw.answered && typeof raw.answered === 'object' && !Array.isArray(raw.answered) &&
+      Object.keys(raw.answered).some((id) => !PROMPT_BY_ID[id]);
+    if (legacyPrompts) {
+      /* Old-bank entries are dropped, but a malformed entry is still a broken
+         record: it must fail rather than disappear silently. */
+      for (const id of Object.keys(raw.answered)) {
+        if (PROMPT_BY_ID[id]) continue;
+        const rec = raw.answered[id];
+        if (!rec || typeof rec !== 'object' || Array.isArray(rec)) return false;
+        if (rec.correct !== true && rec.correct !== false) return false;
+        if (!count(rec.xp) || !count(rec.depth) || !RARITIES[rec.rarity]) return false;
+      }
+    }
     let current = raw;
     if (legacy) current = Object.assign({}, current, { lifetime: Object.assign({}, current.lifetime, { kp: 0 }) });
     if (legacyWallet) current = Object.assign({}, current, { bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
     if (legacyDive) current = Object.assign({}, current, { dive: 1, cursor: 0 });
+    if (legacyPrompts) {
+      const kept = {};
+      for (const id of Object.keys(current.answered)) if (PROMPT_BY_ID[id]) kept[id] = current.answered[id];
+      const derived = normalize(Object.assign({}, current, { answered: kept, answers: 0, xp: 0, correct: 0, krillion: 0, depth: 0 }));
+      current = Object.assign({}, current, {
+        answered: kept,
+        answers: derived.answers, xp: derived.xp, correct: derived.correct,
+        krillion: derived.krillion, depth: derived.depth
+      });
+    }
     const clean = normalize(current);
     return JSON.stringify(clean) === JSON.stringify(current);
   };
