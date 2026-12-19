@@ -1,6 +1,6 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. krillion-ocean.js
+ 1. krillion-ocean-ui.js
  2. table-app-r172.js
  3. version.json
  4. index.html   <-- LAST, ALWAYS

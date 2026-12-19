@@ -25,6 +25,20 @@
     const WORLD_VH = 260;
     const CAMERA_VH = 200;
     const DEPTH_TOP_VH = 35;
+    /* The scene Krill travels down a clear column on the right: above the
+       topbar at the surface, between the topbar and the prompt card on the
+       middle depths, and below the prompt card for a 1-in-a-Krillion dive.
+       Anchors sit on the real rarity depths so the sprite never parks on the
+       prompt, the ruler or the controls on iPad portrait or desktop. */
+    const KRILL_TOP_ANCHORS = Object.freeze([
+      [0, 20],
+      [KO.RARITIES.common.m / KO.RARITIES.krillion.m, 20.8],
+      [KO.RARITIES.uncommon.m / KO.RARITIES.krillion.m, 42],
+      [KO.RARITIES.schoolar.m / KO.RARITIES.krillion.m, 44],
+      [KO.RARITIES.rare.m / KO.RARITIES.krillion.m, 46],
+      [KO.RARITIES.legendary.m / KO.RARITIES.krillion.m, 48],
+      [1, 78]
+    ]);
     const RULER_PAD = 8;
     const RULER_LABEL_POOL = 14;
     const RULER_TICK_POOL = 26;
@@ -247,6 +261,17 @@
     const airPct = () => AIR_PCT[clamp(air, 0, airMax)];
     const depthRatio = (d) => clamp((Number(d) || 0) / MAX_DEPTH, 0, 1);
     const depthTop = (d) => (DEPTH_TOP_VH + depthRatio(d) * CAMERA_VH) + 'vh';
+    const krillTopVh = (d) => {
+      const r = depthRatio(d);
+      for (let i = 1; i < KRILL_TOP_ANCHORS.length; i += 1) {
+        const hi = KRILL_TOP_ANCHORS[i];
+        if (r <= hi[0]) {
+          const lo = KRILL_TOP_ANCHORS[i - 1];
+          return lo[1] + (hi[1] - lo[1]) * ((r - lo[0]) / (hi[0] - lo[0]));
+        }
+      }
+      return KRILL_TOP_ANCHORS[KRILL_TOP_ANCHORS.length - 1][1];
+    };
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null;
     let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
@@ -260,6 +285,10 @@
     let audioBefore = null, audioChanged = false, diveSoundOn = true, lastMusicScale = null, musicFactor = 1;
     let ambienceEl = null, ambienceTimer = null, ambienceFadeTimer = null, ambienceExternalTimer = null;
     let ambienceMode = 'off', ambienceExternal = false, ambienceAvailable = true, ambienceBlocks = 0;
+    let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
+    let diveAudioFailed = false, diveAudioSession = 0;
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
     let currentDepth = 0;
@@ -1247,6 +1276,290 @@
       ensureAmbience();
       scheduleAmbience();
     }
+
+    /* --- procedural dive audio: small WebAudio cues owned by this overlay -- */
+    const DIVE_AUDIO_PITCH_TOP = 220;
+    const DIVE_AUDIO_PITCH_DEEP = 82;
+    const DIVE_AUDIO_CUTOFF_TOP = 1800;
+    const DIVE_AUDIO_CUTOFF_DEEP = 220;
+    const diveAudioParams = (ratio) => {
+      const r = clamp(Number(ratio) || 0, 0, 1);
+      const pitchHz = DIVE_AUDIO_PITCH_TOP * Math.pow(DIVE_AUDIO_PITCH_DEEP / DIVE_AUDIO_PITCH_TOP, r);
+      const cutoffHz = DIVE_AUDIO_CUTOFF_TOP * Math.pow(DIVE_AUDIO_CUTOFF_DEEP / DIVE_AUDIO_CUTOFF_TOP, r);
+      return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
+    };
+    function resetDiveAudioStats() {
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    }
+    function diveAudioPermitted() {
+      if (!diveSoundOn) return false;
+      const s = audioStatus();
+      if (!s) return false;
+      if (s.muted === true) return false;
+      return s.fxEnabled === true;
+    }
+    function diveAudioReady() {
+      const s = audioStatus();
+      return !!s && (s.unlocked === true || s.contextState === 'running');
+    }
+    function userActivationActive() {
+      try {
+        const ua = root.navigator && root.navigator.userActivation;
+        return !!(ua && ua.isActive === true);
+      } catch (_) { return false; }
+    }
+    function ensureDiveAudio() {
+      if (diveAudioCtx && diveAudioCtx.state !== 'closed') return diveAudioCtx;
+      if (diveAudioFailed) return null;
+      try {
+        const Ctor = root.AudioContext || root.webkitAudioContext;
+        if (typeof Ctor !== 'function') { diveAudioFailed = true; return null; }
+        if (diveAudioCtx && diveAudioCtx.state === 'closed') {
+          diveAudioCtx = null; diveAudioMaster = null; diveAudioNoise = null; diveAudioBed = null;
+        }
+        diveAudioCtx = new Ctor();
+        diveAudioStats.created += 1;
+        if (diveAudioCtx.state === 'suspended' && typeof diveAudioCtx.resume === 'function') {
+          const p = diveAudioCtx.resume();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+        return diveAudioCtx;
+      } catch (_) {
+        diveAudioFailed = true;
+        diveAudioCtx = null;
+        return null;
+      }
+    }
+    function ensureDiveAudioGraph() {
+      const ctx = ensureDiveAudio();
+      if (!ctx) return null;
+      try {
+        if (!diveAudioMaster || diveAudioMaster.context !== ctx) {
+          diveAudioMaster = ctx.createGain();
+          diveAudioMaster.gain.value = 0.8;
+          diveAudioMaster.connect(ctx.destination);
+        } else {
+          const t = ctx.currentTime;
+          diveAudioMaster.gain.cancelScheduledValues(t);
+          diveAudioMaster.gain.setTargetAtTime(0.8, t, 0.02);
+        }
+        return ctx;
+      } catch (_) {
+        diveAudioFailed = true;
+        return null;
+      }
+    }
+    function diveAudioNoiseBuffer(ctx) {
+      if (diveAudioNoise && diveAudioNoise.context === ctx) return diveAudioNoise;
+      try {
+        const len = Math.max(1, Math.floor(ctx.sampleRate * 0.6));
+        const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+        const data = buf.getChannelData(0);
+        let seed = 1234567;
+        for (let i = 0; i < len; i += 1) {
+          seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+          data[i] = (seed / 0x7fffffff) * 2 - 1;
+        }
+        diveAudioNoise = buf;
+        return buf;
+      } catch (_) { return null; }
+    }
+    function diveAudioBubbles(ctx, when, count, ratio) {
+      if (!diveAudioMaster) return;
+      const r = clamp(Number(ratio) || 0, 0, 1);
+      const base = ctx.currentTime;
+      for (let i = 0; i < count; i += 1) {
+        try {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          const t = base + (Number(when) || 0) + i * 0.065;
+          const f0 = (520 + i * 110) * (1 - 0.38 * r);
+          osc.frequency.setValueAtTime(f0, t);
+          osc.frequency.exponentialRampToValueAtTime(f0 * 1.55, t + 0.11);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.11, t + 0.015);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + 0.15);
+          osc.connect(g); g.connect(diveAudioMaster);
+          osc.start(t); osc.stop(t + 0.18);
+          diveAudioStats.bubbles += 1;
+          diveAudioStats.nodes += 1;
+        } catch (_) { diveAudioFailed = true; return; }
+      }
+    }
+    function playDiveSplash(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime;
+        const dur = 0.55;
+        const buf = diveAudioNoiseBuffer(ctx);
+        if (buf) {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const bp = ctx.createBiquadFilter();
+          bp.type = 'bandpass';
+          bp.Q.value = 0.8;
+          bp.frequency.setValueAtTime(1500, t);
+          bp.frequency.exponentialRampToValueAtTime(320, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.34, t + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(bp); bp.connect(g); g.connect(diveAudioMaster);
+          src.start(t); src.stop(t + dur + 0.05);
+          diveAudioStats.nodes += 1;
+        }
+        diveAudioBubbles(ctx, 0.09, 4, ratio);
+      } catch (_) { diveAudioFailed = true; }
+    }
+    function playDiveDescent(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime;
+        const dur = 0.9;
+        const r = clamp(Number(ratio) || 0, 0, 1);
+        const buf = diveAudioNoiseBuffer(ctx);
+        if (buf) {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          const lp = ctx.createBiquadFilter();
+          lp.type = 'lowpass';
+          lp.Q.value = 0.6;
+          const f0 = 1300 - 480 * r;
+          const f1 = Math.max(120, 300 - 150 * r);
+          lp.frequency.setValueAtTime(f0, t);
+          lp.frequency.exponentialRampToValueAtTime(f1, t + dur);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, t);
+          g.gain.exponentialRampToValueAtTime(0.17, t + 0.06);
+          g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+          src.connect(lp); lp.connect(g); g.connect(diveAudioMaster);
+          src.start(t); src.stop(t + dur + 0.05);
+          diveAudioStats.nodes += 1;
+        }
+        diveAudioBubbles(ctx, 0.12, 3, ratio);
+      } catch (_) { diveAudioFailed = true; }
+    }
+    function playDiveAnswer(ctx, ratio) {
+      diveAudioBubbles(ctx, 0, 5, ratio);
+    }
+    function startDiveAudioBed(ratio) {
+      const p = diveAudioParams(ratio);
+      diveAudioStats.lastRatio = p.ratio;
+      diveAudioStats.lastPitchHz = p.pitchHz;
+      diveAudioStats.lastCutoffHz = p.cutoffHz;
+      diveAudioStats.bedPitchHz = p.pitchHz;
+      diveAudioStats.bedCutoffHz = p.cutoffHz;
+      const ctx = ensureDiveAudioGraph();
+      if (!ctx) return;
+      if (diveAudioBed) { updateDiveAudioBed(ratio); return; }
+      try {
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        const osc2 = ctx.createOscillator();
+        osc2.type = 'sine';
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.Q.value = 0.7;
+        const gain = ctx.createGain();
+        osc.frequency.value = p.pitchHz;
+        osc2.frequency.value = p.pitchHz * 1.5;
+        filter.frequency.value = p.cutoffHz;
+        gain.gain.value = 0.0001;
+        osc.connect(filter); osc2.connect(filter); filter.connect(gain); gain.connect(diveAudioMaster);
+        osc.start(t); osc2.start(t);
+        gain.gain.setTargetAtTime(0.032, t, 0.35);
+        diveAudioBed = { osc, osc2, filter, gain, pitchHz: p.pitchHz, cutoffHz: p.cutoffHz };
+        diveAudioStats.bedActive = true;
+        diveAudioStats.nodes += 2;
+      } catch (_) { diveAudioFailed = true; }
+    }
+    function updateDiveAudioBed(ratio) {
+      if (!diveAudioPermitted()) {
+        if (diveAudioBed) stopDiveAudioBed();
+        return;
+      }
+      const p = diveAudioParams(ratio);
+      diveAudioStats.lastRatio = p.ratio;
+      diveAudioStats.lastPitchHz = p.pitchHz;
+      diveAudioStats.lastCutoffHz = p.cutoffHz;
+      if (!diveAudioBed) return;
+      const ctx = diveAudioCtx;
+      if (!ctx || ctx.state === 'closed') return;
+      try {
+        const t = ctx.currentTime;
+        diveAudioBed.filter.frequency.setTargetAtTime(p.cutoffHz, t, 0.25);
+        diveAudioBed.osc.frequency.setTargetAtTime(p.pitchHz, t, 0.25);
+        diveAudioBed.osc2.frequency.setTargetAtTime(p.pitchHz * 1.5, t, 0.25);
+        diveAudioBed.pitchHz = p.pitchHz;
+        diveAudioBed.cutoffHz = p.cutoffHz;
+        diveAudioStats.bedPitchHz = p.pitchHz;
+        diveAudioStats.bedCutoffHz = p.cutoffHz;
+      } catch (_) {}
+    }
+    function stopDiveAudioBed() {
+      const bed = diveAudioBed;
+      diveAudioBed = null;
+      diveAudioStats.bedActive = false;
+      if (bed) {
+        try { bed.gain.gain.cancelScheduledValues(diveAudioCtx ? diveAudioCtx.currentTime : 0); } catch (_) {}
+        try { bed.gain.gain.value = 0; } catch (_) {}
+        try { bed.osc.stop(); } catch (_) {}
+        try { bed.osc2.stop(); } catch (_) {}
+        try { bed.osc.disconnect(); } catch (_) {}
+        try { bed.osc2.disconnect(); } catch (_) {}
+        try { bed.filter.disconnect(); } catch (_) {}
+        try { bed.gain.disconnect(); } catch (_) {}
+      }
+      if (diveAudioMaster && diveAudioCtx) {
+        try {
+          const t = diveAudioCtx.currentTime;
+          diveAudioMaster.gain.cancelScheduledValues(t);
+          diveAudioMaster.gain.setTargetAtTime(0, t, 0.04);
+        } catch (_) {}
+      }
+    }
+    function playDiveCue(kind, opts) {
+      const ratio = clamp(Number(opts && opts.ratio) || 0, 0, 1);
+      if (!diveAudioPermitted()) { diveAudioStats.blocked += 1; return false; }
+      const session = diveAudioSession;
+      if (diveAudioReady() || userActivationActive()) ensureDiveAudio();
+      const a = audio();
+      let p = null;
+      try { p = a && typeof a.unlock === 'function' ? a.unlock() : null; } catch (_) { return false; }
+      const run = () => {
+        if (session !== diveAudioSession) return;
+        if (!diveAudioPermitted() || !diveAudioReady()) { diveAudioStats.blocked += 1; return; }
+        const ctx = ensureDiveAudioGraph();
+        if (!ctx) return;
+        if (kind === 'splash') {
+          startDiveAudioBed(ratio);
+          playDiveSplash(ctx, ratio);
+          diveAudioStats.splash += 1;
+          diveAudioStats.lastCue = 'splash';
+        } else if (kind === 'descent') {
+          updateDiveAudioBed(ratio);
+          playDiveDescent(ctx, ratio);
+          diveAudioStats.descent += 1;
+          diveAudioStats.lastCue = 'descent';
+        } else if (kind === 'answer') {
+          updateDiveAudioBed(ratio);
+          playDiveAnswer(ctx, ratio);
+          diveAudioStats.answer += 1;
+          diveAudioStats.lastCue = 'answer';
+        } else if (kind === 'bed') {
+          startDiveAudioBed(ratio);
+          diveAudioStats.lastCue = 'bed';
+        }
+      };
+      if (p && typeof p.then === 'function') {
+        p.then((ok) => { if (ok === true) run(); }, () => {});
+      } else if (p !== false) {
+        run();
+      }
+      return true;
+    }
     function initAudio() {
       audioBefore = null; audioChanged = false; lastMusicScale = null;
       const a = audio();
@@ -1266,6 +1579,7 @@
       try { if (typeof a.configure === 'function') a.configure({}); } catch (_) {}
       try { if (s && s.scene && typeof a.setScene === 'function') a.setScene(s.scene); } catch (_) {}
       if (diveSoundOn) startAmbience(); else stopAmbience();
+      if (!diveSoundOn) stopDiveAudioBed();
     }
     function setDiveSound(on) {
       diveSoundOn = on === true;
@@ -1280,6 +1594,12 @@
         } catch (_) {}
       }
       if (diveSoundOn) startAmbience(); else stopAmbience();
+      if (!diveSoundOn) {
+        diveAudioSession += 1;
+        stopDiveAudioBed();
+      } else if (overlay) {
+        playDiveCue('bed', { ratio: depthRatio(currentDepth) });
+      }
       paintSound();
       showToast(diveSoundOn ? t('soundOn') : t('soundOff'));
     }
@@ -1294,6 +1614,8 @@
     }
     function restoreAudio() {
       stopAmbience();
+      diveAudioSession += 1;
+      stopDiveAudioBed();
       const a = audio();
       if (a) {
         try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(1, 0.3); } catch (_) {}
@@ -1302,6 +1624,12 @@
         }
       }
       audioBefore = null; audioChanged = false; lastMusicScale = null; musicFactor = 1;
+      try {
+        if (diveAudioCtx && diveAudioCtx.state === 'running' && typeof diveAudioCtx.suspend === 'function') {
+          const p = diveAudioCtx.suspend();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        }
+      } catch (_) {}
     }
     function applyMusic(depth) {
       const factor = (mode === 'end' || mode === 'entry') ? 1 : clamp(1 - (Number(depth) || 0) / MAX_DEPTH, MUSIC_MIN, 1);
@@ -1322,6 +1650,14 @@
         band.style.backgroundColor = 'rgb(' + bands[i].join(',') + ')';
       });
       ocean.world.style.transform = 'translateY(' + (-ratio * CAMERA_VH).toFixed(2) + 'vh)';
+      const topVh = krillTopVh(depth);
+      currentKrillTopVh = topVh;
+      if (ocean.krill && ocean.krill.root) {
+        ocean.krill.root.style.top = topVh.toFixed(2) + 'vh';
+        ocean.krill.root.dataset.topVh = topVh.toFixed(2);
+        ocean.krill.root.dataset.depthRatio = ratio.toFixed(4);
+      }
+      updateDiveAudioBed(ratio);
       const up = (a, b) => clamp((ratio - a) / (b - a), 0, 1);
       const down = (a, b) => 1 - up(a, b);
       const ray = down(0.02, 0.5), fish = down(0.06, 0.42);
@@ -2332,6 +2668,7 @@
       refusedMsg = null;
       stopClock();
       const ans = recordAnswer(r, text, false);
+      playDiveCue('answer', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (free) {
         freeCount += 1;
         if (r.rarity === 'krillion' || r.answerRarity === 'krillion') {
@@ -2370,6 +2707,7 @@
         levelNote = levelNoteFor(r);
       }
       const ans = recordAnswer(r, '', true);
+      playDiveCue('answer', { ratio: depthRatio(currentDepth) });
       if (free) freeCount += 1;
       verdict = { timedOut: true, promptText: promptText, result: r, finished: !!(r && r.finished), airDrop: free ? 1 : 0 };
       mode = 'verdict'; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
@@ -2405,6 +2743,7 @@
       stopClock();
       mode = 'sink';
       sink = { result: r, answer: ans, targetDepth: free ? freeDepth : Math.max(runDepth, (statusNow() || {}).depth || 0) };
+      playDiveCue('descent', { ratio: depthRatio(sink.targetDepth) });
       current = null;
       clockStarted = false; duplicateMsg = null; levelNote = null;
       paint();
@@ -2557,6 +2896,8 @@
       if (overlay) { dispose(); return false; }
       if (!statusNow()) return false;
       ensureStyle();
+      diveAudioSession += 1;
+      resetDiveAudioStats();
       overlay = el('div', 'ko-overlay');
       overlay.id = 'krillion-dive';
       overlay.dataset.ko = 'overlay';
@@ -2593,6 +2934,7 @@
       const closed0 = !!st0 && ((st0.answered || 0) >= (st0.dayPrompts || 0) || st0.remaining <= 0);
       paint();
       if (!closed0) startDay();
+      playDiveCue('splash', { ratio: depthRatio(currentDepth) });
       return true;
     }
 
@@ -2615,6 +2957,8 @@
           dayPrompts: st ? st.dayPrompts : KO.DAY_PROMPTS, timerMs: st ? st.timerMs : KO.TIMER_MS,
           depthMurk: overlay ? Number(overlay.dataset.murk || 0) : 0,
           depthShown: Math.round(currentDepth),
+          krillTopVh: Number(currentKrillTopVh.toFixed(2)),
+          krillRatio: Number(depthRatio(currentDepth).toFixed(4)),
           clockStarted: clockStarted === true,
           clockLeft: clockEnd ? Math.max(0, Math.ceil((clockEnd - Date.now()) / 1000)) : 0,
           duplicate: duplicateMsg ? String(duplicateMsg) : null,
@@ -2633,11 +2977,34 @@
           musicDepthScale: lastMusicScale,
           audio: ast ? { musicEnabled: ast.musicEnabled, fxEnabled: ast.fxEnabled, muted: ast.muted, musicDepthScale: ast.musicDepthScale, musicBusGain: ast.musicBusGain, scene: ast.scene, playingMusic: ast.playingMusic, externalMusicActive: ast.externalMusicActive === true } : null,
           ambience: { mode: ambienceMode, external: ambienceExternal === true, available: ambienceAvailable === true, blocks: ambienceBlocks, blockMs: AMBIENCE_BLOCK_MS, fadeS: AMBIENCE_FADE_S, src: ambienceSource(), playing: !!(ambienceEl && ambienceEl.paused === false) },
+          diveAudio: {
+            allowed: diveAudioPermitted(),
+            contextCreated: !!diveAudioCtx,
+            contextState: diveAudioCtx ? diveAudioCtx.state : 'none',
+            contexts: diveAudioStats.created,
+            failed: diveAudioFailed === true,
+            splash: diveAudioStats.splash,
+            answer: diveAudioStats.answer,
+            descent: diveAudioStats.descent,
+            bubbles: diveAudioStats.bubbles,
+            blocked: diveAudioStats.blocked,
+            nodes: diveAudioStats.nodes,
+            lastCue: diveAudioStats.lastCue,
+            lastRatio: diveAudioStats.lastRatio,
+            lastPitchHz: diveAudioStats.lastPitchHz,
+            lastCutoffHz: diveAudioStats.lastCutoffHz,
+            bedActive: diveAudioStats.bedActive === true,
+            bedPitchHz: diveAudioStats.bedPitchHz,
+            bedCutoffHz: diveAudioStats.bedCutoffHz,
+            params: diveAudioParams(depthRatio(currentDepth))
+          },
           scene: (ocean && ocean.krill) ? {
             present: true,
             skin: ocean.krill.root.dataset.skin || 'krill',
             accessory: ocean.krill.root.dataset.accessory || 'none',
             trail: ocean.krill.root.dataset.trail || 'none',
+            topVh: Number(currentKrillTopVh.toFixed(2)),
+            depthRatio: Number(depthRatio(currentDepth).toFixed(4)),
             bubbles: ocean.krill.mouth ? ocean.krill.mouth.children.length : 0,
             aria: ocean.krill.root.getAttribute('aria-label') || ''
           } : { present: false },
@@ -2698,8 +3065,8 @@
       'body.reduced-motion .ko-whale,body.motion-off .ko-whale{left:4%}',
       'body.reduced-motion .ko-card,body.reduced-motion .ko-pill,body.reduced-motion .ko-prev-label,body.reduced-motion .ko-ruler-marker,body.motion-off .ko-card,body.motion-off .ko-pill,body.motion-off .ko-prev-label,body.motion-off .ko-ruler-marker{transition:none}',
       '@media (prefers-reduced-motion: reduce){.ko-avatar{filter:none}.ko-whale{left:4%}}',
-      '@media (prefers-reduced-motion: reduce){.ko-card,.ko-pill,.ko-prev-label,.ko-ruler-marker,.ko-world{transition:none}}',
-      'body.reduced-motion .ko-world,body.motion-off .ko-world{transition:none}',
+      '@media (prefers-reduced-motion: reduce){.ko-card,.ko-pill,.ko-prev-label,.ko-ruler-marker,.ko-world,.ko-scene-krill{transition:none}}',
+      'body.reduced-motion .ko-world,body.motion-off .ko-world,body.reduced-motion .ko-scene-krill,body.motion-off .ko-scene-krill,body.ko-effects-off .ko-scene-krill{transition:none}',
       /* fixed pixel layers */
       '.ko-vig{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(to bottom,transparent 0 58%,#00120e33 58% 72%,#00120e77 72% 85%,#00120ebb 85% 94%,#00120ee6 94% 100%);opacity:var(--ko-vig,0)}',
       '.ko-eyes{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-eye,0)}',
@@ -2877,7 +3244,7 @@
       '.ko-pill-label{background:#04121f;color:#fff;border:1px solid #9fc4e0;font-size:10px;line-height:14px;padding:0 4px;white-space:nowrap;max-width:160px;overflow:hidden;text-overflow:ellipsis}',
       '.ko-prev-label{position:absolute;left:6%;transform:none;color:#9fc4e0;font-size:9px;letter-spacing:1px;background:#04121fcc;padding:1px 3px;border:1px solid #1b4a63;white-space:nowrap;transition:top calc(.6s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}',
       /* Krillion in the dive scene: sprite + accessory + trail + mouth bubbles */
-      '.ko-scene-krill{position:absolute;right:clamp(78px,9vw,132px);bottom:clamp(16px,8vh,72px);width:clamp(128px,15vw,180px);height:auto;aspect-ratio:2/1;z-index:2;pointer-events:none}',
+      '.ko-scene-krill{position:absolute;right:clamp(78px,15vw,240px);top:20vh;width:clamp(128px,15vw,180px);height:auto;aspect-ratio:2/1;z-index:2;pointer-events:none}',
       '.ko-scene-trail,.ko-scene-sprite,.ko-scene-accessory{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}',
       '.ko-scene-trail{z-index:0}',
       '.ko-krill-bob{position:absolute;inset:0;z-index:1}',
@@ -2905,9 +3272,12 @@
       '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-boat{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-buoy{animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish{animation:ko-swim calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish2{animation:ko-swim calc(9s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly2,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly3{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(7) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-angler,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-squid{animation:ko-sway calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-whale{animation:ko-cross calc(26s * var(--ko-dur,1)) steps(20) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-eye{animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-snow{animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-bubbles{animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-glow{animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::before,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::after{animation:ko-ping calc(3s * var(--ko-dur,1)) steps(6) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-band{transition:background-color calc(.55s * var(--ko-dur,1)) linear}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-world{transition:transform calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ruler-marker{transition:transform calc(.55s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}}',
       '@media (prefers-reduced-motion: reduce){.ko-world,.ko-ruler-marker,.ko-band{transition:none}.ko-boat,.ko-buoy,.ko-fish,.ko-fish2,.ko-jelly,.ko-jelly2,.ko-jelly3,.ko-angler,.ko-squid,.ko-whale,.ko-eye,.ko-snow,.ko-bubbles,.ko-glow,.ko-sonar::before,.ko-sonar::after{animation:none}.ko-whale{left:4%}}',
       '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-krill-bob{animation:ko-krill-bob calc(2.8s * var(--ko-dur,1)) steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-mouth-bubble{animation:ko-mouth-rise calc(2.4s * var(--ko-dur,1)) steps(8) infinite;animation-delay:calc(var(--i,0)*-.4s*var(--ko-dur,1))}}',
+      '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill{transition:top calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}}',
       'body.reduced-motion .ko-krill-bob,body.motion-off .ko-krill-bob,body.ko-effects-off .ko-krill-bob,body.reduced-motion .ko-mouth-bubble,body.motion-off .ko-mouth-bubble,body.ko-effects-off .ko-mouth-bubble{animation:none!important}',
       '@media (prefers-reduced-motion: reduce){.ko-krill-bob,.ko-mouth-bubble{animation:none!important}}',
-      '@media (max-width: 620px){.ko-scene-krill{right:64px;bottom:10px;width:112px}}',
+      '@media (prefers-reduced-motion: reduce){.ko-scene-krill{transition:none}}',
+      '@media (max-width: 900px){.ko-scene-krill{right:clamp(170px,23vw,210px)}}',
+      '@media (max-width: 620px){.ko-scene-krill{right:68px;width:112px}}',
       '@media (max-width: 620px){.ko-overlay{--ko-ruler-w:60px}.ko-center{left:max(46px,env(safe-area-inset-left));right:66px}.ko-ruler{width:60px}.ko-ruler-label{right:16px}.ko-topbar-main{grid-template-columns:auto 1fr auto;gap:6px}.ko-chipbox{padding:4px 7px;font-size:10px}.ko-prompt{font-size:17px}}',
       '@media (max-height: 480px){.ko-card{padding:6px 8px}.ko-weirder{display:none}.ko-prompt{font-size:15px}.ko-summary-list{max-height:26vh}}'
     ].join('\n');
