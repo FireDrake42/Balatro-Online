@@ -195,7 +195,7 @@
   function advanceMomentum(s,delta,played,won) {
     if(!momentumRun(s))return;
     const m=s.momentum,compared=Math.max(0,Math.min(100,(m?.value??0)+delta));
-    const value=Math.min(100,compared+(won?25:0)),surge=value===100;
+    const value=Math.min(100,compared+(won?30:0)),surge=value===100;
     saveMomentum(s,surge?0:value,surge||!played&&m?.nextHand===true,Math.min(Number.MAX_SAFE_INTEGER,(m?.rerolls??0)+(surge?1:0)));
   }
   function momentumFreeReroll(s) {
@@ -1759,7 +1759,7 @@
     // OFF never destroys an existing card or replays any round-end settlement.
     s.level10Deal=on;refresh(s);
   }
-  function setHandSort(s,mode) {check(mode==='rank'||mode==='suit','Choose Rank or Suit sorting.');s.handSortMode=mode;}
+  function setHandSort(s,mode) {check(mode==='rank'||mode==='suit'||mode==='random','Choose Random, Rank or Suit sorting.');s.handSortMode=mode;}
   // Only random-target selection needs deal-order bookkeeping. Held effects and
   // user selections retain their visible/manual-sort order, as before.
   function handInDrawOrder(s) {
@@ -1768,10 +1768,39 @@
     s.hand.forEach(function(c){if(byId.has(c.id)){result.push(c);byId.delete(c.id);}});return result;
   }
   function sortHand(s,preserveOrder,manual=false) {
-    s.handSortMode=s.handSortMode==='suit'?'suit':'rank';
+    s.handSortMode=s.handSortMode==='suit'?'suit':s.handSortMode==='random'?'random':'rank';
     s.handDrawOrder=handInDrawOrder(s).map(function(c){return c.id;});
     if(preserveOrder)return;
-    var mode=s.handSortMode,compare=function(a,b){
+    var mode=s.handSortMode;
+    if(mode==='random'){
+      // A random order is a real shuffle on the button click only. Draws and
+      // refills keep the visible permutation, so new cards append in place.
+      if(!manual)return;
+      var randomize=function(list){
+        if(list.length<2)return;
+        var before=list.map(function(c){return c.id;}).join('|');
+        for(var attempt=0;attempt<4;attempt++){
+          shuffle(s,list);
+          if(list.map(function(c){return c.id;}).join('|')!==before)return;
+        }
+        var first=list.shift();list.push(first);
+      };
+      if(s.hand.some(c=>c.sagaIce)){
+        // Shuffle segments separately so no card moves through an Ice anchor.
+        let start=0;
+        for(let end=0;end<=s.hand.length;end++)if(end===s.hand.length||s.hand[end].sagaIce){
+          const segment=s.hand.slice(start,end).filter(c=>!c.faceDown);
+          randomize(segment);let i=0;
+          for(let pos=start;pos<end;pos++)if(!s.hand[pos].faceDown)s.hand[pos]=segment[i++];start=end+1;
+        }
+        return;
+      }
+      var shuffled=s.hand.filter(function(c){return !c.faceDown;});
+      randomize(shuffled);var j=0;
+      s.hand=s.hand.map(function(c){return c.faceDown?c:shuffled[j++];});
+      return;
+    }
+    var compare=function(a,b){
       return (mode==='suit'?a.suit.localeCompare(b.suit)||b.rank-a.rank:b.rank-a.rank||a.suit.localeCompare(b.suit))||String(a.id).localeCompare(String(b.id));
     };
     if(manual&&s.hand.some(c=>c.sagaIce)){
@@ -4076,7 +4105,7 @@
     if(!forbidden)coinCofferWindow(s);
     s.jokers.forEach(function(j){if(!isJokerActive(j))return;if((j.jlevel||1)>=20){j.xp=0;return;}j.xp=(j.xp||0)+1;if(j.xp>=3){j.xp-=3;j.jlevel=(j.jlevel||1)+1;if(j.jlevel>=20)j.xp=0;note(s,jokerById[j.id].name+' reached Lv'+j.jlevel+'.');}});
     if(curseOf(s)?.id==='glass_jokers'){s.jokers.slice().forEach(function(j){if(j.eternal||j.id===KART_JOKER)return;if(chance(s,6)){destroyJoker(s,j);note(s,'Glass Jokers: '+jokerById[j.id].name+' broke.');}});refresh(s);}
-    const delta=!tracksMomentum?undefined:!Number.isFinite(previous)?0:s.lastResult.total>previous?12:s.lastResult.total<previous/2?-20:0;
+    const delta=!tracksMomentum?undefined:!Number.isFinite(previous)?0:s.lastResult.total>previous?20:s.lastResult.total<previous/2?-10:0;
     if(s.score>=s.target){finishRound(s,delta);return;}
     if(activeBoss(s,'hook')){var victims=shuffle(s,handInDrawOrder(s)).slice(0,2);discardCards(s,victims,false);if(victims.length)recordBossEffect(s,'hook','forced-discard');}
      const unsettled=refill(s,true,delta);mirrorCopy(s,cards);maybeLose(s,unsettled);

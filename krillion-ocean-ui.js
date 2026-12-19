@@ -16,6 +16,20 @@
     const DIVE_Z = 2147483100;
     const HUD_Z = 2147483200;
     const MAX_DEPTH = (KO.RARITIES && KO.RARITIES.krillion && KO.RARITIES.krillion.m) || 8000;
+    /* Visual depth is compressed at the top and stretched in the deep:
+       sunlight and fish belong to the first few hundred metres, while the
+       midnight, abyss and hadal zones get most of the visual range.  The
+       metre numbers, ruler and rewards still use the real depth. */
+    const DEPTH_CURVE = Object.freeze([[0, 0], [0.025, 0.34], [0.05, 0.52], [0.125, 0.70], [0.25, 0.82], [0.5, 0.92], [0.75, 0.97], [1, 1]]);
+    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+    const depthRatio = (d) => {
+      const x = clamp((Number(d) || 0) / MAX_DEPTH, 0, 1);
+      for (let i = 1; i < DEPTH_CURVE.length; i += 1) {
+        const a = DEPTH_CURVE[i - 1], b = DEPTH_CURVE[i];
+        if (x <= b[0]) return a[1] + (b[1] - a[1]) * ((x - a[0]) / (b[0] - a[0]));
+      }
+      return 1;
+    };
     const SINK_MS = 700;
     const MUSIC_MIN = 0.12;
     const AMBIENCE_BLOCK_MS = 15000;
@@ -32,11 +46,11 @@
        prompt, the ruler or the controls on iPad portrait or desktop. */
     const KRILL_TOP_ANCHORS = Object.freeze([
       [0, 20],
-      [KO.RARITIES.common.m / KO.RARITIES.krillion.m, 20.8],
-      [KO.RARITIES.uncommon.m / KO.RARITIES.krillion.m, 42],
-      [KO.RARITIES.schoolar.m / KO.RARITIES.krillion.m, 44],
-      [KO.RARITIES.rare.m / KO.RARITIES.krillion.m, 46],
-      [KO.RARITIES.legendary.m / KO.RARITIES.krillion.m, 48],
+      [depthRatio(KO.RARITIES.common.m), 20.8],
+      [depthRatio(KO.RARITIES.uncommon.m), 42],
+      [depthRatio(KO.RARITIES.schoolar.m), 44],
+      [depthRatio(KO.RARITIES.rare.m), 46],
+      [depthRatio(KO.RARITIES.legendary.m), 48],
       [1, 78]
     ]);
     const RULER_PAD = 8;
@@ -85,6 +99,9 @@
         errShopPoor: 'Not enough Krillibucks.', errShopVoucher: 'No such voucher.', errShopJoker: 'No such joker.', errShopNotOwned: 'You do not own that joker.',
         errShopNoToday: 'No shop today.',
         crit: 'CRITICAL!', critShort: 'Crit', critNote: 'Critical answer ×1.4 depth', critBadge: 'CRIT ×1.4',
+        ballastNote: 'Krillibucks ballast: −{n}% depth',
+        exchange: 'Exchange', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Max',
+        exchangeNoRun: 'Start a run to keep your coins', exchangeNotEnough: 'Not enough Krillibucks',
         bucksEarned: 'Krilli Bucks', bucksBase: 'Depth bucks', bucksInterest: 'Wallet interest', bucksBalance: 'Krilli Bucks',
         none: 'None', noAccessory: 'No accessory', noTrail: 'No trail',
         dived: 'dived', of: 'of', locked: 'missed', noHost: 'The dive is resting. Reload the page and try again.',
@@ -92,7 +109,7 @@
         newDay: 'A new day has risen. Today\u2019s sea is on the shelf.',
         timer: 'Time left', krillion: '1 in a Krillion answers',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP',
+        levelTag: 'Krillion Lv {n}', levelBadge: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP',
         progress: '{a} / {b} KP to Lv {n}', maxLevel: 'Max level', kpTotal: '{n} KP',
         buffs: 'Active buffs',
         buffRate: '+{p}% XP · +{p}% Gems', buffClock: '{n} s clock', buffDepth: 'Depth bonus ×2',
@@ -111,6 +128,7 @@
         weirder: 'the weirder your answer, the deeper you go',
         duplicate: 'Duplicate - not accepted', prevAnswer: 'YOUR PREVIOUS ANSWER',
         summaryTitle: 'Dive complete', summaryPractice: 'Out of air',
+        summaryDeepest: 'Deepest', summaryTotal: 'Total {n} m',
         playAgain: 'DIVE AGAIN', share: 'SHARE', report: 'REPORT',
         shareCopied: 'Summary copied', reportCopied: 'Report copied', shareFailed: 'Could not copy',
         reportTitle: 'Krill Dive report',
@@ -158,6 +176,9 @@
         errShopPoor: 'No hay suficientes Krillibucks.', errShopVoucher: 'Ese vale no existe.', errShopJoker: 'Ese comodín no existe.', errShopNotOwned: 'No tienes ese comodín.',
         errShopNoToday: 'Hoy no hay tienda.',
         crit: '¡CRÍTICO!', critShort: 'Crítico', critNote: 'Respuesta crítica ×1.4 de profundidad', critBadge: 'CRÍT ×1.4',
+        ballastNote: 'Lastre de Krillibucks: −{n} % de profundidad',
+        exchange: 'Cambiar', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Máx.',
+        exchangeNoRun: 'Empieza una partida para guardar tus monedas', exchangeNotEnough: 'No tienes suficientes Krillibucks',
         bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks por profundidad', bucksInterest: 'Interés de la cartera', bucksBalance: 'Krilli Bucks',
         none: 'Ninguno', noAccessory: 'Sin accesorio', noTrail: 'Sin estela',
         dived: 'inmersiones', of: 'de', locked: 'fallada', noHost: 'La inmersión está descansando. Recarga la página e inténtalo otra vez.',
@@ -165,7 +186,7 @@
         newDay: 'Ha amanecido un día nuevo. El mar de hoy está en el estante.',
         timer: 'Tiempo restante', krillion: 'Respuestas 1 entre un Krillón',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP',
+        levelTag: 'Krillion Nv {n}', levelBadge: 'Krillón Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP',
         progress: '{a} / {b} KP para Nv {n}', maxLevel: 'Nivel máximo', kpTotal: '{n} KP',
         buffs: 'Ventajas activas',
         buffRate: '+{p}% XP · +{p}% Gemas', buffClock: '{n} s de reloj', buffDepth: 'Bonus de profundidad ×2',
@@ -184,6 +205,7 @@
         weirder: 'cuanto más rara sea tu respuesta, más hondo llegas',
         duplicate: 'Duplicada: no aceptada', prevAnswer: 'TU RESPUESTA ANTERIOR',
         summaryTitle: 'Inmersión completada', summaryPractice: 'Sin aire',
+        summaryDeepest: 'Más profundo', summaryTotal: 'Total {n} m',
         playAgain: 'BUCEAR OTRA VEZ', share: 'COMPARTIR', report: 'INFORME',
         shareCopied: 'Resumen copiado', reportCopied: 'Informe copiado', shareFailed: 'No se pudo copiar',
         reportTitle: 'Informe de inmersión Krill',
@@ -231,6 +253,9 @@
         errShopPoor: 'Pas assez de Krillibucks.', errShopVoucher: 'Ce bon n’existe pas.', errShopJoker: 'Ce joker n’existe pas.', errShopNotOwned: 'Tu ne possèdes pas ce joker.',
         errShopNoToday: 'Pas de boutique aujourd’hui.',
         crit: 'CRITIQUE !', critShort: 'Critique', critNote: 'Réponse critique ×1.4 de profondeur', critBadge: 'CRIT ×1.4',
+        ballastNote: 'Lest de Krillibucks : −{n} % de profondeur',
+        exchange: 'Échanger', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Max',
+        exchangeNoRun: 'Commence une partie pour garder tes pièces', exchangeNotEnough: 'Pas assez de Krillibucks',
         bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks de profondeur', bucksInterest: 'Intérêts de la bourse', bucksBalance: 'Krilli Bucks',
         none: 'Aucun', noAccessory: 'Sans accessoire', noTrail: 'Sans traînée',
         dived: 'plongées', of: 'sur', locked: 'ratée', noHost: 'La plongée se repose. Recharge la page et réessaie.',
@@ -238,7 +263,7 @@
         newDay: 'Un nouveau jour s’est levé. La mer du jour est sur l’étagère.',
         timer: 'Temps restant', krillion: 'Réponses 1 sur un Krillion',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP',
+        levelTag: 'Krillion Niv. {n}', levelBadge: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP',
         progress: '{a} / {b} KP jusqu’au Niv. {n}', maxLevel: 'Niveau max', kpTotal: '{n} KP',
         buffs: 'Bonus actifs',
         buffRate: '+{p}% XP · +{p}% Gemmes', buffClock: '{n} s de chrono', buffDepth: 'Bonus de profondeur ×2',
@@ -257,6 +282,7 @@
         weirder: 'plus ta réponse est étrange, plus tu descends profond',
         duplicate: 'Doublon : refusé', prevAnswer: 'TA RÉPONSE PRÉCÉDENTE',
         summaryTitle: 'Plongée terminée', summaryPractice: 'Plus d’air',
+        summaryDeepest: 'Plus profond', summaryTotal: 'Total {n} m',
         playAgain: 'REPLONGER', share: 'PARTAGER', report: 'RAPPORT',
         shareCopied: 'Résumé copié', reportCopied: 'Rapport copié', shareFailed: 'Copie impossible',
         reportTitle: 'Rapport de plongée Krill',
@@ -293,6 +319,16 @@
       const value = Math.round((Number(v) || 0) * 100) / 100;
       try { return new Intl.NumberFormat(tag, { maximumFractionDigits: 2 }).format(value); } catch (_) { return String(value); }
     };
+    const fmtCoins = fmtBucks;
+    const fmtMoney = (v) => '$' + fmtCoins(v);
+    const hasActiveRun = () => {
+      try {
+        const app = root.BOApp;
+        if (!app || typeof app.getRun !== 'function') return true;
+        const r = app.getRun();
+        return !!(r && Number.isFinite(r.money));
+      } catch (_) { return false; }
+    };
     const host = () => {
       const h = root.BOApp && root.BOApp.krillionDive;
       return h && typeof h.status === 'function' && typeof h.answer === 'function' ? h : null;
@@ -303,10 +339,8 @@
       if (!a || typeof a.status !== 'function') return null;
       try { return a.status(); } catch (_) { return null; }
     };
-    const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
     const AIR_PCT = [0, 34, 67, 100];
     const airPct = () => AIR_PCT[clamp(air, 0, airMax)];
-    const depthRatio = (d) => clamp((Number(d) || 0) / MAX_DEPTH, 0, 1);
     const depthTop = (d) => (DEPTH_TOP_VH + depthRatio(d) * CAMERA_VH) + 'vh';
     const krillTopVh = (d) => {
       const r = depthRatio(d);
@@ -321,9 +355,10 @@
     };
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
+    let rulerLastDepth = null, rulerSnapRaf = null;
     let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
-    let closing = null, oops = null, levelNote = null, duplicateMsg = null, duplicateSeen = 0;
+    let closing = null, oops = null, levelNote = null, ballastNote = null, duplicateMsg = null, duplicateSeen = 0;
     let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
     let divePrompts = [], diveAnswered = {};
     let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [] };
@@ -333,6 +368,7 @@
     let audioBefore = null, audioChanged = false, diveSoundOn = true, lastMusicScale = null, musicFactor = 1;
     let ambienceEl = null, ambienceTimer = null, ambienceFadeTimer = null, ambienceExternalTimer = null;
     let ambienceMode = 'off', ambienceExternal = false, ambienceAvailable = true, ambienceBlocks = 0;
+    let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
     let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
@@ -340,6 +376,7 @@
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
     let currentDepth = 0;
+    let sceneLevelPrev = null, sceneLevelPopTimer = null;
 
     const el = (tag, cls, text) => {
       const n = document.createElement(tag);
@@ -362,8 +399,18 @@
     const stopVerdict = () => {
       if (verdictTimer !== null) { clearTimeout(verdictTimer); verdictTimer = null; }
     };
+    const stopSinkAnim = () => {
+      try {
+        if (ocean && ocean.krill && ocean.krill.root) {
+          ocean.krill.root.classList.remove('ko-sinking');
+          ocean.krill.root.style.removeProperty('--ko-sink-from');
+        }
+        if (overlay) overlay.classList.remove('ko-sinking');
+      } catch (_) {}
+    };
     const stopSink = () => {
       if (sinkTimer !== null) { clearTimeout(sinkTimer); sinkTimer = null; }
+      stopSinkAnim();
     };
     const showToast = (text) => {
       if (!toastEl || !text) return;
@@ -378,7 +425,7 @@
     const motionOK = () => {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
       try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (_) {}
-      if (document.body && (document.body.classList.contains('reduced-motion') || document.body.classList.contains('motion-off'))) return false;
+      if (document.body && (document.body.classList.contains('reduced-motion') || document.body.classList.contains('motion-off') || document.body.classList.contains('ko-effects-off'))) return false;
       return true;
     };
 
@@ -441,7 +488,34 @@
        Krillion avatar and the accessory shop previews.  Coordinates are
        sprite pixels relative to the Krillion body's top-left corner, so the
        same shapes scale crisply on any cell size. */
-    function paintAccessory(accId, P) {
+    function paintAccessory(accId, P, layer) {
+  /* The swim ring is drawn in two passes: its back arc goes behind the
+     Krillion, its front lip and side walls in front, so the body stays
+     visible through the hole and reads as sitting inside the float. */
+  const floatIds = {
+    floaties: 1, 'float-flamingo': 1, 'float-crocodile': 1, 'float-butterfly': 1, 'float-dragonfly': 1,
+    'float-duck': 1, 'float-swan': 1, 'float-donut': 1, 'float-turtle': 1, 'float-strawberry': 1,
+    'float-whale': 1, 'float-unicorn': 1, 'float-shark': 1, 'float-mouse': 1, 'float-dragon': 1
+  };
+  if (layer === 'back' && !floatIds[accId] && accId !== 'backpack' && accId !== 'royal-cape') return;
+  const paintFloatRing = (ink, layer) => {
+    const ring = [
+      '....oooooooooooooo....',
+      '..ooLLYYYYYYYYYYYYoo..',
+      '.oLLYYWWYYYYYYYYWWYYo.',
+      '.oYYWWYY........YYWWo.',
+      '.oyyWWYY........YYWWo.',
+      '..ooyyWWYYWWYYWWyyoo..'
+    ];
+    for (let r = 0; r < ring.length; r += 1) {
+      if (layer === 'back' && r > 2) continue;
+      if (layer === 'front' && r <= 2) continue;
+      for (let x = 0; x < ring[r].length; x += 1) {
+        const ch = ring[r][x];
+        if (ink[ch]) P(x, 4 + r, ink[ch]);
+      }
+    }
+  };
   if (accId === 'floaties') {
     /* Chunky yellow-and-white striped inflatable pool float ring around the
        krill's lower-middle body.  The middle stays open so the body shows
@@ -456,6 +530,8 @@
     ];
     const ink = { o: '#a86b00', L: '#fff2a8', Y: '#ffd93b', W: '#fffaf0', y: '#d9a21a' };
     for (let r = 0; r < ring.length; r += 1) {
+      if (layer === 'back' && r > 2) continue;
+      if (layer === 'front' && r <= 2) continue;
       for (let x = 0; x < ring[r].length; x += 1) {
         const ch = ring[r][x];
         if (ink[ch]) P(x, 4 + r, ink[ch]);
@@ -500,6 +576,246 @@
     for (let x = 6; x <= 15; x += 1) P(x, 0, '#1c1c26');
     for (let x = 8; x <= 13; x += 1) P(x, -1, '#ff4fd8');
     P(9, -3, '#3c3c52'); P(10, -3, '#3c3c52');
+  } else if (accId === 'scarf') {
+    for (let x = 5; x <= 18; x += 1) {
+      P(x, 5, x % 4 < 2 ? '#e63946' : '#fff4d0');
+      P(x, 6, x % 4 < 2 ? '#9d1c2b' : '#ffd166');
+    }
+    for (let y = 7; y <= 8; y += 1) { P(5, y, '#e63946'); P(6, y, '#9d1c2b'); }
+  } else if (accId === 'flower') {
+    for (const [x, y, c] of [[15, 0, '#ff8fb8'], [17, 0, '#ff8fb8'], [14, 1, '#ffb6d5'], [15, 1, '#ffe066'], [16, 1, '#ffe066'], [17, 1, '#ffb6d5'], [18, 1, '#ff8fb8'], [15, 2, '#ff6fae'], [16, 2, '#ff8fb8'], [17, 2, '#ff6fae']]) P(x, y, c);
+    P(15, 1, '#fff6b8'); P(16, 1, '#ffe066'); P(15, 2, '#2fae5f'); P(16, 2, '#2fae5f');
+  } else if (accId === 'backpack') {
+    if (layer !== 'front') {
+      for (let y = 3; y <= 7; y += 1) for (let x = 1; x <= 6; x += 1) P(x, y, y === 3 ? '#c98a4a' : '#8a5a2b');
+      for (let x = 2; x <= 5; x += 1) P(x, 5, '#5a3418');
+      P(2, 3, '#e6b36a'); P(5, 3, '#e6b36a'); P(1, 7, '#5a3418'); P(6, 7, '#5a3418');
+    }
+    if (layer !== 'back') {
+      for (let y = 5; y <= 7; y += 1) P(6, y, '#5a3418');
+      for (let x = 17; x <= 19; x += 1) P(x, 5, '#5a3418');
+      P(18, 6, '#c98a4a'); P(18, 7, '#c98a4a');
+    }
+  } else if (accId === 'beret') {
+    for (let y = -2; y <= -1; y += 1) for (let x = 11; x <= 17; x += 1) P(x, y, '#2f4b7a');
+    for (let x = 9; x <= 19; x += 1) P(x, 0, '#16264d');
+    P(11, -2, '#4f74b8'); P(12, -2, '#4f74b8'); P(14, -3, '#16264d');
+  } else if (accId === 'medal') {
+    for (let x = 9; x <= 11; x += 1) P(x, 5, x === 10 ? '#43e0ff' : '#2b7de0');
+    for (let y = 6; y <= 7; y += 1) for (let x = 9; x <= 10; x += 1) P(x, y, (x + y) % 2 ? '#ffe066' : '#ffb000');
+    P(9, 6, '#fff6b8'); P(10, 7, '#a86a00');
+  } else if (accId === 'cowboy') {
+    for (let y = -2; y <= -1; y += 1) for (let x = 11; x <= 16; x += 1) P(x, y, '#8a5a2b');
+    for (let x = 11; x <= 16; x += 1) P(x, -1, '#e63946');
+    for (let x = 8; x <= 19; x += 1) P(x, 0, x % 2 ? '#5a3418' : '#3a2114');
+    P(11, -2, '#c98a4a'); P(12, -2, '#c98a4a');
+  } else if (accId === 'halo') {
+    for (let x = 12; x <= 17; x += 1) P(x, -2, x % 2 ? '#ffe066' : '#fff6b8');
+    P(11, -1, '#ffe066'); P(18, -1, '#ffe066'); P(12, -1, '#fff6b8'); P(17, -1, '#fff6b8');
+  } else if (accId === 'royal-cape') {
+    if (layer !== 'front') {
+      for (let y = 2; y <= 9; y += 1) {
+        const wide = y >= 6 ? 3 : 5;
+        for (let x = 11 - wide; x <= 11 + wide; x += 1) P(x, y, y % 2 ? '#c8323c' : '#8f1f2b');
+      }
+      for (let x = 4; x <= 18; x += 1) P(x, 9, '#ffd166');
+      P(4, 2, '#ffd166'); P(18, 2, '#ffd166');
+    }
+    if (layer !== 'back') {
+      P(9, 4, '#ffd166'); P(10, 4, '#fff6b8'); P(12, 4, '#fff6b8'); P(13, 4, '#ffd166');
+    }
+  } else if (accId === 'float-flamingo') {
+    paintFloatRing({ o: '#a83a63', L: '#ffe0ea', Y: '#ff9ec4', W: '#fff7fb', y: '#d95a8a' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [2, -2, '#ffb3d1'], [3, -2, '#ff8fb8'], [4, -2, '#ff8fb8'],
+        [0, -1, '#2a1f2a'], [1, -1, '#ffd166'], [2, -1, '#ff8fb8'], [3, -1, '#2a1f2a'], [4, -1, '#ffd0e2'],
+        [2, 0, '#ff8fb8'], [3, 0, '#ffd0e2'], [4, 0, '#d95a8a'],
+        [2, 1, '#ff8fb8'], [3, 1, '#d95a8a'],
+        [2, 2, '#ff8fb8'], [3, 2, '#ffd0e2'],
+        [3, 3, '#ff8fb8'], [4, 3, '#d95a8a'],
+        [3, 4, '#ff8fb8'], [4, 4, '#d95a8a'],
+        [2, 5, '#ff8fb8'], [3, 5, '#ff8fb8'], [2, 6, '#d95a8a']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-crocodile') {
+    paintFloatRing({ o: '#2f6b3a', L: '#d6f5c9', Y: '#62c370', W: '#f6fff0', y: '#3f9a52' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [2, 1, '#4f9a58'], [3, 1, '#fffdf7'], [4, 1, '#1d1410'],
+        [0, 2, '#2f6b3a'], [1, 2, '#62c370'], [2, 2, '#62c370'], [3, 2, '#fffdf7'], [4, 2, '#1d1410'], [5, 2, '#62c370'],
+        [6, 2, '#4f9a58'], [8, 2, '#4f9a58'], [10, 2, '#4f9a58'],
+        [0, 3, '#2f6b3a'], [1, 3, '#62c370'], [2, 3, '#8fe08f'], [3, 3, '#62c370'], [4, 3, '#3f9a52'], [5, 3, '#62c370'], [6, 3, '#3f9a52'],
+        [7, 3, '#62c370'], [8, 3, '#3f9a52'], [9, 3, '#62c370'], [10, 3, '#3f9a52'],
+        [0, 4, '#2f6b3a'], [1, 4, '#3f9a52'], [2, 4, '#62c370'], [3, 4, '#3f9a52'], [4, 4, '#3f9a52'],
+        [1, 5, '#fffdf7'], [2, 5, '#2f6b3a'], [3, 5, '#fffdf7']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-butterfly') {
+    paintFloatRing({ o: '#6b3a9a', L: '#f0d9ff', Y: '#c77dff', W: '#fff7ff', y: '#9a5ad0' }, layer);
+    if (layer !== 'front') {
+      const wing = [
+        [1, -2, '#ffd166'], [2, -2, '#ff9f43'], [3, -2, '#ffd166'],
+        [0, -1, '#6b3a9a'], [1, -1, '#ff9f43'], [2, -1, '#ffd166'], [3, -1, '#ff9f43'], [4, -1, '#ffb3d1'],
+        [0, 0, '#ff9f43'], [1, 0, '#ffd166'], [2, 0, '#ffb3d1'], [3, 0, '#ff9f43'], [4, 0, '#6b3a9a'],
+        [1, 1, '#ff9f43'], [2, 1, '#ffd166'], [3, 1, '#ff9f43'],
+        [0, 2, '#c77dff'], [1, 2, '#ffb3d1'], [2, 2, '#c77dff'], [3, 2, '#ff9f43'],
+        [0, 3, '#9a5ad0'], [1, 3, '#c77dff'], [2, 3, '#ffb3d1'], [3, 3, '#9a5ad0'],
+        [1, 4, '#c77dff'], [2, 4, '#9a5ad0']
+      ];
+      for (const side of [0, 1]) for (const [x, y, c] of wing) P(side ? 21 - x : x, y, c);
+    }
+  } else if (accId === 'float-dragonfly') {
+    paintFloatRing({ o: '#1f6b7a', L: '#d9fbff', Y: '#5fe0e8', W: '#f4ffff', y: '#2fa8b8' }, layer);
+    if (layer !== 'front') {
+      const wing = [
+        [0, 0, '#1f6b7a'], [1, 0, '#5fe0e8'], [2, 0, '#d9fbff'], [3, 0, '#5fe0e8'], [4, 0, '#d9fbff'], [5, 0, '#5fe0e8'], [6, 0, '#1f6b7a'],
+        [0, 1, '#2fa8b8'], [1, 1, '#d9fbff'], [2, 1, '#5fe0e8'], [3, 1, '#1f6b7a'], [4, 1, '#5fe0e8'], [5, 1, '#d9fbff'], [6, 1, '#2fa8b8'],
+        [1, 2, '#1f6b7a'], [2, 2, '#5fe0e8'], [3, 2, '#d9fbff'], [4, 2, '#5fe0e8'], [5, 2, '#1f6b7a'],
+        [1, 3, '#2fa8b8'], [2, 3, '#d9fbff'], [3, 3, '#5fe0e8'], [4, 3, '#2fa8b8'], [5, 3, '#1f6b7a']
+      ];
+      for (const side of [0, 1]) for (const [x, y, c] of wing) P(side ? 21 - x : x, y, c);
+      for (const [x, y, c] of [
+        [19, 0, '#2fa8b8'], [20, 0, '#5fe0e8'], [20, 1, '#1f6b7a'], [21, 1, '#5fe0e8'],
+        [21, 2, '#2fa8b8'], [21, 3, '#1f6b7a'], [20, 2, '#1f6b7a']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-duck') {
+    paintFloatRing({ o: '#b86b00', L: '#fff2a8', Y: '#ffd93b', W: '#fffaf0', y: '#e8a020' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [2, 0, '#ffd166'], [3, 0, '#ffe89a'], [4, 0, '#ffd166'],
+        [0, 1, '#ff9f43'], [1, 1, '#ffb347'], [2, 1, '#ffd166'], [3, 1, '#2a1f2a'], [4, 1, '#ffe89a'], [5, 1, '#ffd166'],
+        [2, 2, '#ffd166'], [3, 2, '#ffd166'], [4, 2, '#d9a21a'], [5, 2, '#ffd166'],
+        [3, 3, '#ffd166'], [4, 3, '#d9a21a'], [21, 2, '#ffd166'], [21, 3, '#ff9f43'],
+        [3, 4, '#ffd166'], [4, 4, '#d9a21a'],
+        [2, 5, '#ffd166'], [3, 5, '#ffd166']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-swan') {
+    paintFloatRing({ o: '#4a6b8a', L: '#ffffff', Y: '#dff4ff', W: '#ffffff', y: '#8ab8d9' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [2, -1, '#ffffff'], [3, -1, '#dff4ff'], [4, -1, '#ffffff'],
+        [0, 0, '#ff9f43'], [1, 0, '#ffd166'], [2, 0, '#ffffff'], [3, 0, '#2a1f2a'], [4, 0, '#dff4ff'],
+        [2, 1, '#dff4ff'], [3, 1, '#ffffff'], [4, 1, '#8ab8d9'],
+        [2, 2, '#ffffff'], [3, 2, '#dff4ff'],
+        [3, 3, '#ffffff'], [4, 3, '#8ab8d9'], [21, 2, '#ffffff'], [21, 3, '#dff4ff'],
+        [3, 4, '#dff4ff'], [4, 4, '#ffffff'],
+        [2, 5, '#ffffff'], [3, 5, '#8ab8d9']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-donut') {
+    paintFloatRing({ o: '#8a4a2b', L: '#ffe0ea', Y: '#ff8fb8', W: '#fff7fb', y: '#d9a066' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [3, 4, '#43e0ff'], [8, 5, '#ffd166'], [15, 5, '#7cf27c'], [18, 4, '#b9a7ff'], [5, 6, '#ffd166'], [16, 6, '#43e0ff'],
+        [10, 3, '#e63946'], [11, 3, '#e63946'], [11, 2, '#9d1c2b'], [12, 2, '#2fae5f']
+      ]) P(x, y, c);
+    }
+    if (layer !== 'back') {
+      for (const [x, y, c] of [
+        [2, 8, '#43e0ff'], [6, 7, '#7cf27c'], [17, 8, '#ffd166'], [19, 7, '#b9a7ff'], [10, 9, '#43e0ff'], [14, 9, '#ffd166']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-turtle') {
+    paintFloatRing({ o: '#2f5b2a', L: '#b7e08a', Y: '#5f9a3a', W: '#e8f7c8', y: '#3f6b2a' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [0, 2, '#5f9a3a'], [1, 2, '#b7e08a'], [2, 2, '#5f9a3a'], [3, 2, '#5f9a3a'],
+        [0, 3, '#5f9a3a'], [1, 3, '#b7e08a'], [2, 3, '#1d1410'], [3, 3, '#3f6b2a'],
+        [0, 4, '#2f5b2a'], [1, 4, '#5f9a3a'], [2, 4, '#5f9a3a'],
+        [0, 5, '#5f9a3a'], [1, 5, '#5f9a3a'], [0, 6, '#3f6b2a'], [21, 2, '#5f9a3a'], [21, 3, '#3f6b2a'],
+        [5, 5, '#2f5b2a'], [9, 4, '#2f5b2a'], [13, 5, '#2f5b2a'], [17, 4, '#2f5b2a']
+      ]) P(x, y, c);
+    }
+    if (layer !== 'back') {
+      for (const [x, y, c] of [[4, 8, '#2f5b2a'], [7, 7, '#2f5b2a'], [16, 7, '#2f5b2a'], [19, 8, '#2f5b2a']]) P(x, y, c);
+    }
+  } else if (accId === 'float-strawberry') {
+    paintFloatRing({ o: '#8f1b2b', L: '#ffd0d6', Y: '#e63946', W: '#fff7fb', y: '#b32032' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [3, 1, '#2fae5f'], [4, 1, '#1f8f4a'],
+        [1, 2, '#2fae5f'], [2, 2, '#1f8f4a'], [3, 2, '#7cf27c'], [4, 2, '#2fae5f'], [5, 2, '#1f8f4a'], [6, 2, '#2fae5f'], [7, 2, '#7cf27c'],
+        [1, 3, '#1f8f4a'], [2, 3, '#2fae5f'], [4, 3, '#1f8f4a'], [6, 3, '#1f8f4a'], [8, 3, '#2fae5f'],
+        [4, 4, '#ffe066'], [8, 5, '#ffe066'], [12, 4, '#ffe066'], [16, 5, '#ffe066'], [19, 4, '#ffe066']
+      ]) P(x, y, c);
+    }
+    if (layer !== 'back') {
+      for (const [x, y, c] of [[3, 8, '#ffe066'], [6, 7, '#ffe066'], [17, 7, '#ffe066'], [19, 8, '#ffe066'], [10, 9, '#ffe066'], [14, 9, '#ffe066']]) P(x, y, c);
+    }
+  } else if (accId === 'float-whale') {
+    paintFloatRing({ o: '#1f4a7a', L: '#bfe6ff', Y: '#3b8fd4', W: '#f4fbff', y: '#2a6fb0' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [19, 0, '#3b8fd4'], [20, 0, '#2a6fb0'], [21, 0, '#3b8fd4'],
+        [18, 1, '#3b8fd4'], [19, 1, '#bfe6ff'], [20, 1, '#3b8fd4'], [21, 1, '#2a6fb0'],
+        [18, 2, '#2a6fb0'], [19, 2, '#3b8fd4'], [20, 2, '#bfe6ff'], [21, 2, '#3b8fd4'],
+        [18, 3, '#3b8fd4'], [19, 3, '#2a6fb0'],
+        [2, 1, '#bfe6ff'], [3, 1, '#ffffff'], [4, 1, '#bfe6ff'], [1, 0, '#bfe6ff'], [3, 0, '#f4fbff'], [5, 0, '#bfe6ff'], [3, -1, '#f4fbff']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-unicorn') {
+    paintFloatRing({ o: '#8a6bb0', L: '#fff0ff', Y: '#ffd0ea', W: '#ffffff', y: '#c9a8e8' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [4, -3, '#ffe066'], [4, -2, '#fff6b8'], [5, -2, '#ffe066'], [4, -1, '#ffd166'], [5, -1, '#ffe066'],
+        [1, -1, '#ff8fb8'], [2, -1, '#ffb3d1'], [3, -1, '#c77dff'],
+        [1, 0, '#c77dff'], [2, 0, '#ffffff'], [3, 0, '#ffd0ea'], [4, 0, '#ffffff'], [5, 0, '#ffd0ea'],
+        [0, 1, '#ffd0ea'], [1, 1, '#ffb3d1'], [2, 1, '#ffffff'], [3, 1, '#2a1f2a'], [4, 1, '#ffffff'], [5, 1, '#c9a8e8'],
+        [1, 2, '#ffb3d1'], [2, 2, '#ffffff'], [3, 2, '#ffd0ea'], [4, 2, '#ffffff'],
+        [2, 3, '#c77dff'], [3, 3, '#ffffff'], [4, 3, '#c9a8e8'],
+        [3, 4, '#ffffff'], [4, 4, '#ffd0ea'],
+        [2, 5, '#ffffff'], [3, 5, '#c9a8e8'], [7, 5, '#ffe066'], [13, 4, '#fff6b8']
+      ]) P(x, y, c);
+    }
+    if (layer !== 'back') {
+      for (const [x, y, c] of [[10, 9, '#ffe066'], [18, 8, '#fff6b8']]) P(x, y, c);
+    }
+  } else if (accId === 'float-shark') {
+    paintFloatRing({ o: '#2a3f5a', L: '#d9e8f5', Y: '#6b8fb0', W: '#ffffff', y: '#4a6b8a' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [7, 0, '#6b8fb0'], [6, 1, '#6b8fb0'], [7, 1, '#4a6b8a'], [8, 1, '#6b8fb0'],
+        [5, 2, '#6b8fb0'], [6, 2, '#4a6b8a'], [7, 2, '#6b8fb0'], [8, 2, '#4a6b8a'], [9, 2, '#6b8fb0'],
+        [4, 3, '#6b8fb0'], [5, 3, '#6b8fb0'], [6, 3, '#6b8fb0'], [7, 3, '#6b8fb0'], [8, 3, '#6b8fb0'], [9, 3, '#4a6b8a'], [10, 3, '#6b8fb0'],
+        [2, 2, '#fffdf7'], [3, 2, '#1d1410'], [4, 2, '#6b8fb0'],
+        [0, 3, '#4a6b8a'], [1, 3, '#d9e8f5'], [2, 3, '#6b8fb0'], [3, 3, '#6b8fb0'], [4, 3, '#4a6b8a'],
+        [0, 4, '#6b8fb0'], [1, 4, '#d9e8f5'], [2, 4, '#d9e8f5'], [3, 4, '#6b8fb0'],
+        [0, 5, '#4a6b8a'], [1, 5, '#ffffff'], [2, 5, '#4a6b8a'], [3, 5, '#ffffff']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-mouse') {
+    paintFloatRing({ o: '#6b5a6b', L: '#f0e0ea', Y: '#b8a8b8', W: '#fff7fb', y: '#8a7a8a' }, layer);
+    if (layer !== 'front') {
+      const ear = [
+        [4, 0, '#b8a8b8'], [5, 0, '#b8a8b8'], [6, 0, '#8a7a8a'],
+        [4, 1, '#b8a8b8'], [5, 1, '#ffb3d1'], [6, 1, '#b8a8b8'],
+        [4, 2, '#8a7a8a'], [5, 2, '#b8a8b8'], [6, 2, '#8a7a8a']
+      ];
+      for (const side of [0, 1]) for (const [x, y, c] of ear) P(side ? 21 - x : x, y, c);
+      for (const [x, y, c] of [
+        [0, 4, '#8a7a8a'], [0, 5, '#b8a8b8'], [1, 5, '#8a7a8a'], [0, 6, '#b8a8b8'], [1, 6, '#ffb3d1'], [2, 6, '#8a7a8a']
+      ]) P(x, y, c);
+    }
+  } else if (accId === 'float-dragon') {
+    paintFloatRing({ o: '#4a1f3a', L: '#ffd0a8', Y: '#e63946', W: '#fff2d6', y: '#9d1c2b' }, layer);
+    if (layer !== 'front') {
+      const wing = [
+        [0, -1, '#8f1f2b'], [1, -1, '#ff9f43'], [2, -1, '#8f1f2b'],
+        [0, 0, '#9d1c2b'], [1, 0, '#ff9f43'], [2, 0, '#ffd166'], [3, 0, '#8f1f2b'], [4, 0, '#9d1c2b'],
+        [0, 1, '#8f1f2b'], [1, 1, '#9d1c2b'], [2, 1, '#ff9f43'], [3, 1, '#8f1f2b'], [4, 1, '#ff9f43'], [5, 1, '#8f1f2b'],
+        [1, 2, '#8f1f2b'], [2, 2, '#9d1c2b'], [3, 2, '#8f1f2b'], [4, 2, '#9d1c2b'], [5, 2, '#8f1f2b'],
+        [2, 3, '#8f1f2b'], [3, 3, '#9d1c2b'], [4, 3, '#8f1f2b']
+      ];
+      for (const side of [0, 1]) for (const [x, y, c] of wing) P(side ? 21 - x : x, y, c);
+      for (const [x, y, c] of [
+        [8, 1, '#ffd166'], [9, 1, '#ffe066'], [10, 1, '#ffd166'],
+        [8, 2, '#ffe066'], [9, 2, '#ff9f43'], [10, 2, '#ffe066'], [11, 2, '#ffd166'],
+        [9, 3, '#ffd166'], [10, 3, '#ff9f43'], [11, 3, '#ffd166']
+      ]) P(x, y, c);
+    }
   }
     }
 
@@ -531,6 +847,7 @@
       const ctx = canvas.getContext && canvas.getContext('2d');
       if (ctx) {
         ctx.imageSmoothingEnabled = false;
+        paintAccessory(acc, (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * step, (y + padTop) * step, step, step); }, 'back');
         for (let y = 0; y < KO.SPRITE.rows.length; y += 1) {
           const line = KO.SPRITE.rows[y];
           for (let x = 0; x < line.length; x += 1) {
@@ -551,7 +868,7 @@
             }
           }
         }
-        paintAccessory(acc, (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * step, (y + padTop) * step, step, step); });
+        paintAccessory(acc, (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * step, (y + padTop) * step, step, step); }, 'front');
       }
       box.appendChild(canvas);
       return canvas;
@@ -651,7 +968,61 @@
             P(x, y + 1, cols[(i + 1) % 4]); P(x + 1, y + 1, cols[(i + 2) % 4]);
             if (i % 2 === 0) P(x, y, '#fff6b8');
           }
+        } else if (trailId === 'rainbow') {
+          const cols = ['#ff3b3b', '#ff9f2b', '#ffe066', '#4fe07a', '#43b8ff', '#8a6cff'];
+          for (let band = 0; band < 6; band += 1) {
+            for (let i = 0; i < 10; i += 1) {
+              const x = 1 + ((i + band) % 8);
+              const y = 2 + ((i * 2 + band * 2) % 10);
+              P(x, y, cols[band]);
+              if (i % 2 === 0) P(x + 1, y, cols[(band + 1) % 6]);
+            }
+          }
+        } else if (trailId === 'sparkles') {
+          const cols = ['#fff6b8', '#ff8fb8', '#8fe6ff', '#ffffff'];
+          for (let i = 0; i < 10; i += 1) {
+            const x = 1 + ((i * 3) % 8), y = 2 + ((i * 5) % 10), c = cols[i % 4];
+            P(x, y, c); P(x - 1, y, c); P(x + 1, y, c); P(x, y - 1, c); P(x, y + 1, c);
+            if (i % 3 === 0) { P(x - 1, y - 1, '#ffffff'); P(x + 1, y + 1, '#ffffff'); }
+          }
+        } else if (trailId === 'lightning') {
+          const cols = ['#fff6b8', '#ffe066', '#43b8ff'];
+          for (let b = 0; b < 3; b += 1) {
+            let x = 2 + b * 3;
+            for (let y = 2; y <= 12; y += 1) {
+              P(x, y, cols[(y + b) % 3]);
+              if (y % 3 === 0) x += (y % 2 ? 1 : -1);
+              if (x < 1) x = 1; if (x > 8) x = 8;
+              if (y % 4 === 1) P(x + 1, y, '#ffffff');
+            }
+          }
+        } else if (trailId === 'petals') {
+          const cols = ['#ff8fb8', '#ffb6d5', '#ff4f8a', '#ffe066'];
+          for (let i = 0; i < 10; i += 1) {
+            const x = 1 + ((i * 2) % 7), y = 2 + ((i * 3) % 9), c = cols[i % 4];
+            P(x, y, c); P(x + 1, y, cols[(i + 1) % 4]); P(x, y + 1, cols[(i + 2) % 4]);
+            if (i % 2 === 0) { P(x + 2, y + 1, '#ffe066'); P(x + 1, y + 2, c); }
+          }
+        } else if (trailId === 'ink') {
+          const cols = ['#1a1230', '#2c2050', '#5b3fa8', '#0b0718'];
+          for (let i = 0; i < 12; i += 1) {
+            const x = 1 + ((i * 3) % 7), y = 2 + ((i * 4) % 10);
+            P(x, y, cols[i % 4]); P(x + 1, y, cols[(i + 1) % 4]); P(x, y + 1, cols[(i + 2) % 4]);
+            P(x + 1, y + 1, cols[(i + 3) % 4]); if (i % 3 === 0) P(x + 2, y, '#8a6cff');
+          }
+        } else if (trailId === 'aurora') {
+          const cols = ['#4fe07a', '#43e0ff', '#8a6cff', '#ff8fb8', '#b6ffd0'];
+          for (let x = 1; x <= 8; x += 1) {
+            for (let y = 2; y <= 12; y += 1) {
+              const wave = (x * 3 + y * 2) % 7;
+              if (wave < 4) P(x, y, cols[(Math.floor(y / 2) + x) % cols.length]);
+            }
+          }
         }
+      }
+      const accBackCtx = setup(kr.accBack);
+      if (accBackCtx) {
+        paintAccessory(accId, (x, y, col) => px(accBackCtx, ox + x, oy + 2 + y, col), 'back');
       }
       const spriteCtx = setup(kr.sprite);
       if (spriteCtx) {
@@ -678,7 +1049,40 @@
       }
       const accCtx = setup(kr.acc);
       if (accCtx) {
-        paintAccessory(accId, (x, y, col) => px(accCtx, ox + x, oy + 2 + y, col));
+        paintAccessory(accId, (x, y, col) => px(accCtx, ox + x, oy + 2 + y, col), 'front');
+      }
+      const level = Math.max(1, Math.floor(Number(state.level) || 1));
+      const kp = Math.max(0, Number(state.kp) || 0);
+      const nextInfo = state.next;
+      const fillFrac = nextInfo && Number(nextInfo.span) > 0
+        ? Math.max(0, Math.min(1, Number(nextInfo.have) / Number(nextInfo.span))) : 1;
+      if (kr.lv) {
+        const hidden = mode === 'shop' || drawerOpen === true;
+        kr.lv.hidden = hidden;
+        kr.lv.dataset.level = String(level);
+        kr.lv.dataset.kp = String(kp);
+        kr.lv.dataset.fill = fillFrac.toFixed(4);
+        if (kr.lvText) kr.lvText.textContent = tf('levelBadge', { n: num(level) });
+        if (kr.lvFill) {
+          kr.lvFill.style.width = (fillFrac * 100).toFixed(1) + '%';
+          kr.lvFill.dataset.fill = fillFrac.toFixed(4);
+        }
+        if (kr.lvBar) {
+          kr.lvBar.dataset.fill = fillFrac.toFixed(4);
+          kr.lvBar.dataset.level = String(level);
+        }
+        const leveled = sceneLevelPrev !== null && level > sceneLevelPrev;
+        sceneLevelPrev = level;
+        if (leveled && !hidden) {
+          kr.lv.classList.remove('ko-krill-lv-pop');
+          void kr.lv.offsetWidth;
+          kr.lv.classList.add('ko-krill-lv-pop');
+          if (sceneLevelPopTimer !== null) clearTimeout(sceneLevelPopTimer);
+          sceneLevelPopTimer = setTimeout(() => {
+            sceneLevelPopTimer = null;
+            if (ocean && ocean.krill && ocean.krill.lv) ocean.krill.lv.classList.remove('ko-krill-lv-pop');
+          }, 600);
+        }
       }
     }
 
@@ -693,6 +1097,11 @@
       angler: { b: '#356f82', l: '#6aa9b8', d: '#0a1c26', y: '#ffe07a', Y: '#fff6b8', m: '#2a4a55', t: '#234c5a' },
       squid: { s: '#79b8ac', l: '#a8ddd0', d: '#0c2420' },
       whale: { b: '#2d5c70', l: '#4d8498', d: '#0a1a24' },
+      shrimp: { s: '#ff9d7a', l: '#ffd0b8', d: '#5a2218' },
+      crab: { c: '#ff6b5f', l: '#ffb3a6', d: '#5a1c1c' },
+      turtle: { g: '#6fc48a', l: '#b8e8c2', d: '#1f4a32', s: '#8fbf7a' },
+      shark: { s: '#7f9fb0', l: '#cfe3ec', d: '#1c2c3a', w: '#ffffff' },
+      eel: { e: '#7fd6a8', l: '#b8f0d0', d: '#163a2a' },
       eye: { '#': '#b9ffd0', o: '#39d68a' }
     };
     const SPR = {
@@ -845,6 +1254,56 @@
         '.....bbbbbbbbbbbbbbbbbbbbbbbbbbbbbb.....',
         '.......bbbbbbbbbbbbbbbbbbbbbbbbbb.......',
         '........................................'
+      ],
+      shrimp: [
+        '....ss......',
+        '...slss.....',
+        '..slsssss...',
+        '.sssssdsss..',
+        '..sssssss...',
+        '...s.s.s....',
+        '..s.s.s.s...',
+        '............'
+      ],
+      crab: [
+        '..c........c..',
+        '...c......c...',
+        '..cccccccccc..',
+        '.clcccccccccc.',
+        '.ccdcccccdcc..',
+        '..cccccccccc..',
+        '..c.c.cc.c.c..',
+        '.c..c....c..c.',
+        '..............'
+      ],
+      turtle: [
+        '....gggggg......',
+        '...gllggggg.....',
+        '..gggggggggg....',
+        '.ggdggdggdggg...',
+        '.gggggggggggg...',
+        '..gggggggggg....',
+        '...s..s..s......',
+        '..s..s..s.......',
+        '................'
+      ],
+      shark: [
+        '.....s..............',
+        '....sss.............',
+        '...sssssssssss......',
+        '..ssssssssssssss....',
+        '.ssdsssssssssssss...',
+        '.sssssssssssssssss..',
+        '..ssssssssssssss....',
+        '....s...s...s.......'
+      ],
+      eel: [
+        '....eeeeeeee......',
+        '..eeeeeeeeeeee....',
+        '.eedeeeeeeeeeeee..',
+        '..eeeeeeeeeeeeee..',
+        '....ee.ee..ee.....',
+        '..................'
       ],
       eye: [
         '.##.##.',
@@ -1011,14 +1470,37 @@
         life.appendChild(c);
         return c;
       };
-      critter(SPR.fish, PAL.fish, 'ko-fish', 420, '9%');
-      critter(SPR.fish, PAL.fish, 'ko-fish2', 760, '68%');
-      critter(SPR.jelly, PAL.jelly, 'ko-jelly', 1250, '7%');
-      critter(SPR.jelly, PAL.jelly, 'ko-jelly2', 2400, '76%');
-      critter(SPR.whale, PAL.whale, 'ko-whale', 3100, '4%');
-      critter(SPR.angler, PAL.angler, 'ko-angler', 4800, '72%');
-      critter(SPR.squid, PAL.squid, 'ko-squid', 6300, '8%');
-      critter(SPR.jelly, PAL.jelly, 'ko-jelly3', 7200, '78%');
+      critter(SPR.fish, PAL.fish, 'ko-fish', 160, '9%');
+      critter(SPR.fish, PAL.fish, 'ko-fish2', 290, '68%');
+      critter(SPR.jelly, PAL.jelly, 'ko-jelly', 700, '7%');
+      critter(SPR.jelly, PAL.jelly, 'ko-jelly2', 1500, '76%');
+      critter(SPR.whale, PAL.whale, 'ko-whale', 2400, '4%');
+      critter(SPR.angler, PAL.angler, 'ko-angler', 3200, '72%');
+      critter(SPR.squid, PAL.squid, 'ko-squid', 4200, '8%');
+      critter(SPR.jelly, PAL.jelly, 'ko-jelly3', 5200, '78%');
+      /* Extra critters unlocked by Krillion level (addendum 24).  Created
+         once at open; paintSea only flips data-visible/opacity, no per-frame
+         DOM work and no extra timers.  Level 1 shows none of them. */
+      const lively = [];
+      const livelyCritter = (rows, pal, cls, depth, left, minLevel) => {
+        const c = critter(rows, pal, 'ko-lively-crit ' + cls, depth, left);
+        c.dataset.ko = 'lively-critter';
+        c.dataset.level = String(minLevel);
+        c.dataset.visible = 'false';
+        c.style.opacity = '0';
+        lively.push(c);
+        return c;
+      };
+      livelyCritter(SPR.fish, PAL.fish, 'ko-lively-fish', 180, '31%', 2);
+      livelyCritter(SPR.jelly, PAL.jelly, 'ko-lively-jelly', 620, '55%', 3);
+      livelyCritter(SPR.shrimp, PAL.shrimp, 'ko-lively-shrimp', 420, '20%', 4);
+      livelyCritter(SPR.crab, PAL.crab, 'ko-lively-crab', 380, '80%', 5);
+      livelyCritter(SPR.fish, PAL.fish, 'ko-lively-fish2', 900, '48%', 6);
+      livelyCritter(SPR.turtle, PAL.turtle, 'ko-lively-turtle', 1100, '15%', 7);
+      livelyCritter(SPR.shark, PAL.shark, 'ko-lively-shark', 1300, '62%', 10);
+      livelyCritter(SPR.eel, PAL.eel, 'ko-lively-eel', 2800, '88%', 13);
+      livelyCritter(SPR.jelly, PAL.jelly, 'ko-lively-jelly2', 3600, '40%', 16);
+      livelyCritter(SPR.angler, PAL.angler, 'ko-lively-angler', 3800, '52%', 20);
       const details = [];
       const detailCritter = (rows, pal, cls, depth, left, index) => {
         const c = critter(rows, pal, 'ko-detail ' + cls, depth, left);
@@ -1029,11 +1511,11 @@
         details.push(c);
         return c;
       };
-      detailCritter(SPR.fish, PAL.fish, 'ko-detail-1', 950, '34%', 1);
-      detailCritter(SPR.jelly, PAL.jelly, 'ko-detail-2', 1700, '58%', 2);
-      detailCritter(SPR.fish, PAL.fish, 'ko-detail-3', 2900, '46%', 3);
-      detailCritter(SPR.jelly, PAL.jelly, 'ko-detail-4', 4300, '24%', 4);
-      detailCritter(SPR.squid, PAL.squid, 'ko-detail-5', 5900, '62%', 5);
+      detailCritter(SPR.fish, PAL.fish, 'ko-detail-1', 250, '34%', 1);
+      detailCritter(SPR.jelly, PAL.jelly, 'ko-detail-2', 900, '58%', 2);
+      detailCritter(SPR.fish, PAL.fish, 'ko-detail-3', 1500, '46%', 3);
+      detailCritter(SPR.angler, PAL.angler, 'ko-detail-4', 3600, '24%', 4);
+      detailCritter(SPR.squid, PAL.squid, 'ko-detail-5', 4500, '62%', 5);
       world.appendChild(life);
 
       const pills = el('div', 'ko-pills');
@@ -1057,10 +1539,15 @@
       sceneSprite.className = 'ko-scene-sprite';
       sceneSprite.dataset.ko = 'dive-sprite';
       sceneSprite.setAttribute('aria-hidden', 'true');
+      const sceneAccBack = document.createElement('canvas');
+      sceneAccBack.className = 'ko-scene-accessory-back';
+      sceneAccBack.dataset.ko = 'dive-accessory-back';
+      sceneAccBack.setAttribute('aria-hidden', 'true');
       const sceneAcc = document.createElement('canvas');
       sceneAcc.className = 'ko-scene-accessory';
       sceneAcc.dataset.ko = 'dive-accessory';
       sceneAcc.setAttribute('aria-hidden', 'true');
+      sceneBob.appendChild(sceneAccBack);
       sceneBob.appendChild(sceneSprite);
       sceneBob.appendChild(sceneAcc);
       const sceneMouth = el('div', 'ko-krill-mouth');
@@ -1074,6 +1561,19 @@
       sceneKrill.appendChild(sceneTrail);
       sceneKrill.appendChild(sceneBob);
       sceneKrill.appendChild(sceneMouth);
+      const sceneLv = el('div', 'ko-krill-lv');
+      sceneLv.dataset.ko = 'krill-level';
+      sceneLv.setAttribute('aria-hidden', 'true');
+      const sceneLvText = el('span', 'ko-krill-lv-text', '');
+      sceneLvText.dataset.ko = 'krill-level-text';
+      const sceneKpBar = el('div', 'ko-krill-kpbar');
+      sceneKpBar.dataset.ko = 'krill-kpbar';
+      const sceneKpFill = el('i', 'ko-krill-kpfill');
+      sceneKpFill.dataset.ko = 'krill-kpfill';
+      sceneKpBar.appendChild(sceneKpFill);
+      sceneLv.appendChild(sceneLvText);
+      sceneLv.appendChild(sceneKpBar);
+      sceneKrill.appendChild(sceneLv);
       overlay.appendChild(sceneKrill);
 
       const vig = el('div', 'ko-vig');
@@ -1109,8 +1609,8 @@
       overlay.appendChild(sonar);
       overlay.appendChild(pills);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar,
-        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, acc: sceneAcc, mouth: sceneMouth } };
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar,
+        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill } };
     }
 
     function buildTopbar() {
@@ -1263,6 +1763,33 @@
 
     /* --- audio: dive owns the music bus gain while it is open --------------- */
     function ambienceSource() { return 'krill-dive-sound.mp3'; }
+    function deepOceanSource() { return 'deep-ocean.mp3'; }
+    function currentKrillionLevel() {
+      try {
+        const st = statusNow();
+        if (st && typeof st.level === 'number') return st.level;
+      } catch (_) {}
+      return 1;
+    }
+    function activeAmbienceSource() { return ambienceMode === 'deep' ? deepOceanSource() : ambienceSource(); }
+    function activeAmbienceEl() { return ambienceMode === 'deep' ? deepEl : ambienceEl; }
+    function ensureDeepOcean() {
+      if (deepEl) return deepEl;
+      if (typeof root === 'undefined' || typeof root.Audio !== 'function') { deepOceanAvailable = false; return null; }
+      try {
+        deepEl = new root.Audio(deepOceanSource());
+        deepEl.loop = true;
+        deepEl.preload = 'auto';
+        deepEl.volume = 0;
+        if (typeof deepEl.addEventListener === 'function') {
+          deepEl.addEventListener('error', () => {
+            deepOceanAvailable = false;
+            if (ambienceMode === 'deep') fallbackFromDeep();
+          });
+        }
+      } catch (_) { deepEl = null; deepOceanAvailable = false; }
+      return deepEl;
+    }
     function ensureAmbience() {
       if (ambienceEl) return ambienceEl;
       if (typeof root === 'undefined' || typeof root.Audio !== 'function') { ambienceAvailable = false; return null; }
@@ -1309,12 +1836,121 @@
         }
       }, 100);
     }
+    function rampDeep(to, ms, done) {
+      if (deepFadeTimer !== null) { clearInterval(deepFadeTimer); deepFadeTimer = null; }
+      if (!deepEl) { if (done) done(); return; }
+      const target = clamp(Number(to) || 0, 0, 1);
+      const from = Number(deepEl.volume) || 0;
+      if (!(ms > 0) || typeof setInterval !== 'function') {
+        try { deepEl.volume = target; } catch (_) {}
+        if (done) done();
+        return;
+      }
+      const steps = Math.max(1, Math.round(ms / 100));
+      let i = 0;
+      deepFadeTimer = setInterval(() => {
+        i += 1;
+        const u = Math.min(1, i / steps);
+        try { deepEl.volume = clamp(from + (target - from) * u, 0, 1); } catch (_) {}
+        if (u >= 1) {
+          if (deepFadeTimer !== null) { clearInterval(deepFadeTimer); deepFadeTimer = null; }
+          if (done) done();
+        }
+      }, 100);
+    }
+    /* Level 1 dives play Dani's Deep Ocean loop instead of the old ambience
+       alternation.  The soundtrack stays parked exactly like an ambience
+       block; if the recording cannot play, the soundtrack comes back so the
+       dive is never silent. */
+    function fallbackFromDeep() {
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      if (deepFadeTimer !== null) { clearInterval(deepFadeTimer); deepFadeTimer = null; }
+      ambienceMode = 'music';
+      ambienceExternal = false;
+      const a = audio();
+      if (a) {
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(0, 0); } catch (_) {}
+        try { if (typeof a.setExternalMusicActive === 'function') a.setExternalMusicActive(false); } catch (_) {}
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(musicFactor, AMBIENCE_FADE_S); } catch (_) {}
+      }
+      lastMusicScale = null;
+      if (deepEl) { try { deepEl.pause(); deepEl.volume = 0; } catch (_) {} }
+      ensureAmbience();
+      scheduleAmbience();
+    }
+    function ambienceToDeep() {
+      if (!diveSoundOn) { stopAmbience(); return; }
+      const el = ensureDeepOcean();
+      if (!el || !deepOceanAvailable) { fallbackFromDeep(); return; }
+      ambienceMode = 'deep';
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      const a = audio();
+      if (a && typeof a.setMusicDepthGain === 'function') {
+        try { a.setMusicDepthGain(0, AMBIENCE_FADE_S); } catch (_) {}
+      }
+      lastMusicScale = 0;
+      try { el.volume = 0; } catch (_) {}
+      let p = null, threw = false;
+      try { p = el.play(); } catch (_) { threw = true; }
+      if (threw) { fallbackFromDeep(); return; }
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => { if (ambienceMode === 'deep') fallbackFromDeep(); });
+      }
+      rampDeep(AMBIENCE_VOLUME, AMBIENCE_FADE_S * 1000, null);
+      ambienceExternalTimer = setTimeout(() => {
+        ambienceExternalTimer = null;
+        if (ambienceMode === 'deep' && diveSoundOn) setAmbienceExternal(true);
+      }, AMBIENCE_FADE_S * 1000);
+    }
+    function resumeLegacyAfterDeep() {
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      ambienceMode = 'music';
+      ambienceExternal = false;
+      const a = audio();
+      if (a) {
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(0, 0); } catch (_) {}
+        try { if (typeof a.setExternalMusicActive === 'function') a.setExternalMusicActive(false); } catch (_) {}
+        try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(musicFactor, AMBIENCE_FADE_S); } catch (_) {}
+      }
+      lastMusicScale = null;
+      if (deepEl) {
+        rampDeep(0, AMBIENCE_FADE_S * 1000, () => {
+          if (ambienceMode !== 'deep' && deepEl) { try { deepEl.pause(); } catch (_) {} }
+        });
+      }
+      ensureAmbience();
+      scheduleAmbience();
+    }
+    function enterDeep() {
+      if (!diveSoundOn) return;
+      if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
+      if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
+      if (ambienceMode === 'ambience' && ambienceEl) {
+        rampAmbience(0, AMBIENCE_FADE_S * 1000, () => {
+          if (ambienceMode === 'deep' && ambienceEl) { try { ambienceEl.pause(); } catch (_) {} }
+        });
+      }
+      ambienceMode = 'deep';
+      ambienceExternal = false;
+      ambienceToDeep();
+    }
+    function syncDeepOcean(level) {
+      if (!overlay || !diveSoundOn) return;
+      if (level === 1) {
+        if (ambienceMode !== 'deep') enterDeep();
+      } else if (ambienceMode === 'deep') {
+        resumeLegacyAfterDeep();
+      }
+    }
     function scheduleAmbience() {
       if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
-      if (!diveSoundOn || ambienceMode === 'off') return;
+      if (!diveSoundOn || ambienceMode === 'off' || ambienceMode === 'deep') return;
       ambienceTimer = setTimeout(() => {
         ambienceTimer = null;
-        if (!diveSoundOn || ambienceMode === 'off') return;
+        if (!diveSoundOn || ambienceMode === 'off' || ambienceMode === 'deep') return;
         ambienceBlocks += 1;
         if (ambienceMode === 'ambience') ambienceToMusic();
         else ambienceToAmbience();
@@ -1330,14 +1966,25 @@
         try { if (typeof a.setExternalMusicActive === 'function') a.setExternalMusicActive(false); } catch (_) {}
         try { if (typeof a.setMusicDepthGain === 'function') a.setMusicDepthGain(musicFactor, AMBIENCE_FADE_S); } catch (_) {}
       }
+      lastMusicScale = null;
       ambienceExternal = false;
       rampAmbience(0, AMBIENCE_FADE_S * 1000, () => {
         if (ambienceMode === 'music' && ambienceEl) {
           try { ambienceEl.pause(); } catch (_) {}
         }
       });
+      if (deepEl) {
+        rampDeep(0, AMBIENCE_FADE_S * 1000, () => {
+          if (ambienceMode !== 'deep' && deepEl) { try { deepEl.pause(); } catch (_) {} }
+        });
+      }
     }
     function ambienceToAmbience() {
+      if (deepEl && ambienceMode !== 'deep') {
+        rampDeep(0, AMBIENCE_FADE_S * 1000, () => {
+          if (ambienceMode !== 'deep' && deepEl) { try { deepEl.pause(); } catch (_) {} }
+        });
+      }
       const el = ensureAmbience();
       if (!el || !ambienceAvailable) {
         /* Without the loop the soundtrack keeps playing; never fade to silence. */
@@ -1369,8 +2016,12 @@
       if (ambienceTimer !== null) { clearTimeout(ambienceTimer); ambienceTimer = null; }
       if (ambienceExternalTimer !== null) { clearTimeout(ambienceExternalTimer); ambienceExternalTimer = null; }
       if (ambienceFadeTimer !== null) { clearInterval(ambienceFadeTimer); ambienceFadeTimer = null; }
+      if (deepFadeTimer !== null) { clearInterval(deepFadeTimer); deepFadeTimer = null; }
       if (ambienceEl) {
         try { ambienceEl.pause(); ambienceEl.volume = 0; } catch (_) {}
+      }
+      if (deepEl) {
+        try { deepEl.pause(); deepEl.volume = 0; } catch (_) {}
       }
       ambienceMode = 'off';
       setAmbienceExternal(false);
@@ -1378,6 +2029,13 @@
     function startAmbience() {
       stopAmbience();
       if (!diveSoundOn) return;
+      if (currentKrillionLevel() === 1) {
+        /* Level 1: Deep Ocean replaces the ambience alternation outright. */
+        ambienceMode = 'deep';
+        ambienceExternal = false;
+        ambienceToDeep();
+        return;
+      }
       /* The player's soundtrack is already playing when the dive opens, so
          the first 15 s block is the soundtrack; the ambience loop alternates
          with it from the first tick.  Creating the element now preloads the
@@ -1747,53 +2405,146 @@
       musicFactor = factor;
       const a = audio();
       if (!a || typeof a.setMusicDepthGain !== 'function') return;
-      if (lastMusicScale !== null && Math.abs(lastMusicScale - factor) < 0.002) return;
-      lastMusicScale = factor;
-      try { a.setMusicDepthGain(factor, 0.5); } catch (_) {}
+      const target = (ambienceMode === 'deep' && diveSoundOn) ? 0 : factor;
+      if (lastMusicScale !== null && Math.abs(lastMusicScale - target) < 0.002) return;
+      lastMusicScale = target;
+      try { a.setMusicDepthGain(target, 0.5); } catch (_) {}
     }
 
     /* --- depth visuals ------------------------------------------------------ */
+    const seaCache = { depth: null, murk: null, world: null, topVh: null, bands: [], vars: {}, classes: {}, paused: {} };
+    const LIVELY_MAX = Math.max(1, Number(KO.MAX_LEVEL) || 20);
+    let currentLivelyLevel = 1;
+    function livelyFactors(level) {
+      const L = clamp(Number(level) || 1, 1, LIVELY_MAX);
+      const t = LIVELY_MAX > 1 ? (L - 1) / (LIVELY_MAX - 1) : 0;
+      const bubble = 1 + 0.6 * t;
+      const snow = 1 + 0.6 * t;
+      const glow = 1 + 0.5 * t;
+      const ray = 1 + 0.5 * t;
+      const speed = 1 - 0.45 * t;
+      return { level: L, t: t, bubble: bubble, snow: snow, glow: glow, ray: ray, speed: speed };
+    }
+    function setSeaVar(name, value) {
+      if (seaCache.vars[name] === value) return;
+      seaCache.vars[name] = value;
+      overlay.style.setProperty(name, value);
+    }
+    function setPaused(node, key, off) {
+      if (!node) return;
+      const want = !!off;
+      if (seaCache.paused[key] === want) return;
+      seaCache.paused[key] = want;
+      node.classList.toggle('ko-paused', want);
+    }
     function paintSea(depth, st) {
       if (!ocean) return;
       const ratio = depthRatio(depth);
       const bands = seaMix(ratio);
       ocean.bands.forEach((band, i) => {
-        band.style.backgroundColor = 'rgb(' + bands[i].join(',') + ')';
+        const col = 'rgb(' + bands[i].join(',') + ')';
+        if (seaCache.bands[i] === col) return;
+        seaCache.bands[i] = col;
+        band.style.backgroundColor = col;
       });
-      ocean.world.style.transform = 'translateY(' + (-ratio * CAMERA_VH).toFixed(2) + 'vh)';
+      const worldT = 'translateY(' + (-ratio * CAMERA_VH).toFixed(2) + 'vh)';
+      if (seaCache.world !== worldT) { seaCache.world = worldT; ocean.world.style.transform = worldT; }
       const topVh = krillTopVh(depth);
       currentKrillTopVh = topVh;
       if (ocean.krill && ocean.krill.root) {
-        ocean.krill.root.style.top = topVh.toFixed(2) + 'vh';
-        ocean.krill.root.dataset.topVh = topVh.toFixed(2);
-        ocean.krill.root.dataset.depthRatio = ratio.toFixed(4);
+        const topS = topVh.toFixed(2) + 'vh';
+        if (seaCache.topVh !== topS) {
+          seaCache.topVh = topS;
+          ocean.krill.root.style.top = topS;
+          ocean.krill.root.dataset.topVh = topVh.toFixed(2);
+        }
+        const dr = ratio.toFixed(4);
+        if (ocean.krill.root.dataset.depthRatio !== dr) ocean.krill.root.dataset.depthRatio = dr;
       }
       updateDiveAudioBed(ratio);
-      const up = (a, b) => clamp((ratio - a) / (b - a), 0, 1);
-      const down = (a, b) => 1 - up(a, b);
-      const ray = down(0.02, 0.5), fish = down(0.06, 0.42);
-      const jelly = Math.min(up(0.16, 0.5), 1 - up(0.78, 0.96));
-      const angler = up(0.5, 0.82), squid = up(0.78, 0.96);
-      const sonar = up(0.62, 0.92), glow = up(0.55, 0.9);
-      const snow = 0.35 + 0.35 * ratio;
-      const whale = 0.5 * Math.min(up(0.12, 0.25), 1 - up(0.62, 0.75));
-      const bubble = 0.35 + 0.45 * ratio;
-      overlay.dataset.depth = String(Math.round(depth));
-      overlay.dataset.murk = ratio.toFixed(3);
-      overlay.style.setProperty('--ko-ray', ray.toFixed(3));
-      overlay.style.setProperty('--ko-snow', snow.toFixed(3));
-      overlay.style.setProperty('--ko-fish', fish.toFixed(3));
-      overlay.style.setProperty('--ko-jelly', jelly.toFixed(3));
-      overlay.style.setProperty('--ko-angler', angler.toFixed(3));
-      overlay.style.setProperty('--ko-squid', squid.toFixed(3));
-      overlay.style.setProperty('--ko-whale', whale.toFixed(3));
-      overlay.style.setProperty('--ko-bubble', bubble.toFixed(3));
-      overlay.style.setProperty('--ko-glow', glow.toFixed(3));
-      overlay.style.setProperty('--ko-sonar', sonar.toFixed(3));
-      overlay.style.setProperty('--ko-vig', clamp((ratio - 0.25) * 1.1, 0, 0.86).toFixed(3));
-      overlay.style.setProperty('--ko-eye', clamp((ratio - 0.6) * 2.05, 0, 0.82).toFixed(3));
+      const d = clamp(Number(depth) || 0, 0, MAX_DEPTH);
+      const fadeIn = (a, b) => clamp((d - a) / (b - a), 0, 1);
+      const fadeOut = (a, b) => 1 - fadeIn(a, b);
+      /* Photic 0-200 m: rays and fish. Twilight 200-1000 m: fish thin out
+         around 300-400 m. Midnight 1000-4000 m: jellyfish, angler and
+         bioluminescence. Abyss 4000-6000 m and hadal 6000-8000 m: black
+         water, eyes, glow and sonar. */
+      const ray = fadeOut(120, 420), fish = fadeOut(220, 380);
+      const jelly = Math.min(fadeIn(450, 1100), fadeOut(3500, 4800));
+      const angler = fadeIn(1500, 2800), squid = fadeIn(2800, 4800);
+      const sonar = fadeIn(1000, 2200), glow = fadeIn(900, 2000);
+      const snowBase = 0.35 + 0.35 * ratio;
+      const whale = 0.5 * Math.min(fadeIn(1400, 2400), fadeOut(2800, 4200));
+      const bubbleBase = 0.35 + 0.45 * ratio;
+      const lively = livelyFactors(st && st.level);
+      currentLivelyLevel = lively.level;
+      const snow = snowBase * lively.snow;
+      const bubble = bubbleBase * lively.bubble;
+      const glowL = glow * lively.glow;
+      const rayL = ray * lively.ray;
+      const depthS = String(Math.round(depth));
+      if (overlay.dataset.depth !== depthS) overlay.dataset.depth = depthS;
+      const murkS = ratio.toFixed(3);
+      if (overlay.dataset.murk !== murkS) overlay.dataset.murk = murkS;
+      if (overlay.dataset.livelyLevel !== String(lively.level)) overlay.dataset.livelyLevel = String(lively.level);
+      const lvB = lively.bubble.toFixed(3), lvS = lively.snow.toFixed(3), lvG = lively.glow.toFixed(3), lvR = lively.ray.toFixed(3), lvSp = lively.speed.toFixed(3);
+      if (overlay.dataset.livelyBubble !== lvB) overlay.dataset.livelyBubble = lvB;
+      if (overlay.dataset.livelySnow !== lvS) overlay.dataset.livelySnow = lvS;
+      if (overlay.dataset.livelyGlow !== lvG) overlay.dataset.livelyGlow = lvG;
+      if (overlay.dataset.livelySpeed !== lvSp) overlay.dataset.livelySpeed = lvSp;
+      setSeaVar('--ko-lively-bubble', lvB);
+      setSeaVar('--ko-lively-snow', lvS);
+      setSeaVar('--ko-lively-glow', lvG);
+      setSeaVar('--ko-lively-ray', lvR);
+      setSeaVar('--ko-lively-speed', lvSp);
+      setSeaVar('--ko-lively-snow-scale', Math.sqrt(lively.snow).toFixed(4));
+      setSeaVar('--ko-lively-bubble-scale', Math.sqrt(lively.bubble).toFixed(4));
+      if (ocean && Array.isArray(ocean.lively)) {
+        let shown = 0;
+        for (let i = 0; i < ocean.lively.length; i += 1) {
+          const c = ocean.lively[i];
+          const on = lively.level >= Number(c.dataset.level || 99);
+          const vis = on ? 'true' : 'false';
+          if (c.dataset.visible !== vis) c.dataset.visible = vis;
+          c.style.opacity = on ? '1' : '0';
+          if (on) shown += 1;
+        }
+        if (overlay.dataset.livelyCritters !== String(shown)) overlay.dataset.livelyCritters = String(shown);
+      }
+      setSeaVar('--ko-ray', rayL.toFixed(3));
+      setSeaVar('--ko-snow', snow.toFixed(3));
+      setSeaVar('--ko-fish', fish.toFixed(3));
+      setSeaVar('--ko-jelly', jelly.toFixed(3));
+      setSeaVar('--ko-angler', angler.toFixed(3));
+      setSeaVar('--ko-squid', squid.toFixed(3));
+      setSeaVar('--ko-whale', whale.toFixed(3));
+      setSeaVar('--ko-bubble', bubble.toFixed(3));
+      setSeaVar('--ko-glow', glowL.toFixed(3));
+      setSeaVar('--ko-sonar', sonar.toFixed(3));
+      setSeaVar('--ko-vig', clamp((ratio - 0.25) * 1.1, 0, 0.86).toFixed(3));
+      const eyeS = clamp((ratio - 0.6) * 2.05, 0, 0.82).toFixed(3);
+      setSeaVar('--ko-eye', eyeS);
+      /* Pause animations of layers whose opacity is zero: invisible critters,
+         eyes, glow and sonar should not burn compositor frames in the
+         shallows or the abyss.  animation-name stays intact for the motion
+         contract; only play-state rests. */
+      const crit = [
+        ['fish', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-fish') : null, fish],
+        ['fish2', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-fish2') : null, fish],
+        ['jelly', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-jelly') : null, jelly],
+        ['jelly2', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-jelly2') : null, jelly],
+        ['jelly3', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-jelly3') : null, jelly],
+        ['angler', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-angler') : null, angler],
+        ['squid', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-squid') : null, squid],
+        ['whale', ocean.life && ocean.life.querySelector ? ocean.life.querySelector('.ko-whale') : null, whale]
+      ];
+      for (const [key, node, op] of crit) setPaused(node, key, op <= 0.001);
+      setPaused(ocean.eyes, 'eyes', Number(eyeS) <= 0.001);
+      setPaused(ocean.glow, 'glow', glowL <= 0.001);
+      setPaused(ocean.sonar, 'sonar', sonar <= 0.001);
       const detailedOcean = !!(st && Array.isArray(st.jokers) && st.jokers.includes('detailed-ocean'));
-      const detailCount = detailedOcean ? Math.min(5, Math.max(0, Math.floor(ratio * 5) + (ratio > 0 ? 1 : 0))) : 0;
+      const linearRatio = clamp(d / MAX_DEPTH, 0, 1);
+      const detailCount = detailedOcean ? Math.min(5, Math.max(0, Math.floor(linearRatio * 5) + (linearRatio > 0 ? 1 : 0))) : 0;
       overlay.dataset.detailedOcean = detailedOcean ? 'true' : 'false';
       overlay.dataset.detailCritters = String(detailCount);
       if (ocean && Array.isArray(ocean.details)) {
@@ -1805,7 +2556,7 @@
         }
       }
       overlay.classList.toggle('ko-deep', ratio >= 0.45);
-      overlay.classList.toggle('ko-abyss', ratio >= 0.8);
+      overlay.classList.toggle('ko-abyss', ratio >= 0.9);
     }
 
     function rulerGeometry(H) {
@@ -1834,6 +2585,19 @@
       const scroll = clamp(worldY - RULER_SCROLL_AT * H, 0, g.maxScroll);
       const markerY = clamp(worldY - scroll, g.pad, Math.max(g.pad, H - g.pad));
       refs.scroll = scroll;
+      /* A depth jump (opening a saved shop at 8000 m, a krillion answer)
+         must not leave the pill sliding through the labels for half a second:
+         snap the marker to the new depth so score, labels, chip and marker
+         always describe the same metre reading. */
+      const prevDepth = rulerLastDepth;
+      const snap = (prevDepth === null && d > 0) || (prevDepth !== null && Math.abs(d - prevDepth) > 500);
+      rulerLastDepth = d;
+      if (snap) {
+        refs.marker.classList.add('ko-ruler-snap');
+        if (rulerSnapRaf !== null && root.cancelAnimationFrame) root.cancelAnimationFrame(rulerSnapRaf);
+        const raf = root.requestAnimationFrame || function (fn) { return setTimeout(fn, 16); };
+        rulerSnapRaf = raf(() => { rulerSnapRaf = null; try { refs.marker.classList.remove('ko-ruler-snap'); } catch (_) {} });
+      }
       refs.marker.style.transform = 'translateY(' + markerY.toFixed(2) + 'px) translateY(-50%)';
       refs.chip.textContent = Math.round(d) + 'm';
       rulerEl.setAttribute('aria-label', t('ruler') + ' · ' + Math.round(d) + 'm');
@@ -1854,7 +2618,10 @@
         const k = firstLabelK + i;
         if (k <= lastLabelK) {
           const ld = k * g.labelStep;
-          const y = g.pad + k * g.step - scroll;
+          let y = g.pad + k * g.step - scroll;
+          /* Keep the label nearest the pill readable instead of hidden behind
+             it: at 0 m and at 8000 m the marker sits on the edge label. */
+          if (Math.abs(y - markerY) < 14) y = markerY + (markerY < H / 2 ? 18 : -18);
           node.textContent = ld + 'm';
           node.dataset.depth = String(ld);
           node.style.transform = 'translateY(' + y.toFixed(2) + 'px) translateY(-50%)';
@@ -2136,6 +2903,11 @@
       wrap.appendChild(el('p', 'ko-weirder', t('weirder')));
       wrap.appendChild(el('p', 'ko-hint', t('hint')));
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
+      if (ballastNote) {
+        const bn = el('p', 'ko-ballast-note', ballastNote);
+        bn.dataset.ko = 'ballast-note';
+        wrap.appendChild(bn);
+      }
       const alertMsg = refusedMsg || duplicateMsg || '';
       const err = el('p', 'ko-error', alertMsg);
       err.dataset.ko = 'duplicate';
@@ -2254,7 +3026,7 @@
           crit = ans.crit === true;
           rarity = ans.rarity || p.rarity;
         } else if (rec) {
-          answerText = rec.correct ? t('right') : t('noCatchBadge');
+          answerText = (typeof rec.text === 'string' && rec.text) ? rec.text : (rec.correct ? t('right') : t('noCatchBadge'));
           status = rec.correct ? t('right') : t('missed');
           depth = rec.depth || 0;
           crit = rec.crit === true;
@@ -2265,12 +3037,14 @@
       return rows;
     }
     function summaryText(st, depth) {
-      const lines = [t('title') + ' · ' + t(free ? 'summaryPractice' : 'summaryTitle') + ' · ' + num(depth) + ' m'];
+      const rowsForTotal = summaryRows(st);
+      const totalDepth = rowsForTotal.reduce((a, r) => a + (Number(r.depth) || 0), 0);
+      const lines = [t('title') + ' · ' + t(free ? 'summaryPractice' : 'summaryTitle') + ' · ' + t('summaryDeepest') + ' ' + num(depth) + ' m · ' + tf('summaryTotal', { n: num(totalDepth) })];
       if (!free && closing) {
         const kp = runAnswers.reduce((a, x) => a + (Number(x.kp) || 0), 0);
         lines.push('+' + num(closing.totalXp || 0) + ' ' + t('xp') + ' · +' + num(kp) + ' ' + t('kp') + ' · +' + num(closing.gems || 0) + ' ' + t('gems') + ' · +' + num(closing.bucks || 0) + ' ' + t('bucks'));
       }
-      for (const row of summaryRows(st)) lines.push(row.promptText + ' → ' + row.answerText + ' (' + num(row.depth) + ' m)');
+      for (const row of rowsForTotal) lines.push(row.promptText + ' → ' + row.answerText + ' (' + num(row.depth) + ' m)');
       return lines.join('\n');
     }
     function copyText(text, okKey) {
@@ -2330,6 +3104,12 @@
         if (air <= 0) wrap.appendChild(el('p', 'ko-verdict-out', t('outOfAir')));
       }
       if (v.promptText) wrap.appendChild(el('p', 'ko-soft', v.promptText));
+      const vBallast = ballastNote || ballastNoteFor(v.result);
+      if (vBallast) {
+        const bn = el('p', 'ko-verdict-note ko-ballast-note', vBallast);
+        bn.dataset.ko = 'ballast-note';
+        wrap.appendChild(bn);
+      }
       return wrap;
     }
     function endView(st) {
@@ -2338,10 +3118,17 @@
       const c = closing || {};
       const depth = Number(c.bestDepth != null ? c.bestDepth : (free ? freeDepth : Math.max(runDepth, st ? st.depth || 0 : 0))) || 0;
       wrap.appendChild(el('h3', 'ko-title', free ? t('summaryPractice') : t('summaryTitle')));
+      const rows = summaryRows(st);
+      const totalDepth = rows.reduce((a, r) => a + (Number(r.depth) || 0), 0);
+      const cap = el('div', 'ko-summary-caption', t('summaryDeepest'));
+      cap.dataset.ko = 'summary-deepest-label';
+      wrap.appendChild(cap);
       const big = el('div', 'ko-summary-depth', num(depth) + ' m');
       big.dataset.ko = 'summary-depth';
       wrap.appendChild(big);
-      const rows = summaryRows(st);
+      const totalEl = el('div', 'ko-summary-total', tf('summaryTotal', { n: num(totalDepth) }));
+      totalEl.dataset.ko = 'summary-total';
+      wrap.appendChild(totalEl);
       const pips = el('div', 'ko-summary-progress');
       pips.dataset.ko = 'summary-progress';
       for (let i = 0; i < rows.length; i += 1) pips.appendChild(el('i', 'ko-pip ko-on'));
@@ -2362,6 +3149,11 @@
       }
       wrap.appendChild(rewards);
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
+      if (ballastNote) {
+        const bn = el('p', 'ko-ballast-note', ballastNote);
+        bn.dataset.ko = 'ballast-note';
+        wrap.appendChild(bn);
+      }
       if (c.crit || runAnswers.some((a) => a.crit)) wrap.appendChild(el('p', 'ko-crit-note', t('crit') + ' · ' + t('critNote')));
       const list = el('div', 'ko-summary-list');
       let rowNo = 0;
@@ -2688,9 +3480,61 @@
       shop.appendChild(grid);
       drawerEl.appendChild(shop);
 
+      const ex = el('div', 'ko-exchange');
+      ex.dataset.ko = 'exchange';
+      ex.appendChild(el('h4', 'ko-reqs-title', t('exchange')));
+      ex.appendChild(el('p', 'ko-exchange-rate', tf('exchangeRate', { b: fmtMoney(1) })));
+      const exRow = el('div', 'ko-exchange-row');
+      const bucksNow = Number(st.bucks) || 0;
+      const canRun = hasActiveRun();
+      const maxAmt = canRun ? Math.floor(bucksNow) : 0;
+      const exChoices = [100, 500, 1000, 4000];
+      for (const amt of exChoices) {
+        const coins = Math.round(amt) / 100;
+        const btn = button(tf('exchangeBtn', { a: fmtBucks(amt), b: fmtMoney(coins) }), 'exchange-btn', 'ko-exchange-btn', () => doExchange(amt));
+        btn.dataset.amount = String(amt);
+        btn.dataset.coins = String(coins);
+        btn.disabled = !canRun || bucksNow < amt;
+        exRow.appendChild(btn);
+      }
+      const maxCoins = Math.round(maxAmt) / 100;
+      const maxBtn = button(tf('exchangeBtn', { a: t('exchangeMax'), b: fmtMoney(maxCoins) }), 'exchange-btn', 'ko-exchange-btn', () => { if (maxAmt >= 1) doExchange(maxAmt); });
+      maxBtn.dataset.amount = 'max';
+      maxBtn.dataset.maxAmount = String(maxAmt);
+      maxBtn.dataset.coins = String(maxCoins);
+      maxBtn.disabled = !canRun || maxAmt < 1;
+      exRow.appendChild(maxBtn);
+      ex.appendChild(exRow);
+      if (!canRun) {
+        const msg = el('p', 'ko-exchange-msg', t('exchangeNoRun'));
+        msg.dataset.ko = 'exchange-msg';
+        ex.appendChild(msg);
+      } else if (maxAmt < 1) {
+        const msg = el('p', 'ko-exchange-msg', t('exchangeNotEnough'));
+        msg.dataset.ko = 'exchange-msg';
+        ex.appendChild(msg);
+      }
+      drawerEl.appendChild(ex);
+
       const back = button(t('close'), 'drawer-close2', '', () => { drawerOpen = false; paint(); });
       drawerEl.appendChild(back);
       drawerEl.scrollTop = prevScroll;
+    }
+    function doExchange(amount) {
+      const h = host();
+      if (!h) return;
+      try {
+        if (typeof h.exchange !== 'function') { showToast(t('writeFail')); return; }
+        const r = h.exchange(amount);
+        if (r && r.ok === false) {
+          if (r.reason === 'no run') showToast(t('exchangeNoRun'));
+          else if (r.reason === 'not enough Krillibucks') showToast(t('exchangeNotEnough'));
+          else showToast(t('writeFail'));
+        } else if (r && r.ok === true) {
+          try { if (root.BOApp && typeof root.BOApp.render === 'function') root.BOApp.render(); } catch (_) {}
+        }
+      } catch (_) { showToast(t('writeFail')); }
+      paint();
     }
     function act(kind, itemId) {
       const h = host();
@@ -2881,7 +3725,7 @@
       divePrompts = (st.prompts || []).slice();
       diveAnswered = Object.assign({}, ledger());
       accepted = new Set(); runAnswers = []; runDepth = st.depth || 0; freeDepth = 0; freeCount = 0;
-      closing = null; oops = null; levelNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false;
+      closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false;
       air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       nextDailyPrompt();
@@ -2891,7 +3735,7 @@
       free = true; freeDepth = 0; freeCount = 0; runDepth = 0;
       divePrompts = []; diveAnswered = {};
       queue = KO.unlimitedOrder(); qpos = 0;
-      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; duplicateMsg = null; refusedMsg = null;
+      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null;
       clockStarted = false; air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       nextFreePrompt();
@@ -2902,7 +3746,8 @@
         promptId: prompt.id, prompt: prompt, text: text || '', timedOut: timedOut === true,
         correct: r.correct === true, depth: Number(r.depth) || 0, rarity: r.rarity || prompt.rarity,
         weird: r.weird === true, weirdScore: Number(r.weirdScore) || 0, weirdBand: r.weirdBand || null,
-        crit: r.crit === true, xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0,
+        crit: r.crit === true, ballast: typeof r.ballast === 'number' ? r.ballast : 1,
+        xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0,
         bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0
       };
       runAnswers.push(ans);
@@ -2940,6 +3785,7 @@
       }
       const id = current.id;
       levelNote = null;
+      ballastNote = null;
       const h = host();
       if (!h) { if (auto) { passNow(true); return; } showToast(t('noHost')); return; }
       let r = null;
@@ -2977,6 +3823,7 @@
       const id = current.id;
       const promptText = KO.label(current, short());
       levelNote = null;
+      ballastNote = null;
       const h = host();
       let r = null;
       stopClock();
@@ -2993,6 +3840,7 @@
         }
         if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; paint(); return; }
         levelNote = levelNoteFor(r);
+        ballastNote = ballastNoteFor(r);
       }
       const ans = recordAnswer(r, '', true);
       playDiveCue('answer', { ratio: depthRatio(currentDepth) });
@@ -3036,17 +3884,27 @@
       playDiveCue('descent', { ratio: depthRatio(sink.targetDepth) });
       current = null;
       clockStarted = false; duplicateMsg = null; levelNote = null;
+      ballastNote = null;
       paint();
       stopSink();
       const speed = oceanSpeedInfo().value;
       const delay = motionOK() ? SINK_MS / (speed > 0 ? speed : 1) : 0;
       if (delay <= 0) { finishSink(); return; }
+      if (motionOK() && ocean && ocean.krill && ocean.krill.root) {
+        const kr = ocean.krill.root;
+        kr.style.setProperty('--ko-sink-from', '-38vh');
+        kr.classList.remove('ko-sinking');
+        void kr.offsetWidth;
+        kr.classList.add('ko-sinking');
+        overlay.classList.add('ko-sinking');
+      }
       sinkTimer = setTimeout(() => { sinkTimer = null; finishSink(); }, delay);
     }
     function finishSink() {
       if (!overlay || mode !== 'sink') return;
       const r = sink && sink.result;
       sink = null;
+      stopSinkAnim();
       finishAnswer(r, false, true);
     }
     function levelNoteFor(r) {
@@ -3060,8 +3918,15 @@
       }
       return parts.length ? parts.join(' · ') : null;
     }
+    function ballastNoteFor(r) {
+      if (!r || free) return null;
+      const b = typeof r.ballast === 'number' ? r.ballast : 1;
+      if (!(b < 1)) return null;
+      const pct = Math.max(1, Math.round((1 - b) * 100));
+      return tf('ballastNote', { n: num(pct) });
+    }
     function finishAnswer(r, timedOut, afterSink) {
-      if (r && !free) levelNote = levelNoteFor(r);
+      if (r && !free) { levelNote = levelNoteFor(r); ballastNote = ballastNoteFor(r); }
       if (!free && r && r.finished) {
         closing = r;
         const st = statusNow();
@@ -3102,9 +3967,11 @@
     function applyOceanSpeed() {
       if (!overlay) return;
       const sp = oceanSpeedInfo();
-      const dur = String(sp.scale);
+      const lively = livelyFactors(currentLivelyLevel);
+      const dur = lively.speed >= 0.9999 ? String(sp.scale) : String(Number((sp.scale * lively.speed).toFixed(4)));
       if (overlay.style.getPropertyValue('--ko-dur') !== dur) overlay.style.setProperty('--ko-dur', dur);
       if (overlay.dataset.speed !== sp.display) overlay.dataset.speed = sp.display;
+      if (overlay.dataset.livelySpeed !== lively.speed.toFixed(3)) overlay.dataset.livelySpeed = lively.speed.toFixed(3);
     }
     function stopSpeedWatch() {
       if (speedTimer !== null) { clearInterval(speedTimer); speedTimer = null; }
@@ -3121,6 +3988,7 @@
       const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, bucks: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, accessories: { owned: [], equipped: 'none' }, trails: { owned: [], equipped: 'none' }, timerMs: KO.TIMER_MS, divesToday: 0, dive: 1 };
       const depth = depthForPaint(st || safe);
       currentDepth = depth;
+      syncDeepOcean((st || safe).level || 1);
       paintSea(depth, st || safe);
       applyOceanSpeed();
       paintSceneKrill(st || safe);
@@ -3155,6 +4023,8 @@
     function onResize() {
       if (!overlay) return;
       paintSea(currentDepth, statusNow() || undefined);
+      const stResize = statusNow();
+      if (stResize) paintSceneKrill(stResize);
       scheduleLayout();
     }
     function onKey(e) {
@@ -3178,9 +4048,14 @@
       const had = !!overlay;
       if (overlay) { try { overlay.remove(); } catch (_) {} }
       overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null;
-      current = null; queue = []; qpos = 0; closing = null; oops = null; levelNote = null; duplicateMsg = null; duplicateSeen = 0;
+      seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
+      seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
+      rulerLastDepth = null;
+      current = null; queue = []; qpos = 0; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; duplicateSeen = 0;
       refusedMsg = null; verdict = null; air = 3; divePrompts = []; diveAnswered = {};
       clearShopCache();
+      sceneLevelPrev = null;
+      if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
@@ -3201,6 +4076,9 @@
       overlay.style.zIndex = String(DIVE_Z);
       overlay.style.setProperty('--ko-hud-bottom', '0px');
       overlay.style.setProperty('--ko-ruler-top', '120px');
+      seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
+      seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
+      rulerLastDepth = null;
       buildOcean();
       buildStage();
       document.body.appendChild(overlay);
@@ -3215,6 +4093,8 @@
       drawerOpen = false; duplicateMsg = null; duplicateSeen = 0; clockStarted = false;
       refusedMsg = null; verdict = null; air = airMax; divePrompts = []; diveAnswered = {};
       clearShopCache();
+      sceneLevelPrev = null;
+      if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
       document.addEventListener('keydown', onKey);
       if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
       if (typeof ResizeObserver === 'function' && HUD_ABOVE_DIVE) {
@@ -3283,15 +4163,16 @@
           detailedOcean: !!(st && Array.isArray(st.jokers) && st.jokers.includes('detailed-ocean')),
           detailCritters: overlay ? Number(overlay.dataset.detailCritters || 0) : 0,
           faucetCornerShown: !!(faucetCornerEl && !faucetCornerEl.hidden),
-          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, airGain: a.airGain || 0 })),
+          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, ballast: a.ballast, airGain: a.airGain || 0 })),
           closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, bucksBalance: closing.bucksBalance || 0, bucksGills: closing.bucksGills || 0, treaoceanBucks: closing.treaoceanBucks || 0, seepingCoins: closing.seepingCoins || 0, coins: closing.coins || 0, once: closing.once === true, onceXp: closing.onceXp || 0, onceGems: closing.onceGems || 0, onceBucks: closing.onceBucks || 0, onceCoins: closing.onceCoins || 0, faucetCutMs: closing.faucetCutMs || 0, critChancePct: closing.critChancePct || 0, gemsDepth: closing.gemsDepth || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
           levelNote: levelNote || null,
+          ballastNote: ballastNote || null,
           drawerOpen: drawerOpen === true,
           soundOn: diveSoundOn === true,
           musicFactor: musicFactor,
           musicDepthScale: lastMusicScale,
           audio: ast ? { musicEnabled: ast.musicEnabled, fxEnabled: ast.fxEnabled, muted: ast.muted, musicDepthScale: ast.musicDepthScale, musicBusGain: ast.musicBusGain, scene: ast.scene, playingMusic: ast.playingMusic, externalMusicActive: ast.externalMusicActive === true } : null,
-          ambience: { mode: ambienceMode, external: ambienceExternal === true, available: ambienceAvailable === true, blocks: ambienceBlocks, blockMs: AMBIENCE_BLOCK_MS, fadeS: AMBIENCE_FADE_S, src: ambienceSource(), playing: !!(ambienceEl && ambienceEl.paused === false) },
+          ambience: { mode: ambienceMode, external: ambienceExternal === true, available: (ambienceMode === 'deep' ? deepOceanAvailable : ambienceAvailable) === true, blocks: ambienceBlocks, blockMs: AMBIENCE_BLOCK_MS, fadeS: AMBIENCE_FADE_S, src: activeAmbienceSource(), deep: ambienceMode === 'deep', deepSrc: deepOceanSource(), legacySrc: ambienceSource(), playing: !!(activeAmbienceEl() && activeAmbienceEl().paused === false) },
           diveAudio: {
             allowed: diveAudioPermitted(),
             contextCreated: !!diveAudioCtx,
@@ -3378,6 +4259,19 @@
       '.ko-squid{width:clamp(52px,7vw,86px);opacity:var(--ko-squid,0);animation:ko-sway calc(8s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}',
       '.ko-whale{width:clamp(180px,28vw,340px);opacity:var(--ko-whale,0);animation:ko-cross calc(26s * var(--ko-dur,1)) steps(20) infinite alternate}',
       'body.reduced-motion .ko-whale,body.motion-off .ko-whale{left:4%}',
+      '.ko-lively-crit[data-visible="false"]{display:none}',
+      '.ko-lively-fish{width:clamp(48px,6.5vw,80px);animation:ko-swim calc(8s * var(--ko-dur,1)) steps(8) infinite alternate}',
+      '.ko-lively-fish2{width:clamp(38px,5.5vw,66px);animation:ko-swim calc(9s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}',
+      '.ko-lively-jelly{width:clamp(32px,4.5vw,54px);animation:ko-bob calc(5.5s * var(--ko-dur,1)) steps(6) infinite alternate}',
+      '.ko-lively-jelly2{width:clamp(30px,4vw,48px);animation:ko-bob calc(6.5s * var(--ko-dur,1)) steps(8) infinite alternate-reverse}',
+      '.ko-lively-shrimp{width:clamp(30px,4vw,48px);animation:ko-swim calc(5s * var(--ko-dur,1)) steps(7) infinite alternate}',
+      '.ko-lively-crab{width:clamp(34px,4.5vw,54px);animation:ko-sway calc(6s * var(--ko-dur,1)) steps(6) infinite alternate}',
+      '.ko-lively-turtle{width:clamp(58px,8vw,96px);animation:ko-swim calc(12s * var(--ko-dur,1)) steps(10) infinite alternate}',
+      '.ko-lively-shark{width:clamp(100px,14vw,170px);animation:ko-cross calc(16s * var(--ko-dur,1)) steps(12) infinite alternate}',
+      '.ko-lively-eel{width:clamp(70px,9vw,118px);animation:ko-sway calc(7s * var(--ko-dur,1)) steps(9) infinite alternate-reverse}',
+      '.ko-lively-angler{width:clamp(68px,9vw,108px);animation:ko-sway calc(6.5s * var(--ko-dur,1)) steps(8) infinite alternate}',
+      'body.reduced-motion .ko-lively-crit,body.motion-off .ko-lively-crit,body.ko-effects-off .ko-lively-crit{animation:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-lively-crit{animation:none!important}}',
       'body.reduced-motion .ko-card,body.reduced-motion .ko-pill,body.reduced-motion .ko-prev-label,body.reduced-motion .ko-ruler-marker,body.motion-off .ko-card,body.motion-off .ko-pill,body.motion-off .ko-prev-label,body.motion-off .ko-ruler-marker{transition:none}',
       '@media (prefers-reduced-motion: reduce){.ko-avatar{filter:none}.ko-whale{left:4%}}',
       '@media (prefers-reduced-motion: reduce){.ko-card,.ko-pill,.ko-prev-label,.ko-ruler-marker,.ko-world,.ko-scene-krill{transition:none}}',
@@ -3388,12 +4282,14 @@
       '.ko-eye{position:absolute;width:28px;height:16px;image-rendering:pixelated;animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}',
       '.ko-eye-l{left:5%;top:72%}.ko-eye-r{right:6%;top:22%;width:36px;height:20px}',
       '.ko-rays{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-ray,0);background:repeating-linear-gradient(104deg,transparent 0 6%,rgba(190,240,255,.11) 6% 8%,transparent 8% 15%)}',
-      '.ko-snow{position:absolute;left:0;right:0;top:-100%;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-snow,0);background-size:128px 128px;background-repeat:repeat;animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite;will-change:transform}',
-      '.ko-bubbles{position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-bubble,0);background-size:128px 128px;background-repeat:repeat;animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite;will-change:transform}',
-      '.ko-glow{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-glow,0);background-size:96px 96px;background-repeat:repeat;animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate}',
+      '.ko-snow{position:absolute;left:0;right:0;top:-100%;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-snow,0);background-size:calc(128px / var(--ko-lively-snow-scale,1)) calc(128px / var(--ko-lively-snow-scale,1));background-repeat:repeat;animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite;will-change:transform}',
+      '.ko-bubbles{position:absolute;left:0;right:0;top:0;height:200%;pointer-events:none;z-index:2;opacity:var(--ko-bubble,0);background-size:calc(128px / var(--ko-lively-bubble-scale,1)) calc(128px / var(--ko-lively-bubble-scale,1));background-repeat:repeat;animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite;will-change:transform}',
+      '.ko-glow{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-glow,0);background-size:96px 96px;background-repeat:repeat;animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate;will-change:opacity}',
       '.ko-sonar{position:absolute;right:4%;bottom:16%;width:18px;height:18px;pointer-events:none;z-index:2;opacity:var(--ko-sonar,0)}',
       '.ko-sonar::before,.ko-sonar::after{content:\'\';position:absolute;left:0;top:0;width:18px;height:18px;border:2px solid #8ff0d8;border-radius:0;animation:ko-ping calc(3s * var(--ko-dur,1)) steps(6) infinite}',
       '.ko-sonar::after{animation-delay:calc(1.5s * var(--ko-dur,1))}',
+      '.ko-paused,.ko-paused *{animation-play-state:paused!important}',
+      '.ko-sonar.ko-paused::before,.ko-sonar.ko-paused::after{animation-play-state:paused!important}',
       /* stage: top bar, ruler, center card, gear, drawer */
       '.ko-panel{position:absolute;inset:0;z-index:3;pointer-events:none}',
       '.ko-topbar{position:absolute;left:0;right:0;top:calc(var(--ko-hud-bottom,0px) + 6px);z-index:5;display:flex;flex-direction:column;gap:3px;padding:0 max(10px,env(safe-area-inset-right)) 0 max(10px,env(safe-area-inset-left));pointer-events:none}',
@@ -3428,6 +4324,7 @@
       '.ko-ruler-tick.ko-major{width:7px;opacity:.85}',
       '.ko-ruler-label{position:absolute;right:18px;top:0;transform:translateY(-50%);background:#04121fe6;color:#fff;font-size:clamp(8px,1.2vh,11px);line-height:1.2;padding:1px 5px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;letter-spacing:.2px;pointer-events:none}',
       '.ko-ruler-marker{position:absolute;right:0;top:0;transform:translateY(-50%);display:flex;align-items:center;gap:2px;transition:transform calc(.55s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1);z-index:2}',
+      '.ko-ruler-marker.ko-ruler-snap{transition:none!important}',
       '.ko-ruler-flag{display:block;width:12px;height:14px;background:#ff4fd8;clip-path:polygon(0 0,100% 50%,0 100%)}',
       '.ko-ruler-current{display:block;background:#04121f;border:2px solid #ff4fd8;color:#ff7adf;font-size:clamp(8px,1.1vh,10px);line-height:1.2;padding:1px 4px;border-radius:4px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700}',
       'body.reduced-motion .ko-ruler-marker,body.motion-off .ko-ruler-marker{transition:none}',
@@ -3444,7 +4341,7 @@
       '.ko-tight .ko-summary-depth{font-size:34px;line-height:1;margin:0 0 2px}',
       '.ko-tight .ko-rewards{margin:2px 0 3px;gap:4px}',
       '.ko-tight .ko-reward{font-size:9px;padding:1px 4px}',
-      '.ko-tight .ko-summary-list{max-height:clamp(56px,18vh,140px);margin:2px 0;gap:2px}',
+      '.ko-tight .ko-summary-list{max-height:clamp(56px,13vh,140px);margin:2px 0;gap:2px}',
       '.ko-tight .ko-summary-row{padding:1px 4px;font-size:10px}',
       '.ko-tight .ko-end-buttons{margin-top:3px;gap:5px}',
       '.ko-tight .ko-end-buttons .ko-btn{min-height:28px;padding:3px 10px;font-size:11px}',
@@ -3461,6 +4358,7 @@
       '.ko-error{margin:4px 0 0;color:#ff6b7d;font-weight:700;font-size:12px;line-height:1.3}',
       '.ko-error[hidden]{display:none}',
       '.ko-levelup{margin:4px 0;color:#ffe89a;font-size:11px;font-weight:700}',
+      '.ko-ballast-note{margin:4px 0 0;color:#bfe6f7;font-size:11px;letter-spacing:.4px}',
       '.ko-start-wrap{display:flex;flex-direction:column;align-items:center;gap:5px;margin-top:8px}',
       '.ko-start{min-height:44px;padding:8px 18px;font-size:14px;letter-spacing:1px}',
       '.ko-clock-hint{margin:0;font-size:9px;color:#9fc4e0;text-align:center}',
@@ -3500,7 +4398,9 @@
       '.ko-entry-row{margin-top:6px}',
       /* end summary */
       '.ko-end{width:min(680px,100%)}',
-      '.ko-summary-depth{font-size:clamp(30px,7vh,54px);line-height:1.05;font-weight:800;color:#fff;margin:2px 0 4px;font-variant-numeric:tabular-nums}',
+      '.ko-summary-caption{font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:#8fb8cf}',
+      '.ko-summary-depth{font-size:clamp(30px,7vh,54px);line-height:1.05;font-weight:800;color:#fff;margin:2px 0 2px;font-variant-numeric:tabular-nums}',
+      '.ko-summary-total{font-size:14px;color:#ffe89a;font-weight:700;margin:0 0 6px;font-variant-numeric:tabular-nums}',
       '.ko-rewards{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}',
       '.ko-reward{padding:2px 6px;border:2px solid #1b4a63;background:#061a2b;color:#ffe89a;font-size:11px}',
       '.ko-summary-list{display:flex;flex-direction:column;gap:3px;margin:6px 0;max-height:38vh;overflow:auto}',
@@ -3521,6 +4421,12 @@
       '.ko-drawer{position:absolute;left:max(8px,env(safe-area-inset-left));top:var(--ko-ruler-top,120px);bottom:max(10px,env(safe-area-inset-bottom));width:min(430px,calc(100vw - 86px));z-index:7;overflow:auto;pointer-events:auto;background:#04121ff7;border:3px solid #1b4a63;border-radius:6px;padding:8px 10px;color:#eaf7ff;font:11px/1.35 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;box-shadow:4px 4px 0 #001018}',
       '.ko-drawer[hidden]{display:none}',
       '.ko-drawer-head{display:flex;align-items:center;justify-content:space-between;gap:6px}',
+      '.ko-exchange{margin:8px 0 6px;padding:6px 8px;border:2px solid #1b4a63;border-radius:4px;background:#041826cc}',
+      '.ko-exchange-rate{margin:2px 0 5px;color:#bfe6f7;font-size:10px;letter-spacing:.2px}',
+      '.ko-exchange-row{display:flex;flex-wrap:wrap;gap:4px}',
+      '.ko-exchange-btn{font:10px/1.2 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;padding:4px 6px;border:2px solid #1b4a63;border-radius:4px;background:#0b3045;color:#eaf7ff;cursor:pointer}',
+      '.ko-exchange-btn:disabled{opacity:.45;cursor:default}',
+      '.ko-exchange-msg{margin:5px 0 0;color:#ffb3a6;font-size:10px}',
       '.ko-krill-row{display:flex;align-items:center;gap:8px;margin:4px 0}',
       '.ko-krill-text{display:flex;flex-direction:column;gap:2px;min-width:0}',
       '.ko-level{display:flex;flex-direction:column;gap:3px;padding:5px 6px;border:2px solid #164a6b;background:#061a2b;margin:5px 0}',
@@ -3591,13 +4497,34 @@
       '.ko-prev-label{position:absolute;left:6%;transform:none;color:#9fc4e0;font-size:9px;letter-spacing:1px;background:#04121fcc;padding:1px 3px;border:1px solid #1b4a63;white-space:nowrap;transition:top calc(.6s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}',
       /* Krillion in the dive scene: sprite + accessory + trail + mouth bubbles */
       '.ko-scene-krill{position:absolute;right:clamp(78px,15vw,240px);top:20vh;width:clamp(128px,15vw,180px);height:auto;aspect-ratio:2/1;z-index:2;pointer-events:none}',
-      '.ko-scene-trail,.ko-scene-sprite,.ko-scene-accessory{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}',
+      '@keyframes ko-sink-dive{from{transform:translateY(var(--ko-sink-from,-38vh))}to{transform:translateY(0)}}',
+      '@keyframes ko-sink-bubbles{0%{opacity:.9;transform:translateY(10px)}100%{opacity:0;transform:translateY(-36px)}}',
+      '@keyframes ko-trail-sink{0%{opacity:.35;transform:translateY(-12%)}100%{opacity:1;transform:translateY(0)}}',
+      '.ko-scene-krill.ko-sinking{animation:ko-sink-dive calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1) both}',
+      '.ko-scene-krill.ko-sinking .ko-scene-trail{animation:ko-trail-sink calc(.7s * var(--ko-dur,1)) linear both}',
+      '.ko-scene-krill.ko-sinking::after{content:"";position:absolute;left:24%;top:56%;width:6px;height:6px;background:#d9f7ff;box-shadow:18px 6px 0 #d9f7ff,40px -4px 0 #d9f7ff,62px 8px 0 #d9f7ff;opacity:.85;animation:ko-sink-bubbles calc(.7s * var(--ko-dur,1)) steps(6) both;pointer-events:none}',
+      'body.reduced-motion .ko-scene-krill.ko-sinking,body.motion-off .ko-scene-krill.ko-sinking,body.ko-effects-off .ko-scene-krill.ko-sinking,body.reduced-motion .ko-scene-krill.ko-sinking .ko-scene-trail,body.motion-off .ko-scene-krill.ko-sinking .ko-scene-trail,body.ko-effects-off .ko-scene-krill.ko-sinking .ko-scene-trail{animation:none!important}',
+      'body.reduced-motion .ko-scene-krill.ko-sinking::after,body.motion-off .ko-scene-krill.ko-sinking::after,body.ko-effects-off .ko-scene-krill.ko-sinking::after{display:none}',
+      '@media (prefers-reduced-motion: reduce){.ko-scene-krill.ko-sinking,.ko-scene-krill.ko-sinking .ko-scene-trail{animation:none!important}.ko-scene-krill.ko-sinking::after{display:none}}',
+      '.ko-scene-trail,.ko-scene-sprite,.ko-scene-accessory,.ko-scene-accessory-back{position:absolute;inset:0;width:100%;height:100%;image-rendering:pixelated}',
       '.ko-scene-trail{z-index:0}',
       '.ko-krill-bob{position:absolute;inset:0;z-index:1}',
+      '.ko-scene-accessory-back{position:absolute;inset:0;z-index:0}',
       '.ko-scene-sprite{position:absolute;inset:0;z-index:1}',
       '.ko-scene-accessory{position:absolute;inset:0;z-index:2}',
       '.ko-krill-mouth{position:absolute;right:11%;top:44%;width:1px;height:1px;z-index:3}',
       '.ko-mouth-bubble{position:absolute;left:0;top:0;width:4px;height:4px;background:#d9f7ff;box-shadow:0 0 0 1px rgba(7,20,28,.35);opacity:.6}',
+      /* the Krillion's own level nameplate: attached above the sprite, with a
+         mini KP progress bar in the same colours as the topbar KP bar */
+      '.ko-krill-lv{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 5px 3px;border:2px solid #164a6b;background:#061a2bee;color:#ffe89a;font-size:8px;line-height:10px;font-weight:700;letter-spacing:.5px;white-space:nowrap;pointer-events:none;image-rendering:pixelated;box-shadow:2px 2px 0 #001018}',
+      '.ko-krill-lv[hidden]{display:none}',
+      '.ko-krill-lv-text{color:#ffe89a}',
+      '.ko-krill-kpbar{width:68px;height:5px;border:1px solid #2f6ea8;background:#02131f;overflow:hidden}',
+      '.ko-krill-kpfill{display:block;height:100%;width:0;background:#7fe7ff}',
+      '@keyframes ko-krill-lv-pop{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.18)}100%{transform:translateX(-50%) scale(1)}}',
+      '.ko-krill-lv.ko-krill-lv-pop{animation:ko-krill-lv-pop .45s steps(4) both}',
+      'body.reduced-motion .ko-krill-lv.ko-krill-lv-pop,body.motion-off .ko-krill-lv.ko-krill-lv-pop,body.ko-effects-off .ko-krill-lv.ko-krill-lv-pop{animation:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-krill-lv.ko-krill-lv-pop{animation:none!important}}',
       '.ko-buck-icon{color:#ffe14d}',
       '.ko-reward-note{display:block;width:100%;color:#9fc4e0;font-size:10px}',
       '.ko-crit-note{margin:4px 0 0;color:#ffe14d;font-size:11px;letter-spacing:1px}',
@@ -3613,7 +4540,7 @@
       '@keyframes ko-breathe{from{opacity:.65}to{opacity:1}}',
       '@keyframes ko-fall{from{transform:translateY(0)}to{transform:translateY(50%)}}',
       '@keyframes ko-rise{from{transform:translateY(0)}to{transform:translateY(-50%)}}',
-      '@keyframes ko-glow{from{opacity:.65}to{opacity:1}}',
+      '@keyframes ko-glow{from{opacity:calc(var(--ko-glow,0) * .65)}to{opacity:calc(var(--ko-glow,0) * 1)}}',
       '@keyframes ko-ping{0%{transform:scale(.35);opacity:.85}100%{transform:scale(5.5);opacity:0}}',
       '@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-boat{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-buoy{animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish{animation:ko-swim calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fish2{animation:ko-swim calc(9s * var(--ko-dur,1)) steps(10) infinite alternate-reverse}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly2,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-jelly3{animation:ko-bob calc(6s * var(--ko-dur,1)) steps(7) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-angler,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-squid{animation:ko-sway calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-whale{animation:ko-cross calc(26s * var(--ko-dur,1)) steps(20) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-eye{animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-snow{animation:ko-fall calc(18s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-bubbles{animation:ko-rise calc(14s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-glow{animation:ko-glow calc(4s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::before,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-sonar::after{animation:ko-ping calc(3s * var(--ko-dur,1)) steps(6) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-band{transition:background-color calc(.55s * var(--ko-dur,1)) linear}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-world{transition:transform calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ruler-marker{transition:transform calc(.55s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}}',
       '@media (prefers-reduced-motion: reduce){.ko-world,.ko-ruler-marker,.ko-band{transition:none}.ko-boat,.ko-buoy,.ko-fish,.ko-fish2,.ko-jelly,.ko-jelly2,.ko-jelly3,.ko-angler,.ko-squid,.ko-whale,.ko-eye,.ko-snow,.ko-bubbles,.ko-glow,.ko-sonar::before,.ko-sonar::after{animation:none}.ko-whale{left:4%}}',
@@ -3626,6 +4553,7 @@
       '@media (max-width: 620px){.ko-scene-krill{right:68px;width:112px}}',
       '@media (max-width: 620px){.ko-overlay{--ko-ruler-w:60px}.ko-center{left:max(46px,env(safe-area-inset-left));right:66px}.ko-ruler{width:60px}.ko-ruler-label{right:16px}.ko-topbar-main{grid-template-columns:auto 1fr auto;gap:6px}.ko-chipbox{padding:4px 7px;font-size:10px}.ko-prompt{font-size:17px}}',
       '@media (max-height: 480px){.ko-card{padding:6px 8px}.ko-weirder{display:none}.ko-prompt{font-size:15px}.ko-summary-list{max-height:26vh}}'
+      ,'@media (max-height: 820px){.ko-summary-list{max-height:19vh}}'
     ].join('\n');
     document.head.appendChild(style);
   }

@@ -891,10 +891,10 @@ body:not(.bo-survey-page) #overlay:has(#dialog-body > .levels-ranks){--rank-over
 .level-rank-track{position:relative;display:flex;align-items:center;min-height:17px}
 .level-rank-track::after{content:"";position:absolute;left:0;right:0;top:50%;height:6px;transform:translateY(-50%);pointer-events:none;background:linear-gradient(#08090b,#08090b) 25% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 50% 0/1px 100% no-repeat,linear-gradient(#08090b,#08090b) 75% 0/1px 100% no-repeat}
 .level-rank-track>.level-rank-percent{position:absolute;left:5px;top:50%;transform:translateY(-50%);font-size:.72rem;font-weight:850;line-height:1;letter-spacing:.01em;color:#f7f8f9;text-shadow:0 1px 2px rgba(0,0,0,.92),0 0 7px rgba(0,0,0,.75);pointer-events:none}
-.level-rank-meter progress{--rank-fill:linear-gradient(90deg,color-mix(in srgb,var(--rank-color) 72%,black),var(--rank-color));display:block;width:100%;height:6px;appearance:none;border:0;border-radius:4px;background:#30383e;color:var(--rank-color);accent-color:currentColor}
+.level-rank-meter progress{--rank-fill:linear-gradient(90deg,#a8e6ff,#ffb3f2);display:block;width:100%;height:6px;appearance:none;border:0;border-radius:4px;background:#30383e;color:var(--rank-color);accent-color:currentColor}
 .level-rank-meter progress::-webkit-progress-bar{background:#30383e;border-radius:4px}
-.level-rank-meter progress::-webkit-progress-value{background:currentColor;background:var(--rank-fill);border-radius:4px}
-.level-rank-meter progress::-moz-progress-bar{background:currentColor;background:var(--rank-fill);border-radius:4px}
+.level-rank-meter progress::-webkit-progress-value{background:#a8e6ff;background:linear-gradient(90deg,#a8e6ff,#ffb3f2);border-radius:4px}
+.level-rank-meter progress::-moz-progress-bar{background:#a8e6ff;background:linear-gradient(90deg,#a8e6ff,#ffb3f2);border-radius:4px}
 .level-rank-up{position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;box-shadow:inset 0 0 9px var(--rank-color)}
 @media(prefers-reduced-motion:no-preference){html:not(.fps-boost) body:not(.reduced-motion,.motion-off) .level-rank-up{animation:bo-rank-up 680ms ease-out}}
 @keyframes bo-rank-up{from{opacity:.9}to{opacity:0}}
@@ -1011,7 +1011,7 @@ html[data-rank-radiant="on"] :is(#dialog-body,#rank-hud) > .levels-ranks[data-ra
 }
 html[data-rank-radiant="on"] .level-rank-badge{background:#fff6d8;box-shadow:0 0 0 1px #ffe9a3,0 0 10px #ffd76a99}
 html[data-rank-radiant="on"] .level-rank-meter progress{
-  --rank-fill:linear-gradient(90deg,#8a5a00,#ffd76a 55%,#fff6d8);
+  --rank-fill:linear-gradient(90deg,#a8e6ff,#ffb3f2);
   box-shadow:0 0 8px #ffd76a59;
 }
 html[data-rank-radiant="on"] .level-rank-track::before{
@@ -1034,7 +1034,7 @@ html[data-rank-radiant="on"] .level-rank-banner{border-color:#ffe9a3;box-shadow:
    fill; the percentage gets a stronger shadow because the fill is now light.
    Motion-off and reduced-motion freeze the drift but keep the spectrum. */
 html[data-rank-prism="on"] .level-rank-meter progress{
-  --rank-fill:linear-gradient(90deg,#ff3ea5,#a855f7,#5b6cff,#22d3ee,#34d399,#fde047,#fb923c,#ff3ea5);
+  --rank-fill:linear-gradient(90deg,#a8e6ff,#ffb3f2);
   box-shadow:0 0 9px #a855f759;
 }
 html[data-rank-prism="on"] .level-rank-meter progress::-webkit-progress-value{
@@ -1457,3 +1457,4 @@ body.clean-game-ui #app .clean-table .clean-controls .clean-pets-group{flex:1 1 
 .pet-ban-screen h2{margin:0 0 8px;color:#ff9b9b}
 .pet-ban-screen [data-pet-ban-remaining]{font-size:20px;font-weight:850;color:#ffd45a;font-variant-numeric:tabular-nums}
 body.pet-banned .tabbar,body.pet-banned .topbar-actions{pointer-events:none;opacity:.45}
+.hand-row.hand-swipe,.hand-row.hand-swipe .playing-card{touch-action:none;-webkit-user-select:none;user-select:none}

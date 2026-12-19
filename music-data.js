@@ -1542,6 +1542,18 @@
   // Hide only picker entries. Their scores and internal fallback IDs are unchanged.
   const hiddenFromPicker = new Set(['arcade_afterburn','roulette_noir','roulette_orbit','casino_neon',
     'casino_rooftop','poker_rain','poker_smoke','blackjack_double','blackjack_midnight','baccarat_moon','fading_light']);
+  // Deep Ocean (Leberch) is the level-1 Krill Dive recording.  It is kept
+  // separate from the main soundtrack catalog and scene recordings so it never
+  // enters the music picker or changes their counts; the dive loads it directly.
+  const deepOceanRecording = {
+    id: 'deep_ocean', name: 'Deep Ocean', src: 'deep-ocean.mp3',
+    verified: true, onlineRecording: true, duration: 84.036, bytes: 2689149,
+    sha256: 'c9c91c1def2b3da4b1b3972900e4d9d26514364c9bc2da83f10184930d9b4bb4',
+    integrity: 'sha256-yckcHe8rPaSxs5cpAOTZ0mUUNkybwtqD8QGEkw2bS7Q=',
+    composer: 'Leberch', attribution: 'Leberch',
+    license: 'Dani-supplied recording; artist and license not independently verified',
+    sourceUrl: '', modification: 'Plays as the Krill Dive ambience while the Krillion is level 1.'
+  };
   const addedSoundtracks = additions?.version===1 ? additions.backgrounds : [];
   const catalog = [...tracks.filter(track => !hiddenFromPicker.has(track.id)), ...addedSoundtracks];
   const playerLevel = actual => Number.isInteger(actual) && actual >= 1 && actual <= 100 ? actual : 1;
@@ -1566,5 +1578,5 @@
     {id: 'bug_pack', name: 'Bugs Attack', src: 'bug-pack.mp3', verified: true, scene: 'bug_pack', bpm: 100, bars: 16, genre: 'pack', unlockMusicLevel: 2, sha256: 'e763c59c10b06063d3e1fb754c7df43991b531fa919b86c7ba6f4a326ebbfc67', integrity: 'sha256-52PFnBCwYGPT4ft1TH30OZG1MfqRm4bHum9KMm67/Gc=', onlineRecording: true, duration: 40.829, bytes: 1306540, composer: 'armotonic', attribution: 'Dani-supplied recording; filename suggests Pixabay artist armotonic, “Bugs Attack” (id 201314); artist/license not independently verified.', license: 'Dani-supplied recording; artist and license not independently verified', sourceUrl: '', fallback: 'poker_lounge', sceneOnly: true, modification: 'Pack scenes play the recording; Mega packs use disclosed faster, louder, brighter playback.'},
   ];
   return freeze({ version: 1, scenes: ['table', 'boss', 'final_boss'], tracks, scores, licensed,
-    licensedTracks, sceneRecordings, userRecording, addedSoundtracks, tracksForPlayerLevel });
+    licensedTracks, sceneRecordings, userRecording, addedSoundtracks, deepOceanRecording, tracksForPlayerLevel });
 });

@@ -714,7 +714,43 @@
     Q('drink-can-rare', 'drinkCan', 'rare', 'Name an unusual drink sold in a can', 'Nombra una bebida poco común que se venda en lata', 'Nomme une boisson insolite vendue en canette'),
     Q('famous-one-name', 'oneName', 'common', 'Name a famous person with a one-word name', 'Nombra una persona famosa con un solo nombre', 'Nomme une personne célèbre au nom d’un seul mot'),
     Q('famous-one-name-2', 'oneName', 'uncommon', 'Name a celebrity known by one name', 'Nombra una celebridad conocida por un solo nombre', 'Nomme une célébrité connue par un seul nom'),
-    Q('famous-one-name-3', 'oneName', 'krillion', 'Name a famous one-word name from long ago', 'Nombra un nombre famoso de una sola palabra de hace mucho', 'Nomme un nom célèbre en un mot d’autrefois')
+    Q('famous-one-name-3', 'oneName', 'krillion', 'Name a famous one-word name from long ago', 'Nombra un nombre famoso de una sola palabra de hace mucho', 'Nomme un nom célèbre en un mot d’autrefois'),
+    Q('extra-sea-tiny', 'seaAnimal', 'common', 'Name a tiny sea animal', 'Nombra un animal marino diminuto', 'Nomme un tout petit animal marin'),
+    Q('extra-sea-glow', 'seaAnimal', 'uncommon', 'Name a sea animal that glows in the dark', 'Nombra un animal marino que brilla en la oscuridad', 'Nomme un animal marin qui brille dans le noir'),
+    Q('extra-sea-shell', 'seaAnimal', 'rare', 'Name a sea animal with a shell', 'Nombra un animal marino con concha', 'Nomme un animal marin avec une coquille'),
+    Q('extra-fish-color', 'fishName', 'common', 'Name a fish with a bright colour', 'Nombra un pez de color vivo', 'Nomme un poisson de couleur vive'),
+    Q('extra-fish-fresh', 'fishName', 'uncommon', 'Name a fish that lives in rivers', 'Nombra un pez que vive en los ríos', 'Nomme un poisson qui vit dans les rivières'),
+    Q('extra-game-outdoor', 'game', 'common', 'Name a game you play outside', 'Nombra un juego que se juega fuera', 'Nomme un jeu auquel on joue dehors'),
+    Q('extra-game-board', 'game', 'uncommon', 'Name a board game with dice', 'Nombra un juego de mesa con dados', 'Nomme un jeu de société avec des dés'),
+    Q('extra-magnet-fridge', 'magnetic', 'common', 'Name something on a fridge that can be magnetic', 'Nombra algo de una nevera que puede ser magnético', 'Nomme une chose sur un frigo qui peut être magnétique'),
+    Q('extra-magnet-compass', 'magnetic', 'schoolar', 'Name a tool that uses a magnet to find direction', 'Nombra una herramienta que use un imán para orientarse', 'Nomme un outil qui utilise un aimant pour s’orienter'),
+    Q('extra-title-royal', 'titleName', 'common', 'Name a royal title', 'Nombra un título real', 'Nomme un titre royal'),
+    Q('extra-title-book', 'titleName', 'rare', 'Name a title that appears in a book', 'Nombra un título que aparece en un libro', 'Nomme un titre qui apparaît dans un livre'),
+    Q('extra-cardgame-family', 'cardGame', 'common', 'Name a card game families play together', 'Nombra un juego de cartas para jugar en familia', 'Nomme un jeu de cartes auquel on joue en famille'),
+    Q('extra-cardgame-solo', 'cardGame', 'uncommon', 'Name a card game you can play alone', 'Nombra un juego de cartas para jugar solo', 'Nomme un jeu de cartes auquel on peut jouer seul'),
+    Q('extra-hoofed-farm', 'hoofed', 'common', 'Name a hoofed animal on a farm', 'Nombra un animal con pezuñas de granja', 'Nomme un animal à sabots d’une ferme'),
+    Q('extra-hoofed-wild', 'hoofed', 'uncommon', 'Name a wild hoofed animal', 'Nombra un animal salvaje con pezuñas', 'Nomme un animal sauvage à sabots'),
+    Q('extra-job-school', 'schoolJob', 'common', 'Name a job you find in a school', 'Nombra un trabajo que hay en una escuela', 'Nomme un métier que l’on trouve dans une école'),
+    Q('extra-job-help', 'schoolJob', 'uncommon', 'Name a job that helps other people', 'Nombra un trabajo que ayuda a otras personas', 'Nomme un métier qui aide les autres'),
+    Q('extra-gym-floor', 'gymExercise', 'common', 'Name an exercise you do on the floor', 'Nombra un ejercicio que se hace en el suelo', 'Nomme un exercice que l’on fait au sol'),
+    Q('extra-gym-stretch', 'gymExercise', 'uncommon', 'Name a stretch you do before exercise', 'Nombra un estiramiento que se hace antes de entrenar', 'Nomme un étirement que l’on fait avant de s’entraîner'),
+    Q('extra-john-actor', 'famousJohn', 'common', 'Name a famous John who acts', 'Nombra un John famoso que actúa', 'Nomme un John célèbre qui joue la comédie'),
+    Q('extra-john-singer', 'famousJohn', 'uncommon', 'Name a famous John who sings', 'Nombra un John famoso que canta', 'Nomme un John célèbre qui chante'),
+    Q('extra-robert-scientist', 'famousRobert', 'common', 'Name a famous Robert who studies science', 'Nombra un Robert famoso que estudia ciencia', 'Nomme un Robert célèbre qui étudie la science'),
+    Q('extra-robert-director', 'famousRobert', 'uncommon', 'Name a famous Robert who directs films', 'Nombra un Robert famoso que dirige películas', 'Nomme un Robert célèbre qui réalise des films'),
+    Q('extra-cube-kitchen', 'foodCube', 'common', 'Name a food that comes in a cube', 'Nombra una comida que viene en cubo', 'Nomme un aliment qui se présente en cube'),
+    Q('extra-cube-game', 'foodCube', 'uncommon', 'Name a game that uses cubes', 'Nombra un juego que usa cubos', 'Nomme un jeu qui utilise des cubes'),
+    Q('extra-collar-shirt', 'collar', 'common', 'Name a shirt with a collar', 'Nombra una camisa con cuello', 'Nomme une chemise avec un col'),
+    Q('extra-collar-pet', 'collar', 'uncommon', 'Name an animal that wears a collar around its neck', 'Nombra un animal que lleva collar alrededor del cuello', 'Nomme un animal qui porte un collier autour du cou'),
+    Q('extra-food-breakfast', 'food', 'common', 'Name a food people eat for breakfast', 'Nombra una comida que se desayuna', 'Nomme un aliment que l’on mange au petit-déjeuner'),
+    Q('extra-food-spicy', 'food', 'uncommon', 'Name a food that can be spicy', 'Nombra una comida que puede ser picante', 'Nomme un aliment qui peut être épicé'),
+    Q('extra-country-a', 'countryA', 'common', 'Name a country that starts with A', 'Nombra un país que empieza por A', 'Nomme un pays qui commence par A'),
+    Q('extra-country-island', 'countryA', 'uncommon', 'Name an island country', 'Nombra un país isla', 'Nomme un pays insulaire'),
+    Q('extra-shape-sides', 'shapeSides', 'common', 'Name a shape with four sides', 'Nombra una forma de cuatro lados', 'Nomme une forme à quatre côtés'),
+    Q('extra-shape-round', 'shapeSides', 'uncommon', 'Name a shape that is round', 'Nombra una forma redonda', 'Nomme une forme ronde'),
+    Q('extra-science-space', 'scienceField', 'common', 'Name a science about space', 'Nombra una ciencia sobre el espacio', 'Nomme une science de l’espace'),
+    Q('extra-science-body', 'scienceField', 'schoolar', 'Name a science about the human body', 'Nombra una ciencia sobre el cuerpo humano', 'Nomme une science du corps humain'),
+    Q('extra-phone-tap', 'phoneFeature', 'common', 'Name something you tap on a phone screen', 'Nombra algo que tocas en la pantalla del móvil', 'Nomme une chose que l’on touche sur l’écran d’un téléphone')
   ]);
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
@@ -816,8 +852,120 @@
     return out;
   };
 
+  /* ------------------------------------------------- persisted dive order -- */
+  /* New dives store a random permutation of the whole bank plus the ids that
+     have already been served.  The order is written on the first open of a
+     day/dive, so it is truly random (not derived from the date) and stable
+     across reloads.  Unseen prompts always come before previously seen ones;
+     when the whole bank has been served the cycle starts over. */
+  const promptIdSet = () => new Set(PROMPTS.map((p) => p.id));
+  const validPromptList = (arr, full) => {
+    if (!Array.isArray(arr)) return false;
+    if (full && arr.length !== PROMPTS.length) return false;
+    if (arr.length > PROMPTS.length) return false;
+    const ids = promptIdSet(), seen = new Set();
+    for (const id of arr) {
+      if (typeof id !== 'string' || !ids.has(id) || seen.has(id)) return false;
+      seen.add(id);
+    }
+    return true;
+  };
+  const randomSeed = () => {
+    try {
+      const c = globalThis.crypto;
+      if (c && typeof c.getRandomValues === 'function') {
+        const a = new Uint32Array(1);
+        c.getRandomValues(a);
+        return a[0] >>> 0;
+      }
+    } catch (_) {}
+    return Math.floor(Math.random() * 4294967296) >>> 0;
+  };
+  const shuffleWithSeed = (list, seed) => {
+    const rand = lcg(seed >>> 0);
+    const bag = list.slice();
+    for (let i = bag.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(rand() * (i + 1));
+      const keep = bag[i]; bag[i] = bag[j]; bag[j] = keep;
+    }
+    return bag;
+  };
+  const orderShelf = (order, cursor, count) => {
+    if (!validPromptList(order, true)) return [];
+    const want = Math.max(1, Math.min(order.length, Math.floor(count) || DAY_PROMPTS));
+    const start = ((Number(cursor) || 0) % order.length + order.length) % order.length;
+    const out = [];
+    for (let i = 0; i < want; i += 1) out.push(PROMPT_BY_ID[order[(start + i) % order.length]]);
+    return out;
+  };
+  const buildOrder = (seen, seed) => {
+    const ids = promptIdSet();
+    let kept = (Array.isArray(seen) ? seen : []).filter((id, i, a) => typeof id === 'string' && ids.has(id) && a.indexOf(id) === i);
+    if (kept.length >= PROMPTS.length) kept = [];
+    const seenSet = new Set(kept);
+    const unseen = PROMPTS.map((p) => p.id).filter((id) => !seenSet.has(id));
+    let order = shuffleWithSeed(unseen, seed).concat(kept);
+    /* Keep one deep prompt in reach of the first seven, like the day shelf. */
+    if (order.length >= 7) {
+      const deepId = (id) => RARITIES[PROMPT_BY_ID[id].rarity].order >= 4;
+      if (!order.slice(0, 7).some(deepId)) {
+        /* Never pull an already-seen prompt into the first seven while any
+           unseen prompt is still waiting: repeats only start once every
+           prompt in the bank has been served. */
+        const at = order.findIndex((id, i) => i >= 7 && deepId(id) && (unseen.length <= 6 || i < unseen.length));
+        if (at >= 0) { const tmp = order[6]; order[6] = order[at]; order[at] = tmp; }
+      }
+    }
+    return { order: order, seen: kept };
+  };
+  const markSeenList = (seen, ids) => {
+    const valid = promptIdSet();
+    let out = (Array.isArray(seen) ? seen : []).filter((id, i, a) => typeof id === 'string' && valid.has(id) && a.indexOf(id) === i);
+    if (out.length >= PROMPTS.length) out = [];
+    for (const id of ids) {
+      if (!valid.has(id) || out.includes(id)) continue;
+      out.push(id);
+    }
+    return out;
+  };
+  const ensureOrder = (rawState, now, opts) => {
+    const options = opts || {};
+    const before = normalize(rawState);
+    const today = dayKey(now);
+    const fresh = before.date !== today;
+    let state = normalize(Object.assign({}, before));
+    let seen = state.seen.slice();
+    let order = state.order.slice();
+    let cursor = fresh ? 0 : state.cursor;
+    if (fresh) {
+      state.date = today; state.answered = {}; state.xp = 0; state.correct = 0; state.krillion = 0;
+      state.depth = 0; state.answers = 0; state.dive = 1; state.cursor = 0;
+      state.vouchers = []; state.jokers = []; state.shopSeen = [];
+      cursor = 0;
+      if (seen.length >= PROMPTS.length) seen = [];
+      order = [];
+    }
+    const level = levelFor(state.lifetime.kp);
+    const dayCount = buffsFor(level).dayPrompts;
+    if (!validPromptList(order, true) || cursor < 0 || cursor >= order.length) {
+      const built = buildOrder(seen, randomSeed());
+      order = built.order; seen = built.seen; cursor = 0;
+    }
+    const count = Math.max(1, Math.min(PROMPTS.length, Math.floor(options.count || dayCount) || dayCount));
+    const shelf = orderShelf(order, cursor, count);
+    seen = markSeenList(seen, shelf.map((p) => p.id));
+    const patch = Object.assign({}, state, {
+      date: today, dive: state.dive, cursor: cursor, answered: state.answered,
+      xp: state.xp, correct: state.correct, krillion: state.krillion, depth: state.depth, answers: state.answers,
+      vouchers: state.vouchers, jokers: state.jokers, shopSeen: state.shopSeen,
+      seen: seen, order: order
+    });
+    const after = normalize(patch);
+    return { patch: after, state: after, changed: JSON.stringify(before) !== JSON.stringify(after), fresh: fresh };
+  };
+
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0 });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0 });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -844,6 +992,7 @@
         if (!count(rec.xp) || !count(rec.depth) || !RARITIES[rec.rarity]) continue;
         const outRec = { correct: rec.correct === true, xp: rec.xp, depth: rec.depth, rarity: rec.rarity };
         if (rec.crit === true) outRec.crit = true;
+        if (typeof rec.text === 'string' && rec.text.length > 0 && rec.text.length <= 200) outRec.text = rec.text;
         out.answered[id] = outRec;
       }
     }
@@ -884,6 +1033,10 @@
       for (const m of raw.shopSeen) if (Number.isSafeInteger(m) && m >= 5 && m <= 100 && !out.shopSeen.includes(m)) out.shopSeen.push(m);
       out.shopSeen.sort((a, b) => a - b);
     }
+    if (validPromptList(raw.seen, false)) {
+      for (const id of raw.seen) if (!out.seen.includes(id)) out.seen.push(id);
+    }
+    if (validPromptList(raw.order, true)) out.order = raw.order.slice();
     if (halfCount(raw.bucks)) out.bucks = round2(raw.bucks);
     readCosmetic(raw.accessories, ACCESSORY_BY_ID, out.accessories);
     readCosmetic(raw.trails, TRAIL_BY_ID, out.trails);
@@ -898,6 +1051,16 @@
     if (typeof raw.skins.equipped !== 'string' || !SKIN_BY_ID[raw.skins.equipped]) return false;
     if (!count(raw.gems)) return false;
     if (raw.bucks !== undefined && !halfCount(raw.bucks)) return false;
+    if (raw.answered !== undefined) {
+      if (!raw.answered || typeof raw.answered !== 'object' || Array.isArray(raw.answered)) return false;
+      for (const id of Object.keys(raw.answered)) {
+        if (!PROMPT_BY_ID[id]) continue;
+        const rec = raw.answered[id];
+        if (rec && typeof rec === 'object' && !Array.isArray(rec) && rec.text !== undefined && (typeof rec.text !== 'string' || rec.text.length < 1 || rec.text.length > 200)) return false;
+      }
+    }
+    if (raw.seen !== undefined && !validPromptList(raw.seen, false)) return false;
+    if (raw.order !== undefined && !(Array.isArray(raw.order) && raw.order.length === 0) && !validPromptList(raw.order, true)) return false;
     const validShopList = (arr, table, max) => {
       if (!Array.isArray(arr)) return false;
       const seen = [];
@@ -946,6 +1109,9 @@
        jokers or shopSeen: they read as empty and the next write stores the
        fields.  Old dives stay valid and keep their existing rewards. */
     const legacyShop = raw.vouchers === undefined && raw.jokers === undefined && raw.shopSeen === undefined;
+    /* A record written before persistent random prompt order (v19-36) has no
+       seen/order lists: they read as empty and the next write stores them. */
+    const legacyOrder = raw.seen === undefined || raw.order === undefined;
     /* A record written before the v19-30 prompt bank can still carry answers
        for prompts that no longer exist in PROMPT_BY_ID.  Those old ids are no
        longer part of the bank: drop them, re-derive today's counters from the
@@ -970,6 +1136,7 @@
     if (legacyWallet) current = Object.assign({}, current, { bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
     if (legacyDive) current = Object.assign({}, current, { dive: 1, cursor: 0 });
     if (legacyShop) current = Object.assign({}, current, { vouchers: [], jokers: [], shopSeen: [] });
+    if (legacyOrder) current = Object.assign({}, current, { seen: current.seen === undefined ? [] : current.seen, order: current.order === undefined ? [] : current.order });
     if (legacyPrompts) {
       const kept = {};
       for (const id of Object.keys(current.answered)) if (PROMPT_BY_ID[id]) kept[id] = current.answered[id];
@@ -984,7 +1151,7 @@
        appends at the end.  Put those fields in canonical order before the
        exact-shape comparison so an old dive still validates; any extra field
        stays at the end and still fails the comparison. */
-    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts) {
+    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder) {
       const ordered = {};
       const base = EMPTY();
       for (const k of Object.keys(base)) if (Object.prototype.hasOwnProperty.call(current, k)) ordered[k] = current[k];
@@ -1047,7 +1214,29 @@
     { id: 'hula', price: 35, name: { en: 'Hula Hoop', es: 'Hula Hoop', fr: 'Hula hoop' } },
     { id: 'shades', price: 45, name: { en: 'Shades', es: 'Gafas de sol', fr: 'Lunettes de soleil' } },
     { id: 'wings', price: 60, name: { en: 'Wings', es: 'Alas', fr: 'Ailes' } },
-    { id: 'tophat', price: 120, name: { en: 'Top Hat', es: 'Chistera', fr: 'Haut-de-forme' } }
+    { id: 'tophat', price: 120, name: { en: 'Top Hat', es: 'Chistera', fr: 'Haut-de-forme' } },
+    { id: 'scarf', price: 10, name: { en: 'Scarf', es: 'Bufanda', fr: 'Écharpe' } },
+    { id: 'flower', price: 18, name: { en: 'Flower', es: 'Flor', fr: 'Fleur' } },
+    { id: 'backpack', price: 28, name: { en: 'Backpack', es: 'Mochila', fr: 'Sac à dos' } },
+    { id: 'beret', price: 38, name: { en: 'Beret', es: 'Boina', fr: 'Béret' } },
+    { id: 'medal', price: 52, name: { en: 'Medal', es: 'Medalla', fr: 'Médaille' } },
+    { id: 'cowboy', price: 75, name: { en: 'Cowboy Hat', es: 'Sombrero vaquero', fr: 'Chapeau cowboy' } },
+    { id: 'halo', price: 150, name: { en: 'Halo', es: 'Halo', fr: 'Auréole' } },
+    { id: 'royal-cape', price: 250, name: { en: 'Royal Cape', es: 'Capa real', fr: 'Cape royale' } },
+    { id: 'float-flamingo', price: 42, name: { en: 'Flamingo Float', es: 'Flotador de flamenco', fr: 'Bouée flamant' } },
+    { id: 'float-crocodile', price: 70, name: { en: 'Crocodile Float', es: 'Flotador de cocodrilo', fr: 'Bouée crocodile' } },
+    { id: 'float-butterfly', price: 36, name: { en: 'Butterfly Float', es: 'Flotador de mariposa', fr: 'Bouée papillon' } },
+    { id: 'float-dragonfly', price: 33, name: { en: 'Dragonfly Float', es: 'Flotador de libélula', fr: 'Bouée libellule' } },
+    { id: 'float-duck', price: 22, name: { en: 'Duck Float', es: 'Flotador de pato', fr: 'Bouée canard' } },
+    { id: 'float-swan', price: 46, name: { en: 'Swan Float', es: 'Flotador de cisne', fr: 'Bouée cygne' } },
+    { id: 'float-donut', price: 24, name: { en: 'Donut Float', es: 'Flotador de donut', fr: 'Bouée donut' } },
+    { id: 'float-turtle', price: 56, name: { en: 'Turtle Float', es: 'Flotador de tortuga', fr: 'Bouée tortue' } },
+    { id: 'float-strawberry', price: 26, name: { en: 'Strawberry Float', es: 'Flotador de fresa', fr: 'Bouée fraise' } },
+    { id: 'float-whale', price: 85, name: { en: 'Whale Float', es: 'Flotador de ballena', fr: 'Bouée baleine' } },
+    { id: 'float-unicorn', price: 90, name: { en: 'Unicorn Float', es: 'Flotador de unicornio', fr: 'Bouée licorne' } },
+    { id: 'float-shark', price: 105, name: { en: 'Shark Float', es: 'Flotador de tiburón', fr: 'Bouée requin' } },
+    { id: 'float-mouse', price: 64, name: { en: 'Mouse Float', es: 'Flotador de ratón', fr: 'Bouée souris' } },
+    { id: 'float-dragon', price: 115, name: { en: 'Dragon Float', es: 'Flotador de dragón', fr: 'Bouée dragon' } }
   ]);
   const TRAILS = Object.freeze([
     { id: 'icy', price: 35, name: { en: 'Icy', es: 'Helada', fr: 'Glacée' } },
@@ -1056,7 +1245,13 @@
     { id: 'venomous', price: 50, name: { en: 'Venomous', es: 'Venenosa', fr: 'Venimeuse' } },
     { id: 'fire', price: 55, name: { en: 'Fire', es: 'Fuego', fr: 'Feu' } },
     { id: 'bat', price: 65, name: { en: 'Bat', es: 'Murciélago', fr: 'Chauve-souris' } },
-    { id: 'dollar', price: 80, name: { en: 'Dollar', es: 'Dólar', fr: 'Dollar' } }
+    { id: 'dollar', price: 80, name: { en: 'Dollar', es: 'Dólar', fr: 'Dollar' } },
+    { id: 'rainbow', price: 32, name: { en: 'Rainbow', es: 'Arcoíris', fr: 'Arc-en-ciel' } },
+    { id: 'sparkles', price: 48, name: { en: 'Sparkles', es: 'Destellos', fr: 'Étincelles' } },
+    { id: 'lightning', price: 72, name: { en: 'Lightning', es: 'Rayo', fr: 'Éclair' } },
+    { id: 'petals', price: 95, name: { en: 'Petals', es: 'Pétalos', fr: 'Pétales' } },
+    { id: 'ink', price: 125, name: { en: 'Ink', es: 'Tinta', fr: 'Encre' } },
+    { id: 'aurora', price: 160, name: { en: 'Aurora', es: 'Aurora', fr: 'Aurore' } }
   ]);
   const ACCESSORY_BY_ID = {};
   for (const a of ACCESSORIES) ACCESSORY_BY_ID[a.id] = a;
@@ -1099,7 +1294,19 @@
     { id: 'respiration-2', price: SHOP_PRICE, name: { en: 'Respiration II', es: 'Respiration II', fr: 'Respiration II' },
       desc: { en: 'Timer +5 s.', es: 'Tiempo +5 s.', fr: 'Chrono +5 s.' } },
     { id: 'respiration-3', price: SHOP_PRICE, name: { en: 'Respiration III', es: 'Respiration III', fr: 'Respiration III' },
-      desc: { en: 'Timer +5 s.', es: 'Tiempo +5 s.', fr: 'Chrono +5 s.' } }
+      desc: { en: 'Timer +5 s.', es: 'Tiempo +5 s.', fr: 'Chrono +5 s.' } },
+    { id: 'quick-breath', price: 5, name: { en: 'Quick Breath', es: 'Respiro rápido', fr: 'Souffle rapide' },
+      desc: { en: 'Timer +3 s.', es: 'Tiempo +3 s.', fr: 'Chrono +3 s.' } },
+    { id: 'plankton-pearls', price: 5, name: { en: 'Plankton Pearls', es: 'Perlas de plancton', fr: 'Perles de plancton' },
+      desc: { en: '+1 gem for every Plankton answer.', es: '+1 gema por cada respuesta Plankton.', fr: '+1 gemme pour chaque réponse Plancton.' } },
+    { id: 'depth-dividend', price: 8, name: { en: 'Depth Dividend', es: 'Dividendo de profundidad', fr: 'Dividende de profondeur' },
+      desc: { en: 'At dive end, +1 Krillibuck for every 500 m of depth.', es: 'Al final de la inmersión, +1 Krillibuck por cada 500 m de profundidad.', fr: 'À la fin de la plongée, +1 Krillibuck pour chaque 500 m de profondeur.' } },
+    { id: 'deep-knowledge', price: 10, name: { en: 'Deep Knowledge', es: 'Conocimiento profundo', fr: 'Savoir profond' },
+      desc: { en: '+15% XP on every answer.', es: '+15 % de XP en cada respuesta.', fr: '+15 % d’XP à chaque réponse.' } },
+    { id: 'gem-polisher', price: 12, name: { en: 'Gem Polisher', es: 'Pulidor de gemas', fr: 'Polisseur de gemmes' },
+      desc: { en: 'Gems earned at dive end +25%.', es: 'Gemas ganadas al final de la inmersión +25 %.', fr: 'Gemmes gagnées à la fin de la plongée +25 %.' } },
+    { id: 'critical-current', price: 15, name: { en: 'Critical Current', es: 'Corriente crítica', fr: 'Courant critique' },
+      desc: { en: 'Critical answers go ×1.6 instead of ×1.4, and crit chance +1%.', es: 'Las respuestas críticas van ×1,6 en vez de ×1,4, y probabilidad de crítico +1 %.', fr: 'Les réponses critiques descendent ×1,6 au lieu de ×1,4, et chances de critique +1 %.' } }
   ]);
   const JOKERS = Object.freeze([
     { id: 'seeping-coins', price: SHOP_PRICE, name: { en: 'Seeping Coins', es: 'Seeping Coins', fr: 'Seeping Coins' },
@@ -1109,7 +1316,15 @@
     { id: 'once-in-a-lifetime', price: SHOP_PRICE, name: { en: 'Once in a Lifetime', es: 'Once in a Lifetime', fr: 'Once in a Lifetime' },
       desc: { en: 'When a 1 in a Krillion answer occurs: +10000 XP, +100 coins, Faucet cooldown −2 s, +10 gems, +100 Krillibucks.', es: 'Cuando ocurre una respuesta 1 in a Krillion: +10000 XP, +100 monedas, enfriamiento del Grifo −2 s, +10 gemas, +100 Krillibucks.', fr: 'Quand une réponse 1 in a Krillion survient : +10000 XP, +100 pièces, délai du Robinet −2 s, +10 gemmes, +100 Krillibucks.' } },
     { id: 'detailed-ocean', price: SHOP_PRICE, name: { en: 'Detailed Ocean', es: 'Detailed Ocean', fr: 'Detailed Ocean' },
-      desc: { en: 'Deeper dives reveal more scene critters.', es: 'Cuanto más profundo, más criaturas de la escena se ven.', fr: 'Plus la plongée est profonde, plus de créatures de la scène apparaissent.' } }
+      desc: { en: 'Deeper dives reveal more scene critters.', es: 'Cuanto más profundo, más criaturas de la escena se ven.', fr: 'Plus la plongée est profonde, plus de créatures de la scène apparaissent.' } },
+    { id: 'gem-collector', price: 8, name: { en: 'Gem Collector', es: 'Coleccionista de gemas', fr: 'Collectionneur de gemmes' },
+      desc: { en: 'At dive end, +2 gems for every correct answer.', es: 'Al final de la inmersión, +2 gemas por cada respuesta correcta.', fr: 'À la fin de la plongée, +2 gemmes par réponse correcte.' } },
+    { id: 'lucky-fin', price: 10, name: { en: 'Lucky Fin', es: 'Aleta afortunada', fr: 'Nageoire chanceuse' },
+      desc: { en: 'Crit chance +1%.', es: 'Probabilidad de crítico +1 %.', fr: 'Chances de critique +1 %.' } },
+    { id: 'deep-diver', price: 12, name: { en: 'Deep Diver', es: 'Buceador profundo', fr: 'Plongeur profond' },
+      desc: { en: 'Answers worth 500 m or more go +15% deeper.', es: 'Las respuestas de 500 m o más van +15 % más profundo.', fr: 'Les réponses de 500 m ou plus descendent 15 % plus profond.' } },
+    { id: 'steady-breath', price: 15, name: { en: 'Steady Breath', es: 'Respiración firme', fr: 'Souffle régulier' },
+      desc: { en: 'Each correct answer adds +0.5 s to the timer, with the bonus capped at the dive’s base timer + bonuses.', es: 'Cada respuesta correcta suma +0,5 s al tiempo, con la bonificación limitada al tiempo base de la inmersión + bonificaciones.', fr: 'Chaque réponse correcte ajoute +0,5 s au chrono, avec le bonus plafonné au temps de base de la plongée + bonus.' } }
   ]);
   const VOUCHER_BY_ID = {};
   for (const v of VOUCHERS) VOUCHER_BY_ID[v.id] = v;
@@ -1165,20 +1380,24 @@
     const voucherOrder = priority('vouchers', VOUCHERS.map((v) => v.id)).filter((id) => vouchers.includes(id));
     const jokerOrder = priority('jokers', JOKERS.map((j) => j.id)).filter((id) => jokers.includes(id));
     const jokerRoll = lcg(hashDate(seed + '|joker-roll'));
-    const wantJoker = jokerOrder.length > 0 && ownedJokers.length < MAX_JOKERS && jokerRoll() < 0.30;
-    const jokerCount = wantJoker ? 1 : 0;
-    const voucherCount = Math.min(3 - jokerCount, voucherOrder.length);
+    const rollJoker = jokerRoll() < 0.30;
     const chosen = [];
-    for (let i = 0; i < voucherCount; i += 1) {
-      const id = voucherOrder[i];
-      const row = VOUCHER_BY_ID[id];
-      chosen.push({ kind: 'voucher', id: id, name: label(row.name, locale), desc: shopDesc(row, options), price: row.price, owned: false });
-    }
-    for (let i = 0; i < jokerCount && i < jokerOrder.length; i += 1) {
-      const id = jokerOrder[i];
-      const row = JOKER_BY_ID[id];
-      chosen.push({ kind: 'joker', id: id, name: label(row.name, locale), desc: shopDesc(row, options), price: row.price, owned: false });
-    }
+    const pushOffer = (kind, id) => {
+      const row = kind === 'voucher' ? VOUCHER_BY_ID[id] : JOKER_BY_ID[id];
+      chosen.push({ kind: kind, id: id, name: label(row.name, locale), desc: shopDesc(row, options), price: row.price, owned: false });
+    };
+    /* Every shop guarantees one voucher and one joker in its first two slots.
+       The third slot stays flexible: it follows the existing joker roll when
+       that pool still has another item, otherwise it falls back to the other
+       pool.  Buying an item never reshuffles the remaining displayed offers
+       because each pool keeps its own deterministic priority order. */
+    if (voucherOrder.length > 0) pushOffer('voucher', voucherOrder[0]);
+    if (jokerOrder.length > 0) pushOffer('joker', jokerOrder[0]);
+    const thirdKind = rollJoker
+      ? (jokerOrder.length > 1 ? 'joker' : (voucherOrder.length > 1 ? 'voucher' : ''))
+      : (voucherOrder.length > 1 ? 'voucher' : (jokerOrder.length > 1 ? 'joker' : ''));
+    if (thirdKind === 'voucher') pushOffer('voucher', voucherOrder[1]);
+    else if (thirdKind === 'joker') pushOffer('joker', jokerOrder[1]);
     return chosen.map((offer) => {
       const full = offer.kind === 'joker' && ownedJokers.length >= MAX_JOKERS;
       const poor = round2(state.bucks) < offer.price;
@@ -1287,9 +1506,12 @@
     const answered = fresh ? {} : state.answered;
     const done = Object.keys(answered).filter((id) => answered[id].correct === true).length;
     const closed = !fresh && Object.keys(answered).length >= dayCount;
-    const day = (fresh || cursor === 0)
-      ? dayShelf(today, options.count || dayCount)
-      : classicShelf(today, cursor, options.count || dayCount);
+    const hasOrder = !fresh && validPromptList(state.order, true);
+    const day = hasOrder
+      ? orderShelf(state.order, cursor, options.count || dayCount)
+      : ((fresh || cursor === 0)
+        ? dayShelf(today, options.count || dayCount)
+        : classicShelf(today, cursor, options.count || dayCount));
     const remaining = fresh ? dayCount : Math.max(0, dayCount - Object.keys(answered).length);
     const depth = fresh ? 0 : state.depth;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
@@ -1306,7 +1528,12 @@
     const shopPending = shopMilestone > 0;
     const shopOffers = shopPending ? shopOffersFor(state, today, shopMilestone, options) : [];
     const respirationMs = RESPIRATION_IDS.filter((id) => vouchers.includes(id)).length * 5000;
-    const timerMs = buffs.timerMs + respirationMs;
+    const quickBreathMs = vouchers.includes('quick-breath') ? 3000 : 0;
+    const baseTimerMs = buffs.timerMs + respirationMs + quickBreathMs;
+    const correctCount = fresh ? 0 : state.correct;
+    const steadyBreathMs = jokers.includes('steady-breath')
+      ? Math.max(0, Math.min(correctCount * 500, baseTimerMs)) : 0;
+    const timerMs = baseTimerMs + steadyBreathMs;
     const faucetReady = options.faucetReady === true;
     const nextLevel = level >= MAX_LEVEL ? null : level + 1;
     const next = nextLevel === null ? null : Object.freeze({
@@ -1334,7 +1561,8 @@
       detailedOcean: jokers.includes('detailed-ocean'),
       accessories: Object.freeze({ owned: state.accessories.owned.slice(), equipped: state.accessories.equipped }),
       trails: Object.freeze({ owned: state.trails.owned.slice(), equipped: state.trails.equipped }),
-      timerMs: timerMs, respirationMs: respirationMs, dayPrompts: dayCount
+      timerMs: timerMs, respirationMs: respirationMs, quickBreathMs: quickBreathMs,
+      baseTimerMs: baseTimerMs, steadyBreathMs: steadyBreathMs, dayPrompts: dayCount
     });
   };
   /* Decide one answer.  Nothing is written here: the caller applies the patch
@@ -1363,17 +1591,23 @@
         answerRarity: found, promptRarity: prompt.rarity, timedOut: timedOut,
         weird: weird !== null, weirdScore: weird ? weird.score : 0,
         weirdBand: weird ? weird.band : null, listed: found !== null,
-        depth: depth, crit: crit, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, bucksBalance: state.bucks, answer: typed,
+        depth: depth, crit: crit, ballast: 1, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, bucksBalance: state.bucks, answer: typed,
         promptId: promptId, reason: null, state: state
       };
     }
     const staleDay = state.date !== today;
+    const hadOrder = validPromptList(state.order, true);
     if (staleDay) {
       /* A save from another day: today's dive starts clean, the shelf carries. */
       state.answered = {}; state.date = today;
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
       state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
+      if (hadOrder) {
+        state.order = [];
+        const freshOrder = ensureOrder(state, now, options).state;
+        Object.assign(state, freshOrder);
+      }
     }
     /* The level the krill holds when the answer is given is the one that pays:
        the KP of this answer cannot lift its own XP or gems. */
@@ -1383,7 +1617,10 @@
     const dayCount = buffs.dayPrompts;
     /* Only today's shelf is today's dive: a prompt left over from before
        midnight must not spend a slot of the new day's sea. */
-    if (!classicShelf(today, state.cursor, dayCount).some((p) => p.id === promptId)) return { ok: false, staleDay: staleDay, reason: "that prompt is not on today's shelf" };
+    const shelfNow = validPromptList(state.order, true)
+      ? orderShelf(state.order, state.cursor, dayCount)
+      : classicShelf(today, state.cursor, dayCount);
+    if (!shelfNow.some((p) => p.id === promptId)) return { ok: false, staleDay: staleDay, reason: "that prompt is not on today's shelf" };
     if (state.answered[promptId]) return { ok: false, reason: 'you already dived this one today' };
     if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'all the prompts a day are the dive' };
     const found = answerRarity(prompt.pool, options.locale, typed);
@@ -1398,13 +1635,22 @@
     const jokers = state.jokers;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
     const rankMult = rankMultFor(rankTier);
-    const critPct = vouchers.includes('level-crittingdeeep') ? critPctFor(options.playerLevel) : CRIT_BASE_PCT;
+    let critPct = vouchers.includes('level-crittingdeeep') ? critPctFor(options.playerLevel) : CRIT_BASE_PCT;
+    if (vouchers.includes('critical-current')) critPct = Math.min(100, critPct + 1);
+    if (jokers.includes('lucky-fin')) critPct = Math.min(100, critPct + 1);
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
     if (jokers.includes('rare-is-good') && paidRarity === 'rare') depthMult *= 1.25;
+    if (jokers.includes('deep-diver') && baseDepth >= 500) depthMult *= 1.15;
     if (vouchers.includes('rank-deep')) depthMult *= rankMult;
-    const depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * (crit ? 1.4 : 1));
+    const critMult = vouchers.includes('critical-current') ? 1.6 : 1.4;
+    /* Krilli Bucks are ballast: every buck on hand lightens the Krillion by
+       0.2% of the depth an answer would reach, floored at half depth.  The
+       balance is read before this answer's payout, and wrong/timeout answers
+       still sink 0 m. */
+    const ballast = Math.max(0.5, Math.min(1, 1 - 0.002 * Math.max(0, Number(state.bucks) || 0)));
+    const depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * ballast * (crit ? critMult : 1));
     const isCorrect = paidRarity !== null;
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
@@ -1418,12 +1664,15 @@
     const onceCoins = once ? 100 : 0;
     const treaoceanBucks = vouchers.includes('treaocean') && paidRarity !== null ? 0.05 : 0;
     const faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0);
-    const xp = (paidRarity === null ? 0 : Math.floor(payFor(paidRarity) * xpMult * knowledgeMult)) + onceXp;
+    const voucherXpMult = vouchers.includes('deep-knowledge') ? 1.15 : 1;
+    const xp = (paidRarity === null ? 0 : Math.floor(payFor(paidRarity) * xpMult * knowledgeMult * voucherXpMult)) + onceXp;
     const kpEarn = paidRarity === null ? 0 : kpForAnswer(paidRarity);
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
+    if (typed) nextRec.text = typed.slice(0, 200);
     next.answered[promptId] = nextRec;
+    if (validPromptList(next.order, true)) next.seen = markSeenList(next.seen, [promptId]);
     let totalXp = 0, correct = 0, krillion = 0, best = 0, answers = 0;
     for (const id of Object.keys(next.answered)) {
       const rec = next.answered[id];
@@ -1435,7 +1684,14 @@
       if (rec.depth > best) best = rec.depth;
     }
     const bonus = Math.floor(best * DEPTH_BONUS_PER_METRE * buffs.depthMult);
-    const gems = Math.floor((Math.floor(best * GEM_PER_METRE) + krillion) * gemMult);
+    const gemVoucherMult = vouchers.includes('gem-polisher') ? 1.25 : 1;
+    const gemCollectorGems = jokers.includes('gem-collector') ? correct * 2 : 0;
+    const planktonPearlGems = vouchers.includes('plankton-pearls')
+      ? Object.keys(next.answered).reduce((n, id) => {
+        const rec = next.answered[id];
+        return n + (rec.correct === true && rec.rarity === 'common' ? 1 : 0);
+      }, 0) : 0;
+    const gems = Math.floor((Math.floor(best * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems;
     const kpAfter = kpBefore + kpEarn;
     const levelAfter = levelFor(kpAfter);
     const dayCountAfter = buffsFor(levelAfter).dayPrompts;
@@ -1481,7 +1737,8 @@
     const interest = interestFor(state.bucks);
     const walletMid = round2(state.bucks + treaoceanBucks + onceBucks);
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / 5) : 0;
-    const payout = finished ? baseBucks + interest + gills : 0;
+    const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(best / 500) : 0;
+    const payout = finished ? baseBucks + interest + gills + bucksDividend : 0;
     const totalBucks = round2(walletMid + payout);
     if (finished || treaoceanBucks || onceBucks) {
       patch.bucks = totalBucks;
@@ -1493,9 +1750,10 @@
       rarity: paidRarity || prompt.rarity, answerRarity: found,
       weird: weird !== null, weirdScore: weird ? weird.score : 0,
       weirdBand: weird ? weird.band : null, listed: found !== null,
-      promptRarity: prompt.rarity, depth: depth, crit: crit, bestDepth: best, xp: xp,
-      gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? payout : 0) + treaoceanBucks + onceBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksBalance: totalBucks,
+      promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
+      gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
+      gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
+      bucks: round2((finished ? payout : 0) + treaoceanBucks + onceBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
       seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
@@ -1514,7 +1772,12 @@
   const nextDive = (rawState, now) => {
     const state = normalize(rawState);
     const today = dayKey(now);
+    const hadOrder = validPromptList(state.order, true);
     if (state.date !== today) {
+      if (hadOrder) {
+        const ensured = ensureOrder(state, now).state;
+        return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
+      }
       const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
     }
@@ -1523,6 +1786,20 @@
       return { ok: true, fresh: false, dive: state.dive, cursor: state.cursor, patch: Object.assign({}, state), state: state };
     }
     const dive = state.dive + 1;
+    if (hadOrder) {
+      let cursor = state.cursor + count;
+      let seen = state.seen.slice();
+      let order = state.order.slice();
+      if (cursor >= order.length) {
+        if (seen.length >= PROMPTS.length) seen = [];
+        const built = buildOrder(seen, randomSeed());
+        order = built.order; seen = built.seen; cursor = 0;
+      }
+      const shelf = orderShelf(order, cursor, count);
+      seen = markSeenList(seen, shelf.map((p) => p.id));
+      const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order });
+      return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: normalize(patch), state: normalize(patch) };
+    }
     const cursor = (state.cursor + count) % PROMPTS.length;
     const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
     return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: patch, state: normalize(patch) };
@@ -1590,6 +1867,18 @@
   };
   const buyCosmetic = (rawState, kind, id) => kind === 'accessory' ? buyAccessory(rawState, id) : kind === 'trail' ? buyTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
   const equipCosmetic = (rawState, kind, id) => kind === 'accessory' ? equipAccessory(rawState, id) : kind === 'trail' ? equipTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
+  /* Exchange Krillibucks into main-game coins.  40 Krillibucks = 0.1 coins
+     (0.0025 coins per buck); only multiples of 4 are accepted so the payout
+     lands exactly on cents.  The dive record itself only loses bucks: no new
+     fields, XP/ledger untouched. */
+  const exchange = (rawState, amount) => {
+    if (typeof amount !== 'number' || !Number.isFinite(amount) || !Number.isInteger(amount) || amount <= 0) return { ok: false, reason: 'invalid amount' };
+    const state = normalize(rawState);
+    if (amount > state.bucks) return { ok: false, reason: 'not enough Krillibucks' };
+    const coins = round2(amount / 100);
+    const patch = Object.assign({}, state, { bucks: round2(state.bucks - amount) });
+    return { ok: true, patch: patch, coins: coins, bucks: amount };
+  };
 
   return Object.freeze({
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
@@ -1606,12 +1895,13 @@
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,
-    promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, payFor: payFor,
+    promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, ensureOrder: ensureOrder, orderShelf: orderShelf, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
     skinById: (id) => SKIN_BY_ID[id] || null, accessoryById: (id) => ACCESSORY_BY_ID[id] || null, trailById: (id) => TRAIL_BY_ID[id] || null, paletteFor: paletteFor,
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, nextDive: nextDive, buy: buy, equip: equip,
     buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
+    exchange: exchange,
     empty: EMPTY, label: label, LOCALES: LOCALES
   });
 });

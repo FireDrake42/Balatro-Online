@@ -210,6 +210,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     { id: 'trench', speed: 1.3, en: 'Trench', es: 'Fosa', fr: 'Fosse' }
   ];
   let region = 'reef';
+  let regionSynced = false;
   let oceanScene = null;
   let sceneHost = null;
   let sceneSuspended = false;
@@ -276,6 +277,24 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     return row;
   }
 
+  /* Addendum 21: the Ocean panel wears the same background as the home page
+     (the live computed body background for the active theme), never the sea
+     gradient or the sea+sand canvas. */
+  function homeBackground(node) {
+    try {
+      const cs = window.getComputedStyle(document.body);
+      node.style.backgroundColor = cs.backgroundColor;
+      node.style.backgroundImage = cs.backgroundImage;
+      node.style.backgroundRepeat = cs.backgroundRepeat;
+      node.style.backgroundSize = cs.backgroundSize;
+      node.style.backgroundPosition = cs.backgroundPosition;
+      node.style.backgroundAttachment = cs.backgroundAttachment;
+      node.style.backgroundOrigin = cs.backgroundOrigin;
+      node.style.backgroundClip = cs.backgroundClip;
+      node.style.backgroundBlendMode = cs.backgroundBlendMode;
+    } catch (_) {}
+  }
+
   function paint() {
     if (!overlay) return;
     disposeScene();
@@ -307,23 +326,18 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     panel.appendChild(strip);
 
     const world = worldOf(p), here = world.area === 'ocean';
-    if (here) region = world.region;
+    if (here && !regionSynced) { region = world.region; regionSynced = true; }
     const scene = el('div', 'wm-scene');
     scene.style.setProperty('--wm-accent', area.accent);
     scene.dataset.area = area.id;
     const locked = !unlocked(current, p);
-    if (area.scene) {
-      const water = el('div', 'bo-ocean-backdrop wm-ocean');
-      water.setAttribute('aria-hidden', 'true');
-      scene.appendChild(water);
-    }
+    if (area.scene) homeBackground(scene);
     scene.appendChild(el('h3', 'wm-area', nameOf(area) + (locked ? ' · ' + t('locked') : '')));
     const list = el('div', 'wm-goals');
     for (const g of area.goals) list.appendChild(banner(g, p, area.accent));
     scene.appendChild(list);
     if (area.scene) {
       if (!locked) {
-        mountScene(scene.querySelector('.wm-ocean'));
         const regions = el('div', 'wm-regions');
         regions.setAttribute('aria-label', t('travel'));
         for (const r of REGIONS) {
@@ -394,6 +408,7 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
       return;
     }
     document.body.appendChild(overlay);
+    regionSynced = false;
     paint();
     document.addEventListener('keydown', key);
   }
@@ -497,12 +512,10 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     '.wm-dot[data-locked="true"]{opacity:.4;cursor:not-allowed}',
     '.wm-dot[data-preview="true"]{opacity:.55;cursor:pointer}',
     '.wm-scene{background:#0b1626ee;border:2px solid #2f6ea8;border-radius:8px;padding:12px;position:relative;overflow:hidden}',
-    '.wm-ocean{position:absolute;inset:0;border-radius:6px;pointer-events:none;z-index:0;opacity:.62;background:radial-gradient(ellipse at 18% 0%,#737560 0%,transparent 58%),linear-gradient(167deg,#235e61,#16495e 61%,#253946 88%,#575145)}',
-    '.wm-ocean canvas{position:absolute;inset:0;display:block;width:100%;height:100%;pointer-events:none}',
     '.wm-scene>.wm-area,.wm-scene>.wm-goals,.wm-scene>.wm-regions{position:relative;z-index:1}',
     '.wm-regions{display:flex;gap:6px;margin-top:10px}',
-    '.wm-dive{width:100%;margin-top:8px;min-height:38px;border-color:#2f8a68;color:#9ff0c8;background:#06241f}',
-    '.wm-dive:hover,.wm-dive:focus-visible{border-color:#ffe89a;color:#ffe89a}',
+    '.wm-btn.wm-dive{position:relative;z-index:2;width:100%;margin-top:8px;min-height:38px;border-color:#2f8a68;color:#9ff0c8;background:#06241f}',
+    '.wm-btn.wm-dive:hover,.wm-btn.wm-dive:focus-visible{border-color:#ffe89a;color:#ffe89a}',
     '.wm-region{flex:1;min-height:32px;font-size:12px}',
     '.wm-region[data-current="true"]{border-color:#ffe89a;color:#ffe89a}',
     '.wm-area{margin:0 0 10px;font-size:14px;color:var(--wm-accent)}',
