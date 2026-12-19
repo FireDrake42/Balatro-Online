@@ -4,23 +4,25 @@ BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
  2. i18n-en-US.js
  3. i18n-es.js
  4. i18n-fr.js
- 5. table-app-r172.js
- 6. manual-recovery.html
- 7. originalgames/circuit-weaver.html
- 8. originalgames/crystal-catch.html
- 9. originalgames/dodge-slimes.html
-10. originalgames/dragon-drill.html
-11. originalgames/emerald-clicker.html
-12. originalgames/honey-hop.html
-13. originalgames/idle-dice.html
-14. originalgames/lantern-guard.html
-15. originalgames/money-idle-maker.html
-16. originalgames/mossbound-critters.html
-17. originalgames/prism-stack.html
-18. originalgames/rocket-hit.html
-19. originalgames/snake.html
-20. originalgames/star-harbor.html
-21. version.json
-22. index.html   <-- LAST, ALWAYS
+ 5. krillion-ocean-ui.js
+ 6. krillion-ocean.js
+ 7. table-app-r172.js
+ 8. manual-recovery.html
+ 9. originalgames/circuit-weaver.html
+10. originalgames/crystal-catch.html
+11. originalgames/dodge-slimes.html
+12. originalgames/dragon-drill.html
+13. originalgames/emerald-clicker.html
+14. originalgames/honey-hop.html
+15. originalgames/idle-dice.html
+16. originalgames/lantern-guard.html
+17. originalgames/money-idle-maker.html
+18. originalgames/mossbound-critters.html
+19. originalgames/prism-stack.html
+20. originalgames/rocket-hit.html
+21. originalgames/snake.html
+22. originalgames/star-harbor.html
+23. version.json
+24. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

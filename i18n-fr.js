@@ -4055,7 +4055,7 @@
   "uiC.ranks.veteran": "Vétéran",
   "uiC.ranks.expert": "Expert",
   "uiC.ranks.outstanding": "Radiant",
-  "uiC.ranks.phenomenal": "Éthéré",
+  "uiC.ranks.phenomenal": "Thalassarque",
   "uiC.ranks.legendary": "Légendaire",
   "uiC.ranks.the-greatest": "Le plus grand",
   "uiC.ranks.the-ultimate": "L’Ultime",

@@ -16,7 +16,7 @@
     ['pro','Pro',709],['veteran','Veteran',945],
     ['good-pro','Good Pro',1270],['expert','Expert',1740],
     ['excellent','Excellent',2415],['outstanding','Radiant',3405],
-    ['incredible','Prismatic',4865],['phenomenal','Ethereal',7055],
+    ['incredible','Prismatic',4865],['phenomenal','Thalassarch',7055],
     ['magnificent','Invincible',10380],['legendary','Legendary',15450],
     ['the-greatest','The Greatest',19000],['the-best','THE BEST',23330],
     ['the-very-best','THE VERY BEST',55335],['the-balatrolord','THE BALATROLORD',69300],['the-ultimate','The Ultimate',86870],

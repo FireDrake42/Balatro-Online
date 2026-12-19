@@ -4055,7 +4055,7 @@
   "uiC.ranks.veteran": "Veterano",
   "uiC.ranks.expert": "Experto",
   "uiC.ranks.outstanding": "Radiante",
-  "uiC.ranks.phenomenal": "Etéreo",
+  "uiC.ranks.phenomenal": "Talasarca",
   "uiC.ranks.legendary": "Legendario",
   "uiC.ranks.the-greatest": "El más grande",
   "uiC.ranks.the-ultimate": "El definitivo",
