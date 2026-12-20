@@ -109,7 +109,7 @@
         newDay: 'A new day has risen. Today\u2019s sea is on the shelf.',
         timer: 'Time left', krillion: '1 in a Krillion answers',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Lv {n}', levelBadge: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP',
+        levelTag: 'Krillion Lv {n}', levelBadge: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'Krill Dive unlocks at Player Level 50', interestLine: 'Interest: +0.01 % KP/s', interestPaused: 'Sleeping · interest paused', sleeping: 'Sleeping — tap the Krillion to wake',
         progress: '{a} / {b} KP to Lv {n}', maxLevel: 'Max level', kpTotal: '{n} KP',
         buffs: 'Active buffs',
         buffRate: '+{p}% XP · +{p}% Gems', buffClock: '{n} s clock', buffDepth: 'Depth bonus ×2',
@@ -134,7 +134,33 @@
         reportTitle: 'Krill Dive report',
         reward: 'Rewards', promptsToday: 'Today\u2019s prompts', ruler: 'Depth ruler',
         endPractice: 'End practice', prompt: 'Prompt',
-        diffVeryEasy: 'VERY EASY', diffEasy: 'EASY', diffMedium: 'MEDIUM', diffHard: 'HARD', diffVeryHard: 'VERY HARD', diffKrillion: '1 IN A KRILLION'
+        diffVeryEasy: 'VERY EASY', diffEasy: 'EASY', diffMedium: 'MEDIUM', diffHard: 'HARD', diffVeryHard: 'VERY HARD', diffKrillion: '1 IN A KRILLION',
+        streakLabel: 'Streak', streakChip: '×{mult} streak', streakNext: 'Streak ×{mult}',
+        bossLabel: 'Deep Cut', bossTitle: 'DEEP CUT BOSS', bossNote: 'Boss reward: depth ×2 · KP ×2', bossBadge: 'BOSS',
+        deepEvent: 'Deep-sea event', eventLine: '{name} — {desc}',
+        dailyBonus: 'Daily dive bonus ×2', dailyBonusLine: 'First dive today: Krillibucks ×2 (+{n})',
+        achievementsTitle: 'Krillion achievements', achievementUnlocked: 'Achievement unlocked: {name}', achievementProgress: '{a} / {b}',
+        collection: 'Collection', collectionTitle: 'Krillion Collection', collectionClose: 'Close',
+        collectionAccessories: 'Accessories', collectionFloats: 'Floats', collectionTrails: 'Trails', collectionSkins: 'Skins',
+        collectionOwned: 'Owned', collectionLocked: 'Locked', collectionEquip: 'Equip', collectionEquipped: 'Equipped', collectionBuy: 'Buy · {n}',
+        collectionPreview: 'Preview', collectionFriends: 'Krill friends', collectionEvolution: 'Evolution',
+        collectionNoFriends: 'Reach higher Krillion levels to meet friends.',
+        collectionAchLocked: 'Locked', collectionAchDone: 'Unlocked',
+        friendsTitle: 'Krill friends', friendsLocked: 'Unlocks at Lv {n}', friendUnlock: 'New friend: {name}!',
+        evolutionStage: 'Stage {n}', evolutionNext: 'Next form at Lv {n}',
+        collectionFilter: 'Filter', collectionFilterAll: 'All', collectionFilterSkins: 'Skins', collectionFilterAccessories: 'Accessories',
+        collectionFilterTrails: 'Trails', collectionFilterFriends: 'Friends', collectionFilterAchievements: 'Achievements',
+        collectionOwnedOnly: 'Owned only', collectionCount: '{a} / {b} owned', collectionTryOn: 'Try on',
+        collectionPreviewing: 'Previewing: {name}', collectionResetPreview: 'Equipped', collectionFriendProgress: '{n}%',
+        collectionFriendNext: 'Lv {a} → {b}',
+        collectionSortLabel: 'Sort', collectionSortCatalog: 'Catalog', collectionSortName: 'Name', collectionSortPrice: 'Price', collectionSortOwned: 'Owned',
+        collectionPreviewItem: 'Preview {name}',
+        collectionRecord: 'Dive record', collectionRecordBest: 'Best depth', collectionRecordDives: 'Dives', collectionRecordCorrect: 'Correct answers',
+        collectionRecordBosses: 'Bosses beaten', collectionRecordLevel: 'Krill level', collectionRecordStreak: 'Streak',
+        collectionNext: 'Next: {name} · {price}', collectionNextFriend: 'Next friend: {name} · Lv {level}', collectionNextAch: 'Next achievement: {name} · {a} / {b}',
+        eventToday: '×{n} today',
+        streakPips: 'Streak {n}', eventArt: 'Deep event: {name}', bossCrown: 'Boss',
+        collectionEvents: 'Deep events', collectionEventsCount: '{n} events', todayFinds: 'Finds today', streakMax: 'Max streak'
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
@@ -186,7 +212,7 @@
         newDay: 'Ha amanecido un día nuevo. El mar de hoy está en el estante.',
         timer: 'Tiempo restante', krillion: 'Respuestas 1 entre un Krillón',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Nv {n}', levelBadge: 'Krillón Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP',
+        levelTag: 'Krillion Nv {n}', levelBadge: 'Krillón Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La inmersión de krill se desbloquea en el nivel 50 de jugador', interestLine: 'Interés: +0,01 % KP/s', interestPaused: 'Durmiendo · interés en pausa', sleeping: 'Durmiendo — toca al Krillón para despertarlo',
         progress: '{a} / {b} KP para Nv {n}', maxLevel: 'Nivel máximo', kpTotal: '{n} KP',
         buffs: 'Ventajas activas',
         buffRate: '+{p}% XP · +{p}% Gemas', buffClock: '{n} s de reloj', buffDepth: 'Bonus de profundidad ×2',
@@ -211,7 +237,33 @@
         reportTitle: 'Informe de inmersión Krill',
         reward: 'Recompensas', promptsToday: 'Preguntas de hoy', ruler: 'Regla de profundidad',
         endPractice: 'Terminar Sin fin', prompt: 'Pregunta',
-        diffVeryEasy: 'MUY FÁCIL', diffEasy: 'FÁCIL', diffMedium: 'MEDIA', diffHard: 'DIFÍCIL', diffVeryHard: 'MUY DIFÍCIL', diffKrillion: '1 ENTRE UN KRILLÓN'
+        diffVeryEasy: 'MUY FÁCIL', diffEasy: 'FÁCIL', diffMedium: 'MEDIA', diffHard: 'DIFÍCIL', diffVeryHard: 'MUY DIFÍCIL', diffKrillion: '1 ENTRE UN KRILLÓN',
+        streakLabel: 'Racha', streakChip: 'racha ×{mult}', streakNext: 'Racha ×{mult}',
+        bossLabel: 'Deep Cut', bossTitle: 'JEFE DEEP CUT', bossNote: 'Recompensa de jefe: profundidad ×2 · KP ×2', bossBadge: 'JEFE',
+        deepEvent: 'Evento del fondo marino', eventLine: '{name} — {desc}',
+        dailyBonus: 'Bonus diario de inmersión ×2', dailyBonusLine: 'Primera inmersión de hoy: Krillibucks ×2 (+{n})',
+        achievementsTitle: 'Logros de Krillion', achievementUnlocked: 'Logro desbloqueado: {name}', achievementProgress: '{a} / {b}',
+        collection: 'Colección', collectionTitle: 'Colección de Krillion', collectionClose: 'Cerrar',
+        collectionAccessories: 'Accesorios', collectionFloats: 'Flotadores', collectionTrails: 'Estelas', collectionSkins: 'Pieles',
+        collectionOwned: 'Comprado', collectionLocked: 'Bloqueado', collectionEquip: 'Equipar', collectionEquipped: 'Equipado', collectionBuy: 'Comprar · {n}',
+        collectionPreview: 'Vista previa', collectionFriends: 'Amigos del krill', collectionEvolution: 'Evolución',
+        collectionNoFriends: 'Alcanza niveles más altos de Krillion para conocer amigos.',
+        collectionAchLocked: 'Bloqueado', collectionAchDone: 'Desbloqueado',
+        friendsTitle: 'Amigos del krill', friendsLocked: 'Se desbloquea en Nv {n}', friendUnlock: '¡Nuevo amigo: {name}!',
+        evolutionStage: 'Etapa {n}', evolutionNext: 'Siguiente forma en Nv {n}',
+        collectionFilter: 'Filtrar', collectionFilterAll: 'Todo', collectionFilterSkins: 'Pieles', collectionFilterAccessories: 'Accesorios',
+        collectionFilterTrails: 'Estelas', collectionFilterFriends: 'Amigos', collectionFilterAchievements: 'Logros',
+        collectionOwnedOnly: 'Solo comprados', collectionCount: '{a} / {b} comprados', collectionTryOn: 'Probar',
+        collectionPreviewing: 'Viendo: {name}', collectionResetPreview: 'Equipado', collectionFriendProgress: '{n}%',
+        collectionFriendNext: 'Nv {a} → {b}',
+        collectionSortLabel: 'Ordenar', collectionSortCatalog: 'Catálogo', collectionSortName: 'Nombre', collectionSortPrice: 'Precio', collectionSortOwned: 'Comprados',
+        collectionPreviewItem: 'Vista previa de {name}',
+        collectionRecord: 'Registro de inmersiones', collectionRecordBest: 'Mejor profundidad', collectionRecordDives: 'Inmersiones', collectionRecordCorrect: 'Aciertos',
+        collectionRecordBosses: 'Jefes vencidos', collectionRecordLevel: 'Nivel de Krill', collectionRecordStreak: 'Racha',
+        collectionNext: 'Siguiente: {name} · {price}', collectionNextFriend: 'Próximo amigo: {name} · Nv {level}', collectionNextAch: 'Próximo logro: {name} · {a} / {b}',
+        eventToday: '×{n} hoy',
+        streakPips: 'Racha {n}', eventArt: 'Evento profundo: {name}', bossCrown: 'Jefe',
+        collectionEvents: 'Eventos profundos', collectionEventsCount: '{n} eventos', todayFinds: 'Hallazgos de hoy', streakMax: 'Racha máxima'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
@@ -263,7 +315,7 @@
         newDay: 'Un nouveau jour s’est levé. La mer du jour est sur l’étagère.',
         timer: 'Temps restant', krillion: 'Réponses 1 sur un Krillion',
         rarity: { common: 'Plankton', uncommon: 'Tide', schoolar: 'Scholar', rare: 'Rare', legendary: 'Deep Cut', krillion: '1 in a Krillion' },
-        levelTag: 'Krillion Niv. {n}', levelBadge: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP',
+        levelTag: 'Krillion Niv. {n}', levelBadge: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La plongée de krill se débloque au niveau 50 de joueur', interestLine: 'Intérêts : +0,01 % KP/s', interestPaused: 'Endormi · intérêts en pause', sleeping: 'Endormi — touche le Krillion pour le réveiller',
         progress: '{a} / {b} KP jusqu’au Niv. {n}', maxLevel: 'Niveau max', kpTotal: '{n} KP',
         buffs: 'Bonus actifs',
         buffRate: '+{p}% XP · +{p}% Gemmes', buffClock: '{n} s de chrono', buffDepth: 'Bonus de profondeur ×2',
@@ -288,7 +340,33 @@
         reportTitle: 'Rapport de plongée Krill',
         reward: 'Récompenses', promptsToday: 'Questions du jour', ruler: 'Règle de profondeur',
         endPractice: 'Terminer Sans fin', prompt: 'Question',
-        diffVeryEasy: 'TRÈS FACILE', diffEasy: 'FACILE', diffMedium: 'MOYEN', diffHard: 'DIFFICILE', diffVeryHard: 'TRÈS DIFFICILE', diffKrillion: '1 SUR UN KRILLION'
+        diffVeryEasy: 'TRÈS FACILE', diffEasy: 'FACILE', diffMedium: 'MOYEN', diffHard: 'DIFFICILE', diffVeryHard: 'TRÈS DIFFICILE', diffKrillion: '1 SUR UN KRILLION',
+        streakLabel: 'Série', streakChip: 'série ×{mult}', streakNext: 'Série ×{mult}',
+        bossLabel: 'Deep Cut', bossTitle: 'BOSS DEEP CUT', bossNote: 'Récompense de boss : profondeur ×2 · KP ×2', bossBadge: 'BOSS',
+        deepEvent: 'Événement des profondeurs', eventLine: '{name} — {desc}',
+        dailyBonus: 'Bonus quotidien de plongée ×2', dailyBonusLine: 'Première plongée du jour : Krillibucks ×2 (+{n})',
+        achievementsTitle: 'Succès de Krillion', achievementUnlocked: 'Succès débloqué : {name}', achievementProgress: '{a} / {b}',
+        collection: 'Collection', collectionTitle: 'Collection de Krillion', collectionClose: 'Fermer',
+        collectionAccessories: 'Accessoires', collectionFloats: 'Flotteurs', collectionTrails: 'Traînées', collectionSkins: 'Peaux',
+        collectionOwned: 'Possédé', collectionLocked: 'Verrouillé', collectionEquip: 'Équiper', collectionEquipped: 'Équipé', collectionBuy: 'Acheter · {n}',
+        collectionPreview: 'Aperçu', collectionFriends: 'Amis du krill', collectionEvolution: 'Évolution',
+        collectionNoFriends: 'Atteins des niveaux plus hauts de Krillion pour rencontrer des amis.',
+        collectionAchLocked: 'Verrouillé', collectionAchDone: 'Débloqué',
+        friendsTitle: 'Amis du krill', friendsLocked: 'Se débloque au Niv. {n}', friendUnlock: 'Nouvel ami : {name} !',
+        evolutionStage: 'Étape {n}', evolutionNext: 'Forme suivante au Niv. {n}',
+        collectionFilter: 'Filtrer', collectionFilterAll: 'Tout', collectionFilterSkins: 'Peaux', collectionFilterAccessories: 'Accessoires',
+        collectionFilterTrails: 'Traînées', collectionFilterFriends: 'Amis', collectionFilterAchievements: 'Succès',
+        collectionOwnedOnly: 'Possédés', collectionCount: '{a} / {b} possédés', collectionTryOn: 'Essayer',
+        collectionPreviewing: 'Aperçu : {name}', collectionResetPreview: 'Équipé', collectionFriendProgress: '{n} %',
+        collectionFriendNext: 'Niv. {a} → {b}',
+        collectionSortLabel: 'Trier', collectionSortCatalog: 'Catalogue', collectionSortName: 'Nom', collectionSortPrice: 'Prix', collectionSortOwned: 'Possédés',
+        collectionPreviewItem: 'Aperçu de {name}',
+        collectionRecord: 'Carnet de plongée', collectionRecordBest: 'Meilleure profondeur', collectionRecordDives: 'Plongées', collectionRecordCorrect: 'Bonnes réponses',
+        collectionRecordBosses: 'Boss vaincus', collectionRecordLevel: 'Niveau de Krill', collectionRecordStreak: 'Série',
+        collectionNext: 'Suivant : {name} · {price}', collectionNextFriend: 'Ami suivant : {name} · Nv {level}', collectionNextAch: 'Succès suivant : {name} · {a} / {b}',
+        eventToday: '×{n} aujourd’hui',
+        streakPips: 'Série {n}', eventArt: 'Événement profond : {name}', bossCrown: 'Boss',
+        collectionEvents: 'Événements profonds', collectionEventsCount: '{n} événements', todayFinds: 'Trouvailles du jour', streakMax: 'Série max'
       }
     };
     const lang = () => {
@@ -309,6 +387,32 @@
       return String(key);
     };
     const short = () => (lang() === 'es' ? 'es' : lang() === 'fr' ? 'fr' : 'en');
+    const locPack = (pack) => (pack ? (pack[short()] || pack.en || '') : '');
+    const locName = (obj) => locPack(obj && obj.name);
+    const locDesc = (obj) => locPack(obj && obj.desc);
+    const locPassive = (obj) => locPack(obj && obj.passive);
+    const eventBanner = (ev) => {
+      if (!ev || !ev.type) return null;
+      const info = KO.DEEP_EVENTS && KO.DEEP_EVENTS[ev.type];
+      const box = el('div', 'ko-event-banner');
+      box.dataset.ko = 'deep-event';
+      box.dataset.event = ev.type;
+      const art = el('span', 'ko-event-art ko-event-art-' + ev.type);
+      art.setAttribute('aria-hidden', 'true');
+      art.appendChild(el('i', 'ko-event-px'));
+      box.appendChild(art);
+      box.appendChild(el('span', 'ko-event-text', tf('eventLine', { name: locName(info) || ev.type, desc: locDesc(info) || '' })));
+      return box;
+    };
+    const friendsLine = (friends) => {
+      const on = (Array.isArray(friends) ? friends : []).filter((f) => f.unlocked === true);
+      if (!on.length) return null;
+      const box = el('div', 'ko-friends-line');
+      box.dataset.ko = 'friends-line';
+      box.appendChild(el('span', 'ko-friends-label', t('friendsTitle') + ': '));
+      box.appendChild(el('span', 'ko-friends-names', on.map((f) => locName(f) + ' (' + locPassive(f) + ')').join(' · ')));
+      return box;
+    };
     const num = (v) => {
       const tag = lang() === 'es' ? 'es-ES' : lang() === 'fr' ? 'fr-FR' : 'en-GB';
       const value = Math.round(Number(v) || 0);
@@ -355,6 +459,8 @@
     };
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
+    let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
+    let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog';
     let rulerLastDepth = null, rulerSnapRaf = null;
     let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
@@ -377,6 +483,8 @@
     let lastShare = '', lastReport = '';
     let currentDepth = 0;
     let sceneLevelPrev = null, sceneLevelPopTimer = null;
+    let asleepNow = false, interestTimer = null, wakeTimer = null, lastInputAt = 0;
+    let gateToastEl = null, gateToastTimer = null;
 
     const el = (tag, cls, text) => {
       const n = document.createElement(tag);
@@ -422,17 +530,289 @@
         if (toastEl) toastEl.classList.remove('ko-show');
       }, 1800);
     };
+    const clearAchievementToast = () => {
+      if (achToastTimer !== null) { clearTimeout(achToastTimer); achToastTimer = null; }
+      achievementToast = null;
+      if (achToastEl) {
+        achToastEl.hidden = true;
+        achToastEl.classList.remove('ko-show');
+        achToastEl.textContent = '';
+      }
+    };
+    const queueAchievementToast = (ids) => {
+      const list = (Array.isArray(ids) ? ids : []).filter(Boolean);
+      if (!list.length || !achToastEl) return;
+      const names = list.map((id) => {
+        const a = (KO.ACHIEVEMENTS || []).find((x) => x.id === id);
+        return a ? locName(a) : String(id);
+      });
+      achievementToast = list.slice();
+      achToastEl.dataset.ids = list.join(',');
+      achToastEl.textContent = tf('achievementUnlocked', { name: names.join(' · ') });
+      achToastEl.hidden = false;
+      achToastEl.classList.add('ko-show');
+      if (achToastTimer !== null) clearTimeout(achToastTimer);
+      achToastTimer = setTimeout(() => {
+        achToastTimer = null;
+        if (achToastEl) {
+          achToastEl.hidden = true;
+          achToastEl.classList.remove('ko-show');
+        }
+        achievementToast = null;
+      }, 4200);
+    };
     const motionOK = () => {
       if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return true;
       try { if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return false; } catch (_) {}
       if (document.body && (document.body.classList.contains('reduced-motion') || document.body.classList.contains('motion-off') || document.body.classList.contains('ko-effects-off'))) return false;
       return true;
     };
+    function divePlayerLevel() {
+      const h = host();
+      if (h && typeof h.playerLevel === 'function') {
+        try { const v = Number(h.playerLevel()); if (Number.isFinite(v) && v > 0) return v; } catch (_) {}
+      }
+      try {
+        const app = root.BOApp;
+        if (app && typeof app.getProfile === 'function') {
+          const p = app.getProfile();
+          const v = Number(p && p.progression && p.progression.level);
+          if (Number.isFinite(v) && v > 0) return v;
+        }
+      } catch (_) {}
+      return null;
+    }
+    function showDiveGateToast() {
+      try {
+        ensureStyle();
+        if (gateToastTimer !== null) { clearTimeout(gateToastTimer); gateToastTimer = null; }
+        if (gateToastEl) { try { gateToastEl.remove(); } catch (_) {} gateToastEl = null; }
+        const node = el('div', 'ko-gate-toast', t('levelGate'));
+        node.dataset.ko = 'dive-gate-toast';
+        node.setAttribute('role', 'status');
+        document.body.appendChild(node);
+        node.classList.add('ko-show');
+        gateToastEl = node;
+        gateToastTimer = setTimeout(() => {
+          gateToastTimer = null;
+          if (gateToastEl) { try { gateToastEl.classList.remove('ko-show'); } catch (_) {} }
+          const old = gateToastEl;
+          gateToastEl = null;
+          setTimeout(() => { try { if (old && old.parentNode) old.parentNode.removeChild(old); } catch (_) {} }, 220);
+        }, 2400);
+      } catch (_) {}
+    }
+    const clearWakeAnim = () => {
+      if (wakeTimer !== null) { clearTimeout(wakeTimer); wakeTimer = null; }
+      try {
+        if (ocean && ocean.krill && ocean.krill.root) ocean.krill.root.classList.remove('ko-krillion-wake');
+      } catch (_) {}
+    };
+    function stopInterestWatch() {
+      if (interestTimer !== null) { clearInterval(interestTimer); interestTimer = null; }
+    }
+    function startInterestWatch() {
+      stopInterestWatch();
+      if (typeof setInterval !== 'function') return;
+      interestTimer = setInterval(() => {
+        if (!overlay || free) return;
+        const h = host();
+        if (!h || typeof h.interest !== 'function') return;
+        let res = null;
+        try { res = h.interest(); } catch (_) { return; }
+        if (res && Array.isArray(res.achievements) && res.achievements.length) { try { queueAchievementToast(res.achievements); } catch (_) {} }
+        const wasAsleep = asleepNow;
+        const st = statusNow();
+        if (!st) return;
+        if ((res && res.changed) || (st.asleep === true) !== wasAsleep) paint();
+      }, 1000);
+    }
+    function wakeKrill() {
+      if (!overlay || free) return;
+      const h = host();
+      if (!h || typeof h.activity !== 'function') return;
+      if (!asleepNow) return;
+      let res = null;
+      try { res = h.activity(); } catch (_) { res = null; }
+      if (res && res.ok === false) return;
+      if (res && Array.isArray(res.achievements) && res.achievements.length) { try { queueAchievementToast(res.achievements); } catch (_) {} }
+      asleepNow = false;
+      lastInputAt = Date.now();
+      if (ocean && ocean.krill && ocean.krill.root) {
+        const kr = ocean.krill.root;
+        kr.classList.remove('ko-krillion-sleep');
+        kr.classList.remove('ko-krillion-wake');
+        void kr.offsetWidth;
+        kr.classList.add('ko-krillion-wake');
+        if (wakeTimer !== null) clearTimeout(wakeTimer);
+        wakeTimer = setTimeout(() => {
+          wakeTimer = null;
+          if (ocean && ocean.krill && ocean.krill.root) ocean.krill.root.classList.remove('ko-krillion-wake');
+        }, 520);
+      }
+      paint();
+    }
+    function onKrillTap(e) {
+      if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (!overlay) return;
+      if (!asleepNow) return;
+      wakeKrill();
+    }
+    function onAnyInput(e) {
+      if (!overlay || free || asleepNow) return;
+      try {
+        if (e && e.target && e.target.closest && e.target.closest('[data-ko="krill-hit"],[data-ko="dive-krill"]')) return;
+      } catch (_) {}
+      const now = Date.now();
+      if (now - lastInputAt < 250) return;
+      lastInputAt = now;
+      const h = host();
+      if (h && typeof h.activity === 'function') {
+        try { const res = h.activity(); if (res && Array.isArray(res.achievements) && res.achievements.length) queueAchievementToast(res.achievements); } catch (_) {}
+      }
+    }
+
+    const KP_FX_MS = 950;
+    let kpFx = null, kpFxRaf = null, kpFxLayer = null;
+    let topbarLevelPrev = null, topbarLevelPopTimer = null;
+    function kpFractionOf(st) {
+      if (!st) return null;
+      if (st.next && Number(st.next.span) > 0) return clamp(Number(st.next.have) / Number(st.next.span), 0, 1);
+      if (st.next === null) return 1;
+      return null;
+    }
+    function kpFxNow() {
+      return (typeof performance !== 'undefined' && performance && typeof performance.now === 'function') ? performance.now() : Date.now();
+    }
+    function kpFxEase(t) { return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3); }
+    function kpFxProgress() {
+      if (!kpFx) return 1;
+      return Math.max(0, Math.min(1, (kpFxNow() - kpFx.start) / kpFx.dur));
+    }
+    function kpFxCurrent() {
+      if (!kpFx) return null;
+      return kpFx.from + (kpFx.to - kpFx.from) * kpFxEase(kpFxProgress());
+    }
+    function kpSetFill(node, frac) {
+      if (!node) return;
+      const f = clamp(Number(frac) || 0, 0, 1);
+      node.style.width = (f * 100).toFixed(1) + '%';
+      try { node.dataset.fill = f.toFixed(4); } catch (_) {}
+    }
+    function kpFxCleanup(applyFinal) {
+      if (kpFxRaf !== null) {
+        const cancel = root.cancelAnimationFrame || root.clearTimeout;
+        try { cancel(kpFxRaf); } catch (_) {}
+        kpFxRaf = null;
+      }
+      if (kpFxLayer) { try { kpFxLayer.remove(); } catch (_) {} kpFxLayer = null; }
+      if (kpFx && applyFinal) {
+        kpSetFill(topbarRefs && topbarRefs.fill, kpFx.to);
+        if (ocean && ocean.krill) {
+          kpSetFill(ocean.krill.lvFill, kpFx.to);
+          if (ocean.krill.lv) ocean.krill.lv.dataset.fill = kpFx.to.toFixed(4);
+          if (ocean.krill.lvBar) ocean.krill.lvBar.dataset.fill = kpFx.to.toFixed(4);
+        }
+      }
+      kpFx = null;
+    }
+    function kpOverlayPoint(clientX, clientY) {
+      const r = overlay && overlay.getBoundingClientRect ? overlay.getBoundingClientRect() : { left: 0, top: 0 };
+      return { x: clientX - (r.left || 0), y: clientY - (r.top || 0) };
+    }
+    function kpTargetCenter(node) {
+      if (!node || !node.getBoundingClientRect) return null;
+      const r = node.getBoundingClientRect();
+      if (!(r.width > 0 && r.height > 0)) return null;
+      return kpOverlayPoint(r.left + r.width / 2, r.top + r.height / 2);
+    }
+    function queueKpGainFx(beforeSt, r) {
+      const gain = Math.max(0, Math.floor(Number(r && r.kp) || 0));
+      if (!(gain > 0)) return;
+      kpFxCleanup(true);
+      const afterSt = statusNow();
+      const from = kpFractionOf(beforeSt);
+      const to = kpFractionOf(afterSt);
+      if (from === null || to === null) return;
+      if (!motionOK()) {
+        kpSetFill(topbarRefs && topbarRefs.fill, to);
+        if (ocean && ocean.krill) {
+          kpSetFill(ocean.krill.lvFill, to);
+          if (ocean.krill.lv) ocean.krill.lv.dataset.fill = to.toFixed(4);
+          if (ocean.krill.lvBar) ocean.krill.lvBar.dataset.fill = to.toFixed(4);
+        }
+        return;
+      }
+      if (!overlay || typeof root.requestAnimationFrame !== 'function') return;
+      const levelBefore = Number((beforeSt && beforeSt.level) || r.levelBefore || 1);
+      const levelAfter = Number((afterSt && afterSt.level) || r.levelAfter || levelBefore);
+      const label = tf('kpGain', { n: num(gain) });
+      const layer = el('div', 'ko-kp-fx');
+      layer.dataset.ko = 'kp-fx';
+      layer.setAttribute('aria-hidden', 'true');
+      const source = centerEl && centerEl.getBoundingClientRect ? centerEl.getBoundingClientRect() : null;
+      const src = source && source.width > 0 && source.height > 0
+        ? kpOverlayPoint(source.left + source.width / 2, source.top + Math.min(source.height * 0.45, 180))
+        : { x: (overlay.clientWidth || 360) / 2, y: (overlay.clientHeight || 640) * 0.48 };
+      const targets = [
+        { key: 'topbar', el: topbarRefs && topbarRefs.barTrack },
+        { key: 'badge', el: ocean && ocean.krill && ocean.krill.lvBar }
+      ];
+      const nodes = [];
+      for (const t of targets) {
+        const center = kpTargetCenter(t.el);
+        if (!center) continue;
+        const fly = el('span', 'ko-kp-fly', label);
+        fly.dataset.ko = 'kp-fly';
+        fly.dataset.koTarget = t.key;
+        const plus = el('span', 'ko-kp-plus', label);
+        plus.dataset.ko = 'kp-plus';
+        plus.dataset.koTarget = t.key;
+        layer.appendChild(fly);
+        layer.appendChild(plus);
+        nodes.push({ key: t.key, target: center, fly, plus });
+      }
+      if (!nodes.length) return;
+      overlay.appendChild(layer);
+      kpFxLayer = layer;
+      kpFx = { from, to, gain, levelUp: r.levelUp === true || levelAfter > levelBefore, levelBefore, levelAfter, start: kpFxNow(), dur: KP_FX_MS, nodes, src };
+      const step = () => {
+        if (!kpFx) return;
+        const t = kpFxProgress();
+        const frac = kpFx.from + (kpFx.to - kpFx.from) * kpFxEase(t);
+        kpSetFill(topbarRefs && topbarRefs.fill, frac);
+        if (ocean && ocean.krill) {
+          kpSetFill(ocean.krill.lvFill, frac);
+          if (ocean.krill.lv) ocean.krill.lv.dataset.fill = frac.toFixed(4);
+          if (ocean.krill.lvBar) ocean.krill.lvBar.dataset.fill = frac.toFixed(4);
+        }
+        for (const n of kpFx.nodes) {
+          const e = kpFxEase(t);
+          const x = kpFx.src.x + (n.target.x - kpFx.src.x) * e;
+          const y = kpFx.src.y + (n.target.y - kpFx.src.y) * e - Math.sin(Math.PI * t) * 24;
+          n.fly.style.transform = 'translate3d(' + x.toFixed(2) + 'px,' + y.toFixed(2) + 'px,0) translate(-50%,-50%) scale(' + (0.9 + 0.15 * e).toFixed(3) + ')';
+          n.fly.style.opacity = String(t < 0.72 ? 1 : Math.max(0, 1 - (t - 0.72) / 0.28));
+          const appear = Math.max(0, Math.min(1, (t - 0.34) / 0.16));
+          const fade = 1 - Math.max(0, Math.min(1, (t - 0.64) / 0.36));
+          const rise = 22 * Math.max(0, (t - 0.34) / 0.66);
+          n.plus.style.transform = 'translate3d(' + n.target.x.toFixed(2) + 'px,' + (n.target.y - rise).toFixed(2) + 'px,0) translate(-50%,-50%) scale(' + (0.88 + 0.16 * appear).toFixed(3) + ')';
+          n.plus.style.opacity = String(Math.min(appear, fade));
+        }
+        if (t >= 1) { kpFxCleanup(true); return; }
+        kpFxRaf = root.requestAnimationFrame(step);
+      };
+      kpFxRaf = root.requestAnimationFrame(step);
+    }
 
     function statusNow() {
       const h = host();
       if (!h) return null;
-      try { return h.status(); } catch (_) { return null; }
+      let st = null;
+      try { st = (free && typeof h.peek === 'function') ? h.peek() : h.status(); } catch (_) { return null; }
+      if (st && Array.isArray(st.achievementsNew) && st.achievementsNew.length) {
+        try { queueAchievementToast(st.achievementsNew); } catch (_) {}
+      }
+      return st;
     }
     function ledger() {
       const h = host();
@@ -888,6 +1268,27 @@
       kr.root.dataset.skin = skinId;
       kr.root.dataset.accessory = accId;
       kr.root.dataset.trail = trailId;
+      const level = Math.max(1, Math.floor(Number(state.level) || 1));
+      const evo = (KO.evolutionFor && KO.evolutionFor(level)) || { id: 'base', stage: 1, level: level };
+      kr.root.dataset.evo = evo.id;
+      kr.root.dataset.evoStage = String(evo.stage);
+      const friendList = Array.isArray(state.friends) ? state.friends : (KO.friendsFor ? KO.friendsFor(level) : []);
+      const friendsOn = friendList.filter((f) => f.unlocked === true);
+      kr.root.dataset.friends = String(friendsOn.length);
+      if (ocean.friends && ocean.friends.length) {
+        for (const canvas of ocean.friends) {
+          const id = canvas.dataset.friend;
+          const info = friendList.find((f) => f.id === id);
+          const unlocked = !!(info && info.unlocked === true);
+          canvas.hidden = !unlocked;
+          canvas.dataset.visible = unlocked ? 'true' : 'false';
+          canvas.dataset.level = String(info ? info.level : '');
+        }
+      }
+      if (ocean.friendsBox) {
+        ocean.friendsBox.hidden = friendsOn.length === 0;
+        ocean.friendsBox.dataset.count = String(friendsOn.length);
+      }
       const skin = KO.skinById(skinId) || KO.skinById('krill');
       const acc = KO.accessoryById ? KO.accessoryById(accId) : null;
       const trail = KO.trailById ? KO.trailById(trailId) : null;
@@ -1051,11 +1452,23 @@
       if (accCtx) {
         paintAccessory(accId, (x, y, col) => px(accCtx, ox + x, oy + 2 + y, col), 'front');
       }
-      const level = Math.max(1, Math.floor(Number(state.level) || 1));
+      const asleep = state.asleep === true;
+      asleepNow = asleep;
+      if (kr.root) {
+        kr.root.classList.toggle('ko-krillion-sleep', asleep);
+        kr.root.dataset.sleep = asleep ? 'true' : 'false';
+      }
+      if (kr.zzz) kr.zzz.hidden = !asleep;
+      if (kr.interest) {
+        const interestOn = state.interestUnlocked === true;
+        kr.interest.hidden = !interestOn;
+        kr.interest.textContent = interestOn ? (asleep ? t('interestPaused') : t('interestLine')) : '';
+      }
       const kp = Math.max(0, Number(state.kp) || 0);
       const nextInfo = state.next;
-      const fillFrac = nextInfo && Number(nextInfo.span) > 0
+      let fillFrac = nextInfo && Number(nextInfo.span) > 0
         ? Math.max(0, Math.min(1, Number(nextInfo.have) / Number(nextInfo.span))) : 1;
+      if (kpFx) fillFrac = clamp(kpFxCurrent(), 0, 1);
       if (kr.lv) {
         const hidden = mode === 'shop' || drawerOpen === true;
         kr.lv.hidden = hidden;
@@ -1529,7 +1942,24 @@
       sceneKrill.dataset.skin = 'krill';
       sceneKrill.dataset.accessory = 'none';
       sceneKrill.dataset.trail = 'none';
+      sceneKrill.dataset.evo = 'base';
+      sceneKrill.dataset.evoStage = '1';
       sceneKrill.setAttribute('role', 'img');
+      const sceneEvoAura = el('div', 'ko-evo-aura');
+      sceneEvoAura.dataset.ko = 'evo-aura';
+      sceneEvoAura.setAttribute('aria-hidden', 'true');
+      const sceneEvoGlow = el('div', 'ko-evo-glow');
+      sceneEvoGlow.dataset.ko = 'evo-glow';
+      sceneEvoGlow.setAttribute('aria-hidden', 'true');
+      const sceneEvoCrown = el('div', 'ko-evo-crown');
+      sceneEvoCrown.dataset.ko = 'evo-crown';
+      sceneEvoCrown.setAttribute('aria-hidden', 'true');
+      sceneEvoCrown.appendChild(el('i', 'ko-evo-crown-gem'));
+      const sceneEvoAbyss = el('div', 'ko-evo-abyss');
+      sceneEvoAbyss.dataset.ko = 'evo-abyss';
+      sceneEvoAbyss.setAttribute('aria-hidden', 'true');
+      sceneKrill.appendChild(sceneEvoAura);
+      sceneKrill.appendChild(sceneEvoGlow);
       const sceneTrail = document.createElement('canvas');
       sceneTrail.className = 'ko-scene-trail';
       sceneTrail.dataset.ko = 'dive-trail';
@@ -1559,8 +1989,21 @@
         sceneMouth.appendChild(b);
       }
       sceneKrill.appendChild(sceneTrail);
+      sceneKrill.appendChild(sceneEvoCrown);
+      sceneKrill.appendChild(sceneEvoAbyss);
       sceneKrill.appendChild(sceneBob);
       sceneKrill.appendChild(sceneMouth);
+      const sceneHit = el('div', 'ko-krill-hit');
+      sceneHit.dataset.ko = 'krill-hit';
+      sceneHit.setAttribute('aria-hidden', 'true');
+      sceneHit.addEventListener('pointerdown', onKrillTap);
+      sceneKrill.appendChild(sceneHit);
+      sceneKrill.addEventListener('pointerdown', onKrillTap);
+      const sceneZzz = el('div', 'ko-krill-zzz');
+      sceneZzz.dataset.ko = 'krill-zzz';
+      sceneZzz.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 3; i += 1) sceneZzz.appendChild(el('span', 'ko-zzz z' + (i + 1), i === 0 ? 'Z' : 'z'));
+      sceneKrill.appendChild(sceneZzz);
       const sceneLv = el('div', 'ko-krill-lv');
       sceneLv.dataset.ko = 'krill-level';
       sceneLv.setAttribute('aria-hidden', 'true');
@@ -1571,10 +2014,44 @@
       const sceneKpFill = el('i', 'ko-krill-kpfill');
       sceneKpFill.dataset.ko = 'krill-kpfill';
       sceneKpBar.appendChild(sceneKpFill);
+      const sceneInterest = el('span', 'ko-krill-interest ko-interest-line', '');
+      sceneInterest.dataset.ko = 'scene-interest';
+      sceneInterest.hidden = true;
       sceneLv.appendChild(sceneLvText);
       sceneLv.appendChild(sceneKpBar);
+      sceneLv.appendChild(sceneInterest);
       sceneKrill.appendChild(sceneLv);
+      /* Krill friends (addendum 37): derived from Krillion level, no save
+         fields.  They are canvases created once and toggled by paintSceneKrill. */
+      const friendsBox = el('div', 'ko-friends');
+      friendsBox.dataset.ko = 'krill-friends';
+      friendsBox.setAttribute('aria-hidden', 'true');
+      const friends = [];
+      const addFriend = (id, rows, pal, cls) => {
+        const c = pxCanvas(rows, pal, 'ko-friend ko-friend-' + id + ' ' + cls);
+        c.dataset.ko = 'krill-friend';
+        c.dataset.friend = id;
+        c.dataset.visible = 'false';
+        c.hidden = true;
+        friendsBox.appendChild(c);
+        friends.push(c);
+      };
+      addFriend('fish', SPR.fish, PAL.fish, 'ko-friend-fish');
+      addFriend('shrimp', SPR.shrimp, PAL.shrimp, 'ko-friend-shrimp');
+      addFriend('crab', SPR.crab, PAL.crab, 'ko-friend-crab');
+      addFriend('jelly', SPR.jelly, PAL.jelly, 'ko-friend-jelly');
+      addFriend('turtle', SPR.turtle, PAL.turtle, 'ko-friend-turtle');
+      overlay.appendChild(friendsBox);
       overlay.appendChild(sceneKrill);
+      const sceneEvent = el('div', 'ko-scene-event');
+      sceneEvent.dataset.ko = 'scene-event';
+      sceneEvent.hidden = true;
+      sceneEvent.setAttribute('role', 'img');
+      const sceneEventArt = el('span', 'ko-event-art');
+      const sceneEventPx = el('i', 'ko-event-px');
+      sceneEventArt.appendChild(sceneEventPx);
+      sceneEvent.appendChild(sceneEventArt);
+      overlay.appendChild(sceneEvent);
 
       const vig = el('div', 'ko-vig');
       vig.setAttribute('aria-hidden', 'true');
@@ -1609,8 +2086,9 @@
       overlay.appendChild(sonar);
       overlay.appendChild(pills);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar,
-        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill } };
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar, friendsBox, friends, sceneEvent: { root: sceneEvent, art: sceneEventArt },
+        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest,
+          evo: { aura: sceneEvoAura, glow: sceneEvoGlow, crown: sceneEvoCrown, abyss: sceneEvoAbyss } } };
     }
 
     function buildTopbar() {
@@ -1625,6 +2103,19 @@
       scoreVal.dataset.ko = 'score-value';
       score.appendChild(scoreVal);
       left.appendChild(score);
+      const streakBox = el('div', 'ko-chipbox ko-streak');
+      streakBox.dataset.ko = 'streak-meter';
+      streakBox.dataset.streak = '0';
+      streakBox.dataset.mult = '1';
+      streakBox.appendChild(el('span', 'ko-chip-label', t('streakLabel')));
+      const streakVal = el('b', 'ko-streak-value', '×1');
+      streakVal.dataset.ko = 'streak-value';
+      streakBox.appendChild(streakVal);
+      const streakPips = el('span', 'ko-streak-pips');
+      streakPips.dataset.ko = 'streak-pips';
+      for (let i = 0; i < 6; i += 1) streakPips.appendChild(el('i', 'ko-streak-pip'));
+      streakBox.appendChild(streakPips);
+      left.appendChild(streakBox);
       main.appendChild(left);
 
       const center = el('div', 'ko-top-center');
@@ -1685,7 +2176,7 @@
       bar.appendChild(levelRow);
 
       topbarRefs = {
-        bar, left, score, scoreVal, progress, right, purse, purseVal, bucks, bucksVal,
+        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, progress, right, purse, purseVal, bucks, bucksVal,
         sound, quit, levelRow, lv, barTrack, fill, frac
       };
       sound.addEventListener('click', () => setDiveSound(!diveSoundOn));
@@ -1758,6 +2249,17 @@
       toastEl.dataset.ko = 'toast';
       toastEl.setAttribute('role', 'status');
       panel.appendChild(toastEl);
+      achToastEl = el('div', 'ko-ach-toast');
+      achToastEl.dataset.ko = 'achievement-toast';
+      achToastEl.setAttribute('role', 'status');
+      achToastEl.hidden = true;
+      panel.appendChild(achToastEl);
+      collectionEl = el('div', 'ko-collection');
+      collectionEl.dataset.ko = 'collection-page';
+      collectionEl.setAttribute('role', 'dialog');
+      collectionEl.setAttribute('aria-label', t('collectionTitle'));
+      collectionEl.hidden = true;
+      panel.appendChild(collectionEl);
       overlay.appendChild(panel);
     }
 
@@ -2755,7 +3257,7 @@
       const rulerTop = topbarBottomPx + 6;
       overlay.style.setProperty('--ko-ruler-top', rulerTop + 'px');
       const vh = (window && window.innerHeight) || 800;
-      overlay.classList.toggle('ko-tight', (vh - topbarBottomPx) <= 400);
+      overlay.classList.toggle('ko-tight', (vh - topbarBottomPx) <= 430);
       paintRuler(currentDepth);
       positionPills();
     }
@@ -2828,6 +3330,44 @@
       wrap.appendChild(list);
       body.appendChild(wrap);
     }
+    function todayFindCounts() {
+      const counts = {};
+      for (const type of (KO.DEEP_EVENT_TYPES || [])) counts[type] = 0;
+      const led = ledger();
+      for (const key of Object.keys(led || {})) {
+        const ev = led[key] && led[key].event;
+        if (ev && ev.type && counts[ev.type] !== undefined) counts[ev.type] += 1;
+      }
+      return counts;
+    }
+    function todayFindsEl() {
+      if (!KO.DEEP_EVENT_TYPES || !KO.DEEP_EVENTS) return null;
+      const counts = todayFindCounts();
+      const total = KO.DEEP_EVENT_TYPES.reduce((a, type) => a + (counts[type] || 0), 0);
+      if (!total) return null;
+      const box = el('div', 'ko-event-tally');
+      box.dataset.ko = 'event-tally';
+      box.dataset.total = String(total);
+      box.appendChild(el('b', 'ko-event-tally-title', t('todayFinds')));
+      for (const type of KO.DEEP_EVENT_TYPES) {
+        const n = counts[type] || 0;
+        if (!n) continue;
+        const info = KO.DEEP_EVENTS[type];
+        const name = locName(info) || type;
+        const chip = el('span', 'ko-event-chip');
+        chip.dataset.ko = 'event-tally-item';
+        chip.dataset.event = type;
+        chip.dataset.count = String(n);
+        const art = el('span', 'ko-event-art ko-event-art-' + type);
+        art.appendChild(el('i', 'ko-event-px'));
+        chip.appendChild(art);
+        chip.appendChild(el('span', 'ko-event-chip-name', name));
+        chip.appendChild(el('b', 'ko-event-chip-count', '×' + num(n)));
+        chip.setAttribute('aria-label', name + ' ×' + num(n));
+        box.appendChild(chip);
+      }
+      return box;
+    }
     function entryView(st) {
       const wrap = el('div', 'ko-card ko-entry');
       wrap.dataset.ko = 'entry';
@@ -2847,6 +3387,12 @@
           ? num(st.remaining) + ' ' + t('of') + ' ' + num(st.dayPrompts) + ' · ' + t('today')
           : tf('divesToday', { n: num(st.divesToday || 0) });
       wrap.appendChild(el('p', 'ko-closed', line));
+      if (st.dailyBonusAvailable) {
+        const bonus = el('p', 'ko-soft ko-daily-bonus', t('dailyBonus'));
+        bonus.dataset.ko = 'daily-bonus-entry';
+        bonus.dataset.available = 'true';
+        wrap.appendChild(bonus);
+      }
       const stats = el('div', 'ko-stats');
       const stat = (label, value) => {
         const d = el('div', 'ko-stat');
@@ -2860,6 +3406,8 @@
       stat(t('bucks'), fmtBucks(st.bucks || 0));
       stat(t('kp'), num(st.kp));
       wrap.appendChild(stats);
+      const finds = todayFindsEl();
+      if (finds) wrap.appendChild(finds);
       wrap.appendChild(el('p', 'ko-soft', t('classicNote')));
       wrap.appendChild(el('p', 'ko-soft', t('unlimited')));
       if (!st.shopUnlocked) {
@@ -2872,6 +3420,7 @@
       row.appendChild(button(t('classic'), classicKey, 'ko-primary', () => startDay()));
       row.appendChild(button(t('endless'), 'free', '', () => startFree()));
       row.appendChild(button(t('shop'), 'open-shop', '', () => { drawerOpen = true; paint(); }));
+      row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
       wrap.appendChild(row);
       return wrap;
     }
@@ -2885,6 +3434,12 @@
       wrap.dataset.air = free ? String(air) : '';
       wrap.dataset.clock = clockStarted ? 'running' : 'idle';
       wrap.dataset.clockStarted = clockStarted ? 'true' : 'false';
+      const promptList = (st && Array.isArray(st.prompts)) ? st.prompts : [];
+      const promptPos = promptList.findIndex((p) => p.id === current.id) + 1;
+      const bossNow = !free && promptPos > 0 && promptPos === Number((st && st.bossPromptNo) || 7);
+      wrap.dataset.boss = bossNow ? 'true' : 'false';
+      wrap.dataset.promptNo = String(promptPos);
+      if (bossNow) wrap.classList.add('ko-boss');
       const head = el('div', 'ko-ask-head');
       const diff = el('div', 'ko-diff', t(difficultyFor(current)));
       diff.dataset.ko = 'difficulty';
@@ -2897,11 +3452,29 @@
       dep.dataset.depth = String(Math.round(currentDepth));
       head.appendChild(dep);
       wrap.appendChild(head);
+      if (bossNow) {
+        const boss = el('div', 'ko-boss-banner');
+        const crown = el('span', 'ko-boss-crown');
+        crown.dataset.ko = 'boss-crown';
+        crown.setAttribute('aria-hidden', 'true');
+        crown.appendChild(el('i', 'ko-boss-crown-px'));
+        boss.appendChild(crown);
+        boss.dataset.ko = 'boss-prompt';
+        boss.dataset.boss = 'deep-cut';
+        boss.appendChild(el('b', 'ko-boss-title', t('bossTitle')));
+        boss.appendChild(el('span', 'ko-boss-label', t('bossLabel')));
+        boss.appendChild(el('span', 'ko-boss-note', t('bossNote')));
+        wrap.appendChild(boss);
+      }
+      const evBanner = lastEvent ? eventBanner(lastEvent) : null;
+      if (evBanner) wrap.appendChild(evBanner);
       const prompt = el('div', 'ko-prompt', KO.label(current, short()));
       prompt.dataset.ko = 'prompt';
       wrap.appendChild(prompt);
       wrap.appendChild(el('p', 'ko-weirder', t('weirder')));
       wrap.appendChild(el('p', 'ko-hint', t('hint')));
+      const frLine = !free ? friendsLine(st && st.friends) : null;
+      if (frLine) wrap.appendChild(frLine);
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
       if (ballastNote) {
         const bn = el('p', 'ko-ballast-note', ballastNote);
@@ -2934,7 +3507,7 @@
             clock.appendChild(seg);
             segs.push(seg);
           }
-          const numEl = el('b', 'ko-clock-num', String(Math.ceil(((st && st.timerMs) || KO.TIMER_MS) / 1000)));
+          const numEl = el('b', 'ko-clock-num', String(Math.ceil(((st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS) / 1000)));
           clock.appendChild(numEl);
           clockRefs = { clock, num: numEl, segs };
           row.appendChild(clock);
@@ -3104,6 +3677,8 @@
         if (air <= 0) wrap.appendChild(el('p', 'ko-verdict-out', t('outOfAir')));
       }
       if (v.promptText) wrap.appendChild(el('p', 'ko-soft', v.promptText));
+      const evBanner = lastEvent ? eventBanner(lastEvent) : null;
+      if (evBanner) wrap.appendChild(evBanner);
       const vBallast = ballastNote || ballastNoteFor(v.result);
       if (vBallast) {
         const bn = el('p', 'ko-verdict-note ko-ballast-note', vBallast);
@@ -3148,6 +3723,23 @@
         }
       }
       wrap.appendChild(rewards);
+      if (!free && (c.dailyBonus || Number(c.bonusBucks) > 0)) {
+        const bonus = el('p', 'ko-daily-bonus ko-daily-bonus-end', tf('dailyBonusLine', { n: fmtBucks(c.bonusBucks || 0) }));
+        bonus.dataset.ko = 'daily-bonus';
+        bonus.dataset.bonus = String(Number(c.bonusBucks) || 0);
+        wrap.appendChild(bonus);
+      }
+      const evBanner = lastEvent ? eventBanner(lastEvent) : null;
+      if (evBanner) wrap.appendChild(evBanner);
+      if (!free && Array.isArray(c.achievements) && c.achievements.length) {
+        const names = c.achievements.map((id) => {
+          const a = (KO.ACHIEVEMENTS || []).find((x) => x.id === id);
+          return a ? locName(a) : id;
+        });
+        const achLine = el('p', 'ko-ach-line', t('achievementsTitle') + ': ' + names.join(' · '));
+        achLine.dataset.ko = 'achievements-unlocked';
+        wrap.appendChild(achLine);
+      }
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
       if (ballastNote) {
         const bn = el('p', 'ko-ballast-note', ballastNote);
@@ -3301,6 +3893,7 @@
       wrap.appendChild(grid);
       wrap.appendChild(shopActiveSection(st));
       const actions = el('div', 'ko-shop-actions');
+      actions.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
       actions.appendChild(button(t('shopContinue'), 'shop-continue', 'ko-primary', () => act('continueShop')));
       wrap.appendChild(actions);
       return wrap;
@@ -3313,6 +3906,7 @@
       drawerEl.textContent = '';
       const head = el('div', 'ko-drawer-head');
       head.appendChild(el('h3', 'ko-title', t('title')));
+      head.appendChild(button(t('collection'), 'open-collection', '', () => { drawerOpen = false; collectionOpen = true; paint(); }));
       const close = button('×', 'drawer-close', 'ko-icon-btn', () => { drawerOpen = false; paint(); });
       close.setAttribute('aria-label', t('close'));
       head.appendChild(close);
@@ -3346,6 +3940,16 @@
       }
       const buffList = activeBuffs(st);
       if (buffList.length) lv.appendChild(el('span', 'ko-buffs', t('buffs') + ': ' + buffList.join(' · ')));
+      if (st.interestUnlocked) {
+        const il = el('span', 'ko-interest-line', st.asleep === true ? t('interestPaused') : t('interestLine'));
+        il.dataset.ko = 'interest-line';
+        lv.appendChild(il);
+      }
+      if (st.asleep === true) {
+        const sl = el('span', 'ko-interest-line ko-sleep-state', t('sleeping'));
+        sl.dataset.ko = 'sleep-state';
+        lv.appendChild(sl);
+      }
       drawerEl.appendChild(lv);
 
       reqView(drawerEl, st);
@@ -3578,6 +4182,344 @@
       paint();
     }
 
+    function collectionItemCard(kind, item, state, st, skinEq, accEq) {
+      const owned = item.price === 0 || (Array.isArray(state.owned) && state.owned.indexOf(item.id) >= 0);
+      const worn = state.equipped === item.id;
+      const currency = kind === 'skin' ? 'gems' : 'bucks';
+      const have = currency === 'gems' ? (Number(st.gems) || 0) : (Number(st.bucks) || 0);
+      const card = el('div', 'ko-skin-card ko-collection-card');
+      card.dataset.ko = 'collection-card';
+      card.dataset.kind = kind;
+      card.dataset.id = item.id;
+      card.dataset.owned = owned ? 'true' : 'false';
+      card.dataset.worn = worn ? 'true' : 'false';
+      card.dataset.locked = owned ? 'false' : 'true';
+      card.dataset.price = String(item.price || 0);
+      card.dataset.currency = currency;
+      const face = el('div', 'ko-skin-face ko-collection-face');
+      if (kind === 'skin') paintKrill(face, 2, item.id, accEq);
+      else if (kind === 'accessory') paintKrill(face, 2, skinEq, item.id);
+      else {
+        paintKrill(face, 2, skinEq, accEq);
+        const sw = el('i', 'ko-trail-face ko-collection-trail-face');
+        sw.dataset.trail = item.id;
+        face.appendChild(sw);
+      }
+      card.appendChild(face);
+      card.appendChild(el('div', 'ko-skin-name', locName(item)));
+      const pv = button(t('collectionTryOn'), 'collection-preview-item', collectionPreview && collectionPreview.kind === kind && collectionPreview.id === item.id ? 'ko-filter-on' : '', () => { collectionPreview = { kind: kind, id: item.id }; paint(); });
+      pv.dataset.kind = kind;
+      pv.dataset.id = item.id;
+      pv.setAttribute('aria-label', tf('collectionPreviewItem', { name: locName(item) }));
+      card.appendChild(pv);
+      if (worn) {
+        const eq = el('span', 'ko-skin-state ko-collection-state', t('collectionEquipped'));
+        eq.dataset.ko = 'collection-equipped';
+        card.appendChild(eq);
+      } else if (owned) {
+        const eq = button(t('collectionEquip'), 'collection-equip', '', () => act(kind === 'skin' ? 'equip' : kind === 'accessory' ? 'equipAccessory' : 'equipTrail', item.id));
+        eq.dataset.kind = kind;
+        eq.dataset.id = item.id;
+        card.appendChild(eq);
+      } else {
+        const price = el('span', 'ko-skin-price', num(item.price || 0));
+        price.dataset.ko = 'collection-price';
+        card.appendChild(price);
+        if (have >= (Number(item.price) || 0)) {
+          const buy = button(tf('collectionBuy', { n: num(item.price || 0) }), 'collection-buy', 'ko-primary', () => act(kind === 'skin' ? 'buy' : kind === 'accessory' ? 'buyAccessory' : 'buyTrail', item.id));
+          buy.dataset.kind = kind;
+          buy.dataset.id = item.id;
+          card.appendChild(buy);
+        } else {
+          card.appendChild(el('span', 'ko-skin-state ko-soft', t(currency === 'gems' ? 'cant' : 'cantBucks')));
+        }
+      }
+      return card;
+    }
+
+    function renderCollection(st) {
+      if (!collectionEl) return;
+      if (!collectionOpen) { collectionEl.hidden = true; collectionEl.textContent = ''; return; }
+      const safe = st || {};
+      const skinEq = (safe.skins && safe.skins.equipped) || 'krill';
+      const accEq = (safe.accessories && safe.accessories.equipped) || 'none';
+      const trailEq = (safe.trails && safe.trails.equipped) || 'none';
+      let pvSkin = skinEq, pvAcc = accEq, pvTrail = trailEq, pvItem = null, pvKind = null;
+      if (collectionPreview) {
+        const k = collectionPreview.kind, id = collectionPreview.id;
+        const list = k === 'skin' ? KO.SKINS : k === 'accessory' ? KO.ACCESSORIES : k === 'trail' ? KO.TRAILS : [];
+        const hit = (list || []).find((x) => x.id === id);
+        if (hit) {
+          pvItem = hit; pvKind = k;
+          if (k === 'skin') pvSkin = hit.id;
+          else if (k === 'accessory') pvAcc = hit.id;
+          else pvTrail = hit.id;
+        }
+      }
+      collectionEl.hidden = false;
+      collectionEl.textContent = '';
+      const head = el('div', 'ko-collection-head');
+      head.appendChild(el('h3', 'ko-title', t('collectionTitle')));
+      const close = button('×', 'collection-close', 'ko-icon-btn', () => { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; paint(); });
+      close.setAttribute('aria-label', t('collectionClose'));
+      head.appendChild(close);
+      collectionEl.appendChild(head);
+      const filters = el('div', 'ko-collection-filters');
+      filters.dataset.ko = 'collection-filters';
+      filters.appendChild(el('span', 'ko-collection-filter-label', t('collectionFilter')));
+      for (const row of [['all', 'collectionFilterAll'], ['skins', 'collectionFilterSkins'], ['accessories', 'collectionFilterAccessories'], ['trails', 'collectionFilterTrails'], ['friends', 'collectionFilterFriends'], ['achievements', 'collectionFilterAchievements']]) {
+        const b = button(t(row[1]), 'collection-filter', collectionFilter === row[0] ? 'ko-filter-on' : '', () => { collectionFilter = row[0]; paint(); });
+        b.dataset.filter = row[0];
+        b.setAttribute('aria-pressed', collectionFilter === row[0] ? 'true' : 'false');
+        filters.appendChild(b);
+      }
+      const ownBtn = button(t('collectionOwnedOnly'), 'collection-owned-only', collectionOwnedOnly ? 'ko-filter-on' : '', () => { collectionOwnedOnly = !collectionOwnedOnly; paint(); });
+      ownBtn.dataset.on = collectionOwnedOnly ? 'true' : 'false';
+      ownBtn.setAttribute('aria-pressed', collectionOwnedOnly ? 'true' : 'false');
+      filters.appendChild(ownBtn);
+      collectionEl.appendChild(filters);
+      const sorts = el('div', 'ko-collection-filters ko-collection-sorts');
+      sorts.dataset.ko = 'collection-sorts';
+      sorts.appendChild(el('span', 'ko-collection-filter-label', t('collectionSortLabel')));
+      for (const row of [['catalog', 'collectionSortCatalog'], ['name', 'collectionSortName'], ['price', 'collectionSortPrice'], ['owned', 'collectionSortOwned']]) {
+        const b = button(t(row[1]), 'collection-sort', collectionSort === row[0] ? 'ko-filter-on' : '', () => { collectionSort = row[0]; paint(); });
+        b.dataset.sort = row[0];
+        b.setAttribute('aria-pressed', collectionSort === row[0] ? 'true' : 'false');
+        sorts.appendChild(b);
+      }
+      collectionEl.appendChild(sorts);
+      const body = el('div', 'ko-collection-body');
+      const preview = el('div', 'ko-collection-preview');
+      preview.dataset.ko = 'collection-preview';
+      preview.dataset.previewKind = pvKind || '';
+      preview.dataset.previewId = pvItem ? pvItem.id : '';
+      const art = el('div', 'ko-collection-art');
+      paintKrill(art, 5, pvSkin, pvAcc);
+      if (pvTrail !== 'none') {
+        const sw = el('i', 'ko-trail-face ko-collection-prev-trail');
+        sw.dataset.trail = pvTrail;
+        art.appendChild(sw);
+      }
+      preview.appendChild(art);
+      const info = el('div', 'ko-collection-info');
+      const evo = safe.evolution || (KO.evolutionFor ? KO.evolutionFor(safe.level || 1) : null);
+      if (evo) {
+        const evoLine = el('b', 'ko-collection-evo', t('collectionEvolution') + ': ' + locName(evo) + ' · ' + tf('evolutionStage', { n: num(evo.stage) }) + ' · ' + tf('levelTag', { n: num(safe.level || 1) }));
+        evoLine.dataset.ko = 'collection-evolution';
+        evoLine.dataset.evo = evo.id;
+        info.appendChild(evoLine);
+      }
+      const frLine = friendsLine(safe.friends);
+      if (frLine) info.appendChild(frLine);
+      const wallet = el('span', 'ko-soft', t('gems') + ': ' + num(safe.gems || 0) + ' · ' + t('bucks') + ': ' + fmtBucks(safe.bucks || 0));
+      wallet.dataset.ko = 'collection-wallet';
+      info.appendChild(wallet);
+      if (pvItem) {
+        const pvLine = el('b', 'ko-collection-prev-label', tf('collectionPreviewing', { name: locName(pvItem) }));
+        pvLine.dataset.ko = 'collection-preview-label';
+        pvLine.dataset.previewKind = pvKind;
+        pvLine.dataset.previewId = pvItem.id;
+        info.appendChild(pvLine);
+        info.appendChild(button(t('collectionResetPreview'), 'collection-preview-reset', '', () => { collectionPreview = null; paint(); }));
+      }
+      preview.appendChild(info);
+      body.appendChild(preview);
+
+      const ownedIn = (list, stateObj) => (list || []).filter((it) => it.price === 0 || (stateObj && Array.isArray(stateObj.owned) && stateObj.owned.indexOf(it.id) >= 0)).length;
+      const isOwned = (it, stateObj) => it.price === 0 || (stateObj && Array.isArray(stateObj.owned) && stateObj.owned.indexOf(it.id) >= 0);
+      const sortItems = (list, stateObj) => {
+        const arr = (list || []).slice();
+        if (collectionSort === 'catalog') return arr;
+        const loc = lang();
+        const byName = (a, b) => String(locName(a)).localeCompare(String(locName(b)), loc === 'fr' ? 'fr' : loc === 'es' ? 'es' : 'en', { sensitivity: 'base' }) || String(a.id).localeCompare(String(b.id));
+        if (collectionSort === 'name') return arr.sort(byName);
+        if (collectionSort === 'price') return arr.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0) || byName(a, b));
+        if (collectionSort === 'owned') return arr.sort((a, b) => (isOwned(b, stateObj) ? 1 : 0) - (isOwned(a, stateObj) ? 1 : 0) || (Number(a.price) || 0) - (Number(b.price) || 0) || byName(a, b));
+        return arr;
+      };
+      const nextLocked = (list, stateObj) => {
+        const locked = (list || []).filter((it) => !isOwned(it, stateObj));
+        if (!locked.length) return null;
+        return locked.slice().sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0) || String(a.id).localeCompare(String(b.id)))[0];
+      };
+      const addNext = (grid, text, kind) => {
+        if (!text || collectionOwnedOnly) return;
+        const hint = el('div', 'ko-collection-next', text);
+        hint.dataset.ko = 'collection-next';
+        hint.dataset.kind = kind;
+        grid.parentNode.insertBefore(hint, grid);
+      };
+      const life = safe.lifetime || {};
+      const rec = el('div', 'ko-collection-record');
+      rec.dataset.ko = 'collection-record';
+      const recBest = Math.round(Number(life.best) || 0);
+      const recDives = Math.max(0, Math.floor(Number(life.dives) || 0));
+      const recCorrect = Math.max(0, Math.floor(Number(life.correct) || 0));
+      const recBosses = Math.max(0, Math.floor(Number(life.bosses) || 0));
+      const recLevel = Math.max(1, Math.floor(Number(safe.level) || 1));
+      const recStreak = Math.max(0, Math.floor(Number(safe.streak) || 0));
+      rec.dataset.best = String(recBest); rec.dataset.dives = String(recDives); rec.dataset.correct = String(recCorrect);
+      rec.dataset.bosses = String(recBosses); rec.dataset.level = String(recLevel); rec.dataset.streak = String(recStreak);
+      rec.appendChild(el('b', 'ko-record-title', t('collectionRecord')));
+      const recRow = (key, label, val) => {
+        const s = el('span', 'ko-record-item', label + ': ' + val);
+        s.dataset.ko = 'collection-record-item';
+        s.dataset.key = key;
+        rec.appendChild(s);
+      };
+      recRow('best', t('collectionRecordBest'), num(recBest) + 'm');
+      recRow('dives', t('collectionRecordDives'), num(recDives));
+      recRow('correct', t('collectionRecordCorrect'), num(recCorrect));
+      recRow('bosses', t('collectionRecordBosses'), num(recBosses));
+      recRow('level', t('collectionRecordLevel'), tf('levelTag', { n: num(recLevel) }));
+      recRow('streak', t('collectionRecordStreak'), num(recStreak));
+      body.appendChild(rec);
+      const section = (title, key, owned, total) => {
+        const wrap = el('div', 'ko-collection-section');
+        wrap.dataset.ko = 'collection-' + key;
+        wrap.hidden = collectionFilter !== 'all' && collectionFilter !== key;
+        wrap.appendChild(el('h4', 'ko-reqs-title', title));
+        const count = el('span', 'ko-collection-count', tf('collectionCount', { a: num(owned), b: num(total) }));
+        count.dataset.ko = 'collection-section-count';
+        count.dataset.section = key;
+        wrap.appendChild(count);
+        const grid = el('div', 'ko-collection-grid');
+        wrap.appendChild(grid);
+        body.appendChild(wrap);
+        return grid;
+      };
+
+      const friendList = Array.isArray(safe.friends) ? safe.friends : (KO.friendsFor ? KO.friendsFor(safe.level || 1) : []);
+      const friendProg = KO.friendProgressFor ? KO.friendProgressFor(safe.level || 1) : [];
+      const friendPct = {};
+      for (const fp of friendProg) friendPct[fp.id] = fp.progressPct;
+      const friendGrid = section(t('collectionFriends'), 'friends', friendList.filter((f) => f.unlocked).length, friendList.length);
+      for (const f of friendList) {
+        const card = el('div', 'ko-friend-card ko-collection-friend');
+        card.dataset.ko = 'collection-friend';
+        card.dataset.friend = f.id;
+        card.dataset.level = String(f.level);
+        card.dataset.unlocked = f.unlocked ? 'true' : 'false';
+        card.appendChild(el('b', 'ko-friend-name', locName(f)));
+        card.appendChild(el('span', 'ko-friend-passive', locPassive(f)));
+        card.appendChild(el('span', 'ko-friend-state', f.unlocked ? t('collectionOwned') : tf('friendsLocked', { n: num(f.level) })));
+        const pct = friendPct[f.id] !== undefined ? friendPct[f.id] : (f.unlocked ? 100 : 0);
+        const pRow = el('div', 'ko-friend-progress');
+        pRow.dataset.ko = 'friend-progress';
+        pRow.dataset.friend = f.id;
+        pRow.dataset.pct = String(pct);
+        const pTrack = el('div', 'ko-friend-track');
+        const pFill = el('i', 'ko-friend-fill');
+        pFill.style.width = pct + '%';
+        pTrack.appendChild(pFill);
+        pRow.appendChild(pTrack);
+        pRow.appendChild(el('span', 'ko-friend-pct', tf('collectionFriendProgress', { n: num(pct) })));
+        card.appendChild(pRow);
+        friendGrid.appendChild(card);
+      }
+      const nextFriend = friendList.find((f) => !f.unlocked);
+      if (nextFriend) addNext(friendGrid, tf('collectionNextFriend', { name: locName(nextFriend), level: num(nextFriend.level) }), 'friend');
+
+      const skinsState = safe.skins || { owned: [], equipped: 'krill' };
+      const accState = safe.accessories || { owned: [], equipped: 'none' };
+      const trailState = safe.trails || { owned: [], equipped: 'none' };
+      const skinGrid = section(t('collectionSkins'), 'skins', ownedIn(KO.SKINS, skinsState), (KO.SKINS || []).length);
+      for (const item of sortItems(KO.SKINS, skinsState)) {
+        const owned = item.price === 0 || (Array.isArray(skinsState.owned) && skinsState.owned.indexOf(item.id) >= 0);
+        if (!collectionOwnedOnly || owned) skinGrid.appendChild(collectionItemCard('skin', item, skinsState, safe, skinEq, accEq));
+      }
+      const nextSkin = nextLocked(KO.SKINS, skinsState);
+      if (nextSkin) addNext(skinGrid, tf('collectionNext', { name: locName(nextSkin), price: num(nextSkin.price) + ' ' + t('gems') }), 'skin');
+      const accGrid = section(t('collectionAccessories'), 'accessories', ownedIn(KO.ACCESSORIES, accState), (KO.ACCESSORIES || []).length);
+      for (const item of sortItems(KO.ACCESSORIES, accState)) {
+        const owned = item.price === 0 || (Array.isArray(accState.owned) && accState.owned.indexOf(item.id) >= 0);
+        if (!collectionOwnedOnly || owned) accGrid.appendChild(collectionItemCard('accessory', item, accState, safe, skinEq, accEq));
+      }
+      const nextAcc = nextLocked(KO.ACCESSORIES, accState);
+      if (nextAcc) addNext(accGrid, tf('collectionNext', { name: locName(nextAcc), price: num(nextAcc.price) + ' ' + t('bucks') }), 'accessory');
+      const trailGrid = section(t('collectionTrails'), 'trails', ownedIn(KO.TRAILS, trailState), (KO.TRAILS || []).length);
+      for (const item of sortItems(KO.TRAILS, trailState)) {
+        const owned = item.price === 0 || (Array.isArray(trailState.owned) && trailState.owned.indexOf(item.id) >= 0);
+        if (!collectionOwnedOnly || owned) trailGrid.appendChild(collectionItemCard('trail', item, trailState, safe, skinEq, accEq));
+      }
+      const nextTrail = nextLocked(KO.TRAILS, trailState);
+      if (nextTrail) addNext(trailGrid, tf('collectionNext', { name: locName(nextTrail), price: num(nextTrail.price) + ' ' + t('bucks') }), 'trail');
+
+      const got = Array.isArray(safe.achievements) ? safe.achievements : [];
+      const achProg = KO.achievementProgress ? KO.achievementProgress(safe) : [];
+      const progById = {};
+      for (const ap of achProg) progById[ap.id] = ap;
+      const achGrid = section(t('achievementsTitle'), 'achievements', got.length, (KO.ACHIEVEMENTS || []).length);
+      for (const a of (KO.ACHIEVEMENTS || [])) {
+        const isUnlocked = got.indexOf(a.id) >= 0;
+        if (collectionOwnedOnly && !isUnlocked) continue;
+        const card = el('div', 'ko-ach-card ko-collection-ach');
+        card.dataset.ko = 'collection-achievement';
+        card.dataset.id = a.id;
+        card.dataset.unlocked = isUnlocked ? 'true' : 'false';
+        card.appendChild(el('b', 'ko-ach-name', locName(a)));
+        card.appendChild(el('span', 'ko-ach-desc', locDesc(a)));
+        card.appendChild(el('span', 'ko-ach-state', isUnlocked ? t('collectionAchDone') : t('collectionAchLocked')));
+        const ap = progById[a.id] || { value: isUnlocked ? a.goal : 0, goal: a.goal, pct: isUnlocked ? 100 : 0 };
+        const pRow = el('div', 'ko-ach-progress');
+        pRow.dataset.ko = 'achievement-progress';
+        pRow.dataset.id = a.id;
+        pRow.dataset.pct = String(ap.pct);
+        const pTrack = el('div', 'ko-ach-track');
+        const pFill = el('i', 'ko-ach-fill');
+        pFill.style.width = ap.pct + '%';
+        pTrack.appendChild(pFill);
+        pRow.appendChild(pTrack);
+        pRow.appendChild(el('span', 'ko-ach-pct', tf('achievementProgress', { a: num(ap.value), b: num(ap.goal) })));
+        card.appendChild(pRow);
+        achGrid.appendChild(card);
+      }
+      let nextAch = null;
+      for (const a of (KO.ACHIEVEMENTS || [])) {
+        if (got.indexOf(a.id) >= 0) continue;
+        const ap = progById[a.id] || { value: 0, goal: a.goal, pct: 0 };
+        if (!nextAch || ap.pct > nextAch.ap.pct) nextAch = { a: a, ap: ap };
+      }
+      if (nextAch) addNext(achGrid, tf('collectionNextAch', { name: locName(nextAch.a), a: num(nextAch.ap.value), b: num(nextAch.ap.goal) }), 'achievement');
+
+      const evWrap = el('div', 'ko-collection-section ko-collection-events');
+      evWrap.dataset.ko = 'collection-events';
+      evWrap.hidden = !(collectionFilter === 'all' || collectionFilter === 'achievements') || collectionOwnedOnly;
+      evWrap.appendChild(el('h4', 'ko-reqs-title', t('collectionEvents')));
+      const evCount = el('span', 'ko-collection-count', tf('collectionEventsCount', { n: num((KO.DEEP_EVENT_TYPES || []).length) }));
+      evCount.dataset.ko = 'collection-section-count';
+      evCount.dataset.section = 'events';
+      evWrap.appendChild(evCount);
+      const evGrid = el('div', 'ko-collection-grid');
+      const findCounts = todayFindCounts();
+      for (const type of (KO.DEEP_EVENT_TYPES || [])) {
+        const info = KO.DEEP_EVENTS && KO.DEEP_EVENTS[type];
+        if (!info) continue;
+        const card = el('div', 'ko-event-card');
+        card.dataset.ko = 'collection-event';
+        card.dataset.event = type;
+        const art = el('span', 'ko-event-art ko-event-art-' + type);
+        art.appendChild(el('i', 'ko-event-px'));
+        card.appendChild(art);
+        const txt = el('span', 'ko-event-copy');
+        txt.appendChild(el('b', 'ko-event-name', locName(info) || type));
+        txt.appendChild(el('span', 'ko-event-desc', locDesc(info) || ''));
+        const fc = Number(findCounts[type]) || 0;
+        if (fc > 0) {
+          const badge = el('span', 'ko-event-today', tf('eventToday', { n: num(fc) }));
+          badge.dataset.ko = 'collection-event-today';
+          badge.dataset.event = type;
+          badge.dataset.count = String(fc);
+          txt.appendChild(badge);
+        }
+        card.appendChild(txt);
+        evGrid.appendChild(card);
+      }
+      evWrap.appendChild(evGrid);
+      body.appendChild(evWrap);
+      collectionEl.appendChild(body);
+    }
+
     /* --- prompt flow -------------------------------------------------------- */
     function paintTopbar(st, depth) {
       if (!topbarRefs) return;
@@ -3600,8 +4542,41 @@
       topbarRefs.bucksVal.textContent = fmtBucks(stSafe.bucks || 0);
       topbarRefs.bucks.setAttribute('aria-label', t('bucks') + ': ' + fmtBucks(stSafe.bucks || 0));
       topbarRefs.bucks.dataset.bucks = String(Math.round((Number(stSafe.bucks) || 0) * 100) / 100);
+      if (topbarRefs.streak) {
+        const streakN = Math.max(0, Math.floor(Number(stSafe.streak) || 0));
+        const mult = Number(stSafe.streakMult) || (KO.streakMultFor ? KO.streakMultFor(streakN) : 1);
+        const multText = '×' + (Math.round(mult * 10) / 10).toFixed(1).replace(/\.0$/, '');
+        topbarRefs.streak.hidden = false;
+        topbarRefs.streak.dataset.streak = String(streakN);
+        topbarRefs.streak.dataset.mult = String(Math.round(mult * 100) / 100);
+        const streakMax = streakN >= 6;
+        topbarRefs.streak.classList.toggle('ko-streak-max', streakMax);
+        topbarRefs.streak.dataset.max = String(streakMax);
+        if (topbarRefs.streakVal) topbarRefs.streakVal.textContent = multText;
+        if (topbarRefs.streakPips) {
+          const lit = Math.min(6, streakN);
+          topbarRefs.streakPips.dataset.streak = String(streakN);
+          topbarRefs.streakPips.dataset.lit = String(lit);
+          topbarRefs.streakPips.dataset.max = String(streakMax);
+          topbarRefs.streakPips.setAttribute('aria-label', streakMax ? tf('streakPips', { n: num(streakN) }) + ' · ' + t('streakMax') : tf('streakPips', { n: num(streakN) }));
+          const dots = topbarRefs.streakPips.children;
+          for (let i = 0; i < dots.length; i += 1) dots[i].classList.toggle('ko-on', i < lit);
+        }
+      }
       paintSound();
       topbarRefs.lv.textContent = t('levelShort') + num(stSafe.level || 1);
+      const levelNow = Math.max(1, Math.floor(Number(stSafe.level) || 1));
+      if (topbarLevelPrev !== null && levelNow > topbarLevelPrev && motionOK()) {
+        topbarRefs.lv.classList.remove('ko-kp-level-pop');
+        void topbarRefs.lv.offsetWidth;
+        topbarRefs.lv.classList.add('ko-kp-level-pop');
+        if (topbarLevelPopTimer !== null) clearTimeout(topbarLevelPopTimer);
+        topbarLevelPopTimer = setTimeout(() => {
+          topbarLevelPopTimer = null;
+          if (topbarRefs && topbarRefs.lv) topbarRefs.lv.classList.remove('ko-kp-level-pop');
+        }, 600);
+      }
+      topbarLevelPrev = levelNow;
       if (stSafe.next) {
         const pct = 100 * clamp(stSafe.next.have / Math.max(1, stSafe.next.span), 0, 1);
         topbarRefs.fill.style.width = pct.toFixed(1) + '%';
@@ -3617,6 +4592,11 @@
         topbarRefs.barTrack.setAttribute('aria-valuenow', String(stSafe.kp));
         topbarRefs.barTrack.setAttribute('aria-label', t('maxLevel') + ' · ' + num(stSafe.kp) + ' ' + t('kp'));
         topbarRefs.frac.textContent = num(stSafe.kp) + ' ' + t('kp');
+      }
+      if (kpFx) {
+        const frac = clamp(kpFxCurrent(), 0, 1);
+        topbarRefs.fill.style.width = (frac * 100).toFixed(1) + '%';
+        topbarRefs.fill.dataset.fill = frac.toFixed(4);
       }
       topbarRefs.levelRow.dataset.level = String(stSafe.level || 1);
       topbarRefs.levelRow.dataset.kp = String(stSafe.kp || 0);
@@ -3652,7 +4632,7 @@
       if (!current) return;
       const st = statusNow();
       clockPrompt = current.id;
-      clockTotal = (st && st.timerMs) || KO.TIMER_MS;
+      clockTotal = (st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS;
       clockEnd = Date.now() + clockTotal;
       paintClock();
       ticker = setInterval(paintClock, 200);
@@ -3707,6 +4687,7 @@
     function openModes() {
       stopClock(); stopSink(); stopVerdict(); sink = null; verdict = null;
       mode = 'entry'; free = false; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
+      lastEvent = null;
       paint();
     }
     function startDay() {
@@ -3728,16 +4709,21 @@
       closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false;
       air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
+      lastEvent = null; clearAchievementToast();
       nextDailyPrompt();
     }
     function startFree() {
-      if (!statusNow()) return;
+      const h = host();
+      let stFree = null;
+      try { stFree = h ? (typeof h.peek === 'function' ? h.peek() : h.status()) : null; } catch (_) { stFree = null; }
+      if (!stFree) return;
       free = true; freeDepth = 0; freeCount = 0; runDepth = 0;
       divePrompts = []; diveAnswered = {};
       queue = KO.unlimitedOrder(); qpos = 0;
       accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null;
       clockStarted = false; air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
+      lastEvent = null; clearAchievementToast();
       nextFreePrompt();
     }
     function recordAnswer(r, text, timedOut) {
@@ -3786,6 +4772,8 @@
       const id = current.id;
       levelNote = null;
       ballastNote = null;
+      lastEvent = null;
+      const beforeKp = free ? null : statusNow();
       const h = host();
       if (!h) { if (auto) { passNow(true); return; } showToast(t('noHost')); return; }
       let r = null;
@@ -3801,6 +4789,8 @@
       accepted.add(key);
       refusedMsg = null;
       stopClock();
+      if (!free && r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
+      if (!free && Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       const ans = recordAnswer(r, text, false);
       playDiveCue('answer', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (free) {
@@ -3811,6 +4801,7 @@
           ans.airGain = air - before;
         }
       }
+      if (!free && Number(r.kp) > 0) queueKpGainFx(beforeKp, r);
       if (ans.depth > 0) {
         beginSink(r, ans, false);
       } else {
@@ -3824,6 +4815,7 @@
       const promptText = KO.label(current, short());
       levelNote = null;
       ballastNote = null;
+      lastEvent = null;
       const h = host();
       let r = null;
       stopClock();
@@ -3841,6 +4833,8 @@
         if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; paint(); return; }
         levelNote = levelNoteFor(r);
         ballastNote = ballastNoteFor(r);
+        if (r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
+        if (Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       }
       const ans = recordAnswer(r, '', true);
       playDiveCue('answer', { ratio: depthRatio(currentDepth) });
@@ -3981,6 +4975,23 @@
       if (typeof setInterval !== 'function') return;
       speedTimer = setInterval(() => { try { applyOceanSpeed(); } catch (_) {} }, 250);
     }
+    function paintSceneEvent(ev) {
+      if (!ocean || !ocean.sceneEvent) return;
+      const box = ocean.sceneEvent.root;
+      const art = ocean.sceneEvent.art;
+      const info = ev && ev.type && KO.DEEP_EVENTS && KO.DEEP_EVENTS[ev.type];
+      if (!ev || !ev.type || !info) {
+        box.hidden = true;
+        box.removeAttribute('data-event');
+        art.className = 'ko-event-art';
+        art.removeAttribute('aria-label');
+        return;
+      }
+      box.hidden = false;
+      box.dataset.event = ev.type;
+      art.className = 'ko-event-art ko-event-art-' + ev.type;
+      art.setAttribute('aria-label', tf('eventArt', { name: locName(info) || ev.type }));
+    }
     function paint() {
       if (!overlay) return;
       const st = statusNow();
@@ -3992,6 +5003,7 @@
       paintSea(depth, st || safe);
       applyOceanSpeed();
       paintSceneKrill(st || safe);
+      paintSceneEvent(lastEvent);
       paintTopbar(st || safe, depth);
       paintFaucetCorner(st || safe);
       paintRuler(depth);
@@ -4010,6 +5022,7 @@
         }
       }
       renderDrawer(st || safe);
+      renderCollection(st || safe);
       applyMusic(depth);
       layout();
       paintPills();
@@ -4029,12 +5042,14 @@
     }
     function onKey(e) {
       if (e.key === 'Escape') {
-        if (drawerOpen) { drawerOpen = false; paint(); }
+        if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; paint(); }
+        else if (drawerOpen) { drawerOpen = false; paint(); }
         else dispose();
       }
     }
     function dispose() {
-      stopClock(); stopSink(); stopVerdict(); stopSpeedWatch();
+      stopClock(); stopSink(); stopVerdict(); stopSpeedWatch(); stopInterestWatch(); clearWakeAnim();
+      clearAchievementToast();
       if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
       if (layoutRaf !== null) { const cancel = root.cancelAnimationFrame || clearTimeout; try { cancel(layoutRaf); } catch (_) {} layoutRaf = null; }
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
@@ -4043,11 +5058,15 @@
       }
       if (overlay) {
         try { document.removeEventListener('keydown', onKey); } catch (_) {}
+        try { document.removeEventListener('pointerdown', onAnyInput, true); } catch (_) {}
+        try { document.removeEventListener('keydown', onAnyInput, true); } catch (_) {}
+        try { document.removeEventListener('touchstart', onAnyInput, true); } catch (_) {}
+        try { document.removeEventListener('wheel', onAnyInput, true); } catch (_) {}
       }
       restoreAudio();
       const had = !!overlay;
       if (overlay) { try { overlay.remove(); } catch (_) {} }
-      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null;
+      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; achToastEl = null; collectionEl = null;
       seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
       seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
       rulerLastDepth = null;
@@ -4056,14 +5075,21 @@
       clearShopCache();
       sceneLevelPrev = null;
       if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
+      kpFxCleanup(false);
+      topbarLevelPrev = null;
+      if (topbarLevelPopTimer !== null) { clearTimeout(topbarLevelPopTimer); topbarLevelPopTimer = null; }
+      asleepNow = false; lastInputAt = 0;
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
+      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; lastEvent = null;
       if (document.body) document.body.classList.remove('ko-dive-open');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
       if (had) { try { window.BOWorldMap?.resumeScene?.(); } catch (_) {} }
     }
     function open() {
       if (overlay) { dispose(); return false; }
+      const lvGate = divePlayerLevel();
+      if (lvGate !== null && lvGate < 50) { showDiveGateToast(); return false; }
       if (!statusNow()) return false;
       ensureStyle();
       diveAudioSession += 1;
@@ -4081,6 +5107,7 @@
       rulerLastDepth = null;
       buildOcean();
       buildStage();
+      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; lastEvent = null; clearAchievementToast();
       document.body.appendChild(overlay);
       if (HUD_ABOVE_DIVE) document.body.classList.add('ko-dive-open');
       applyOceanSpeed();
@@ -4095,7 +5122,16 @@
       clearShopCache();
       sceneLevelPrev = null;
       if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
+      kpFxCleanup(false);
+      topbarLevelPrev = null;
+      if (topbarLevelPopTimer !== null) { clearTimeout(topbarLevelPopTimer); topbarLevelPopTimer = null; }
+      clearWakeAnim();
+      asleepNow = false; lastInputAt = Date.now();
       document.addEventListener('keydown', onKey);
+      document.addEventListener('pointerdown', onAnyInput, true);
+      document.addEventListener('keydown', onAnyInput, true);
+      document.addEventListener('touchstart', onAnyInput, true);
+      document.addEventListener('wheel', onAnyInput, true);
       if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
       if (typeof ResizeObserver === 'function' && HUD_ABOVE_DIVE) {
         try {
@@ -4112,6 +5148,7 @@
       if (st0 && st0.shopPending) { closing = null; enterShop(st0); paint(); }
       else if (!closed0) startDay();
       playDiveCue('splash', { ratio: depthRatio(currentDepth) });
+      startInterestWatch();
       return true;
     }
 
@@ -4231,6 +5268,8 @@
       'body.ko-dive-open #level-hud{z-index:2147483200!important}',
       'body.ko-dive-open #rank-hud{z-index:2147483200!important}',
       'body.ko-dive-open .topbar{position:relative;z-index:2147483200!important}',
+      'body.ko-dive-open .topbar{pointer-events:none}',
+      'body.ko-dive-open .topbar button,body.ko-dive-open .topbar a,body.ko-dive-open .topbar input,body.ko-dive-open .topbar select,body.ko-dive-open .topbar [role="button"]{pointer-events:auto}',
       'body.ko-dive-open #passive-earnings-stack,body.ko-dive-open .topbar>.passive-xp-button{display:none!important}',
       /* sea: hard pixel bands + dither, never a smooth gradient */
       '.ko-sea{position:absolute;inset:0;z-index:0;overflow:hidden}',
@@ -4345,6 +5384,13 @@
       '.ko-tight .ko-summary-row{padding:1px 4px;font-size:10px}',
       '.ko-tight .ko-end-buttons{margin-top:3px;gap:5px}',
       '.ko-tight .ko-end-buttons .ko-btn{min-height:28px;padding:3px 10px;font-size:11px}',
+      '.ko-tight .ko-summary-total{margin:0 0 2px;font-size:12px}',
+      '.ko-tight .ko-summary-progress{margin:1px 0 2px}',
+      '.ko-tight .ko-reward-note{font-size:9px}',
+      '.ko-tight .ko-daily-bonus,.ko-tight .ko-ach-line,.ko-tight .ko-levelup,.ko-tight .ko-ballast-note{margin:1px 0;font-size:9px;line-height:11px}',
+      '.ko-tight .ko-summary-list{gap:1px;margin:2px 0}',
+      '.ko-tight .ko-summary-row{padding:0 4px;line-height:1.2}',
+      '.ko-tight .ko-end-buttons .ko-btn{min-height:26px;padding:2px 9px;font-size:10px}',
       '.ko-title{margin:0 0 4px;font-size:16px;line-height:1.2;color:#fff}',
       '.ko-sub{margin:0 0 6px;font-size:11px;line-height:1.35;color:#bfe6f7}',
       '.ko-diff{font-size:10px;letter-spacing:1.6px;color:#ffe89a;margin:0 0 4px}',
@@ -4415,6 +5461,10 @@
       '.ko-summary-answer{color:#8ff0d8;max-width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.ko-summary-meta{color:#ffe89a;white-space:nowrap}',
       '.ko-end-buttons{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:8px}',
+      '.ko-end{display:flex;flex-direction:column;overflow:hidden}',
+      '.ko-end>*{flex:0 0 auto}',
+      '.ko-end .ko-summary-list{flex:1 1 auto;min-height:0;overflow:auto}',
+      '.ko-end .ko-end-buttons{flex:0 0 auto;position:sticky;bottom:0;background:#04121f;z-index:1}',
       '.ko-end-buttons .ko-btn{min-height:38px;padding:6px 14px;font-size:12px}',
       /* gear + drawer (folded-away shelf, level, reqs, skins) */
       '.ko-gear-btn{position:absolute;left:max(8px,env(safe-area-inset-left));bottom:max(12px,env(safe-area-inset-bottom));z-index:6;pointer-events:auto;width:34px;height:38px;padding:0;font-size:16px;background:#041826e6}',
@@ -4522,9 +5572,18 @@
       '.ko-krill-kpbar{width:68px;height:5px;border:1px solid #2f6ea8;background:#02131f;overflow:hidden}',
       '.ko-krill-kpfill{display:block;height:100%;width:0;background:#7fe7ff}',
       '@keyframes ko-krill-lv-pop{0%{transform:translateX(-50%) scale(1)}35%{transform:translateX(-50%) scale(1.18)}100%{transform:translateX(-50%) scale(1)}}',
-      '.ko-krill-lv.ko-krill-lv-pop{animation:ko-krill-lv-pop .45s steps(4) both}',
+      '.ko-krill-lv.ko-krill-lv-pop{animation:ko-krill-lv-pop calc(0.45s * var(--ko-dur,1)) steps(4) both}',
       'body.reduced-motion .ko-krill-lv.ko-krill-lv-pop,body.motion-off .ko-krill-lv.ko-krill-lv-pop,body.ko-effects-off .ko-krill-lv.ko-krill-lv-pop{animation:none!important}',
       '@media (prefers-reduced-motion: reduce){.ko-krill-lv.ko-krill-lv-pop{animation:none!important}}',
+      '.ko-kp-fx{position:absolute;inset:0;z-index:6;pointer-events:none;overflow:hidden}',
+      '.ko-kp-fly,.ko-kp-plus{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-size:11px;line-height:1;font-weight:700;color:#ffe89a;text-shadow:0 1px 0 #03121f,0 0 6px #7fe7ff88;will-change:transform,opacity}',
+      '.ko-kp-plus{color:#7fe7ff}',
+      '@keyframes ko-topbar-lv-pop{0%{transform:scale(1)}35%{transform:scale(1.22)}100%{transform:scale(1)}}',
+      '.ko-lv.ko-kp-level-pop{animation:ko-topbar-lv-pop calc(0.45s * var(--ko-dur,1)) steps(4) both}',
+      'body.reduced-motion .ko-lv.ko-kp-level-pop,body.motion-off .ko-lv.ko-kp-level-pop,body.ko-effects-off .ko-lv.ko-kp-level-pop{animation:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-lv.ko-kp-level-pop{animation:none!important}}',
+      'body.reduced-motion .ko-kp-fx,body.motion-off .ko-kp-fx,body.ko-effects-off .ko-kp-fx{display:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-kp-fx{display:none!important}}',
       '.ko-buck-icon{color:#ffe14d}',
       '.ko-reward-note{display:block;width:100%;color:#9fc4e0;font-size:10px}',
       '.ko-crit-note{margin:4px 0 0;color:#ffe14d;font-size:11px;letter-spacing:1px}',
@@ -4554,6 +5613,187 @@
       '@media (max-width: 620px){.ko-overlay{--ko-ruler-w:60px}.ko-center{left:max(46px,env(safe-area-inset-left));right:66px}.ko-ruler{width:60px}.ko-ruler-label{right:16px}.ko-topbar-main{grid-template-columns:auto 1fr auto;gap:6px}.ko-chipbox{padding:4px 7px;font-size:10px}.ko-prompt{font-size:17px}}',
       '@media (max-height: 480px){.ko-card{padding:6px 8px}.ko-weirder{display:none}.ko-prompt{font-size:15px}.ko-summary-list{max-height:26vh}}'
       ,'@media (max-height: 820px){.ko-summary-list{max-height:19vh}}'
+      ,'.ko-krill-hit{position:absolute;left:8%;top:14%;width:84%;height:60%;z-index:3;pointer-events:auto;cursor:pointer;background:transparent}'
+      ,'.ko-krill-zzz{position:absolute;left:86%;top:-6%;z-index:5;pointer-events:none;color:#d9f7ff;font-weight:800;font-size:10px;line-height:1;text-shadow:0 1px 0 #03121f,0 0 6px #7fe7ff99;display:none}'
+      ,'.ko-scene-krill.ko-krillion-sleep .ko-krill-zzz{display:block}'
+      ,'.ko-krill-zzz .ko-zzz{position:absolute;left:0;top:0;opacity:.9}'
+      ,'.ko-krill-zzz .z2{left:7px;top:-7px;font-size:8px;opacity:.75}'
+      ,'.ko-krill-zzz .z3{left:12px;top:-13px;font-size:6px;opacity:.55}'
+      ,'@keyframes ko-zzz-float{0%{transform:translate(0,4px);opacity:.25}45%{opacity:.95}100%{transform:translate(5px,-10px);opacity:0}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-krillion-sleep .ko-krill-zzz .ko-zzz{animation:ko-zzz-float calc(2.4s * var(--ko-dur,1)) steps(6) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-krillion-sleep .ko-krill-zzz .z2{animation-delay:calc(.5s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-krillion-sleep .ko-krill-zzz .z3{animation-delay:calc(1s * var(--ko-dur,1))}}'
+      ,'.ko-scene-krill.ko-krillion-sleep .ko-krill-bob{animation-duration:calc(5.6s * var(--ko-dur,1))}'
+      ,'.ko-scene-krill.ko-krillion-sleep .ko-mouth-bubble{animation-play-state:paused!important;opacity:.25}'
+      ,'.ko-scene-krill.ko-krillion-sleep .ko-scene-trail{animation-play-state:paused!important;opacity:.55}'
+      ,'.ko-scene-krill.ko-krillion-sleep .ko-eye{transform:scaleY(.12);opacity:.8;filter:brightness(.25)}'
+      ,'@keyframes ko-krill-wake{0%{transform:translateY(2px) scale(1)}40%{transform:translateY(-5px) scale(1.04)}100%{transform:translateY(0) scale(1)}}'
+      ,'.ko-scene-krill.ko-krillion-wake{animation:ko-krill-wake calc(.45s * var(--ko-dur,1)) steps(4) both}'
+      ,'body.reduced-motion .ko-scene-krill.ko-krillion-wake,body.motion-off .ko-scene-krill.ko-krillion-wake,body.ko-effects-off .ko-scene-krill.ko-krillion-wake{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-scene-krill.ko-krillion-wake{animation:none!important}.ko-krillion-sleep .ko-krill-zzz .ko-zzz{animation:none!important}}'
+      ,'body.reduced-motion .ko-scene-krill.ko-krillion-sleep .ko-krill-zzz .ko-zzz,body.motion-off .ko-scene-krill.ko-krillion-sleep .ko-krill-zzz .ko-zzz,body.ko-effects-off .ko-scene-krill.ko-krillion-sleep .ko-krill-zzz .ko-zzz{animation:none!important}'
+      ,'.ko-gate-toast{position:fixed;left:50%;top:18%;transform:translate(-50%,-8px);z-index:2147483600;max-width:min(90vw,420px);padding:9px 14px;border:2px solid #ffe89a;border-radius:6px;background:#04121f;color:#ffe89a;font:700 13px/1.35 ui-monospace,SFMono-Regular,Menlo,monospace;text-align:center;box-shadow:0 8px 24px #000a;opacity:0;transition:opacity .18s,transform .18s;pointer-events:none}'
+      ,'.ko-gate-toast.ko-show{opacity:1;transform:translate(-50%,0)}'
+      ,'.ko-interest-line{display:block;color:#9fc4e0;font-size:9px;line-height:12px;letter-spacing:.2px}'
+      ,'.ko-krill-interest{font-size:7px;line-height:9px;letter-spacing:0;color:#9fc4e0;font-weight:600}'
+      ,'.ko-krill-interest[hidden]{display:none}'
+      ,'.ko-sleep-state{color:#ffe89a}'
+      ,'.ko-evo-aura,.ko-evo-glow,.ko-evo-crown,.ko-evo-abyss{position:absolute;pointer-events:none;image-rendering:pixelated}'
+      ,'.ko-evo-aura{inset:-12%;z-index:0;border-radius:50%;background:rgba(255,224,102,.12);box-shadow:0 0 0 5px rgba(255,224,102,.22),0 0 0 11px rgba(255,224,102,.10);opacity:0}'
+      ,'.ko-evo-glow{inset:-16%;z-index:0;border-radius:50%;background:rgba(127,231,255,.14);box-shadow:0 0 0 6px rgba(127,231,255,.24),0 0 0 13px rgba(127,231,255,.11);opacity:0}'
+      ,'.ko-evo-crown{left:50%;top:-8%;width:18%;height:16%;z-index:1;transform:translateX(-50%);display:none}'
+      ,'.ko-evo-crown::before{content:"";position:absolute;inset:0;background:#ffd45c;clip-path:polygon(0 100%,0 38%,22% 68%,50% 0,78% 68%,100% 38%,100% 100%);box-shadow:0 0 0 1px #7a5307}'
+      ,'.ko-evo-crown-gem{position:absolute;left:50%;top:46%;width:22%;height:22%;transform:translateX(-50%);background:#7fe7ff;box-shadow:0 0 0 1px #164a6b}'
+      ,'.ko-evo-abyss{inset:-8%;z-index:0;border-radius:46%;background:rgba(30,0,60,.55);box-shadow:0 0 0 5px rgba(255,79,216,.24),0 0 0 11px rgba(30,0,60,.30);opacity:0}'
+      ,'.ko-scene-krill[data-evo="crowned"] .ko-evo-crown,.ko-scene-krill[data-evo="aura"] .ko-evo-crown,.ko-scene-krill[data-evo="glow"] .ko-evo-crown,.ko-scene-krill[data-evo="abyssal"] .ko-evo-crown{display:block}'
+      ,'.ko-scene-krill[data-evo="aura"] .ko-evo-aura,.ko-scene-krill[data-evo="glow"] .ko-evo-aura,.ko-scene-krill[data-evo="abyssal"] .ko-evo-aura{opacity:.8}'
+      ,'.ko-scene-krill[data-evo="glow"] .ko-evo-glow,.ko-scene-krill[data-evo="abyssal"] .ko-evo-glow{opacity:.8}'
+      ,'.ko-scene-krill[data-evo="abyssal"] .ko-evo-abyss{opacity:.9}'
+      ,'@keyframes ko-evo-pulse{0%{opacity:.45}100%{opacity:.95}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="aura"] .ko-evo-aura,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="glow"] .ko-evo-glow,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="abyssal"] .ko-evo-glow,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="abyssal"] .ko-evo-abyss{animation:ko-evo-pulse calc(1.8s * var(--ko-dur,1)) steps(4) infinite alternate}}'
+      ,'body.reduced-motion .ko-evo-aura,body.reduced-motion .ko-evo-glow,body.reduced-motion .ko-evo-abyss,body.motion-off .ko-evo-aura,body.motion-off .ko-evo-glow,body.motion-off .ko-evo-abyss,body.ko-effects-off .ko-evo-aura,body.ko-effects-off .ko-evo-glow,body.ko-effects-off .ko-evo-abyss{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-evo-aura,.ko-evo-glow,.ko-evo-abyss{animation:none!important}}'
+      ,'.ko-friends{position:absolute;right:clamp(78px,15vw,240px);top:33vh;width:clamp(128px,15vw,180px);height:120px;z-index:2;pointer-events:none}'
+      ,'.ko-friends[hidden]{display:none}'
+      ,'.ko-friend{position:absolute;width:34px;height:34px;image-rendering:pixelated;pointer-events:none}'
+      ,'.ko-friend[hidden]{display:none}'
+      ,'.ko-friend-fish{left:-22%;top:34%}'
+      ,'.ko-friend-shrimp{left:-10%;top:68%}'
+      ,'.ko-friend-crab{left:18%;top:84%}'
+      ,'.ko-friend-jelly{left:72%;top:-8%}'
+      ,'.ko-friend-turtle{left:84%;top:56%}'
+      ,'@keyframes ko-friend-swim{from{transform:translateY(-3px)}to{transform:translateY(3px)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend{animation:ko-friend-swim calc(2.2s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-shrimp{animation-delay:calc(.3s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-crab{animation-delay:calc(.6s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-jelly{animation-delay:calc(.9s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-turtle{animation-delay:calc(1.2s * var(--ko-dur,1))}}'
+      ,'body.reduced-motion .ko-friend,body.motion-off .ko-friend,body.ko-effects-off .ko-friend{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-friend{animation:none!important}}'
+      ,'.ko-streak{display:flex;align-items:center;gap:4px}'
+      ,'.ko-streak[hidden]{display:none}'
+      ,'.ko-streak-value{color:#7fe7ff;font-weight:800}'
+      ,'.ko-streak[data-streak="0"] .ko-streak-value{color:#9fc4e0}'
+      ,'@keyframes ko-streak-pop{0%{transform:scale(1)}40%{transform:scale(1.18)}100%{transform:scale(1)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-streak[data-streak]:not([data-streak="0"]){animation:ko-streak-pop calc(0.35s * var(--ko-dur,1)) steps(3) both}}'
+      ,'body.reduced-motion .ko-streak,body.motion-off .ko-streak,body.ko-effects-off .ko-streak{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-streak{animation:none!important}}'
+      ,'.ko-ask.ko-boss{border-color:#ff4fd8;box-shadow:0 0 0 2px #ff4fd855,0 0 18px #ff4fd844}'
+      ,'.ko-boss-banner{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0;padding:5px 7px;border:2px solid #ff4fd8;background:#240a2a;color:#ffd6f4}'
+      ,'.ko-boss-title{font-size:11px;letter-spacing:1px;color:#ff4fd8}'
+      ,'.ko-boss-label{font-size:10px;padding:1px 5px;border:1px solid #ffe14d;color:#ffe14d}'
+      ,'.ko-boss-note{font-size:9px;color:#ffd6f4}'
+      ,'@keyframes ko-boss-frame{0%{box-shadow:0 0 0 2px #ff4fd855,0 0 10px #ff4fd844}100%{box-shadow:0 0 0 2px #ff4fd8aa,0 0 24px #ff4fd888}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ask.ko-boss{animation:ko-boss-frame calc(1.4s * var(--ko-dur,1)) steps(4) infinite alternate}}'
+      ,'body.reduced-motion .ko-ask.ko-boss,body.motion-off .ko-ask.ko-boss,body.ko-effects-off .ko-ask.ko-boss{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-ask.ko-boss{animation:none!important}}'
+      ,'.ko-event-banner{display:flex;align-items:center;gap:7px;margin:4px 0;padding:4px 6px;border:1px solid #2f6ea8;background:#041a2b;color:#d9f7ff;font-size:10px;line-height:13px}'
+      ,'.ko-event-art{position:relative;flex:0 0 22px;width:22px;height:22px;background:#02131f;border:1px solid #164a6b;overflow:hidden}'
+      ,'.ko-event-px{position:absolute;inset:0}'
+      ,'.ko-event-art-chest .ko-event-px::before{content:"";position:absolute;left:4px;top:7px;width:12px;height:8px;background:#c98a12;box-shadow:0 0 0 1px #ffe14d,0 3px 0 #7a5307}'
+      ,'.ko-event-art-chest .ko-event-px::after{content:"";position:absolute;left:9px;top:9px;width:2px;height:4px;background:#7fe7ff}'
+      ,'.ko-event-art-whale .ko-event-px::before{content:"";position:absolute;left:3px;top:7px;width:13px;height:8px;background:#3b8fd4;box-shadow:3px -3px 0 #3b8fd4,-2px 2px 0 #3b8fd4}'
+      ,'.ko-event-art-whale .ko-event-px::after{content:"";position:absolute;left:15px;top:4px;width:4px;height:4px;background:#bfe6ff}'
+      ,'.ko-event-art-urchin .ko-event-px::before{content:"";position:absolute;left:7px;top:7px;width:8px;height:8px;background:#b06bff;box-shadow:0 -3px 0 #b06bff,0 3px 0 #b06bff,-3px 0 0 #b06bff,3px 0 0 #b06bff}'
+      ,'.ko-event-art-oldmap .ko-event-px::before{content:"";position:absolute;left:4px;top:5px;width:13px;height:11px;background:#e8d8a8;box-shadow:inset 0 0 0 1px #8a6b3a}'
+      ,'.ko-event-art-oldmap .ko-event-px::after{content:"";position:absolute;left:7px;top:9px;width:2px;height:2px;background:#c0392b;box-shadow:4px -2px 0 #c0392b,2px 3px 0 #c0392b}'
+      ,'.ko-event-text{font-size:10px;line-height:13px}'
+      ,'.ko-daily-bonus{color:#ffe14d;font-size:10px;margin:3px 0}'
+      ,'.ko-friends-line{display:flex;flex-wrap:wrap;gap:2px;margin:3px 0 0;font-size:9px;line-height:12px;color:#9fc4e0}'
+      ,'.ko-friends-label{color:#7fe7ff}'
+      ,'.ko-ach-toast{position:absolute;left:50%;top:12%;transform:translateX(-50%);z-index:9;max-width:min(88%,420px);padding:6px 10px;border:2px solid #ffe14d;background:#04121f;color:#ffe89a;font-size:11px;line-height:15px;text-align:center;box-shadow:0 4px 14px #000a;pointer-events:none}'
+      ,'.ko-ach-toast[hidden]{display:none}'
+      ,'@keyframes ko-ach-toast{0%{transform:translate(-50%,-8px);opacity:0}15%{transform:translate(-50%,0);opacity:1}85%{opacity:1}100%{opacity:0}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-ach-toast.ko-show{animation:ko-ach-toast calc(4.2s * var(--ko-dur,1)) steps(12) both}}'
+      ,'body.reduced-motion .ko-ach-toast,body.motion-off .ko-ach-toast,body.ko-effects-off .ko-ach-toast{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-ach-toast{animation:none!important}}'
+      ,'.ko-collection{position:absolute;left:0;right:0;top:var(--ko-hud-bottom,0px);bottom:0;z-index:8;display:flex;flex-direction:column;background:#03121ff2;color:#d9f7ff;padding:10px 12px 12px;overflow:hidden;pointer-events:auto}'
+      ,'.ko-collection[hidden]{display:none}'
+      ,'.ko-collection-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex:0 0 auto;margin-bottom:6px}'
+      ,'.ko-collection-body{overflow-y:auto;flex:1 1 auto;display:flex;flex-direction:column;gap:8px;padding-right:2px}'
+      ,'.ko-collection-preview{display:flex;align-items:center;gap:10px;border:1px solid #2f6ea8;background:#041a2b;padding:6px 8px;flex:0 0 auto}'
+      ,'.ko-collection-art{position:relative;flex:0 0 auto;width:96px;height:96px;display:flex;align-items:center;justify-content:center}'
+      ,'.ko-collection-art .ko-avatar{max-width:100%;max-height:100%;width:auto;height:auto;image-rendering:pixelated}'
+      ,'.ko-collection-prev-trail{position:absolute;inset:8px;z-index:-1;opacity:.8}'
+      ,'.ko-collection-info{display:flex;flex-direction:column;gap:3px;min-width:0}'
+      ,'.ko-collection-evo{color:#ffe89a;font-size:11px}'
+      ,'.ko-collection-prev-label{color:#7fe7ff;font-size:10px}'
+      ,'.ko-collection-filters{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:0 0 auto;margin:0 0 6px}'
+      ,'.ko-collection-filter-label{font-size:9px;color:#7fe7ff;text-transform:uppercase;letter-spacing:.5px}'
+      ,'.ko-collection-filters .ko-btn{font-size:9px;padding:2px 6px;min-height:0}'
+      ,'.ko-collection-sorts{margin:-4px 0 6px}'
+      ,'.ko-collection-record{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border:1px solid #164a6b;background:#041a2b;padding:4px 8px;font-size:9px;line-height:12px;flex:0 0 auto}'
+      ,'.ko-record-title{color:#ffe89a;font-size:10px;margin-right:2px}'
+      ,'.ko-record-item{color:#9fc4e0}'
+      ,'.ko-filter-on{background:#0d4a6b!important;border-color:#7fe7ff!important;color:#fff!important}'
+      ,'.ko-collection-section{display:flex;flex-direction:column;gap:4px;position:relative}'
+      ,'.ko-collection-section[hidden]{display:none}'
+      ,'.ko-collection-section>.ko-reqs-title{margin:0;color:#7fe7ff;font-size:11px;letter-spacing:1px}'
+      ,'.ko-collection-count{position:absolute;top:0;right:0;font-size:9px;color:#9fc4e0}'
+      ,'.ko-collection-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:6px}'
+      ,'.ko-collection-card{min-height:120px;padding:4px;display:flex;flex-direction:column;align-items:center;gap:3px;border:1px solid #164a6b;background:#062235;color:#d9f7ff}'
+      ,'.ko-collection-card[data-locked="true"]{opacity:.72;filter:grayscale(.55)}'
+      ,'.ko-collection-card[data-worn="true"]{border-color:#ffe14d;box-shadow:0 0 0 1px #ffe14d55}'
+      ,'.ko-collection-face{width:100%;min-height:64px;display:flex;align-items:center;justify-content:center;position:relative;background:#02131f}'
+      ,'.ko-collection-face .ko-avatar{max-width:100%;max-height:64px;width:auto;height:auto;image-rendering:pixelated}'
+      ,'.ko-collection-trail-face{position:absolute;inset:4px;min-height:0;opacity:.7;z-index:-1}'
+      ,'.ko-collection-card .ko-skin-name{font-size:9px;line-height:11px;text-align:center;color:#ffe89a}'
+      ,'.ko-collection-card .ko-skin-price{font-size:10px;color:#9fc4e0}'
+      ,'.ko-collection-card .ko-skin-state{font-size:9px;color:#7fe7ff;text-align:center}'
+      ,'.ko-collection-card .ko-btn{font-size:9px;padding:3px 5px;min-height:0}'
+      ,'.ko-friend-card,.ko-ach-card{display:flex;flex-direction:column;gap:2px;border:1px solid #164a6b;background:#041a2b;padding:4px 6px;font-size:9px;line-height:12px}'
+      ,'.ko-friend-card[data-unlocked="false"]{opacity:.62}'
+      ,'.ko-friend-name,.ko-ach-name{color:#ffe89a;font-size:10px}'
+      ,'.ko-friend-passive,.ko-friend-state,.ko-ach-desc,.ko-ach-state{color:#9fc4e0}'
+      ,'.ko-friend-progress,.ko-ach-progress{display:flex;align-items:center;gap:4px;margin-top:2px}'
+      ,'.ko-friend-track,.ko-ach-track{flex:1 1 auto;height:5px;background:#0b2f46;border:1px solid #164a6b;overflow:hidden}'
+      ,'.ko-friend-fill,.ko-ach-fill{display:block;height:100%;background:#7fe7ff}'
+      ,'.ko-friend-pct,.ko-ach-pct{font-size:8px;color:#9fc4e0;min-width:26px;text-align:right}'
+      ,'.ko-friend-card[data-unlocked="true"] .ko-friend-state,.ko-collection-ach[data-unlocked="true"] .ko-ach-state{color:#7fe7ff}'
+      ,'.ko-collection-ach[data-unlocked="false"]{opacity:.62}'
+      ,'.ko-streak-pips{display:inline-flex;align-items:center;gap:2px;margin-left:3px}'
+      ,'.ko-streak-pips i{display:block;width:4px;height:4px;border-radius:50%;background:#123a52;box-shadow:inset 0 0 0 1px #1e5c7f}'
+      ,'.ko-streak-pips i.ko-on{background:#ffe14d;box-shadow:0 0 3px #ffe14d}'
+      ,'.ko-scene-event{position:absolute;left:clamp(16px,7vw,110px);top:32vh;z-index:2;width:44px;height:44px;display:flex;align-items:center;justify-content:center;pointer-events:none}'
+      ,'.ko-scene-event[hidden]{display:none}'
+      ,'.ko-scene-event .ko-event-art{flex:0 0 22px;transform:scale(2);transform-origin:center;image-rendering:pixelated;box-shadow:0 0 0 1px #1e5c7f,0 0 10px #7fe7ff44}'
+      ,'@keyframes ko-event-float{0%,100%{transform:scale(2) translateY(0)}50%{transform:scale(2) translateY(-3px)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-event .ko-event-art{animation:ko-event-float calc(3s * var(--ko-dur,1)) ease-in-out infinite}}'
+      ,'body.reduced-motion .ko-scene-event .ko-event-art,body.motion-off .ko-scene-event .ko-event-art,body.ko-effects-off .ko-scene-event .ko-event-art{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-scene-event .ko-event-art{animation:none!important}}'
+      ,'@keyframes ko-event-whale{0%,100%{transform:scale(2) translate(0,0)}50%{transform:scale(2) translate(4px,-2px)}}'
+      ,'@keyframes ko-event-chest{0%,100%{transform:scale(2) translateY(0);filter:brightness(1)}50%{transform:scale(2) translateY(-2px);filter:brightness(1.35)}}'
+      ,'@keyframes ko-event-urchin{0%,100%{transform:scale(2) rotate(0deg)}50%{transform:scale(2) rotate(12deg)}}'
+      ,'@keyframes ko-event-oldmap{0%,100%{transform:scale(2) rotate(-3deg)}50%{transform:scale(2) rotate(3deg) translateY(-2px)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-event[data-event="whale"] .ko-event-art{animation-name:ko-event-whale}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-event[data-event="chest"] .ko-event-art{animation-name:ko-event-chest}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-event[data-event="urchin"] .ko-event-art{animation-name:ko-event-urchin}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-event[data-event="oldmap"] .ko-event-art{animation-name:ko-event-oldmap}}'
+      ,'.ko-scene-event[data-event="whale"] .ko-event-art{box-shadow:0 0 0 1px #2f6f9e,0 0 10px #7fe7ff44}'
+      ,'.ko-scene-event[data-event="chest"] .ko-event-art{box-shadow:0 0 0 1px #8a6b1a,0 0 10px #ffe14d44}'
+      ,'.ko-scene-event[data-event="urchin"] .ko-event-art{box-shadow:0 0 0 1px #6a3a9e,0 0 10px #b06bff44}'
+      ,'.ko-scene-event[data-event="oldmap"] .ko-event-art{box-shadow:0 0 0 1px #7a5f33,0 0 10px #e8d8a844}'
+      ,'.ko-boss-crown{display:inline-flex;align-items:center;justify-content:center;width:18px;height:16px;flex:0 0 18px}'
+      ,'.ko-boss-crown-px{display:block;width:12px;height:8px;background:#ffe14d;box-shadow:0 -3px 0 -1px #ffe14d,0 4px 0 #b58a14,4px 0 0 #ffe14d,-4px 0 0 #ffe14d}'
+      ,'@keyframes ko-boss-crown-glow{0%,100%{filter:brightness(1)}50%{filter:brightness(1.35)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-boss-crown{animation:ko-boss-crown-glow calc(1.2s * var(--ko-dur,1)) steps(3) infinite alternate}}'
+      ,'body.reduced-motion .ko-boss-crown,body.motion-off .ko-boss-crown,body.ko-effects-off .ko-boss-crown{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-boss-crown{animation:none!important}}'
+      ,'.ko-event-tally{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin:4px 0;padding:4px 6px;border:1px solid #1b4a63;background:#041a2b;font-size:9px;line-height:12px}'
+      ,'.ko-event-tally-title{color:#ffe89a;font-size:10px;margin-right:2px}'
+      ,'.ko-event-chip{display:inline-flex;align-items:center;gap:4px;border:1px solid #164a6b;background:#06243a;padding:2px 5px;color:#eaf7ff}'
+      ,'.ko-event-chip .ko-event-art{flex:0 0 22px}'
+      ,'.ko-event-chip-count{color:#ffe14d}'
+      ,'.ko-collection-next{margin:2px 0 4px;padding:3px 6px;border:1px solid #164a6b;background:#041a2b;color:#bfe6ff;font-size:9px;line-height:12px}'
+      ,'.ko-collection-events .ko-collection-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}'
+      ,'.ko-event-card{display:flex;align-items:center;gap:6px;border:1px solid #164a6b;background:#041a2b;padding:5px 7px;font-size:9px;line-height:12px}'
+      ,'.ko-event-copy{display:flex;flex-direction:column;gap:1px;min-width:0}'
+      ,'.ko-event-name{color:#ffe89a;font-size:10px}'
+      ,'.ko-event-desc{color:#9fc4e0}'
+      ,'.ko-streak-max .ko-streak-value{color:#ffe14d;text-shadow:0 0 4px #ffe14d88}'
+      ,'@keyframes ko-streak-max-pulse{0%,100%{box-shadow:0 0 3px #ffe14d;opacity:1}50%{box-shadow:0 0 7px #ffe14d;opacity:.85}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-streak-pips[data-max="true"] i.ko-on{animation:ko-streak-max-pulse calc(1.4s * var(--ko-dur,1)) ease-in-out infinite}}'
+      ,'body.reduced-motion .ko-streak-pips[data-max="true"] i.ko-on,body.motion-off .ko-streak-pips[data-max="true"] i.ko-on,body.ko-effects-off .ko-streak-pips[data-max="true"] i.ko-on{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-streak-pips[data-max="true"] i.ko-on{animation:none!important}}'
+      ,'.ko-event-today{color:#ffe14d;font-size:8px;line-height:10px;font-weight:700}'
+      ,'.ko-event-card[data-event="chest"]{border-color:#8a6b1a;box-shadow:inset 0 0 0 1px #ffe14d22}'
+      ,'.ko-event-card[data-event="whale"]{border-color:#2f6f9e;box-shadow:inset 0 0 0 1px #7fe7ff22}'
+      ,'.ko-event-card[data-event="urchin"]{border-color:#6a3a9e;box-shadow:inset 0 0 0 1px #b06bff22}'
+      ,'.ko-event-card[data-event="oldmap"]{border-color:#7a5f33;box-shadow:inset 0 0 0 1px #e8d8a822}'
+      ,'.ko-streak-pips[data-max="true"] i.ko-on{background:#ffe14d;box-shadow:0 0 4px #ffe14d}'
+      ,'@media (max-width: 900px){.ko-friends{right:clamp(170px,23vw,210px)}}'
+      ,'@media (max-width: 620px){.ko-friends{right:68px;width:112px}.ko-collection{padding:6px 8px}.ko-collection-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}'
     ].join('\n');
     document.head.appendChild(style);
   }

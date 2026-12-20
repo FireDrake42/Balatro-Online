@@ -1458,3 +1458,10 @@ body.clean-game-ui #app .clean-table .clean-controls .clean-pets-group{flex:1 1 
 .pet-ban-screen [data-pet-ban-remaining]{font-size:20px;font-weight:850;color:#ffd45a;font-variant-numeric:tabular-nums}
 body.pet-banned .tabbar,body.pet-banned .topbar-actions{pointer-events:none;opacity:.45}
 .hand-row.hand-swipe,.hand-row.hand-swipe .playing-card{touch-action:none;-webkit-user-select:none;user-select:none}
+.faucet-claim-animating .faucet-claim-track>span{transition:none!important}
+.faucet-claim-fx{position:fixed;inset:0;z-index:2147483200;overflow:hidden;pointer-events:none}
+.faucet-claim-fly,.faucet-claim-plus{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font-weight:800;font-size:12px;line-height:1;color:#ffe89a;text-shadow:0 1px 0 #04121f,0 0 8px #7fe7ff99;will-change:transform,opacity}
+.faucet-claim-fly{color:#ffe89a;padding:3px 5px;border:1px solid #ffe89a88;border-radius:999px;background:#082431dd}
+.faucet-claim-plus{color:#7fe7ff}
+@media (prefers-reduced-motion: reduce){.faucet-claim-fx{display:none!important}.faucet-claim-animating .faucet-claim-track>span{transition:none!important}}
+body.reduced-motion .faucet-claim-fx,body.motion-off .faucet-claim-fx{display:none!important}

@@ -78,21 +78,21 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
       done: 'Complete', of: 'of', goals: 'Goal banners', locked: 'Locked', open_: 'Open'
       , travel: 'Travel', leave: 'Return to land', shallows: 'Shallows', reef: 'Reef', trench: 'Trench'
       , lockedTitle: 'World Map · Level 50', lockedLevel: 'World Map unlocks at Player Level 50.'
-      , dive: 'Krill dive · In the Ocean'
+      , dive: 'Krill dive · In the Ocean', diveRequires: 'Requires Player Level 50'
     },
     es: {
       open: 'Mundo', title: 'Mundo', close: 'Cerrar', prev: 'Anterior', next: 'Siguiente',
       done: 'Completado', of: 'de', goals: 'Banners de objetivos', locked: 'Bloqueado', open_: 'Abierto'
       , travel: 'Viajar', leave: 'Volver a tierra', shallows: 'Bajíos', reef: 'Arrecife', trench: 'Fosa'
       , lockedTitle: 'Mapa del mundo · Nivel 50', lockedLevel: 'El mapa del mundo se desbloquea en el nivel 50 de jugador.'
-      , dive: 'Inmersión de krill · En el Océano'
+      , dive: 'Inmersión de krill · En el Océano', diveRequires: 'Requiere nivel 50 de jugador'
     },
     fr: {
       open: 'Monde', title: 'Monde', close: 'Fermer', prev: 'Précédent', next: 'Suivant',
       done: 'Terminé', of: 'sur', goals: 'Bannières d’objectifs', locked: 'Verrouillé', open_: 'Ouvert'
       , travel: 'Voyager', leave: 'Retour à terre', shallows: 'Hauts-fonds', reef: 'Récif', trench: 'Fosse'
       , lockedTitle: 'Carte du monde · Niveau 50', lockedLevel: 'La carte du monde se débloque au niveau 50 de joueur.'
-      , dive: 'Plongée de krill · Dans l’Océan'
+      , dive: 'Plongée de krill · Dans l’Océan', diveRequires: 'Niveau 50 de joueur requis'
     }
   };
   const loc = () => (window.BOApp && BOApp.language && BOApp.language.current && BOApp.language.current()) || 'en-US';
@@ -352,12 +352,25 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
         scene.appendChild(regions);
         /* The dive lives in the water: it is only offered where the player actually is. */
         if (here && window.BOKrillionOceanUI && typeof window.BOKrillionOceanUI.open === 'function') {
-          const dive = el('button', 'wm-btn wm-dive', t('dive'));
+          const canDive = lvl(p) >= 50;
+          const dive = el('button', 'wm-btn wm-dive', canDive ? t('dive') : t('dive') + ' · ' + t('diveRequires'));
           dive.type = 'button';
           dive.dataset.dive = 'ocean';
-          dive.setAttribute('aria-label', t('dive'));
-          dive.addEventListener('click', () => { try { window.BOKrillionOceanUI.open(); } catch (_) {} });
+          dive.dataset.locked = String(!canDive);
+          dive.disabled = !canDive;
+          if (canDive) {
+            dive.setAttribute('aria-label', t('dive'));
+            dive.addEventListener('click', () => { try { window.BOKrillionOceanUI.open(); } catch (_) {} });
+          } else {
+            dive.setAttribute('aria-disabled', 'true');
+            dive.setAttribute('aria-label', t('dive') + ' · ' + t('diveRequires'));
+          }
           scene.appendChild(dive);
+          if (!canDive) {
+            const req = el('p', 'wm-dive-lock', t('diveRequires'));
+            req.dataset.diveLock = 'ocean';
+            scene.appendChild(req);
+          }
         }
       }
     }
@@ -516,6 +529,8 @@ return Object.freeze({COUNTS,population,clampSpeed,advanceTime,position,mount});
     '.wm-regions{display:flex;gap:6px;margin-top:10px}',
     '.wm-btn.wm-dive{position:relative;z-index:2;width:100%;margin-top:8px;min-height:38px;border-color:#2f8a68;color:#9ff0c8;background:#06241f}',
     '.wm-btn.wm-dive:hover,.wm-btn.wm-dive:focus-visible{border-color:#ffe89a;color:#ffe89a}',
+    '.wm-btn.wm-dive[disabled]{opacity:.6;cursor:not-allowed;border-color:#5a6a7a;color:#b8c8d8;background:#15222e}',
+    '.wm-dive-lock{margin:5px 0 0;font-size:11px;color:#ffd6a0}',
     '.wm-region{flex:1;min-height:32px;font-size:12px}',
     '.wm-region[data-current="true"]{border-color:#ffe89a;color:#ffe89a}',
     '.wm-area{margin:0 0 10px;font-size:14px;color:var(--wm-accent)}',

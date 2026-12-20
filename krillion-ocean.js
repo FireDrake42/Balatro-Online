@@ -28,9 +28,13 @@
   const DAY_PROMPTS = 7;
   const TIMER_MS = 25000;
   const VERSION = 1;
-  const MAX_LEVEL = 20;
-  /* Cumulative lifetime KP needed to REACH level 2..20 (level 1 is 0 KP). */
-  const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300]);
+  const MAX_LEVEL = 50;
+  /* Cumulative lifetime KP needed to REACH level 2..50 (level 1 is 0 KP). */
+  const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300, 2600, 2940, 3320, 3750, 4240, 4790, 5410, 6110, 6900, 7800, 8810, 9960, 11250, 12710, 14360, 16230, 18340, 20720, 23410, 26450, 29890, 33780, 38170, 43130, 48740, 55080, 62240, 70330, 79470, 89800]);
+  const KP_INTEREST_UNLOCK_LEVEL = 20;
+  const KP_INTEREST_RATE = 0.0001;
+  const KP_INTEREST_INTERVAL_MS = 1000;
+  const AFK_SLEEP_MS = 5 * 60 * 1000;
 
   /* Depth in metres, the XP and the KP each rarity of ANSWER pays, and the
      name Dani gave it: six rarities, lowest to highest, the same name in all
@@ -47,7 +51,7 @@
   const KP_BY_RARITY = Object.freeze(RARITY_KEYS.reduce((out, k) => { out[k] = RARITIES[k].kp; return out; }, {}));
 
   /* ------------------------------------------------------ the Krillion level -- */
-  /* Lifetime KP lifts the krill from level 1 to level 20.  Every level above
+  /* Lifetime KP lifts the krill from level 1 to level 50.  Every level above
      1 adds +5% XP and +5% Ocean Gems (rounded down); levels 3, 5, 10, 15 and
      20 carry their own gift.  The whole table lives here so the panel can show
      every requirement, not only the next one. */
@@ -964,6 +968,157 @@
     return { patch: after, state: after, changed: JSON.stringify(before) !== JSON.stringify(after), fresh: fresh };
   };
 
+  /* ------------------------------------------------------- deep sea events -- */
+  /* Between prompts the sea can deal one deterministic event per day.  The
+     schedule is a pure hash of the day and prompt position, so it never
+     touches the run RNG and replays identically from the same save. */
+  const DEEP_EVENT_TYPES = Object.freeze(['chest', 'whale', 'urchin', 'oldmap']);
+  const DEEP_EVENTS = Object.freeze({
+    chest: Object.freeze({ id: 'chest', name: Object.freeze({ en: 'Sunken Chest', es: 'Cofre hundido', fr: 'Coffre englouti' }), desc: Object.freeze({ en: '+3 Krillibucks', es: '+3 Krillibucks', fr: '+3 Krillibucks' }) }),
+    whale: Object.freeze({ id: 'whale', name: Object.freeze({ en: 'Passing Whale', es: 'Ballena al paso', fr: 'Baleine de passage' }), desc: Object.freeze({ en: '+15 KP', es: '+15 KP', fr: '+15 KP' }) }),
+    urchin: Object.freeze({ id: 'urchin', name: Object.freeze({ en: 'Urchin', es: 'Erizo', fr: 'Oursin' }), desc: Object.freeze({ en: 'Next timer −3s', es: 'Próximo reloj −3s', fr: 'Prochain chrono −3s' }) }),
+    oldmap: Object.freeze({ id: 'oldmap', name: Object.freeze({ en: 'Old Map', es: 'Mapa antiguo', fr: 'Vieille carte' }), desc: Object.freeze({ en: 'Next answer: Legendary ×2 depth', es: 'Próxima respuesta: Legendaria ×2 profundidad', fr: 'Réponse suivante : Légendaire ×2 profondeur' }) })
+  });
+  const DEEP_EVENT_SPACING = 3;
+  const DEEP_EVENT_ROLL = 22;
+  const deepEventHash = (text) => {
+    let h = 2166136261 >>> 0;
+    const s = String(text);
+    for (let i = 0; i < s.length; i += 1) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+    return h >>> 0;
+  };
+  const deepEventSchedule = (day, total) => {
+    const out = [];
+    let last = -DEEP_EVENT_SPACING;
+    const n = Math.max(0, Math.floor(Number(total) || 0));
+    for (let i = 1; i < n; i += 1) {
+      if (i - last < DEEP_EVENT_SPACING) continue;
+      if (deepEventHash(day + ':deep-event:' + i) % 100 >= DEEP_EVENT_ROLL) continue;
+      const type = DEEP_EVENT_TYPES[deepEventHash(day + ':deep-kind:' + i) % DEEP_EVENT_TYPES.length];
+      out.push({ index: i, type: type });
+      last = i;
+    }
+    return out;
+  };
+  const deepEventFor = (day, index, total) => {
+    const hit = deepEventSchedule(day, total).find((e) => e.index === index);
+    return hit ? { type: hit.type } : null;
+  };
+
+  /* ---------------------------------------------------- Krillion evolution -- */
+  const EVOLUTIONS = Object.freeze([
+    Object.freeze({ id: 'base', min: 1, max: 9, name: Object.freeze({ en: 'Reef Krill', es: 'Krill del Arrecife', fr: 'Krill du Récif' }) }),
+    Object.freeze({ id: 'big', min: 10, max: 19, name: Object.freeze({ en: 'Growing Krill', es: 'Krill creciente', fr: 'Krill grandissant' }) }),
+    Object.freeze({ id: 'crowned', min: 20, max: 29, name: Object.freeze({ en: 'Crowned Krill', es: 'Krill coronado', fr: 'Krill couronné' }) }),
+    Object.freeze({ id: 'aura', min: 30, max: 39, name: Object.freeze({ en: 'Aura Krill', es: 'Krill de aura', fr: 'Krill d’aura' }) }),
+    Object.freeze({ id: 'glow', min: 40, max: 49, name: Object.freeze({ en: 'Glowing Krill', es: 'Krill resplandeciente', fr: 'Krill rayonnant' }) }),
+    Object.freeze({ id: 'abyssal', min: 50, max: 50, name: Object.freeze({ en: 'Abyssal Krill', es: 'Krill abisal', fr: 'Krill abyssal' }) })
+  ]);
+  const evolutionFor = (level) => {
+    const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(level) || 1)));
+    const evo = EVOLUTIONS.find((e) => lv >= e.min && lv <= e.max) || EVOLUTIONS[0];
+    return Object.freeze({ id: evo.id, stage: EVOLUTIONS.indexOf(evo) + 1, level: lv, min: evo.min, max: evo.max, name: evo.name });
+  };
+
+  /* ---------------------------------------------------------- Krill friends -- */
+  const FRIENDS = Object.freeze([
+    Object.freeze({ id: 'fish', level: 5, xpPct: 2, timerMs: 0, gemsPct: 0, critPct: 0, name: Object.freeze({ en: 'Fish', es: 'Pez', fr: 'Poisson' }), passive: Object.freeze({ en: '+2% XP', es: '+2% XP', fr: '+2% XP' }) }),
+    Object.freeze({ id: 'shrimp', level: 10, xpPct: 0, timerMs: 1000, gemsPct: 0, critPct: 0, name: Object.freeze({ en: 'Shrimp', es: 'Camarón', fr: 'Crevette' }), passive: Object.freeze({ en: '+1s timer', es: '+1s reloj', fr: '+1s chrono' }) }),
+    Object.freeze({ id: 'crab', level: 15, xpPct: 0, timerMs: 0, gemsPct: 1, critPct: 0, name: Object.freeze({ en: 'Crab', es: 'Cangrejo', fr: 'Crabe' }), passive: Object.freeze({ en: '+1% gems', es: '+1% gemas', fr: '+1% gemmes' }) }),
+    Object.freeze({ id: 'jelly', level: 20, xpPct: 0, timerMs: 0, gemsPct: 0, critPct: 1, name: Object.freeze({ en: 'Jelly', es: 'Medusa', fr: 'Méduse' }), passive: Object.freeze({ en: '+1% crit', es: '+1% crítico', fr: '+1% critique' }) }),
+    Object.freeze({ id: 'turtle', level: 25, xpPct: 0, timerMs: 0, gemsPct: 0, critPct: 0, name: Object.freeze({ en: 'Turtle', es: 'Tortuga', fr: 'Tortue' }), passive: Object.freeze({ en: 'Swims beside you', es: 'Nada a tu lado', fr: 'Nage à tes côtés' }) })
+  ]);
+  const friendsFor = (level) => {
+    const lv = Math.max(1, Math.floor(Number(level) || 1));
+    return FRIENDS.map((f) => Object.freeze({ id: f.id, level: f.level, unlocked: lv >= f.level, xpPct: f.xpPct, timerMs: f.timerMs, gemsPct: f.gemsPct, critPct: f.critPct, name: f.name, passive: f.passive }));
+  };
+  const FRIEND_PREV = Object.freeze({ fish: 1, shrimp: 5, crab: 10, jelly: 15, turtle: 20 });
+  const friendProgressFor = (level) => {
+    const lv = Math.max(1, Math.floor(Number(level) || 1));
+    return FRIENDS.map((f) => {
+      const fromLevel = FRIEND_PREV[f.id] || 1;
+      const unlocked = lv >= f.level;
+      const span = Math.max(1, f.level - fromLevel);
+      const progressPct = unlocked ? 100 : Math.max(0, Math.min(100, Math.round(((lv - fromLevel) / span) * 100)));
+      return Object.freeze({ id: f.id, level: f.level, fromLevel: fromLevel, unlocked: unlocked, progressPct: progressPct });
+    });
+  };
+  const friendBuffsFor = (level) => {
+    const out = { xpPct: 0, timerMs: 0, gemsPct: 0, critPct: 0 };
+    for (const f of FRIENDS) if (Math.max(1, Math.floor(Number(level) || 1)) >= f.level) {
+      out.xpPct += f.xpPct; out.timerMs += f.timerMs; out.gemsPct += f.gemsPct; out.critPct += f.critPct;
+    }
+    return out;
+  };
+
+  /* ----------------------------------------------------- Krillion trophies -- */
+  const ACHIEVEMENTS = Object.freeze([
+    Object.freeze({ id: 'correct-1000', goal: 1000, name: Object.freeze({ en: 'Thousand Answers', es: 'Mil respuestas', fr: 'Mille réponses' }), desc: Object.freeze({ en: '1,000 correct answers', es: '1.000 respuestas correctas', fr: '1 000 bonnes réponses' }) }),
+    Object.freeze({ id: 'level-50', goal: 50, name: Object.freeze({ en: 'Level 50', es: 'Nivel 50', fr: 'Niveau 50' }), desc: Object.freeze({ en: 'Reach Krillion Level 50', es: 'Alcanza el nivel 50 de Krillion', fr: 'Atteindre le niveau 50 de Krillion' }) }),
+    Object.freeze({ id: 'depth-10000', goal: 10000, name: Object.freeze({ en: 'Ten Kilometres', es: 'Diez kilómetros', fr: 'Dix kilomètres' }), desc: Object.freeze({ en: 'Reach 10,000 m', es: 'Alcanza 10.000 m', fr: 'Atteindre 10 000 m' }) }),
+    Object.freeze({ id: 'dives-100', goal: 100, name: Object.freeze({ en: 'Hundred Dives', es: 'Cien inmersiones', fr: 'Cent plongées' }), desc: Object.freeze({ en: 'Complete 100 dives', es: 'Completa 100 inmersiones', fr: 'Terminer 100 plongées' }) }),
+    Object.freeze({ id: 'cosmetics-25', goal: 25, name: Object.freeze({ en: 'Fashion Krill', es: 'Krill a la moda', fr: 'Krill à la mode' }), desc: Object.freeze({ en: 'Own 25 cosmetics', es: 'Posee 25 cosméticos', fr: 'Posséder 25 cosmétiques' }) }),
+    Object.freeze({ id: 'streak-6', goal: 6, name: Object.freeze({ en: 'Deep Streak', es: 'Racha profunda', fr: 'Série profonde' }), desc: Object.freeze({ en: 'Reach a ×1.5 streak', es: 'Alcanza una racha ×1,5', fr: 'Atteindre une série ×1,5' }) }),
+    Object.freeze({ id: 'boss-10', goal: 10, name: Object.freeze({ en: 'Deep Cut Slayer', es: 'Cazador de Deep Cut', fr: 'Pourfendeur de Deep Cut' }), desc: Object.freeze({ en: 'Beat 10 Deep Cut prompts', es: 'Supera 10 preguntas Deep Cut', fr: 'Vaincre 10 questions Deep Cut' }) }),
+    Object.freeze({ id: 'bucks-1000', goal: 1000, name: Object.freeze({ en: 'Krillibuck Tycoon', es: 'Magnate del Krillibuck', fr: 'Magnat du Krillibuck' }), desc: Object.freeze({ en: 'Hold 1,000 Krillibucks', es: 'Ten 1.000 Krillibucks', fr: 'Détenir 1 000 Krillibucks' }) })
+  ]);
+  const ACHIEVEMENT_IDS = Object.freeze(ACHIEVEMENTS.map((a) => a.id));
+  const cosmeticCountFor = (state) => {
+    const ownedReal = (obj) => (obj && Array.isArray(obj.owned) ? obj.owned.filter((id) => id && id !== NONE).length : 0);
+    const skins = state && state.skins && Array.isArray(state.skins.owned) ? state.skins.owned.filter((id) => id && id !== NONE).length : 1;
+    const acc = ownedReal(state && state.accessories);
+    const trails = ownedReal(state && state.trails);
+    return skins + acc + trails;
+  };
+  const achievementsFor = (rawState) => {
+    const state = rawState && typeof rawState === 'object' ? rawState : {};
+    const life = state.lifetime && typeof state.lifetime === 'object' ? state.lifetime : {};
+    const kp = Number(life.kp) || 0;
+    const have = {
+      'correct-1000': (Number(life.correct) || 0) >= 1000,
+      'level-50': levelFor(kp) >= MAX_LEVEL,
+      'depth-10000': (Number(life.best) || 0) >= 10000,
+      'dives-100': (Number(life.dives) || 0) >= 100,
+      'cosmetics-25': cosmeticCountFor(state) >= 25,
+      'streak-6': (Number(state.streak) || 0) >= 6,
+      'boss-10': (Number(life.bosses) || 0) >= 10,
+      'bucks-1000': (Number(state.bucks) || 0) >= 1000
+    };
+    return ACHIEVEMENT_IDS.filter((id) => have[id]);
+  };
+  const newAchievements = (prev, state) => {
+    const old = Array.isArray(prev) ? prev : [];
+    return achievementsFor(state).filter((id) => old.indexOf(id) < 0);
+  };
+  const withAchievements = (prev, patch) => {
+    const old = prev && Array.isArray(prev.achievements) ? prev.achievements : [];
+    const newly = achievementsFor(patch).filter((id) => old.indexOf(id) < 0);
+    if (newly.length || (prev && Array.isArray(prev.achievements))) patch.achievements = old.concat(newly);
+    return newly;
+  };
+  const streakMultFor = (streak) => Math.min(1.5, 1 + 0.1 * Math.max(0, (Number(streak) || 0) - 1));
+  const achievementProgress = (rawState) => {
+    const state = rawState && typeof rawState === 'object' ? rawState : {};
+    const life = state.lifetime && typeof state.lifetime === 'object' ? state.lifetime : {};
+    const unlocked = achievementsFor(state);
+    const values = {
+      'correct-1000': Math.max(0, Number(life.correct) || 0),
+      'level-50': levelFor(Number(life.kp) || 0),
+      'depth-10000': Math.max(0, Number(life.best) || 0),
+      'dives-100': Math.max(0, Number(life.dives) || 0),
+      'cosmetics-25': cosmeticCountFor(state),
+      'streak-6': Math.max(0, Number(state.streak) || 0),
+      'boss-10': Math.max(0, Number(life.bosses) || 0),
+      'bucks-1000': Math.max(0, Math.floor(Number(state.bucks) || 0))
+    };
+    return ACHIEVEMENTS.map((a) => {
+      const value = values[a.id] || 0;
+      const goal = Math.max(1, Number(a.goal) || 1);
+      const pct = Math.max(0, Math.min(100, Math.round((value / goal) * 100)));
+      return Object.freeze({ id: a.id, value: value, goal: goal, pct: pct, unlocked: unlocked.indexOf(a.id) >= 0 });
+    });
+  };
+
   /* ------------------------------------------------------------ the state -- */
   const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0 });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
@@ -993,6 +1148,7 @@
         const outRec = { correct: rec.correct === true, xp: rec.xp, depth: rec.depth, rarity: rec.rarity };
         if (rec.crit === true) outRec.crit = true;
         if (typeof rec.text === 'string' && rec.text.length > 0 && rec.text.length <= 200) outRec.text = rec.text;
+        if (rec.event && typeof rec.event === 'object' && !Array.isArray(rec.event) && DEEP_EVENT_TYPES.includes(rec.event.type)) outRec.event = { type: rec.event.type };
         out.answered[id] = outRec;
       }
     }
@@ -1021,6 +1177,11 @@
     const life = raw.lifetime;
     if (life && typeof life === 'object' && !Array.isArray(life)) {
       for (const k of ['xp', 'gems', 'earned', 'dives', 'best', 'kp']) if (count(life[k])) out.lifetime[k] = life[k];
+      if (typeof life.kpFrac === 'number' && Number.isFinite(life.kpFrac) && life.kpFrac >= 0 && life.kpFrac < 1) out.lifetime.kpFrac = life.kpFrac;
+      if (count(life.lastActivity)) out.lifetime.lastActivity = life.lastActivity;
+      if (count(life.interestAt)) out.lifetime.interestAt = life.interestAt;
+      if (count(life.correct)) out.lifetime.correct = life.correct;
+      if (count(life.bosses)) out.lifetime.bosses = life.bosses;
     }
     if (Array.isArray(raw.vouchers)) {
       for (const id of raw.vouchers) if (typeof id === 'string' && VOUCHER_BY_ID[id] && !out.vouchers.includes(id)) out.vouchers.push(id);
@@ -1042,6 +1203,13 @@
     readCosmetic(raw.trails, TRAIL_BY_ID, out.trails);
     if (Number.isSafeInteger(raw.dive) && raw.dive >= 1) out.dive = raw.dive;
     if (Number.isSafeInteger(raw.cursor) && raw.cursor >= 0 && raw.cursor < PROMPTS.length) out.cursor = raw.cursor;
+    if (Number.isSafeInteger(raw.streak) && raw.streak >= 0) out.streak = raw.streak;
+    if (typeof raw.bonusDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(raw.bonusDate)) out.bonusDate = raw.bonusDate;
+    if (Array.isArray(raw.achievements)) {
+      const list = [];
+      for (const id of raw.achievements) if (typeof id === 'string' && ACHIEVEMENT_IDS.includes(id) && !list.includes(id)) list.push(id);
+      out.achievements = list;
+    }
     return out;
   };
   const validate = (raw) => {
@@ -1050,6 +1218,14 @@
     if (!raw.skins || typeof raw.skins !== 'object' || !Array.isArray(raw.skins.owned) || !raw.skins.owned.includes('krill')) return false;
     if (typeof raw.skins.equipped !== 'string' || !SKIN_BY_ID[raw.skins.equipped]) return false;
     if (!count(raw.gems)) return false;
+    if (raw.lifetime && typeof raw.lifetime === 'object' && !Array.isArray(raw.lifetime)) {
+      const life = raw.lifetime;
+      if (life.kpFrac !== undefined && !(typeof life.kpFrac === 'number' && Number.isFinite(life.kpFrac) && life.kpFrac >= 0 && life.kpFrac < 1)) return false;
+      if (life.lastActivity !== undefined && !count(life.lastActivity)) return false;
+      if (life.interestAt !== undefined && !count(life.interestAt)) return false;
+      if (life.correct !== undefined && !count(life.correct)) return false;
+      if (life.bosses !== undefined && !count(life.bosses)) return false;
+    }
     if (raw.bucks !== undefined && !halfCount(raw.bucks)) return false;
     if (raw.answered !== undefined) {
       if (!raw.answered || typeof raw.answered !== 'object' || Array.isArray(raw.answered)) return false;
@@ -1057,6 +1233,20 @@
         if (!PROMPT_BY_ID[id]) continue;
         const rec = raw.answered[id];
         if (rec && typeof rec === 'object' && !Array.isArray(rec) && rec.text !== undefined && (typeof rec.text !== 'string' || rec.text.length < 1 || rec.text.length > 200)) return false;
+        if (rec && typeof rec === 'object' && !Array.isArray(rec) && rec.event !== undefined) {
+          if (!rec.event || typeof rec.event !== 'object' || Array.isArray(rec.event) || !DEEP_EVENT_TYPES.includes(rec.event.type)) return false;
+          if (Object.keys(rec.event).length !== 1) return false;
+        }
+      }
+    }
+    if (raw.streak !== undefined && !count(raw.streak)) return false;
+    if (raw.bonusDate !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.bonusDate))) return false;
+    if (raw.achievements !== undefined) {
+      if (!Array.isArray(raw.achievements)) return false;
+      const seenAch = [];
+      for (const id of raw.achievements) {
+        if (typeof id !== 'string' || !ACHIEVEMENT_IDS.includes(id) || seenAch.includes(id)) return false;
+        seenAch.push(id);
       }
     }
     if (raw.seen !== undefined && !validPromptList(raw.seen, false)) return false;
@@ -1132,7 +1322,18 @@
       }
     }
     let current = raw;
-    if (legacy) current = Object.assign({}, current, { lifetime: Object.assign({}, current.lifetime, { kp: 0 }) });
+    if (legacy) {
+      /* Keep the canonical nested key order too: an old record with no kp but
+         with newer lifetime counters (correct/bosses) must not fail only
+         because Object.assign appended kp after them. */
+      const life = current.lifetime;
+      const fixed = {};
+      for (const k of ['xp', 'gems', 'earned', 'dives', 'best']) if (Object.prototype.hasOwnProperty.call(life, k)) fixed[k] = life[k];
+      fixed.kp = 0;
+      for (const k of ['lastActivity', 'interestAt', 'correct', 'bosses']) if (Object.prototype.hasOwnProperty.call(life, k)) fixed[k] = life[k];
+      for (const k of Object.keys(life)) if (!Object.prototype.hasOwnProperty.call(fixed, k)) fixed[k] = life[k];
+      current = Object.assign({}, current, { lifetime: fixed });
+    }
     if (legacyWallet) current = Object.assign({}, current, { bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE } });
     if (legacyDive) current = Object.assign({}, current, { dive: 1, cursor: 0 });
     if (legacyShop) current = Object.assign({}, current, { vouchers: [], jokers: [], shopSeen: [] });
@@ -1492,6 +1693,88 @@
      * the deepest correct prompt is what sets gems and the end bonus;
      * an unlimited dive never writes and never pays. */
   const payFor = (answerRarityKey) => (RARITIES[answerRarityKey] ? RARITIES[answerRarityKey].xp : 0);
+  const nowMsOf = (now) => {
+    if (now instanceof Date) return now.getTime();
+    const n = Number(now);
+    return Number.isFinite(n) ? n : Date.now();
+  };
+  const interestUnlockedFor = (state) => levelFor(state.lifetime.kp) >= KP_INTEREST_UNLOCK_LEVEL;
+  const asleepAt = (state, at) => {
+    const last = Number(state.lifetime.lastActivity);
+    return Number.isFinite(last) && last >= 0 && at - last >= AFK_SLEEP_MS;
+  };
+  /* Passive Krillion XP interest.  Unlocked at level 20: every full second
+     awake pays 0.01% of the banked KP, compounded.  KP stays an integer and
+     the remainder lives in lifetime.kpFrac.  After five minutes without user
+     input the Krillion sleeps and no interest accrues.  Offline/reload
+     catch-up is capped at lastActivity + AFK_SLEEP_MS. */
+  const accrueInterest = (rawState, now) => {
+    const state = normalize(rawState);
+    const at = nowMsOf(now);
+    const unlocked = interestUnlockedFor(state);
+    const base = {
+      ok: true, state: state, patch: state, changed: false, accrued: 0, ticks: 0,
+      asleep: asleepAt(state, at), unlocked: unlocked, kpFrac: Number(state.lifetime.kpFrac) || 0,
+      lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
+      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt
+    };
+    if (!unlocked) {
+      if (state.lifetime.lastActivity === undefined) {
+        const life = Object.assign({}, state.lifetime, { lastActivity: at, interestAt: at });
+        const next = normalize(Object.assign({}, state, { lifetime: life }));
+        return Object.assign({}, base, {
+          state: next, patch: next, changed: JSON.stringify(next) !== JSON.stringify(state),
+          asleep: false, lastActivity: at, interestAt: at
+        });
+      }
+      return base;
+    }
+    const prevLast = Number(state.lifetime.lastActivity);
+    let last = Number.isFinite(prevLast) && prevLast >= 0 ? prevLast : at;
+    const prevInterest = Number(state.lifetime.interestAt);
+    let interestAt = Number.isFinite(prevInterest) && prevInterest >= 0 && prevInterest <= at ? prevInterest : last;
+    if (interestAt > at) interestAt = at;
+    const asleep = at - last >= AFK_SLEEP_MS;
+    const capEnd = Math.min(at, last + AFK_SLEEP_MS);
+    let ticks = 0;
+    if (capEnd > interestAt) ticks = Math.floor((capEnd - interestAt) / 1000);
+    let total = state.lifetime.kp + (Number(state.lifetime.kpFrac) || 0);
+    if (ticks > 0) total *= Math.pow(1 + KP_INTEREST_RATE, ticks);
+    let newKp = Math.floor(total);
+    let newFrac = Number((total - newKp).toFixed(12));
+    if (newFrac >= 1) { newKp += 1; newFrac = 0; }
+    if (newFrac < 0) newFrac = 0;
+    const nextInterestAt = ticks > 0 ? interestAt + ticks * KP_INTEREST_INTERVAL_MS : interestAt;
+    const life = Object.assign({}, state.lifetime, {
+      kp: newKp, kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt
+    });
+    let next = normalize(Object.assign({}, state, { lifetime: life }));
+    const newlyAch = withAchievements(state, next);
+    if (newlyAch.length) next = normalize(next);
+    const changed = JSON.stringify(next) !== JSON.stringify(state);
+    return {
+      ok: true, state: next, patch: next, changed: changed,
+      accrued: newKp - state.lifetime.kp, ticks: ticks, asleep: asleep, unlocked: true,
+      kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt, achievements: newlyAch
+    };
+  };
+  /* Register user activity.  While awake any input restarts the five-minute
+     AFK timer; waking from sleep restarts interest from that instant.  Old
+     saves without timestamps start their clock now. */
+  const activity = (rawState, now) => {
+    const state = normalize(rawState);
+    const at = nowMsOf(now);
+    const prevLast = Number(state.lifetime.lastActivity);
+    const hadLast = Number.isFinite(prevLast) && prevLast >= 0;
+    const wasAsleep = hadLast && at - prevLast >= AFK_SLEEP_MS;
+    const prevInterest = Number(state.lifetime.interestAt);
+    let interestAt = Number.isFinite(prevInterest) && prevInterest >= 0 && prevInterest <= at ? prevInterest : at;
+    if (!hadLast || wasAsleep || at - interestAt > AFK_SLEEP_MS) interestAt = at;
+    const life = Object.assign({}, state.lifetime, { lastActivity: at, interestAt: interestAt });
+    const next = normalize(Object.assign({}, state, { lifetime: life }));
+    const changed = JSON.stringify(next) !== JSON.stringify(state);
+    return { ok: true, patch: next, state: next, changed: changed, wasAsleep: wasAsleep, asleep: false, lastActivity: at, interestAt: interestAt };
+  };
   const status = (rawState, now, opts) => {
     const options = opts || {};
     const state = normalize(rawState);
@@ -1534,8 +1817,22 @@
     const steadyBreathMs = jokers.includes('steady-breath')
       ? Math.max(0, Math.min(correctCount * 500, baseTimerMs)) : 0;
     const timerMs = baseTimerMs + steadyBreathMs;
+    const friendBuffs = friendBuffsFor(level);
+    const friendList = friendsFor(level);
+    const lastAnsweredPrompt = answeredCount > 0 ? day[answeredCount - 1] : null;
+    const lastAnsweredRec = lastAnsweredPrompt ? answered[lastAnsweredPrompt.id] : null;
+    const pendingUrchin = !fresh && !closed && answeredCount > 0 && lastAnsweredRec && lastAnsweredRec.event && lastAnsweredRec.event.type === 'urchin';
+    const timerPenaltyMs = pendingUrchin ? 3000 : 0;
+    const effectiveTimerMs = Math.max(1000, timerMs + friendBuffs.timerMs - timerPenaltyMs);
+    const streak = state.streak || 0;
+    const bossPromptNo = 7;
+    const bossActive = !fresh && !closed && answeredCount + 1 === bossPromptNo;
     const faucetReady = options.faucetReady === true;
     const nextLevel = level >= MAX_LEVEL ? null : level + 1;
+    const atMs = nowMsOf(now);
+    const asleep = asleepAt(state, atMs);
+    const interestUnlocked = level >= KP_INTEREST_UNLOCK_LEVEL;
+    const kpFrac = Number(state.lifetime.kpFrac) || 0;
     const next = nextLevel === null ? null : Object.freeze({
       level: nextLevel, kp: KP_THRESHOLDS[nextLevel - 2],
       need: KP_THRESHOLDS[nextLevel - 2] - kp,
@@ -1562,7 +1859,17 @@
       accessories: Object.freeze({ owned: state.accessories.owned.slice(), equipped: state.accessories.equipped }),
       trails: Object.freeze({ owned: state.trails.owned.slice(), equipped: state.trails.equipped }),
       timerMs: timerMs, respirationMs: respirationMs, quickBreathMs: quickBreathMs,
-      baseTimerMs: baseTimerMs, steadyBreathMs: steadyBreathMs, dayPrompts: dayCount
+      baseTimerMs: baseTimerMs, steadyBreathMs: steadyBreathMs, dayPrompts: dayCount,
+      effectiveTimerMs: effectiveTimerMs, timerPenaltyMs: timerPenaltyMs,
+      friendBuffs: Object.freeze(friendBuffs), friends: Object.freeze(friendList),
+      evolution: evolutionFor(level), streak: streak, streakMult: streakMultFor(streak),
+      bossPromptNo: bossPromptNo, bossActive: bossActive,
+      dailyBonusAvailable: state.bonusDate !== today,
+      achievements: Object.freeze(Array.isArray(state.achievements) ? state.achievements.slice() : []),
+      asleep: asleep, interestUnlocked: interestUnlocked, interestRate: KP_INTEREST_RATE,
+      kpFrac: kpFrac,
+      lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
+      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt
     });
   };
   /* Decide one answer.  Nothing is written here: the caller applies the patch
@@ -1603,6 +1910,7 @@
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
       state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
+      if (state.streak !== undefined) state.streak = 0;
       if (hadOrder) {
         state.order = [];
         const freshOrder = ensureOrder(state, now, options).state;
@@ -1614,6 +1922,7 @@
     const kpBefore = state.lifetime.kp;
     const levelBefore = levelFor(kpBefore);
     const buffs = buffsFor(levelBefore);
+    const friendBuffs = friendBuffsFor(levelBefore);
     const dayCount = buffs.dayPrompts;
     /* Only today's shelf is today's dive: a prompt left over from before
        midnight must not spend a slot of the new day's sea. */
@@ -1630,7 +1939,18 @@
        stays on the surface and banks nothing. */
     const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
     const paidRarity = timedOut || !typed ? null : (found || weird.rarity);
-    const baseDepth = paidRarity === null ? 0 : (found ? RARITIES[found].m : weird.depth);
+    const isCorrect = paidRarity !== null;
+    const promptPos = shelfNow.findIndex((p) => p.id === promptId) + 1;
+    const event = deepEventFor(today, promptPos, dayCount);
+    const boss = promptPos === 7;
+    const prevPrompt = promptPos > 1 ? shelfNow[promptPos - 2] : null;
+    const prevRec = prevPrompt ? state.answered[prevPrompt.id] : null;
+    const oldmapActive = !!(prevRec && prevRec.event && prevRec.event.type === 'oldmap');
+    const rewardRarity = oldmapActive && paidRarity ? 'legendary' : paidRarity;
+    const baseDepth = paidRarity === null ? 0 : (oldmapActive ? Math.max(RARITIES[paidRarity].m, RARITIES.legendary.m) : (found ? RARITIES[found].m : weird.depth));
+    const streakBefore = state.streak || 0;
+    const streakAfter = isCorrect ? streakBefore + 1 : 0;
+    const streakMult = streakMultFor(streakAfter);
     const vouchers = state.vouchers;
     const jokers = state.jokers;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
@@ -1638,12 +1958,16 @@
     let critPct = vouchers.includes('level-crittingdeeep') ? critPctFor(options.playerLevel) : CRIT_BASE_PCT;
     if (vouchers.includes('critical-current')) critPct = Math.min(100, critPct + 1);
     if (jokers.includes('lucky-fin')) critPct = Math.min(100, critPct + 1);
+    critPct = Math.min(100, critPct + friendBuffs.critPct);
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
     if (jokers.includes('rare-is-good') && paidRarity === 'rare') depthMult *= 1.25;
     if (jokers.includes('deep-diver') && baseDepth >= 500) depthMult *= 1.15;
     if (vouchers.includes('rank-deep')) depthMult *= rankMult;
+    if (boss) depthMult *= 2;
+    if (oldmapActive && paidRarity) depthMult *= 2;
+    depthMult *= streakMult;
     const critMult = vouchers.includes('critical-current') ? 1.6 : 1.4;
     /* Krilli Bucks are ballast: every buck on hand lightens the Krillion by
        0.2% of the depth an answer would reach, floored at half depth.  The
@@ -1651,12 +1975,11 @@
        still sink 0 m. */
     const ballast = Math.max(0.5, Math.min(1, 1 - 0.002 * Math.max(0, Number(state.bucks) || 0)));
     const depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * ballast * (crit ? critMult : 1));
-    const isCorrect = paidRarity !== null;
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
-    const xpMult = 1 + buffs.xpPct / 100;
-    const gemMult = 1 + buffs.gemsPct / 100;
-    const knowledgeMult = vouchers.includes('rarities-knowledge') && paidRarity ? RARITIES[paidRarity].order : 1;
+    const xpMult = 1 + buffs.xpPct / 100 + friendBuffs.xpPct / 100;
+    const gemMult = 1 + buffs.gemsPct / 100 + friendBuffs.gemsPct / 100;
+    const knowledgeMult = vouchers.includes('rarities-knowledge') && rewardRarity ? RARITIES[rewardRarity].order : 1;
     const once = jokers.includes('once-in-a-lifetime') && paidRarity === 'krillion';
     const onceXp = once ? 10000 : 0;
     const onceGems = once ? 10 : 0;
@@ -1665,12 +1988,17 @@
     const treaoceanBucks = vouchers.includes('treaocean') && paidRarity !== null ? 0.05 : 0;
     const faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0);
     const voucherXpMult = vouchers.includes('deep-knowledge') ? 1.15 : 1;
-    const xp = (paidRarity === null ? 0 : Math.floor(payFor(paidRarity) * xpMult * knowledgeMult * voucherXpMult)) + onceXp;
-    const kpEarn = paidRarity === null ? 0 : kpForAnswer(paidRarity);
+    const xp = (paidRarity === null ? 0 : Math.floor(payFor(rewardRarity) * xpMult * knowledgeMult * voucherXpMult)) + onceXp;
+    let kpEarn = paidRarity === null ? 0 : kpForAnswer(rewardRarity);
+    if (boss) kpEarn *= 2;
+    const eventBucks = event && event.type === 'chest' ? 3 : 0;
+    const eventKp = event && event.type === 'whale' ? 15 : 0;
+    const eventTimerCutMs = event && event.type === 'urchin' ? 3000 : 0;
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
     if (typed) nextRec.text = typed.slice(0, 200);
+    if (event) nextRec.event = { type: event.type };
     next.answered[promptId] = nextRec;
     if (validPromptList(next.order, true)) next.seen = markSeenList(next.seen, [promptId]);
     let totalXp = 0, correct = 0, krillion = 0, best = 0, answers = 0;
@@ -1692,7 +2020,7 @@
         return n + (rec.correct === true && rec.rarity === 'common' ? 1 : 0);
       }, 0) : 0;
     const gems = Math.floor((Math.floor(best * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems;
-    const kpAfter = kpBefore + kpEarn;
+    const kpAfter = kpBefore + kpEarn + eventKp;
     const levelAfter = levelFor(kpAfter);
     const dayCountAfter = buffsFor(levelAfter).dayPrompts;
     next.answers = answers; next.correct = correct; next.krillion = krillion;
@@ -1710,6 +2038,9 @@
       lifetime: Object.assign({}, state.lifetime)
     });
     patch.lifetime.kp = kpAfter;
+    patch.streak = streakAfter;
+    if (state.lifetime.correct !== undefined || isCorrect) patch.lifetime.correct = (state.lifetime.correct || 0) + (isCorrect ? 1 : 0);
+    if (boss && isCorrect) patch.lifetime.bosses = (state.lifetime.bosses || 0) + 1;
     const unlocked = [];
     /* Level 20 gives the Krillion Prime skin for free to a player who does not
        own it yet; owning it earlier still costs its 900 gems. */
@@ -1739,12 +2070,19 @@
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / 5) : 0;
     const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(best / 500) : 0;
     const payout = finished ? baseBucks + interest + gills + bucksDividend : 0;
-    const totalBucks = round2(walletMid + payout);
-    if (finished || treaoceanBucks || onceBucks) {
+    const bonusDateToday = finished && state.bonusDate !== today;
+    const bonusBucks = bonusDateToday ? payout : 0;
+    const totalPayout = payout + bonusBucks;
+    const totalBucks = round2(walletMid + eventBucks + totalPayout);
+    if (bonusDateToday) patch.bonusDate = today;
+    if (finished || treaoceanBucks || onceBucks || eventBucks) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
     const seepingCoins = finished && jokers.includes('seeping-coins') ? Math.floor(best / 1000) : 0;
+    const prevAch = Array.isArray(state.achievements) ? state.achievements : [];
+    const newlyAch = achievementsFor(patch).filter((id) => prevAch.indexOf(id) < 0);
+    if (newlyAch.length || Array.isArray(state.achievements)) patch.achievements = prevAch.concat(newlyAch);
     return {
       ok: true, correct: isCorrect, timedOut: timedOut,
       rarity: paidRarity || prompt.rarity, answerRarity: found,
@@ -1753,14 +2091,20 @@
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? payout : 0) + treaoceanBucks + onceBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      dailyBonus: bonusDateToday, bonusBucks: bonusBucks,
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
       seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
-      kp: kpEarn, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
+      kp: kpEarn, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
+      boss: boss, bossMult: boss ? 2 : 1, streak: streakAfter, streakBefore: streakBefore, streakMult: streakMult,
+      event: event ? { type: event.type, name: DEEP_EVENTS[event.type].name, desc: DEEP_EVENTS[event.type].desc } : null,
+      eventBucks: eventBucks, eventKp: eventKp, eventTimerCutMs: eventTimerCutMs, oldmap: oldmapActive,
+      achievements: newlyAch, friends: friendsFor(levelBefore), friendBuffs: friendBuffs,
+      evolution: evolutionFor(levelAfter),
       dive: diveDone, divesToday: finished ? diveDone : Math.max(0, diveDone - 1),
-      promptId: promptId, answer: typed, patch: patch, state: normalize(patch)
+      promptId: promptId, answer: typed, patch: normalize(patch), state: normalize(patch)
     };
   };
   /* The clock ran out on a prompt: the slot is spent, nothing pays, and the
@@ -1775,10 +2119,12 @@
     const hadOrder = validPromptList(state.order, true);
     if (state.date !== today) {
       if (hadOrder) {
-        const ensured = ensureOrder(state, now).state;
+        let ensured = ensureOrder(state, now).state;
+        if (state.streak !== undefined) ensured = normalize(Object.assign({}, ensured, { streak: 0 }));
         return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
       }
       const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
+      if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
     }
     const count = buffsFor(levelFor(state.lifetime.kp)).dayPrompts;
@@ -1798,10 +2144,12 @@
       const shelf = orderShelf(order, cursor, count);
       seen = markSeenList(seen, shelf.map((p) => p.id));
       const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order });
+      if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: normalize(patch), state: normalize(patch) };
     }
     const cursor = (state.cursor + count) % PROMPTS.length;
     const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
+    if (state.streak !== undefined) patch.streak = 0;
     return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: patch, state: normalize(patch) };
   };
   const buy = (rawState, skinId) => {
@@ -1816,7 +2164,8 @@
       skins: { owned: state.skins.owned.concat([skinId]), equipped: skinId },
       lifetime: Object.assign({}, state.lifetime, { gems: balance })
     });
-    return { ok: true, skinId: skinId, gems: balance, patch: patch };
+    const newlyAch = withAchievements(state, patch);
+    return { ok: true, skinId: skinId, gems: balance, achievements: newlyAch, patch: normalize(patch) };
   };
   const equip = (rawState, skinId) => {
     const state = normalize(rawState);
@@ -1836,7 +2185,8 @@
       bucks: balance,
       accessories: { owned: state.accessories.owned.concat([accessoryId]), equipped: accessoryId }
     });
-    return { ok: true, accessoryId: accessoryId, itemId: accessoryId, bucks: balance, cost: item.price, patch: patch };
+    const newlyAch = withAchievements(state, patch);
+    return { ok: true, accessoryId: accessoryId, itemId: accessoryId, bucks: balance, cost: item.price, achievements: newlyAch, patch: normalize(patch) };
   };
   const equipAccessory = (rawState, accessoryId) => {
     const state = normalize(rawState);
@@ -1856,7 +2206,8 @@
       bucks: balance,
       trails: { owned: state.trails.owned.concat([trailId]), equipped: trailId }
     });
-    return { ok: true, trailId: trailId, itemId: trailId, bucks: balance, cost: item.price, patch: patch };
+    const newlyAch = withAchievements(state, patch);
+    return { ok: true, trailId: trailId, itemId: trailId, bucks: balance, cost: item.price, achievements: newlyAch, patch: normalize(patch) };
   };
   const equipTrail = (rawState, trailId) => {
     const state = normalize(rawState);
@@ -1894,6 +2245,11 @@
     DEPTH_BONUS_PER_METRE: DEPTH_BONUS_PER_METRE, GEM_PER_METRE: GEM_PER_METRE,
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
+    accrueInterest: accrueInterest, activity: activity,
+    KP_INTEREST_UNLOCK_LEVEL: KP_INTEREST_UNLOCK_LEVEL, KP_INTEREST_RATE: KP_INTEREST_RATE, AFK_SLEEP_MS: AFK_SLEEP_MS,
+    DEEP_EVENTS: DEEP_EVENTS, DEEP_EVENT_TYPES: DEEP_EVENT_TYPES, deepEventSchedule: deepEventSchedule, deepEventFor: deepEventFor,
+    EVOLUTIONS: EVOLUTIONS, evolutionFor: evolutionFor, FRIENDS: FRIENDS, friendsFor: friendsFor, friendProgressFor: friendProgressFor, friendBuffsFor: friendBuffsFor,
+    ACHIEVEMENTS: ACHIEVEMENTS, achievementsFor: achievementsFor, achievementProgress: achievementProgress, newAchievements: newAchievements, streakMultFor: streakMultFor,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,
     promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, ensureOrder: ensureOrder, orderShelf: orderShelf, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
