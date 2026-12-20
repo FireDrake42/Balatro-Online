@@ -1005,6 +1005,22 @@
     return hit ? { type: hit.type } : null;
   };
 
+  /* -------------------------------------------------------- deep cut bosses -- */
+  /* The boss slot is always prompt 7 and always pays x2 depth and x2 KP.  The
+     title changes as the Krillion grows, so a level 50 diver meets a different
+     warden without changing the rules or any old save. */
+  const BOSSES = Object.freeze([
+    Object.freeze({ id: 'deep-cut', min: 1, max: 9, name: Object.freeze({ en: 'Deep Cut', es: 'Deep Cut', fr: 'Deep Cut' }) }),
+    Object.freeze({ id: 'tide-warden', min: 10, max: 24, name: Object.freeze({ en: 'Tide Warden', es: 'Guardián de la marea', fr: 'Gardien de la marée' }) }),
+    Object.freeze({ id: 'abyss-sovereign', min: 25, max: 39, name: Object.freeze({ en: 'Abyss Sovereign', es: 'Soberano del abismo', fr: 'Souverain des abysses' }) }),
+    Object.freeze({ id: 'krill-emperor', min: 40, max: 50, name: Object.freeze({ en: 'Krill Emperor', es: 'Emperador Krill', fr: 'Empereur Krill' }) })
+  ]);
+  const bossFor = (level) => {
+    const lv = Math.max(1, Math.min(MAX_LEVEL, Math.floor(Number(level) || 1)));
+    const b = BOSSES.find((x) => lv >= x.min && lv <= x.max) || BOSSES[0];
+    return Object.freeze({ id: b.id, level: lv, min: b.min, max: b.max, name: b.name });
+  };
+
   /* ---------------------------------------------------- Krillion evolution -- */
   const EVOLUTIONS = Object.freeze([
     Object.freeze({ id: 'base', min: 1, max: 9, name: Object.freeze({ en: 'Reef Krill', es: 'Krill del Arrecife', fr: 'Krill du Récif' }) }),
@@ -1863,7 +1879,7 @@
       effectiveTimerMs: effectiveTimerMs, timerPenaltyMs: timerPenaltyMs,
       friendBuffs: Object.freeze(friendBuffs), friends: Object.freeze(friendList),
       evolution: evolutionFor(level), streak: streak, streakMult: streakMultFor(streak),
-      bossPromptNo: bossPromptNo, bossActive: bossActive,
+      bossPromptNo: bossPromptNo, bossActive: bossActive, boss: bossFor(level),
       dailyBonusAvailable: state.bonusDate !== today,
       achievements: Object.freeze(Array.isArray(state.achievements) ? state.achievements.slice() : []),
       asleep: asleep, interestUnlocked: interestUnlocked, interestRate: KP_INTEREST_RATE,
@@ -2248,6 +2264,7 @@
     accrueInterest: accrueInterest, activity: activity,
     KP_INTEREST_UNLOCK_LEVEL: KP_INTEREST_UNLOCK_LEVEL, KP_INTEREST_RATE: KP_INTEREST_RATE, AFK_SLEEP_MS: AFK_SLEEP_MS,
     DEEP_EVENTS: DEEP_EVENTS, DEEP_EVENT_TYPES: DEEP_EVENT_TYPES, deepEventSchedule: deepEventSchedule, deepEventFor: deepEventFor,
+    BOSSES: BOSSES, bossFor: bossFor,
     EVOLUTIONS: EVOLUTIONS, evolutionFor: evolutionFor, FRIENDS: FRIENDS, friendsFor: friendsFor, friendProgressFor: friendProgressFor, friendBuffsFor: friendBuffsFor,
     ACHIEVEMENTS: ACHIEVEMENTS, achievementsFor: achievementsFor, achievementProgress: achievementProgress, newAchievements: newAchievements, streakMultFor: streakMultFor,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,

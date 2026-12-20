@@ -160,7 +160,10 @@
         collectionNext: 'Next: {name} · {price}', collectionNextFriend: 'Next friend: {name} · Lv {level}', collectionNextAch: 'Next achievement: {name} · {a} / {b}',
         eventToday: '×{n} today',
         streakPips: 'Streak {n}', eventArt: 'Deep event: {name}', bossCrown: 'Boss',
-        collectionEvents: 'Deep events', collectionEventsCount: '{n} events', todayFinds: 'Finds today', streakMax: 'Max streak'
+        collectionEvents: 'Deep events', collectionEventsCount: '{n} events', todayFinds: 'Finds today', streakMax: 'Max streak',
+        bossTitleNamed: '{name} BOSS', entryStreak: 'Streak {n} · depth ×{mult}',
+        collectionProgress: 'Collection progress', collectionProgressCosmetics: '{a} / {b} cosmetics · {pct}%', collectionProgressAch: 'Achievements {a} / {b}',
+        collectionSearch: 'Search collection', collectionSearchClear: 'Clear', collectionSearchEmpty: 'No items match “{q}”.'
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
@@ -263,7 +266,10 @@
         collectionNext: 'Siguiente: {name} · {price}', collectionNextFriend: 'Próximo amigo: {name} · Nv {level}', collectionNextAch: 'Próximo logro: {name} · {a} / {b}',
         eventToday: '×{n} hoy',
         streakPips: 'Racha {n}', eventArt: 'Evento profundo: {name}', bossCrown: 'Jefe',
-        collectionEvents: 'Eventos profundos', collectionEventsCount: '{n} eventos', todayFinds: 'Hallazgos de hoy', streakMax: 'Racha máxima'
+        collectionEvents: 'Eventos profundos', collectionEventsCount: '{n} eventos', todayFinds: 'Hallazgos de hoy', streakMax: 'Racha máxima',
+        bossTitleNamed: 'JEFE {name}', entryStreak: 'Racha {n} · profundidad ×{mult}',
+        collectionProgress: 'Progreso de la colección', collectionProgressCosmetics: '{a} / {b} cosméticos · {pct} %', collectionProgressAch: 'Logros {a} / {b}',
+        collectionSearch: 'Buscar en la colección', collectionSearchClear: 'Limpiar', collectionSearchEmpty: 'Ningún objeto coincide con «{q}».'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
@@ -366,7 +372,10 @@
         collectionNext: 'Suivant : {name} · {price}', collectionNextFriend: 'Ami suivant : {name} · Nv {level}', collectionNextAch: 'Succès suivant : {name} · {a} / {b}',
         eventToday: '×{n} aujourd’hui',
         streakPips: 'Série {n}', eventArt: 'Événement profond : {name}', bossCrown: 'Boss',
-        collectionEvents: 'Événements profonds', collectionEventsCount: '{n} événements', todayFinds: 'Trouvailles du jour', streakMax: 'Série max'
+        collectionEvents: 'Événements profonds', collectionEventsCount: '{n} événements', todayFinds: 'Trouvailles du jour', streakMax: 'Série max',
+        bossTitleNamed: 'BOSS {name}', entryStreak: 'Série {n} · profondeur ×{mult}',
+        collectionProgress: 'Progression de la collection', collectionProgressCosmetics: '{a} / {b} cosmétiques · {pct} %', collectionProgressAch: 'Succès {a} / {b}',
+        collectionSearch: 'Rechercher dans la collection', collectionSearchClear: 'Effacer', collectionSearchEmpty: 'Aucun objet ne correspond à « {q} ».'
       }
     };
     const lang = () => {
@@ -460,7 +469,7 @@
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
-    let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog';
+    let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
     let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
@@ -3393,6 +3402,15 @@
         bonus.dataset.available = 'true';
         wrap.appendChild(bonus);
       }
+      if (Number(st.streak) > 0) {
+        const mult = Number(st.streakMult) || (KO.streakMultFor ? KO.streakMultFor(st.streak) : 1);
+        const multText = (Math.round(mult * 10) / 10).toFixed(1).replace(/\.0$/, '');
+        const sline = el('p', 'ko-soft ko-entry-streak', tf('entryStreak', { n: num(st.streak), mult: multText }));
+        sline.dataset.ko = 'entry-streak';
+        sline.dataset.streak = String(st.streak);
+        sline.dataset.mult = multText;
+        wrap.appendChild(sline);
+      }
       const stats = el('div', 'ko-stats');
       const stat = (label, value) => {
         const d = el('div', 'ko-stat');
@@ -3453,6 +3471,9 @@
       head.appendChild(dep);
       wrap.appendChild(head);
       if (bossNow) {
+        const bossInfo = (st && st.boss && st.boss.id) ? st.boss : (KO.bossFor ? KO.bossFor(st && st.level) : null) || { id: 'deep-cut', name: { en: 'Deep Cut', es: 'Deep Cut', fr: 'Deep Cut' } };
+        const bossId = bossInfo.id || 'deep-cut';
+        const bossName = locName(bossInfo) || t('bossLabel');
         const boss = el('div', 'ko-boss-banner');
         const crown = el('span', 'ko-boss-crown');
         crown.dataset.ko = 'boss-crown';
@@ -3460,9 +3481,10 @@
         crown.appendChild(el('i', 'ko-boss-crown-px'));
         boss.appendChild(crown);
         boss.dataset.ko = 'boss-prompt';
-        boss.dataset.boss = 'deep-cut';
-        boss.appendChild(el('b', 'ko-boss-title', t('bossTitle')));
-        boss.appendChild(el('span', 'ko-boss-label', t('bossLabel')));
+        boss.dataset.boss = bossId;
+        const titleText = bossId === 'deep-cut' ? t('bossTitle') : tf('bossTitleNamed', { name: String(bossName).toUpperCase() });
+        boss.appendChild(el('b', 'ko-boss-title', titleText));
+        boss.appendChild(el('span', 'ko-boss-label', bossId === 'deep-cut' ? t('bossLabel') : bossName));
         boss.appendChild(el('span', 'ko-boss-note', t('bossNote')));
         wrap.appendChild(boss);
       }
@@ -4260,7 +4282,7 @@
       collectionEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('collectionTitle')));
-      const close = button('×', 'collection-close', 'ko-icon-btn', () => { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; paint(); });
+      const close = button('×', 'collection-close', 'ko-icon-btn', () => { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); });
       close.setAttribute('aria-label', t('collectionClose'));
       head.appendChild(close);
       collectionEl.appendChild(head);
@@ -4288,6 +4310,26 @@
         sorts.appendChild(b);
       }
       collectionEl.appendChild(sorts);
+      const searchRow = el('div', 'ko-collection-filters ko-collection-search-row');
+      searchRow.dataset.ko = 'collection-search-row';
+      const searchInput = el('input', 'ko-collection-search');
+      searchInput.type = 'search';
+      searchInput.dataset.ko = 'collection-search';
+      searchInput.placeholder = t('collectionSearch');
+      searchInput.setAttribute('aria-label', t('collectionSearch'));
+      searchInput.value = collectionSearch;
+      searchInput.addEventListener('input', () => {
+        collectionSearch = searchInput.value || '';
+        const pos = searchInput.selectionStart;
+        paint();
+        const again = collectionEl && collectionEl.querySelector('[data-ko="collection-search"]');
+        if (again) { try { again.focus(); if (pos !== null && pos !== undefined) again.setSelectionRange(pos, pos); } catch (_) {} }
+      });
+      searchRow.appendChild(searchInput);
+      if (collectionSearch) {
+        searchRow.appendChild(button(t('collectionSearchClear'), 'collection-search-clear', '', () => { collectionSearch = ''; paint(); }));
+      }
+      collectionEl.appendChild(searchRow);
       const body = el('div', 'ko-collection-body');
       const preview = el('div', 'ko-collection-preview');
       preview.dataset.ko = 'collection-preview';
@@ -4325,6 +4367,14 @@
       preview.appendChild(info);
       body.appendChild(preview);
 
+      const searchQuery = collectionSearch.trim().toLowerCase();
+      const sectionVisible = (key) => collectionFilter === 'all' || collectionFilter === key;
+      const matchesSearch = (item) => {
+        if (!searchQuery) return true;
+        const hay = [locName(item), locDesc(item), locPassive(item), item && item.id].filter(Boolean).join(' ').toLowerCase();
+        return hay.indexOf(searchQuery) >= 0;
+      };
+      let searchHits = false;
       const ownedIn = (list, stateObj) => (list || []).filter((it) => it.price === 0 || (stateObj && Array.isArray(stateObj.owned) && stateObj.owned.indexOf(it.id) >= 0)).length;
       const isOwned = (it, stateObj) => it.price === 0 || (stateObj && Array.isArray(stateObj.owned) && stateObj.owned.indexOf(it.id) >= 0);
       const sortItems = (list, stateObj) => {
@@ -4343,7 +4393,7 @@
         return locked.slice().sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0) || String(a.id).localeCompare(String(b.id)))[0];
       };
       const addNext = (grid, text, kind) => {
-        if (!text || collectionOwnedOnly) return;
+        if (!text || collectionOwnedOnly || searchQuery) return;
         const hint = el('div', 'ko-collection-next', text);
         hint.dataset.ko = 'collection-next';
         hint.dataset.kind = kind;
@@ -4374,6 +4424,27 @@
       recRow('level', t('collectionRecordLevel'), tf('levelTag', { n: num(recLevel) }));
       recRow('streak', t('collectionRecordStreak'), num(recStreak));
       body.appendChild(rec);
+      const progSkins = ownedIn(KO.SKINS, safe.skins || { owned: ['krill'] });
+      const progAcc = ownedIn(KO.ACCESSORIES, safe.accessories || { owned: [] });
+      const progTrail = ownedIn(KO.TRAILS, safe.trails || { owned: [] });
+      const progOwned = progSkins + progAcc + progTrail;
+      const progTotal = (KO.SKINS || []).length + (KO.ACCESSORIES || []).length + (KO.TRAILS || []).length;
+      const progPct = progTotal ? Math.round((progOwned / progTotal) * 100) : 0;
+      const progAchGot = Array.isArray(safe.achievements) ? safe.achievements.length : 0;
+      const progAchTotal = (KO.ACHIEVEMENTS || []).length;
+      const prog = el('div', 'ko-collection-progress');
+      prog.dataset.ko = 'collection-progress';
+      prog.dataset.owned = String(progOwned); prog.dataset.total = String(progTotal); prog.dataset.pct = String(progPct);
+      prog.dataset.ach = String(progAchGot); prog.dataset.achTotal = String(progAchTotal);
+      prog.appendChild(el('b', 'ko-progress-title', t('collectionProgress')));
+      const progTrack = el('div', 'ko-progress-track');
+      const progFill = el('i', 'ko-progress-fill');
+      progFill.style.width = progPct + '%';
+      progTrack.appendChild(progFill);
+      prog.appendChild(progTrack);
+      prog.appendChild(el('span', 'ko-progress-text', tf('collectionProgressCosmetics', { a: num(progOwned), b: num(progTotal), pct: num(progPct) })));
+      prog.appendChild(el('span', 'ko-progress-ach', tf('collectionProgressAch', { a: num(progAchGot), b: num(progAchTotal) })));
+      body.appendChild(prog);
       const section = (title, key, owned, total) => {
         const wrap = el('div', 'ko-collection-section');
         wrap.dataset.ko = 'collection-' + key;
@@ -4395,6 +4466,8 @@
       for (const fp of friendProg) friendPct[fp.id] = fp.progressPct;
       const friendGrid = section(t('collectionFriends'), 'friends', friendList.filter((f) => f.unlocked).length, friendList.length);
       for (const f of friendList) {
+        if (!matchesSearch(f)) continue;
+        if (searchQuery && sectionVisible('friends')) searchHits = true;
         const card = el('div', 'ko-friend-card ko-collection-friend');
         card.dataset.ko = 'collection-friend';
         card.dataset.friend = f.id;
@@ -4425,22 +4498,31 @@
       const trailState = safe.trails || { owned: [], equipped: 'none' };
       const skinGrid = section(t('collectionSkins'), 'skins', ownedIn(KO.SKINS, skinsState), (KO.SKINS || []).length);
       for (const item of sortItems(KO.SKINS, skinsState)) {
+        if (!matchesSearch(item)) continue;
         const owned = item.price === 0 || (Array.isArray(skinsState.owned) && skinsState.owned.indexOf(item.id) >= 0);
-        if (!collectionOwnedOnly || owned) skinGrid.appendChild(collectionItemCard('skin', item, skinsState, safe, skinEq, accEq));
+        if (collectionOwnedOnly && !owned) continue;
+        if (searchQuery && sectionVisible('skins')) searchHits = true;
+        skinGrid.appendChild(collectionItemCard('skin', item, skinsState, safe, skinEq, accEq));
       }
       const nextSkin = nextLocked(KO.SKINS, skinsState);
       if (nextSkin) addNext(skinGrid, tf('collectionNext', { name: locName(nextSkin), price: num(nextSkin.price) + ' ' + t('gems') }), 'skin');
       const accGrid = section(t('collectionAccessories'), 'accessories', ownedIn(KO.ACCESSORIES, accState), (KO.ACCESSORIES || []).length);
       for (const item of sortItems(KO.ACCESSORIES, accState)) {
+        if (!matchesSearch(item)) continue;
         const owned = item.price === 0 || (Array.isArray(accState.owned) && accState.owned.indexOf(item.id) >= 0);
-        if (!collectionOwnedOnly || owned) accGrid.appendChild(collectionItemCard('accessory', item, accState, safe, skinEq, accEq));
+        if (collectionOwnedOnly && !owned) continue;
+        if (searchQuery && sectionVisible('accessories')) searchHits = true;
+        accGrid.appendChild(collectionItemCard('accessory', item, accState, safe, skinEq, accEq));
       }
       const nextAcc = nextLocked(KO.ACCESSORIES, accState);
       if (nextAcc) addNext(accGrid, tf('collectionNext', { name: locName(nextAcc), price: num(nextAcc.price) + ' ' + t('bucks') }), 'accessory');
       const trailGrid = section(t('collectionTrails'), 'trails', ownedIn(KO.TRAILS, trailState), (KO.TRAILS || []).length);
       for (const item of sortItems(KO.TRAILS, trailState)) {
+        if (!matchesSearch(item)) continue;
         const owned = item.price === 0 || (Array.isArray(trailState.owned) && trailState.owned.indexOf(item.id) >= 0);
-        if (!collectionOwnedOnly || owned) trailGrid.appendChild(collectionItemCard('trail', item, trailState, safe, skinEq, accEq));
+        if (collectionOwnedOnly && !owned) continue;
+        if (searchQuery && sectionVisible('trails')) searchHits = true;
+        trailGrid.appendChild(collectionItemCard('trail', item, trailState, safe, skinEq, accEq));
       }
       const nextTrail = nextLocked(KO.TRAILS, trailState);
       if (nextTrail) addNext(trailGrid, tf('collectionNext', { name: locName(nextTrail), price: num(nextTrail.price) + ' ' + t('bucks') }), 'trail');
@@ -4451,8 +4533,10 @@
       for (const ap of achProg) progById[ap.id] = ap;
       const achGrid = section(t('achievementsTitle'), 'achievements', got.length, (KO.ACHIEVEMENTS || []).length);
       for (const a of (KO.ACHIEVEMENTS || [])) {
+        if (!matchesSearch(a)) continue;
         const isUnlocked = got.indexOf(a.id) >= 0;
         if (collectionOwnedOnly && !isUnlocked) continue;
+        if (searchQuery && sectionVisible('achievements')) searchHits = true;
         const card = el('div', 'ko-ach-card ko-collection-ach');
         card.dataset.ko = 'collection-achievement';
         card.dataset.id = a.id;
@@ -4492,9 +4576,14 @@
       evWrap.appendChild(evCount);
       const evGrid = el('div', 'ko-collection-grid');
       const findCounts = todayFindCounts();
+      let evHits = 0;
+      const evVisible = !(evWrap.hidden);
       for (const type of (KO.DEEP_EVENT_TYPES || [])) {
         const info = KO.DEEP_EVENTS && KO.DEEP_EVENTS[type];
         if (!info) continue;
+        if (!matchesSearch(info)) continue;
+        evHits += 1;
+        if (searchQuery && evVisible) searchHits = true;
         const card = el('div', 'ko-event-card');
         card.dataset.ko = 'collection-event';
         card.dataset.event = type;
@@ -4516,7 +4605,13 @@
         evGrid.appendChild(card);
       }
       evWrap.appendChild(evGrid);
+      if (searchQuery && !evHits) evWrap.hidden = true;
       body.appendChild(evWrap);
+      if (searchQuery && !searchHits) {
+        const empty = el('p', 'ko-soft ko-collection-empty', tf('collectionSearchEmpty', { q: collectionSearch.trim() }));
+        empty.dataset.ko = 'collection-search-empty';
+        body.appendChild(empty);
+      }
       collectionEl.appendChild(body);
     }
 
@@ -5042,7 +5137,7 @@
     }
     function onKey(e) {
       if (e.key === 'Escape') {
-        if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; paint(); }
+        if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); }
         else if (drawerOpen) { drawerOpen = false; paint(); }
         else dispose();
       }
@@ -5081,7 +5176,7 @@
       asleepNow = false; lastInputAt = 0;
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
-      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; lastEvent = null;
+      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
       if (document.body) document.body.classList.remove('ko-dive-open');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
       if (had) { try { window.BOWorldMap?.resumeScene?.(); } catch (_) {} }
@@ -5107,7 +5202,7 @@
       rulerLastDepth = null;
       buildOcean();
       buildStage();
-      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; lastEvent = null; clearAchievementToast();
+      collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null; clearAchievementToast();
       document.body.appendChild(overlay);
       if (HUD_ABOVE_DIVE) document.body.classList.add('ko-dive-open');
       applyOceanSpeed();
@@ -5792,6 +5887,27 @@
       ,'.ko-event-card[data-event="urchin"]{border-color:#6a3a9e;box-shadow:inset 0 0 0 1px #b06bff22}'
       ,'.ko-event-card[data-event="oldmap"]{border-color:#7a5f33;box-shadow:inset 0 0 0 1px #e8d8a822}'
       ,'.ko-streak-pips[data-max="true"] i.ko-on{background:#ffe14d;box-shadow:0 0 4px #ffe14d}'
+      ,'.ko-entry-streak{color:#ffe89a;font-size:10px;line-height:13px;margin:2px 0;font-weight:700}'
+      ,'.ko-collection-search-row{margin:-4px 0 6px;gap:6px;flex-wrap:wrap}'
+      ,'.ko-collection-search{flex:1 1 120px;min-width:0;padding:4px 7px;border:1px solid #1b4a63;background:#041a2b;color:#eaf7ff;font:inherit;font-size:10px;line-height:14px}'
+      ,'.ko-collection-search::placeholder{color:#7fa7c4}'
+      ,'.ko-collection-search:focus{outline:1px solid #7fe7ff;outline-offset:1px}'
+      ,'.ko-collection-empty{margin:6px 0;color:#bfe6ff}'
+      ,'.ko-collection-progress{display:flex;flex-wrap:wrap;align-items:center;gap:5px 8px;margin:4px 0 6px;padding:5px 7px;border:1px solid #1b4a63;background:#041a2b;font-size:9px;line-height:12px}'
+      ,'.ko-progress-title{color:#ffe89a;font-size:10px}'
+      ,'.ko-progress-track{flex:1 1 100px;height:6px;border:1px solid #164a6b;background:#02101c;overflow:hidden}'
+      ,'.ko-progress-fill{display:block;height:100%;background:#7fe7ff}'
+      ,'.ko-progress-text{color:#eaf7ff}'
+      ,'.ko-progress-ach{color:#bfe6ff}'
+      ,'.ko-boss-banner[data-boss="tide-warden"]{border-color:#4fc3ff;background:#06243a;color:#d6f4ff}'
+      ,'.ko-boss-banner[data-boss="tide-warden"] .ko-boss-title{color:#4fc3ff}'
+      ,'.ko-boss-banner[data-boss="tide-warden"] .ko-boss-note{color:#d6f4ff}'
+      ,'.ko-boss-banner[data-boss="abyss-sovereign"]{border-color:#b06bff;background:#1b0a2a;color:#ead6ff}'
+      ,'.ko-boss-banner[data-boss="abyss-sovereign"] .ko-boss-title{color:#b06bff}'
+      ,'.ko-boss-banner[data-boss="abyss-sovereign"] .ko-boss-note{color:#ead6ff}'
+      ,'.ko-boss-banner[data-boss="krill-emperor"]{border-color:#ffb347;background:#2a1a06;color:#ffe9c9}'
+      ,'.ko-boss-banner[data-boss="krill-emperor"] .ko-boss-title{color:#ffb347}'
+      ,'.ko-boss-banner[data-boss="krill-emperor"] .ko-boss-note{color:#ffe9c9}'
       ,'@media (max-width: 900px){.ko-friends{right:clamp(170px,23vw,210px)}}'
       ,'@media (max-width: 620px){.ko-friends{right:68px;width:112px}.ko-collection{padding:6px 8px}.ko-collection-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}'
     ].join('\n');
