@@ -384,10 +384,10 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   // not a portable Web Storage quota probe. Never allocate a dummy key.
   const RESTORE_ESTIMATE_LIMIT=5*1024*1024-64*1024;
  const cloudUnits=(k,v)=>v===null?0:2*(k.length+v.length);
- function restoreFits(storage,variants,ordered=false){
+ function restorePeak(storage,variants,ordered=false,omit=null){
   let total=0;const sizes=new Map();
   for(let i=0;i<storage.length;i++){
-   const k=storage.key(i);check(typeof k==='string'&&!sizes.has(k),'Browser storage changed during restore sizing.');const v=storage.getItem(k);check(v!==null,'Browser storage changed during restore sizing.');sizes.set(k,cloudUnits(k,v));
+   const k=storage.key(i);check(typeof k==='string'&&!sizes.has(k),'Browser storage changed during restore sizing.');const v=storage.getItem(k);check(v!==null,'Browser storage changed during restore sizing.');if(!omit||!omit.has(k))sizes.set(k,cloudUnits(k,v));
   }
   if(ordered){
    for(const size of sizes.values())total+=size;let peak=total;
@@ -397,7 +397,19 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
    for(const image of variants)for(const [k,v]of Object.entries(image))sizes.set(k,Math.max(sizes.get(k)??0,cloudUnits(k,v)));
    for(const size of sizes.values())total+=size;
   }
-  if(total>RESTORE_ESTIMATE_LIMIT)throw Object.assign(Error('Not enough estimated browser storage to safely keep the backup and both restore images. Restore did not start. Keep your browser data and export a copy.'),{code:'restore-space-estimate'});
+  return total;
+ }
+ function spaceEstimate(needed,used,freeable=null){
+  return {neededUnits:needed,limitUnits:RESTORE_ESTIMATE_LIMIT,neededKB:Math.ceil(needed/1024),limitKB:Math.floor(RESTORE_ESTIMATE_LIMIT/1024),usedUnits:used,usedKB:Math.ceil(used/1024),overKB:Math.ceil(Math.max(0,needed-RESTORE_ESTIMATE_LIMIT)/1024),...(freeable?{freeable}:{})};
+ }
+ function spaceError(needed,used,freeable=null){
+  const est=spaceEstimate(needed,used,freeable);
+  return Object.assign(Error('Not enough estimated browser storage to safely keep the backup and both restore images. Restore did not start. Needs '+est.neededKB+' KB; estimated browser limit '+est.limitKB+' KB (currently used '+est.usedKB+' KB; over by '+est.overKB+' KB). Keep your browser data and export a copy.'),{code:'restore-space-estimate',estimate:est});
+ }
+ function restoreFits(storage,variants,ordered=false){
+  const total=restorePeak(storage,variants,ordered);
+  if(total>RESTORE_ESTIMATE_LIMIT)throw spaceError(total,restorePeak(storage,[]));
+  return total;
  }
  // Compact restore uses the existing local backup as its one durable full
  // preimage. Never discard rollback bytes as banks are replaced. Shrinks first
@@ -407,12 +419,59 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  function cloudWriteOrder(before,after){const delta=([k,v])=>cloudUnits(k,v)-cloudUnits(k,before[k]);return Object.entries(after).filter(([k,v])=>before[k]!==v).sort((a,b)=>delta(a)-delta(b));}
  function cloudOrigin(href){const url=new URL(href);check(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password,'Compact restore needs its original website.');return url.origin;}
  function assertCompactSlot(storage,SS,before,after){
-  const m=SS.peek(storage),s=m?.slots[m.active-1];check(s&&s.profileSeen===(before.keys[PROFILE]!==null),'Compact restore needs the original slot and its complete backup.');
+  const m=SS.peek(storage),s=m?.slots[m.active-1];
+  if(m===null){
+   for(const image of [before,after])if(image){const p=JSON.parse(image.keys[PROFILE]);check(!p?.achievementXp?.host,'Compact restore needs the original slot identity.');}
+   return;
+  }
+  check(s&&s.profileSeen===(before.keys[PROFILE]!==null),'Compact restore needs the original slot and its complete backup.');
   for(const image of [before,after])if(image){const p=JSON.parse(image.keys[PROFILE]);if(p?.achievementXp?.host)requireModel('AX','assertHost').assertHost(p,{id:s.id,generation:s.generation});}
  }
  function otherRestorePending(storage,SS){return [SS.JOURNAL_KEY,'danis-table.tutorial-journal.v1','danis-table.tutorial-journal.commit-marker.v6','danis-table.manual-recovery.journal.v1'].some(k=>storage.getItem(k)!==null);}
  function token(){return root?.crypto?.randomUUID?.()||'restore-'+Date.now()+'-'+Math.random().toString(36).slice(2);}
  function validateLocalBackup(value,currentUrl=root?.location?.href){return value?.version===2?validateSnapshotImage(value,currentUrl??null,true):validateSnapshot(value);}
+ function restoreFreeCandidates(storage,SS,metaRaw,oldBackup,backup,steps,basePeak,currentUrl){
+  const out=[];let meta=null;try{meta=metaRaw===null?null:SS.peek(storage);}catch(_){meta=null;}
+  function add(key,id,units,saving){if(saving>0)out.push({id,key,units,unitsKB:Math.ceil(units/1024),savingUnits:saving,savingKB:Math.ceil(saving/1024)});}
+  if(meta){
+   const legacyRaw=storage.getItem(SS.MIGRATION_KEY);
+   if(legacyRaw!==null){
+    let valid=false;try{const b=JSON.parse(legacyRaw);valid=record(b)&&b.version===1&&record(b.keys);}catch(_){}
+    if(valid){
+     const peak=restorePeak(storage,steps,true,new Set([SS.MIGRATION_KEY]));
+     add(SS.MIGRATION_KEY,'legacy-backup',cloudUnits(SS.MIGRATION_KEY,legacyRaw),basePeak-peak);
+    }
+   }
+  }
+  if(oldBackup!==null&&oldBackup!==backup){
+   let valid=false;try{validateLocalBackup(JSON.parse(oldBackup),currentUrl);valid=true;}catch(_){}
+   if(valid){
+    const peak=restorePeak(storage,steps,true,new Set([BACKUP_KEY]));
+    add(BACKUP_KEY,'previous-backup',cloudUnits(BACKUP_KEY,oldBackup),basePeak-peak);
+   }
+  }
+  return out;
+ }
+ function freeRestoreSpace(storage,options={}){
+  const owner=options.assertOwner;check(typeof owner==='function','Freeing space requires the current writer.');owner();
+  const SS=requireModel('SS','peek');check(storage.getItem(JOURNAL_KEY)===null&&!otherRestorePending(storage,SS),'A previous save transaction needs recovery. Keep the existing saves and reload safely.');
+  const meta=SS.peek(storage);check(meta,'Space can only be freed after save slots are initialized.');
+  const keys=options.keys;check(Array.isArray(keys)&&keys.length>0,'Choose which safe backup to free.');
+  const freed=[];
+  for(const key of keys){
+   if(key===SS.MIGRATION_KEY){
+    const raw=storage.getItem(key);check(raw!==null,'That legacy backup is already gone.');
+    let b;try{b=JSON.parse(raw);}catch(_){throw Error('The legacy backup is unreadable; keep it and export a copy.');}
+    check(record(b)&&b.version===1&&record(b.keys),'The legacy backup is not recognized; keep it and export a copy.');
+    owner();storage.removeItem(key);freed.push(key);
+   }else if(key===BACKUP_KEY){
+    const raw=storage.getItem(key);check(raw!==null,'That local backup is already gone.');
+    validateLocalBackup(JSON.parse(raw),options.currentUrl);
+    owner();storage.removeItem(key);freed.push(key);
+   }else throw Error('That browser item is not safe to free from here.');
+  }
+  owner();return {ok:true,freed};
+ }
  function readBackup(storage,currentUrl=root?.location?.href){
   const raw=storage.getItem(BACKUP_KEY);check(raw!==null,'No pre-restore local backup is available yet.');const exact=validateLocalBackup(JSON.parse(raw),currentUrl);
   if(exact.version===1)return exact;
@@ -470,19 +529,32 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   function fence(){
    owner();check(storage.getItem(SS.META_KEY)===meta&&storage.getItem(rankCoins.bank)===rankIndex&&!otherRestorePending(storage,SS)&&storage.getItem(BACKUP_KEY)===keptBackup&&storage.getItem(JOURNAL_KEY)===journal&&storage.getItem(RESET_KEY)===reset&&completeImage(storage,shadow),'The Cloud restore owner or before/after image changed.');
   }
-  let writes=Object.entries(target);
-  try{restoreFits(storage,[target,{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},{[JOURNAL_KEY]:committed}]);}
+  const usedUnits=restorePeak(storage,[]),fullSteps=[{[BACKUP_KEY]:backup,[JOURNAL_KEY]:prepared,[RESET_KEY]:nextReset},target,{[JOURNAL_KEY]:committed}];
+  let writes=cloudWriteOrder(live,target),admitted=false;
+  try{restoreFits(storage,fullSteps,true);admitted=true;}
   catch(error){
-   if(error.code!=='restore-space-estimate'||!root?.TextEncoder||!options.currentUrl||meta===null||oldReset===nextReset)throw error;
-   assertCompactSlot(storage,SS,before,after);
-   const frame={version:3,imageVersion:version,origin:cloudOrigin(options.currentUrl),meta:cloudHash(meta),registry:cloudHash(rankIndex),backup:cloudHash(backup),resetBefore:oldReset,resetAfter:nextReset,after:Object.fromEntries(writes.map(([k,v])=>[k,cloudHash(v)]))};
-   prepared=JSON.stringify({...frame,phase:'prepared'});committed=JSON.stringify({...frame,phase:'committed'});
-   if(committed.length>CLOUD_COMPACT_LIMIT)throw error;
-   // Reserve the larger reset and the larger journal across both routes. A
-   // bulk target step is safe precisely because actual writes shrink first.
-   const largerReset=(oldReset?.length??0)>nextReset.length?oldReset:nextReset;
-   restoreFits(storage,[{[BACKUP_KEY]:backup,[JOURNAL_KEY]:committed,[RESET_KEY]:largerReset},target],true);
-   writes=cloudWriteOrder(live,target);compact=true;
+   if(error.code!=='restore-space-estimate')throw error;
+   let bestSteps=fullSteps,bestPeak=restorePeak(storage,fullSteps,true);
+   if(root?.TextEncoder&&options.currentUrl&&oldReset!==nextReset){
+    let slotOk=true;try{assertCompactSlot(storage,SS,before,after);}catch(_){slotOk=false;}
+    if(slotOk){
+     const frame={version:3,imageVersion:version,origin:cloudOrigin(options.currentUrl),meta:meta===null?null:cloudHash(meta),registry:cloudHash(rankIndex),backup:cloudHash(backup),resetBefore:oldReset,resetAfter:nextReset,after:Object.fromEntries(Object.entries(target).map(([k,v])=>[k,cloudHash(v)]))};
+     const cprepared=JSON.stringify({...frame,phase:'prepared'}),ccommitted=JSON.stringify({...frame,phase:'committed'});
+     if(ccommitted.length<=CLOUD_COMPACT_LIMIT){
+      // Reserve the larger reset and the larger journal across both routes. A
+      // bulk target step is safe precisely because actual writes shrink first.
+      const largerReset=(oldReset?.length??0)>nextReset.length?oldReset:nextReset;
+      const compactSteps=[{[BACKUP_KEY]:backup,[JOURNAL_KEY]:ccommitted,[RESET_KEY]:largerReset},target];
+      const compactPeak=restorePeak(storage,compactSteps,true);
+      if(compactPeak<=RESTORE_ESTIMATE_LIMIT){prepared=cprepared;committed=ccommitted;compact=true;admitted=true;}
+      else if(compactPeak<bestPeak){bestSteps=compactSteps;bestPeak=compactPeak;}
+     }
+    }
+   }
+   if(!admitted){
+    const freeable=restoreFreeCandidates(storage,SS,meta,oldBackup,backup,bestSteps,bestPeak,options.currentUrl);
+    throw spaceError(bestPeak,usedUnits,freeable);
+   }
   }
   fence();
   options.onReady?.();fence();
@@ -499,7 +571,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
    try{
     fence();
     if(journal===prepared){
-     for(const [key,raw]of compact?cloudWriteOrder(shadow,live):Object.entries(live))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
+     for(const [key,raw]of cloudWriteOrder(shadow,live))if(shadow[key]!==raw){fence();put(storage,key,raw);shadow[key]=raw;}
      if(reset!==oldReset){fence();put(storage,RESET_KEY,oldReset);reset=oldReset;fence();}
      fence();put(storage,JOURNAL_KEY,null);journal=null;fence();
     }
@@ -512,7 +584,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  function recoverCompactCloud(storage,options,SS,j,raw,metaRaw,resetRaw,backupRaw){
   fields(j,['version','imageVersion','origin','meta','registry','backup','resetBefore','resetAfter','after','phase'],'compact Cloud journal');
   const registry=storage.getItem(rankCoins.bank);
-  check(raw.length<=CLOUD_COMPACT_LIMIT&&JSON.stringify(j)===raw&&[1,2].includes(j.imageVersion)&&['prepared','committed'].includes(j.phase)&&options.currentUrl&&cloudOrigin(options.currentUrl)===j.origin&&metaRaw!==null&&j.meta===cloudHash(metaRaw)&&j.registry===cloudHash(registry)&&backupRaw!==null&&j.backup===cloudHash(backupRaw),'Compact Cloud recovery no longer matches its owner, registry or exact backup.');
+  check(raw.length<=CLOUD_COMPACT_LIMIT&&JSON.stringify(j)===raw&&[1,2].includes(j.imageVersion)&&['prepared','committed'].includes(j.phase)&&options.currentUrl&&cloudOrigin(options.currentUrl)===j.origin&&(metaRaw===null?j.meta===null:j.meta===cloudHash(metaRaw))&&j.registry===cloudHash(registry)&&backupRaw!==null&&j.backup===cloudHash(backupRaw),'Compact Cloud recovery no longer matches its owner, registry or exact backup.');
   check((j.resetBefore===null||typeof j.resetBefore==='string')&&typeof j.resetAfter==='string'&&j.resetAfter.length>0&&j.resetBefore!==j.resetAfter&&(resetRaw===j.resetAfter||j.phase==='prepared'&&resetRaw===j.resetBefore),'Compact Cloud reset witness changed.');
   check(record(j.after)&&KEYS.every(k=>own(j.after,k))&&Object.entries(j.after).every(([k,v])=>(KEYS.includes(k)||sessionKey(k))&&cloudRawHash(v))&&j.after[PROFILE]!==null,'Invalid compact Cloud bank witnesses.');
   const url=j.imageVersion===2?options.currentUrl:null,before=validateSnapshotImage(JSON.parse(backupRaw),url,j.imageVersion===2);
@@ -670,7 +742,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const onStorage=e=>{if(e.key===SESSION_KEY||e.key===null)invalidate();};root?.addEventListener('storage',onStorage);
   return Object.freeze({status,viewBusy:()=>working>0||recoveryMode===true,login,signup,logout,resume,upload,download,requestPasswordReset,verifyRecovery,updatePassword,cancel:invalidate,destroy:()=>{invalidate();root?.removeEventListener('storage',onStorage)}});
  }
-  const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,rankCoins,bindRankRewards,capture,validateBank,clearBankCache,mirrorCached,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
+  const api=Object.freeze({URL_BASE,PUBLIC_KEY,REDIRECT_URL,KEYS,SESSION_PREFIX,SESSION_KEY,BACKUP_KEY,JOURNAL_KEY,RESET_KEY,MAX_BYTES,playerRank,rankCoins,bindRankRewards,capture,validateBank,clearBankCache,mirrorCached,validateMirrors,validateGameSpeed,prepareNativeCore,prepareNativeAux,validateAuxTransition,validateSnapshot,currentAchievementRepair,restore,freeRestoreSpace,recoverJournal,readBackup,validateLocalBackup,createClient,cleanAuthCallback,captureAuthCallback});
  storedJSON?.registerHistoricalReplay?.(api,historicalRunProjection,withNativeHistoricalRunReplay);
  return api;
 });

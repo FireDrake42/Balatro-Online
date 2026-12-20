@@ -568,7 +568,7 @@ function assertLegacySettingsPreserved(data){
 function pauseUncertainSave(message){expansionHost?.cancelAudio();saveReadBlocked=true;storageOK=false;suspendDisplayViews();const badge=document.querySelector('.local-badge');if(badge){badge.dataset.saveState='paused';badge.title=message}}
 let customImageBusy=false,customImageFeedback='',textStyleFeedback='';
 let usernameContext=null,slotRenameContext=null,languageContext=null;
-let progressTransferContext=null,progressTransferSerial=0;
+let progressTransferContext=null,progressTransferSerial=0,progressTransferRetry=null;
 // Read only the browser's normalized Battery Status API. No permissions, fallback
 // percentage, timers or save state. Pending/rejected reads never replay a hand.
 function createDeviceBatteryReader(nav){
@@ -2710,7 +2710,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-48';
+const BUILD_STAMP='v19-48-hotfix1';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -5060,7 +5060,7 @@ function changePreferredLanguage(select){
 // Text appearance is a synchronous, SETTINGS-only transaction. Draft controls never change prefs.
 // File transfers use the cloud snapshot allowlist and the SAME durable restore,
 // never a second Storage writer. A preview is only parsed, validated memory.
-function invalidateProgressTransfer(){progressTransferSerial++;progressTransferContext=null}
+function invalidateProgressTransfer(){progressTransferSerial++;progressTransferContext=null;progressTransferRetry=null}
 function declaredEmeraldWins(){return profile?.manualRestoration?window.BOManualRestoration.amount(profile.emerald,'emeraldWins'):0}
 function manualRestorationBanner(){return profile?.manualRestoration?'<aside id="manual-restoration-notice" class="panel build-note" role="note"><strong>User-declared recovery baseline.</strong> Earlier matches, lifetime XP and income are unknown, not fabricated. Future native play keeps genuine receipts separately.</aside>':''}
 function progressTransferSettingsHTML(){return `<section id="progress-transfer-settings" aria-labelledby="progress-transfer-title"><h3 id="progress-transfer-title">Move progress between devices</h3><div class="sheet-actions">${btn('Export Progress','export','primary')}${btn('Import Progress','import-progress','ghost')}${btn('Repair Achievement XP','repair-achievement-xp','ghost',false,'id="repair-achievement-xp" type="button" data-i18n="settings.transfer.repairXp"')}</div><p class="build-note">Copies only your selected slot, including its run, player level, settings and custom photos. Photos are included in the JSON file: share it only with someone you trust. No account or internet is needed. Import replaces this slot, not merges; your other slots and cloud account stay unchanged.</p><p><a href="manual-recovery.html">${viewCopy("uiC.settings.declaredLink","Explicit declared-progress recovery & raw three-slot backup")}</a></p><p class="build-note">${viewCopy("uiC.settings.declaredNote","A declared-recovery JSON is not an earned-history save. Close other game tabs normally first; this separate page does not initialize or reset a slot.")}</p></section>`}
@@ -5196,14 +5196,111 @@ function downloadImportBackup(){
 }
 function openImportProgress(){
  try{
+  progressTransferRetry=null;
   assertProgressTransferReady();modal('Import Progress',`<section id="progress-transfer"><p>Choose a JSON progress file (maximum 4 MB). Nothing is saved until you review it and separately confirm replacement. No upload or account is used.</p><label for="progress-transfer-file">Progress JSON file</label><input id="progress-transfer-file" type="file" accept=".json,application/json"><p id="progress-transfer-message" role="status" aria-live="polite">Only the selected slot will be replaced, never merged. Custom photos in the file are included. Finish pending surveys on the source device first.</p><div id="progress-transfer-preview"></div><div class="sheet-actions">${btn('Cancel','cancel-import-progress','ghost')}</div></section>`);
   const root=$('#progress-transfer');if(!root||$('#overlay').hidden)return false;
   progressTransferContext={...progressTransferWitness(),root,serial:progressTransferSerial,phase:'choose',snapshot:null,materials:null};return true;
  }catch(error){toast(error.message||'Progress import is unavailable.');return false}
 }
+function progressTransferLocale(){const raw=window.BOApp&&window.BOApp.language&&window.BOApp.language.current?window.BOApp.language.current():'en-US';return raw==='es'||raw==='fr'?raw:'en'}
+function progressTransferSpaceText(key,params={}){
+ const locale=progressTransferLocale();
+ const text={
+  en:{
+   refused:'Import refused: restore needs about {needed} KB of browser storage, but this browser estimate is {limit} KB (currently used {used} KB; over by {over} KB). Restore did not start. Keep your browser data and export a copy.',
+   freeIntro:'Safe space can be freed here. Only the items listed below are removed; live saves, slots, journals and the latest backup are kept. Freeing is optional and needs your confirmation.',
+   legacyLabel:'Legacy save-slots migration backup',
+   previousLabel:'Previous pre-restore local backup',
+   freeLegacy:'Free legacy backup ({kb} KB) and retry import',
+   freePrevious:'Free previous local backup ({kb} KB) and retry import',
+   freeCombined:'Free safe backups ({kb} KB) and retry import',
+   notEnough:'Freeing these safe backups would not be enough. Export a copy and remove other browser data before trying again.',
+   retry:'Space freed. Retrying the import…'
+  },
+  es:{
+   refused:'Importación rechazada: la restauración necesita unos {needed} KB de almacenamiento del navegador, pero la estimación de este navegador es {limit} KB (usados ahora {used} KB; sobran {over} KB). La restauración no empezó. Conserva los datos del navegador y exporta una copia.',
+   freeIntro:'Aquí se puede liberar espacio seguro. Solo se quitan los elementos de la lista; las partidas guardadas, ranuras, diarios y la última copia se conservan. Liberar es opcional y necesita tu confirmación.',
+   legacyLabel:'Copia antigua de migración de ranuras',
+   previousLabel:'Copia local anterior a la restauración',
+   freeLegacy:'Liberar copia antigua ({kb} KB) y reintentar la importación',
+   freePrevious:'Liberar copia local anterior ({kb} KB) y reintentar la importación',
+   freeCombined:'Liberar copias seguras ({kb} KB) y reintentar la importación',
+   notEnough:'Liberar estas copias seguras no sería suficiente. Exporta una copia y elimina otros datos del navegador antes de reintentar.',
+   retry:'Espacio liberado. Reintentando la importación…'
+  },
+  fr:{
+   refused:'Importation refusée : la restauration nécessite environ {needed} Ko de stockage du navigateur, mais l’estimation de ce navigateur est de {limit} Ko (utilisés actuellement {used} Ko ; dépassement de {over} Ko). La restauration n’a pas commencé. Conservez les données du navigateur et exportez une copie.',
+   freeIntro:'De l’espace sûr peut être libéré ici. Seuls les éléments listés ci-dessous sont supprimés ; les sauvegardes actives, les emplacements, les journaux et la dernière copie sont conservés. Libérer est facultatif et demande votre confirmation.',
+   legacyLabel:'Ancienne sauvegarde de migration des emplacements',
+   previousLabel:'Sauvegarde locale précédente',
+   freeLegacy:'Libérer l’ancienne sauvegarde ({kb} Ko) et réessayer l’importation',
+   freePrevious:'Libérer la sauvegarde locale précédente ({kb} Ko) et réessayer l’importation',
+   freeCombined:'Libérer les sauvegardes sûres ({kb} Ko) et réessayer l’importation',
+   notEnough:'Libérer ces sauvegardes sûres ne suffirait pas. Exportez une copie et supprimez d’autres données du navigateur avant de réessayer.',
+   retry:'Espace libéré. Nouvelle tentative d’importation…'
+  }
+ }[locale]||{};
+ let value=text[key]??key;
+ for(const name of Object.keys(params))value=value.split('{'+name+'}').join(String(params[name]));
+ return value;
+}
+function renderProgressTransferSpace(retry){
+ const preview=$('#progress-transfer-preview');if(!preview)return;
+ const estimate=retry.estimate||{},freeable=Array.isArray(estimate.freeable)?estimate.freeable:[];
+ const wrap=document.createElement('div');wrap.id='progress-transfer-space';
+ const intro=document.createElement('p');intro.textContent=progressTransferSpaceText('freeIntro');wrap.appendChild(intro);
+ const list=document.createElement('ul');
+ for(const item of freeable){
+  const li=document.createElement('li');li.textContent=(item.id==='legacy-backup'?progressTransferSpaceText('legacyLabel'):progressTransferSpaceText('previousLabel'))+' · '+item.savingKB+' KB';list.appendChild(li);
+ }
+ wrap.appendChild(list);
+ const overUnits=Math.max(0,Number(estimate.neededUnits||0)-Number(estimate.limitUnits||0));
+ const totalSaving=freeable.reduce((sum,item)=>sum+Number(item.savingUnits||0),0);
+ if(freeable.length&&totalSaving>=overUnits){
+  const enough=freeable.filter(item=>Number(item.savingUnits||0)>=overUnits);
+  const chosen=enough.length?[enough[0]]:freeable;
+  const button=document.createElement('button');button.type='button';button.dataset.action='free-import-space';
+  const savingKB=chosen.reduce((sum,item)=>sum+Number(item.savingKB||0),0);
+  button.textContent=enough.length
+   ?progressTransferSpaceText(chosen[0].id==='legacy-backup'?'freeLegacy':'freePrevious',{kb:savingKB})
+   :progressTransferSpaceText('freeCombined',{kb:savingKB});
+  button.addEventListener('click',()=>{void freeProgressTransferSpace(retry,chosen.map(item=>item.key),button)});
+  wrap.appendChild(button);
+ }else if(freeable.length){
+  const note=document.createElement('p');note.textContent=progressTransferSpaceText('notEnough');wrap.appendChild(note);
+ }
+ preview.replaceChildren(wrap);
+}
+async function freeProgressTransferSpace(retry,keys,button){
+ const context=retry.context;if(!context||progressTransferContext!==context||context.phase!=='choose')return;
+ button.disabled=true;
+ try{
+  await slotLocks(()=>{
+   assertProgressTransferContext(context);
+   CS.freeRestoreSpace(localStorage,{assertOwner:()=>assertProgressTransferContext(context),keys,currentUrl:location.href});
+  });
+  if(progressTransferContext!==context||context.phase!=='choose')return;
+  progressTransferRetry=null;
+  context.snapshot=retry.snapshot;context.materials=retry.materials;context.phase='preview';
+  $('#progress-transfer-preview').replaceChildren();
+  $('#progress-transfer-message').textContent=progressTransferSpaceText('retry');
+  await confirmImportProgress();
+ }catch(error){
+  button.disabled=false;
+  progressTransferFailure(context,error);
+ }
+}
 function progressTransferFailure(context,error){
  if(!context||progressTransferContext!==context||!context.root.isConnected)return;
- context.snapshot=null;context.materials=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();$('#progress-transfer-message').textContent='Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
+ const estimate=error&&error.code==='restore-space-estimate'&&error.estimate?error.estimate:null;
+ const retry=estimate&&context.snapshot?{context,snapshot:context.snapshot,materials:context.materials,estimate}:null;
+ progressTransferRetry=retry;
+ context.snapshot=null;context.materials=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();
+ $('#progress-transfer-message').textContent=estimate
+  ?progressTransferSpaceText('refused',{needed:estimate.neededKB,limit:estimate.limitKB,used:estimate.usedKB,over:estimate.overKB})
+  :'Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');
+ if(retry)renderProgressTransferSpace(retry);
+ const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
 }
 // Some native file pickers deliver change before foreground visibility. Hold
 // only the File, under the existing pre-file witness. It grants no write/read
@@ -5270,7 +5367,7 @@ async function confirmImportProgress(){
   if(adopted){
    let undone=false;
    try{const back=await materialsOwner()?.revert();undone=!!back?.ok}catch(_){undone=false}
-   error=new Error((error.message||'The import failed.')+(undone?' Your Gems and Stones were put back as they were.':' Your Gems and Stones were changed but the save was not replaced; reload and check them before trying again.'));
+   error=Object.assign(new Error((error.message||'The import failed.')+(undone?' Your Gems and Stones were put back as they were.':' Your Gems and Stones were changed but the save was not replaced; reload and check them before trying again.')),{code:error.code,estimate:error.estimate});
   }
   progressTransferFailure(context,error);if(cloudRestoring){const message=$('#progress-transfer-message');if(message)message.textContent+=' Saving is paused. Reload to check the saved backup before retrying.';}}
 }
