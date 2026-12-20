@@ -163,7 +163,10 @@
         collectionEvents: 'Deep events', collectionEventsCount: '{n} events', todayFinds: 'Finds today', streakMax: 'Max streak',
         bossTitleNamed: '{name} BOSS', entryStreak: 'Streak {n} · depth ×{mult}',
         collectionProgress: 'Collection progress', collectionProgressCosmetics: '{a} / {b} cosmetics · {pct}%', collectionProgressAch: 'Achievements {a} / {b}',
-        collectionSearch: 'Search collection', collectionSearchClear: 'Clear', collectionSearchEmpty: 'No items match “{q}”.'
+        collectionSearch: 'Search collection', collectionSearchClear: 'Clear', collectionSearchEmpty: 'No items match “{q}”.',
+        speedFast: '+{n} ⛁ fast!', oceanicLabel: 'Oceanic!', pearlyLabel: 'Pearly!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking! +{xp} XP +{kp} KP',
+        setActiveChip: 'Set: {name}', collectionSets: 'Sets', collectionSetActive: 'Active', collectionSetEquipped: 'Equipped', collectionSetInactive: 'Not active',
+        reefChip: 'Reef +{p}%', waterLevel: 'Water {p}%', freezeBadge: 'Frozen 1 s'
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
@@ -269,7 +272,10 @@
         collectionEvents: 'Eventos profundos', collectionEventsCount: '{n} eventos', todayFinds: 'Hallazgos de hoy', streakMax: 'Racha máxima',
         bossTitleNamed: 'JEFE {name}', entryStreak: 'Racha {n} · profundidad ×{mult}',
         collectionProgress: 'Progreso de la colección', collectionProgressCosmetics: '{a} / {b} cosméticos · {pct} %', collectionProgressAch: 'Logros {a} / {b}',
-        collectionSearch: 'Buscar en la colección', collectionSearchClear: 'Limpiar', collectionSearchEmpty: 'Ningún objeto coincide con «{q}».'
+        collectionSearch: 'Buscar en la colección', collectionSearchClear: 'Limpiar', collectionSearchEmpty: 'Ningún objeto coincide con «{q}».',
+        speedFast: '+{n} ⛁ ¡rápido!', oceanicLabel: '¡Oceánico!', pearlyLabel: '¡Perlado!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: '¡Eeleckriking! +{xp} XP +{kp} KP',
+        setActiveChip: 'Conjunto: {name}', collectionSets: 'Conjuntos', collectionSetActive: 'Activo', collectionSetEquipped: 'Equipado', collectionSetInactive: 'Inactivo',
+        reefChip: 'Arrecife +{p}%', waterLevel: 'Agua {p}%', freezeBadge: 'Congelado 1 s'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
@@ -375,7 +381,10 @@
         collectionEvents: 'Événements profonds', collectionEventsCount: '{n} événements', todayFinds: 'Trouvailles du jour', streakMax: 'Série max',
         bossTitleNamed: 'BOSS {name}', entryStreak: 'Série {n} · profondeur ×{mult}',
         collectionProgress: 'Progression de la collection', collectionProgressCosmetics: '{a} / {b} cosmétiques · {pct} %', collectionProgressAch: 'Succès {a} / {b}',
-        collectionSearch: 'Rechercher dans la collection', collectionSearchClear: 'Effacer', collectionSearchEmpty: 'Aucun objet ne correspond à « {q} ».'
+        collectionSearch: 'Rechercher dans la collection', collectionSearchClear: 'Effacer', collectionSearchEmpty: 'Aucun objet ne correspond à « {q} ».',
+        speedFast: '+{n} ⛁ rapide !', oceanicLabel: 'Océanique !', pearlyLabel: 'Nacré !', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking ! +{xp} XP +{kp} KP',
+        setActiveChip: 'Ensemble : {name}', collectionSets: 'Ensembles', collectionSetActive: 'Actif', collectionSetEquipped: 'Équipé', collectionSetInactive: 'Inactif',
+        reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gel 1 s'
       }
     };
     const lang = () => {
@@ -471,12 +480,12 @@
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
-    let timer = null, ticker = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
+    let timer = null, ticker = null, freezeTimer = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
-    let closing = null, oops = null, levelNote = null, ballastNote = null, duplicateMsg = null, duplicateSeen = 0;
+    let closing = null, oops = null, levelNote = null, ballastNote = null, lastAnswerResult = null, duplicateMsg = null, duplicateSeen = 0;
     let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
     let divePrompts = [], diveAnswered = {};
-    let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [] };
+    let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [], freeze: null }, clockTick = 0, clockFreezeCount = 0, clockPromptPos = 0;
     let accepted = new Set(), runAnswers = [], runDepth = 0, freeDepth = 0, freeCount = 0;
     let sink = null, drawerOpen = false;
     let shopOffersCache = null, shopMilestoneOpen = 0;
@@ -486,7 +495,7 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
@@ -511,7 +520,8 @@
     const stopClock = () => {
       if (timer !== null) { clearTimeout(timer); timer = null; }
       if (ticker !== null) { clearInterval(ticker); ticker = null; }
-      clockPrompt = null; clockEnd = 0; clockRefs = { clock: null, num: null, segs: [] };
+      if (freezeTimer !== null) { clearInterval(freezeTimer); freezeTimer = null; }
+      clockPrompt = null; clockEnd = 0; clockRefs = { clock: null, num: null, segs: [], freeze: null };
     };
     const stopVerdict = () => {
       if (verdictTimer !== null) { clearTimeout(verdictTimer); verdictTimer = null; }
@@ -2093,9 +2103,14 @@
       const sonar = el('div', 'ko-sonar');
       sonar.setAttribute('aria-hidden', 'true');
       overlay.appendChild(sonar);
+      const waterDrain = el('div', 'ko-water-drain');
+      waterDrain.dataset.ko = 'water-drain';
+      waterDrain.setAttribute('aria-hidden', 'true');
+      waterDrain.hidden = true;
+      overlay.appendChild(waterDrain);
       overlay.appendChild(pills);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar, friendsBox, friends, sceneEvent: { root: sceneEvent, art: sceneEventArt },
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar, waterDrain, friendsBox, friends, sceneEvent: { root: sceneEvent, art: sceneEventArt },
         krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest,
           evo: { aura: sceneEvoAura, glow: sceneEvoGlow, crown: sceneEvoCrown, abyss: sceneEvoAbyss } } };
     }
@@ -2125,6 +2140,10 @@
       for (let i = 0; i < 6; i += 1) streakPips.appendChild(el('i', 'ko-streak-pip'));
       streakBox.appendChild(streakPips);
       left.appendChild(streakBox);
+      const setChip = el('div', 'ko-chipbox ko-set-chip');
+      setChip.dataset.ko = 'active-set';
+      setChip.hidden = true;
+      left.appendChild(setChip);
       main.appendChild(left);
 
       const center = el('div', 'ko-top-center');
@@ -2185,7 +2204,7 @@
       bar.appendChild(levelRow);
 
       topbarRefs = {
-        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, progress, right, purse, purseVal, bucks, bucksVal,
+        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, progress, right, purse, purseVal, bucks, bucksVal,
         sound, quit, levelRow, lv, barTrack, fill, frac
       };
       sound.addEventListener('click', () => setDiveSound(!diveSoundOn));
@@ -2569,7 +2588,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -2723,6 +2742,26 @@
     function playDiveAnswer(ctx, ratio) {
       diveAudioBubbles(ctx, 0, 5, ratio);
     }
+    function playDivePearly(ctx) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime;
+        const notes = [880, 1174.66, 1567.98];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          const at = t + i * 0.075;
+          osc.frequency.setValueAtTime(notes[i], at);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(0.12, at + 0.02);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.32);
+          osc.connect(g); g.connect(diveAudioMaster);
+          osc.start(at); osc.stop(at + 0.35);
+          diveAudioStats.nodes += 1;
+        }
+      } catch (_) { diveAudioFailed = true; }
+    }
     function startDiveAudioBed(ratio) {
       const p = diveAudioParams(ratio);
       diveAudioStats.lastRatio = p.ratio;
@@ -2828,6 +2867,10 @@
           playDiveAnswer(ctx, ratio);
           diveAudioStats.answer += 1;
           diveAudioStats.lastCue = 'answer';
+        } else if (kind === 'pearly') {
+          playDivePearly(ctx);
+          diveAudioStats.pearly += 1;
+          diveAudioStats.lastCue = 'pearly';
         } else if (kind === 'bed') {
           startDiveAudioBed(ratio);
           diveAudioStats.lastCue = 'bed';
@@ -3035,6 +3078,16 @@
       setSeaVar('--ko-vig', clamp((ratio - 0.25) * 1.1, 0, 0.86).toFixed(3));
       const eyeS = clamp((ratio - 0.6) * 2.05, 0, 0.82).toFixed(3);
       setSeaVar('--ko-eye', eyeS);
+      if (ocean.waterDrain) {
+        const lavaOn = !!(st && st.activeSet === 'lava-lamp');
+        const sinks = Math.max(0, Number(st && st.lavaSinks) || 0);
+        const waterPct = lavaOn ? Math.max(0, 100 - sinks * 0.1) : 100;
+        ocean.waterDrain.hidden = !lavaOn;
+        ocean.waterDrain.style.height = waterPct.toFixed(1) + '%';
+        ocean.waterDrain.dataset.water = waterPct.toFixed(1);
+        ocean.waterDrain.dataset.sinks = String(sinks);
+        if (lavaOn) ocean.waterDrain.setAttribute('aria-label', tf('waterLevel', { p: num(Math.round(waterPct * 10) / 10) }));
+      }
       /* Pause animations of layers whose opacity is zero: invisible critters,
          eyes, glow and sonar should not burn compositor frames in the
          shallows or the abyss.  animation-name stays intact for the motion
@@ -3498,6 +3551,19 @@
       const frLine = !free ? friendsLine(st && st.friends) : null;
       if (frLine) wrap.appendChild(frLine);
       if (levelNote) wrap.appendChild(el('p', 'ko-levelup', levelNote));
+      for (const note of resultNotesFor(lastAnswerResult)) {
+        const rn = el('p', 'ko-result-note', note.text);
+        rn.dataset.ko = note.ko;
+        if (note.ko === 'oceanic-note') {
+          const wave = el('span', 'ko-oceanic-wave');
+          wave.setAttribute('aria-hidden', 'true');
+          wave.appendChild(el('i'));
+          wave.appendChild(el('i'));
+          wave.appendChild(el('i'));
+          rn.appendChild(wave);
+        }
+        wrap.appendChild(rn);
+      }
       if (ballastNote) {
         const bn = el('p', 'ko-ballast-note', ballastNote);
         bn.dataset.ko = 'ballast-note';
@@ -3531,7 +3597,11 @@
           }
           const numEl = el('b', 'ko-clock-num', String(Math.ceil(((st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS) / 1000)));
           clock.appendChild(numEl);
-          clockRefs = { clock, num: numEl, segs };
+          const freeze = el('span', 'ko-clock-freeze', '');
+          freeze.dataset.ko = 'clock-freeze';
+          freeze.hidden = true;
+          clock.appendChild(freeze);
+          clockRefs = { clock, num: numEl, segs, freeze };
           row.appendChild(clock);
         }
         if (free) {
@@ -3769,6 +3839,17 @@
         wrap.appendChild(bn);
       }
       if (c.crit || runAnswers.some((a) => a.crit)) wrap.appendChild(el('p', 'ko-crit-note', t('crit') + ' · ' + t('critNote')));
+      const endNotes = [];
+      for (const ans of runAnswers) {
+        if (Number(ans.speedBucks) > 0) endNotes.push(tf('speedFast', { n: fmtBucks(ans.speedBucks) }));
+        if (ans.oceanic === true) endNotes.push(t('oceanicLabel'));
+        if (ans.pearly === true) endNotes.push(t('pearlyLabel'));
+      }
+      if (endNotes.length) {
+        const en = el('p', 'ko-result-notes', endNotes.join(' · '));
+        en.dataset.ko = 'end-notes';
+        wrap.appendChild(en);
+      }
       const list = el('div', 'ko-summary-list');
       let rowNo = 0;
       for (const row of rows) {
@@ -4607,6 +4688,35 @@
       evWrap.appendChild(evGrid);
       if (searchQuery && !evHits) evWrap.hidden = true;
       body.appendChild(evWrap);
+      const setMatches = (KO.SETS || []).filter((st) => {
+        if (!searchQuery) return true;
+        const hay = [locPack(st.name), locPack(st.effect), st.id].filter(Boolean).join(' ').toLowerCase();
+        return hay.indexOf(searchQuery) >= 0;
+      });
+      if (collectionFilter === 'all' && !collectionOwnedOnly && setMatches.length) {
+        if (searchQuery) searchHits = true;
+        const setWrap = el('div', 'ko-collection-section ko-collection-sets');
+        setWrap.dataset.ko = 'collection-sets';
+        setWrap.appendChild(el('h4', 'ko-reqs-title', t('collectionSets')));
+        const setGrid = el('div', 'ko-set-grid');
+        for (const st of setMatches) {
+          const active = safe.activeSet === st.id;
+          const card = el('div', 'ko-set-card');
+          card.dataset.ko = 'collection-set';
+          card.dataset.set = st.id;
+          card.dataset.active = active ? 'true' : 'false';
+          const accOk = Array.isArray(st.accessories) ? (safe.accessories && Array.isArray(safe.accessories.owned) && st.accessories.some((a) => a === (safe.accessories && safe.accessories.equipped))) : true;
+          const equipped = !!(safe.skins && safe.skins.equipped === st.skin && safe.trails && safe.trails.equipped === st.trail && (Array.isArray(st.accessories) ? st.accessories.includes(safe.accessories && safe.accessories.equipped) : safe.accessories && safe.accessories.equipped === st.accessories));
+          card.dataset.equipped = equipped ? 'true' : 'false';
+          card.appendChild(el('b', 'ko-set-name', locPack(st.name)));
+          card.appendChild(el('span', 'ko-set-effect', locPack(st.effect)));
+          const state = el('span', 'ko-set-state', active ? t('collectionSetActive') : t('collectionSetInactive'));
+          card.appendChild(state);
+          setGrid.appendChild(card);
+        }
+        setWrap.appendChild(setGrid);
+        body.appendChild(setWrap);
+      }
       if (searchQuery && !searchHits) {
         const empty = el('p', 'ko-soft ko-collection-empty', tf('collectionSearchEmpty', { q: collectionSearch.trim() }));
         empty.dataset.ko = 'collection-search-empty';
@@ -4657,6 +4767,13 @@
           const dots = topbarRefs.streakPips.children;
           for (let i = 0; i < dots.length; i += 1) dots[i].classList.toggle('ko-on', i < lit);
         }
+      }
+      if (topbarRefs.setChip) {
+        const setInfo = stSafe.activeSetInfo || null;
+        topbarRefs.setChip.hidden = !setInfo;
+        topbarRefs.setChip.dataset.set = setInfo ? String(setInfo.id) : '';
+        topbarRefs.setChip.textContent = setInfo ? tf('setActiveChip', { name: String(setInfo.name || '') }) : '';
+        topbarRefs.setChip.title = setInfo ? String(setInfo.effect || '') : '';
       }
       paintSound();
       topbarRefs.lv.textContent = t('levelShort') + num(stSafe.level || 1);
@@ -4715,7 +4832,12 @@
       if (clockRefs.num) clockRefs.num.textContent = String(secs);
       if (clockRefs.clock) {
         clockRefs.clock.dataset.left = String(secs);
+        clockRefs.clock.dataset.frozen = String(clockFreezeCount);
         clockRefs.clock.style.setProperty('--ko-clock', (rest / Math.max(1, clockTotal)).toFixed(3));
+      }
+      if (clockRefs.freeze) {
+        clockRefs.freeze.hidden = !(clockFreezeCount > 0);
+        clockRefs.freeze.textContent = clockFreezeCount > 0 ? t('freezeBadge') : '';
       }
       const active = Math.ceil(CLOCK_SEGMENTS * rest / Math.max(1, clockTotal));
       for (let i = 0; i < clockRefs.segs.length; i += 1) {
@@ -4727,11 +4849,33 @@
       if (!current) return;
       const st = statusNow();
       clockPrompt = current.id;
+      clockPromptPos = promptNo;
       clockTotal = (st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS;
       clockEnd = Date.now() + clockTotal;
+      clockTick = 0; clockFreezeCount = 0;
       paintClock();
       ticker = setInterval(paintClock, 200);
       timer = setTimeout(() => { timer = null; timeUp(); }, clockTotal);
+      /* The Icy Set: every 2 s of elapsed prompt time rolls a seeded 20%
+         chance to pause the clock for 1 s. It never rolls in the last
+         second, so a freeze can never postpone a clock that is already
+         about to expire. */
+      freezeTimer = setInterval(() => {
+        if (!current || mode !== 'ask' || !clockStarted) return;
+        const nowSt = statusNow();
+        if (!nowSt || nowSt.activeSet !== 'icy-set') return;
+        clockTick += 1;
+        if (clockEnd - Date.now() <= 1000) return;
+        if (KO.icyFreezeFor && KO.icyFreezeFor(nowSt.date, clockPromptPos, clockTick)) {
+          clockEnd += 1000;
+          clockTotal += 1000;
+          clockFreezeCount += 1;
+          if (timer !== null) clearTimeout(timer);
+          const remain = Math.max(0, clockEnd - Date.now());
+          timer = setTimeout(() => { timer = null; timeUp(); }, remain);
+          paintClock();
+        }
+      }, 2000);
     }
     function startClock() {
       if (!current || clockStarted) return;
@@ -4829,7 +4973,13 @@
         weird: r.weird === true, weirdScore: Number(r.weirdScore) || 0, weirdBand: r.weirdBand || null,
         crit: r.crit === true, ballast: typeof r.ballast === 'number' ? r.ballast : 1,
         xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0,
-        bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0
+        bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0,
+        speedBucks: Number(r.speedBucks) || 0, speedLeftMs: Number(r.speedLeftMs) || 0, speedMult: Number(r.speedMult) || 1,
+        oceanic: r.oceanic === true, oceanicMult: Number(r.oceanicMult) || 1, pearly: r.pearly === true, pearlyMult: Number(r.pearlyMult) || 1,
+        upDown: r.upDown === true, upDownDepth: Number(r.upDownDepth) || 0, upDownXp: Number(r.upDownXp) || 0,
+        zap: r.zap === true, zapXp: Number(r.zapXp) || 0, zapKp: Number(r.zapKp) || 0,
+        setId: r.setId || null, reefPassed: Number(r.reefPassed) || 0, reefBonusPct: Number(r.reefBonusPct) || 0,
+        abyssCutMs: Number(r.abyssCutMs) || 0, lavaCutMs: Number(r.lavaCutMs) || 0
       };
       runAnswers.push(ans);
       if (ans.depth > runDepth) runDepth = ans.depth;
@@ -4867,12 +5017,14 @@
       const id = current.id;
       levelNote = null;
       ballastNote = null;
+      lastAnswerResult = null;
       lastEvent = null;
       const beforeKp = free ? null : statusNow();
+      const leftMs = (!free && clockStarted) ? Math.max(0, Math.min(clockTotal, clockEnd - Date.now())) : null;
       const h = host();
       if (!h) { if (auto) { passNow(true); return; } showToast(t('noHost')); return; }
       let r = null;
-      try { r = free ? h.unlimited(id, text) : h.answer(id, text); } catch (_) { if (auto) { passNow(true); return; } showToast(t('writeFail')); return; }
+      try { r = free ? h.unlimited(id, text) : h.answer(id, text, leftMs === null ? undefined : { leftMs: leftMs }); } catch (_) { if (auto) { passNow(true); return; } showToast(t('writeFail')); return; }
       if (!r || r.ok === false) {
         if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
         if (auto) { passNow(true); return; }
@@ -4883,11 +5035,14 @@
       if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
       accepted.add(key);
       refusedMsg = null;
+      lastAnswerResult = r;
       stopClock();
       if (!free && r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
       if (!free && Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       const ans = recordAnswer(r, text, false);
       playDiveCue('answer', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.pearly === true) playDiveCue('pearly', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.oceanic === true) showToast(t('oceanicLabel') + ' ×' + num(r.oceanicMult || 3));
       if (free) {
         freeCount += 1;
         if (r.rarity === 'krillion' || r.answerRarity === 'krillion') {
@@ -4910,6 +5065,7 @@
       const promptText = KO.label(current, short());
       levelNote = null;
       ballastNote = null;
+      lastAnswerResult = null;
       lastEvent = null;
       const h = host();
       let r = null;
@@ -5013,6 +5169,19 @@
       if (!(b < 1)) return null;
       const pct = Math.max(1, Math.round((1 - b) * 100));
       return tf('ballastNote', { n: num(pct) });
+    }
+    function resultNotesFor(r) {
+      if (!r || free) return [];
+      const out = [];
+      if (Number(r.speedBucks) > 0) out.push({ ko: 'speed-note', text: tf('speedFast', { n: fmtBucks(r.speedBucks) }) });
+      if (r.oceanic === true) out.push({ ko: 'oceanic-note', text: t('oceanicLabel') + ' ×' + num(r.oceanicMult || 3) });
+      if (r.pearly === true) out.push({ ko: 'pearly-note', text: t('pearlyLabel') + ' ×' + num(r.pearlyMult || 3) });
+      if (r.upDown === true) out.push({ ko: 'updown-note', text: tf('upDownLabel', { n: num(r.upDownDepth || 0) }) });
+      if (r.zap === true) out.push({ ko: 'zap-note', text: tf('zapLabel', { xp: num(r.zapXp || 0), kp: num(r.zapKp || 0) }) });
+      if (Number(r.reefPassed) > 0) out.push({ ko: 'reef-note', text: tf('reefChip', { p: num(r.reefBonusPct || 0) }) });
+      if (Number(r.abyssCutMs) > 0) out.push({ ko: 'abyss-note', text: t('shopFaucetReady') + ' · −' + Math.round(Number(r.abyssCutMs) / 60000) + ' min' });
+      if (Number(r.lavaCutMs) > 0) out.push({ ko: 'lava-cut-note', text: t('shopFaucetReady') + ' · −' + Math.round(Number(r.lavaCutMs) / 60000) + ' min' });
+      return out;
     }
     function finishAnswer(r, timedOut, afterSink) {
       if (r && !free) { levelNote = levelNoteFor(r); ballastNote = ballastNoteFor(r); }
@@ -5908,6 +6077,29 @@
       ,'.ko-boss-banner[data-boss="krill-emperor"]{border-color:#ffb347;background:#2a1a06;color:#ffe9c9}'
       ,'.ko-boss-banner[data-boss="krill-emperor"] .ko-boss-title{color:#ffb347}'
       ,'.ko-boss-banner[data-boss="krill-emperor"] .ko-boss-note{color:#ffe9c9}'
+      ,'.ko-set-chip{border-color:#2f8f7f;background:#062a27;color:#bff5e6;gap:4px}'
+      ,'.ko-set-chip[hidden]{display:none}'
+      ,'.ko-result-note{margin:2px 0;color:#ffe89a;font-size:10px;line-height:13px}'
+      ,'.ko-result-notes{margin:2px 0;color:#ffe89a;font-size:10px;line-height:13px}'
+      ,'.ko-oceanic-wave{display:inline-flex;gap:2px;margin-left:5px;vertical-align:middle}'
+      ,'.ko-oceanic-wave i{display:block;width:3px;height:7px;border-radius:1px;background:#7fe7ff;transform-origin:50% 100%;animation:ko-oceanic-wave calc(.9s * var(--ko-dur,1)) ease-in-out infinite}'
+      ,'.ko-oceanic-wave i:nth-child(2){animation-delay:calc(.15s * var(--ko-dur,1))}'
+      ,'.ko-oceanic-wave i:nth-child(3){animation-delay:calc(.3s * var(--ko-dur,1))}'
+      ,'@keyframes ko-oceanic-wave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}'
+      ,'.ko-clock-freeze{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-size:9px;line-height:11px;color:#9ff;white-space:nowrap}'
+      ,'.ko-water-drain{position:absolute;left:0;right:0;bottom:0;height:100%;background:#03121f;opacity:.72;z-index:1;pointer-events:none;transition:height calc(.6s * var(--ko-dur,1)) linear}'
+      ,'.ko-water-drain[hidden]{display:none}'
+      ,'.ko-collection-sets .ko-set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}'
+      ,'.ko-set-card{display:flex;flex-direction:column;gap:3px;padding:6px 7px;border:1px solid #164a6b;background:#062235;color:#d9f7ff}'
+      ,'.ko-set-card[data-equipped="true"]{border-color:#ffe14d;box-shadow:0 0 0 1px #ffe14d55}'
+      ,'.ko-set-card[data-active="true"]{border-color:#7fe7ff;background:#083044}'
+      ,'.ko-set-name{color:#ffe89a;font-size:10px;line-height:13px}'
+      ,'.ko-set-effect{color:#bfe6ff;font-size:9px;line-height:12px}'
+      ,'.ko-set-state{color:#7fe7ff;font-size:9px;line-height:12px}'
+      ,'body.reduced-motion .ko-water-drain,body.motion-off .ko-water-drain,body.ko-effects-off .ko-water-drain{transition:none!important}'
+      ,'body.reduced-motion .ko-oceanic-wave i,body.motion-off .ko-oceanic-wave i,body.ko-effects-off .ko-oceanic-wave i{animation:none!important;transform:scaleY(.7)}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-water-drain{transition:none!important}}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-oceanic-wave i{animation:none!important;transform:scaleY(.7)}}'
       ,'@media (max-width: 900px){.ko-friends{right:clamp(170px,23vw,210px)}}'
       ,'@media (max-width: 620px){.ko-friends{right:68px;width:112px}.ko-collection{padding:6px 8px}.ko-collection-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}'
     ].join('\n');

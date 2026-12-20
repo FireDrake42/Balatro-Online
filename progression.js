@@ -982,7 +982,8 @@
     if (!integer(pokerLevel,1,40)) throw new RangeError('Poker faucet level must be an integer from 1 to 40.');
     if(record(config)&&own(config,'pokerEvents')||record(playerConfig)&&own(playerConfig,'pokerEvents')) {var ledger=record(config)&&own(config,'pokerEvents')?optionalData(config,'pokerEvents'):optionalData(playerConfig,'pokerEvents');playerConfig=Object.assign({},playerConfig);playerConfig.pokerEvents=ledger;playerConfig.now=now;}
     if(record(config)&&own(config,'pokerXpMultiplier')){playerConfig=Object.assign({},playerConfig);playerConfig.pokerXpMultiplier=optionalData(config,'pokerXpMultiplier');}
-    return {table: table, incompleteRate: rate, potion: potionContext(playerConfig), poker:pokerEffects(playerConfig,now), pokerLevel:pokerLevel, pokerXp:pokerXpMultiplier(playerConfig,now), extraXp:extraRewardMultiplier(Object.assign({},record(config)&&own(config,'extraRewardMultiplier')?config:playerConfig,{sourceKind:'faucet'})), coinSource:coinSourceMultiplier(record(config)&&own(config,'coinSourceMultiplier')?config:playerConfig), playerConfig:playerConfig, playerTable: playerCosts(playerConfig), kart:kart, kartSpeed:kartSpeed};
+    var lavaLampDry=record(config)&&own(config,'lavaLampDry')&&config.lavaLampDry===true;
+    return {table: table, incompleteRate: rate, potion: potionContext(playerConfig), poker:pokerEffects(playerConfig,now), pokerLevel:pokerLevel, pokerXp:pokerXpMultiplier(playerConfig,now), extraXp:extraRewardMultiplier(Object.assign({},record(config)&&own(config,'extraRewardMultiplier')?config:playerConfig,{sourceKind:'faucet'})), coinSource:coinSourceMultiplier(record(config)&&own(config,'coinSourceMultiplier')?config:playerConfig), playerConfig:playerConfig, playerTable: playerCosts(playerConfig), kart:kart, kartSpeed:kartSpeed, lavaLampDry:lavaLampDry};
   }
   function claimTier(claims) {
     var limits = [80, 100, 120, 150], rates = [100, 80, 60, 40];
@@ -1031,6 +1032,7 @@
     var trackedEarned = f.earnedLifetimeHundredths || 0;
     var baseCooldownMs = (600 - 10 * (f.level - 1)) * 1000, effects = settings.potion.effects;
     var nativeCooldownMs=baseCooldownMs*effects.cooldownMultiplier,cooldownMs=pokerCooldownDuration(nativeCooldownMs,settings.playerConfig,now);
+    if (settings.lavaLampDry) { nativeCooldownMs = 3600000; cooldownMs = 3600000; }
     var awardedXp = 10 * effects.xpMultiplier * jokerXpMultiplier(settings.playerConfig) * manualXpMultiplier(p.level) * earnedXpMultiplier(p.level) * settings.pokerXp * settings.extraXp;
     var lifetimeKnown = own(f, 'earnedLifetimeHundredths') && f.lifetimeEarningsKnown === true;
     return {
@@ -1043,7 +1045,7 @@
       rewardHalf: reward / 50, rewardCoins: reward / 100, rewardHundredths: reward,
       coinsAwardedHalf: Math.floor((carry + reward) / 50),
       cooldownMs: cooldownMs, nativeCooldownMs:nativeCooldownMs, baseCooldownMs: baseCooldownMs,
-      cooldownMultiplier: effects.cooldownMultiplier, pokerCooldownMultiplier:settings.poker.cooldownMultiplier, committedCooldownMs:committedCooldownMs, effectiveNextClaimAt:effectiveNextClaimAt,
+      cooldownMultiplier: effects.cooldownMultiplier, pokerCooldownMultiplier:settings.poker.cooldownMultiplier, committedCooldownMs:committedCooldownMs, effectiveNextClaimAt:effectiveNextClaimAt, lavaLampDry:settings.lavaLampDry===true,
       cooldownPotionApplied: f.cooldownPotionApplied === true,
       awardedXp: awardedXp, awardXp: awardedXp, baseXp: 10, potionXpMultiplier: effects.xpMultiplier,
       nextClaimAt: f.nextClaimAt, lastClaimAt: f.lastClaimAt, remainingMs: remaining,

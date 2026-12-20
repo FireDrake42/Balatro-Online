@@ -226,6 +226,7 @@
      check(state&&ms<state.anchor.ms,'no proven cadence shift');result={state:C.shift(state,c.at,ms,M.BO.readWorld(profile).area==='ocean'?'ocean':'none'),consumedWork:0,switched:true};
     }else{
      check(admission.kind==='pay'&&state,'invalid original work purpose');result=C.advance(profile,run,c.slot,c.at,admission.amount);if(result.unchanged)return {accepted:false};profile.progression=result.progression;
+     try{const KO=globalThis.BOKrillionOcean;const pct=KO&&typeof KO.reefBonusPctFor==='function'?KO.reefBonusPctFor(profile.krillionDive):0;const aw=Number(result.awardedXp)||0;if(pct>0&&aw>0){const bonus=Math.round(aw*0.01*pct);if(bonus>0){const cfg={...options.xpConfig(profile,c.at),sourceKind:'compound-interest-reef',xpSource:'compound-interest-reef',extraRewardMultiplier:1};yanmaNativeProgression.addAwardedXp(profile.progression,bonus,'compound-interest-reef:'+c.slot.id+':'+result.state.seq,cfg);}}}catch(_){}
     }
     profile.compoundInterest=result.state;
     const prepared={profile,ciResult:result};compoundProofs.set(prepared,{state:result.state,beforeWrite:request.beforeWrite,durable:request.durable,confirmed:after=>request.confirm(result,{profile:after[PROFILE],run:after[RUN],settings:after[SETTINGS]})});return prepared;

@@ -354,8 +354,11 @@ function refreshInterest(){if(api&&P()&&$('#player-exp-interest'))paintInterest(
 function interestColour(rate){const value=Math.min(5,Math.max(0,rate));return {value,phase:value<=1?'base':value<2?'warming':value<5?'greening':'capped',colour:value<=1?mixColour(INTEREST_BASE_COLOUR,INTEREST_BASE_COLOUR,0):value<2?mixColour(INTEREST_BASE_COLOUR,INTEREST_YELLOW,value-1):mixColour(INTEREST_YELLOW,XP_STRONG_GREEN,(value-2)/3)}}
 function paintInterest(p){
  const hint=$('#player-exp-interest'),s=root.BOApp?.interestStatus?.();if(!hint)return;hint.hidden=p.level<20||!s;if(hint.hidden)return;
- if(!hint.firstElementChild){const label=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span');label.className='ci-hud-label';track.className='ci-track';track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');fill.className='ci-fill';track.append(fill);hint.replaceChildren(label,track);hint.setAttribute('aria-haspopup','dialog');}
+ if(!hint.firstElementChild){const label=document.createElement('span'),track=document.createElement('span'),fill=document.createElement('span'),reef=document.createElement('span');label.className='ci-hud-label';track.className='ci-track';track.setAttribute('role','progressbar');track.setAttribute('aria-valuemin','0');track.setAttribute('aria-valuemax','100');fill.className='ci-fill';track.append(fill);reef.className='ci-reef';reef.dataset.ciReef='true';reef.hidden=true;reef.style.cssText='margin-left:6px;font-size:10px;color:#8ff0d8';hint.replaceChildren(label,track,reef);hint.setAttribute('aria-haspopup','dialog');}
  const [label,track]=hint.children,value=Math.floor(s.fill*100),off=s.off===true,paused=off||s.paused||s.blocked||!s.clockValid;
+ let reefPct=0;try{const KO=root.BOKrillionOcean;const prof=root.BOApp?.getProfile?.();if(KO&&typeof KO.reefBonusPctFor==='function'&&prof)reefPct=Number(KO.reefBonusPctFor(prof.krillionDive))||0;}catch(_){}
+ const reef=hint.querySelector('.ci-reef');
+ if(reef){reef.hidden=!(reefPct>0);if(reefPct>0){const mult=((100+reefPct)/100).toFixed(2);reef.textContent=_aux('ci.reefBonus','×{mult} · +{pct}%',{mult,pct:reefPct});reef.dataset.pct=String(reefPct);reef.title=_aux('ci.reefTip','Reefs Are Good bonus: Compound Interest payments +{pct}% while the set is active.',{pct:reefPct});}}
  const text=off?_aux('ci.off','Compound Interest · off in Settings'):s.pending?_aux('ci.pending','Compound Interest · confirming'):(paused?_aux('ci.paused','Compound Interest · paused'):_aux('ci.title','Compound Interest'));
  if(label.textContent!==text)label.textContent=text;
  const attr=(el,n,v)=>{if(el.getAttribute(n)!==String(v))el.setAttribute(n,String(v));};
@@ -635,6 +638,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
      '<p class="rank-help-deck">'+_auxInline('uiC.ranks.help.painted','Painted Deck: +2 hand size (+3 when enhanced) gives you more cards to choose from, making it easier to build a full five-card scoring hand each round. The trade-off is one fewer Joker slot.')+'</p>'+
      '<h3>'+_auxInline('uiC.ranks.help.more','More Method tips')+'</h3><ul class="rank-help-tips">'+[
       ['tipSplash','Active Splash Joker puts every played card in the scoring set. Even High Card can count five, if none are debuffed and the hand is allowed.'],
+      ['tipDolphin',"Replace Splash with Cheep Cheep and more importantly Dolphin (+1 Card Selection and 1 in 5 chance to level up poker hand) is really worth it — both already have Splash and they're cheap in coins."],
       ['tipHands','Each scoring hand counts separately. More hands per round give you more chances to score cards.'],
       ['tipJokers','Shortcut helps build Straights; Smeared Joker helps build Flushes. Four Fingers lets either hand work with just four cards, but aim for a fifth that actually scores.'],
       ['tipWild','Non-debuffed Wild cards match any suit. Use one to finish a five-card Flush.'],

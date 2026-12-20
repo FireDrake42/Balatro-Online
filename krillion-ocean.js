@@ -1226,6 +1226,12 @@
       for (const id of raw.achievements) if (typeof id === 'string' && ACHIEVEMENT_IDS.includes(id) && !list.includes(id)) list.push(id);
       out.achievements = list;
     }
+    /* Optional v19-48 set fields.  Old saves simply omit them and stay valid. */
+    if (Number.isSafeInteger(raw.reefJellies) && raw.reefJellies >= 0 && raw.reefJellies <= REEF_CAP) out.reefJellies = raw.reefJellies;
+    if (Number.isSafeInteger(raw.abyssCutDive) && raw.abyssCutDive >= 1) out.abyssCutDive = raw.abyssCutDive;
+    if (raw.pearly && typeof raw.pearly === 'object' && !Array.isArray(raw.pearly) &&
+        count(raw.pearly.at) && [1, 1.5, 2, 2.5, 3].includes(raw.pearly.mult)) out.pearly = { at: raw.pearly.at, mult: raw.pearly.mult };
+    if (Number.isSafeInteger(raw.lavaSinks) && raw.lavaSinks >= 0 && raw.lavaSinks <= 1000) out.lavaSinks = raw.lavaSinks;
     return out;
   };
   const validate = (raw) => {
@@ -1265,6 +1271,13 @@
         seenAch.push(id);
       }
     }
+    if (raw.reefJellies !== undefined && !(Number.isSafeInteger(raw.reefJellies) && raw.reefJellies >= 0 && raw.reefJellies <= REEF_CAP)) return false;
+    if (raw.abyssCutDive !== undefined && !(Number.isSafeInteger(raw.abyssCutDive) && raw.abyssCutDive >= 1)) return false;
+    if (raw.pearly !== undefined) {
+      if (!raw.pearly || typeof raw.pearly !== 'object' || Array.isArray(raw.pearly)) return false;
+      if (Object.keys(raw.pearly).length !== 2 || !count(raw.pearly.at) || ![1, 1.5, 2, 2.5, 3].includes(raw.pearly.mult)) return false;
+    }
+    if (raw.lavaSinks !== undefined && !(Number.isSafeInteger(raw.lavaSinks) && raw.lavaSinks >= 0 && raw.lavaSinks <= 1000)) return false;
     if (raw.seen !== undefined && !validPromptList(raw.seen, false)) return false;
     if (raw.order !== undefined && !(Array.isArray(raw.order) && raw.order.length === 0) && !validPromptList(raw.order, true)) return false;
     const validShopList = (arr, table, max) => {
@@ -1475,12 +1488,97 @@
   const TRAIL_BY_ID = {};
   for (const tr of TRAILS) TRAIL_BY_ID[tr.id] = tr;
   const NONE = 'none';
+  /* ------------------------------------------- Krill Dive sets -- */
+  /* A set is the equipped skin + accessory + trail triple.  It is derived
+     from the existing cosmetic slots, so no new equip storage is needed. */
+  const SETS = Object.freeze([
+    { id: 'icy-set', skin: 'tidepool', accessories: ['float-dragonfly'], trail: 'icy',
+      name: { en: 'The Icy Set', es: 'El Set Helado', fr: 'Le Set Glacé' },
+      effect: { en: 'While a prompt timer runs, every 2 s elapsed rolls 20% to freeze the clock for 1 s (never in the last second).', es: 'Mientras corre el tiempo de una pregunta, cada 2 s transcurridos tira un 20 % para congelar el reloj 1 s (nunca en el último segundo).', fr: 'Pendant le chrono d’une question, toutes les 2 s écoulées tentent 20 % de geler le chrono 1 s (jamais à la dernière seconde).' } },
+    { id: 'og-krillion', skin: 'krill', accessories: ['float-dragon'], trail: 'rainbow',
+      name: { en: 'OG Krillion', es: 'OG Krillion', fr: 'OG Krillion' },
+      effect: { en: '+20% depth.', es: '+20 % de profundidad.', fr: '+20 % de profondeur.' } },
+    { id: 'second-sun', skin: 'sunfish', accessories: ['float-duck'], trail: 'fire',
+      name: { en: 'The Second Sun', es: 'El Segundo Sol', fr: 'Le Deuxième Soleil' },
+      effect: { en: '+4% crit chance.', es: '+4 % de probabilidad de crítico.', fr: '+4 % de chances de critique.' } },
+    { id: 'reefs-are-good', skin: 'coralbell', accessories: ['float-flamingo'], trail: 'petals',
+      name: { en: 'Reefs Are Good', es: 'Los Arrecifes Están Bien', fr: 'Les Récifs Sont Bien' },
+      effect: { en: 'Each jellyfish passed gives +1% Compound Interest speed (cap +100%).', es: 'Cada medusa superada da +1 % de velocidad a Interés Compuesto (tope +100 %).', fr: 'Chaque méduse dépassée donne +1 % de vitesse à Intérêt composé (plafond +100 %).' } },
+    { id: 'abyss-watcher', skin: 'abyss', accessories: ['float-whale', 'float-shark'], trail: 'ink',
+      name: { en: 'Abyss Watcher', es: 'Vigía Abisal', fr: 'Veilleur abyssal' },
+      effect: { en: 'Reaching 5000 m in a dive cuts Faucet cooldown by 1 min, once per dive.', es: 'Llegar a 5000 m en una inmersión reduce el enfriamiento del Grifo 1 min, una vez por inmersión.', fr: 'Atteindre 5000 m dans une plongée réduit le délai du Robinet de 1 min, une fois par plongée.' } },
+    { id: 'up-down', skin: 'glow', accessories: ['float-turtle'], trail: 'dollar',
+      name: { en: 'UP-DOWN', es: 'UP-DOWN', fr: 'UP-DOWN' },
+      effect: { en: '1 in 20 correct answers go +1–100 m deeper and gain that much XP.', es: '1 de cada 20 respuestas correctas baja +1–100 m más y gana esa misma XP.', fr: '1 bonne réponse sur 20 descend +1–100 m plus bas et gagne autant d’XP.' } },
+    { id: 'eeleckriking', skin: 'storm', accessories: ['float-unicorn'], trail: 'lightning',
+      name: { en: 'Eeleckriking', es: 'Eeleckriking', fr: 'Électrikrill' },
+      effect: { en: '1 in 5 correct answers zap a critter: +15 XP and +2 KP.', es: '1 de cada 5 respuestas correctas electrocutan a una criatura: +15 XP y +2 KP.', fr: '1 bonne réponse sur 5 foudroie une créature : +15 XP et +2 KP.' } },
+    { id: 'treasurer', skin: 'pearl', accessories: ['float-swan'], trail: 'snowflakes',
+      name: { en: 'Treasurer', es: 'Tesorero', fr: 'Trésorier' },
+      effect: { en: '1% of XP payments are Pearly (×3 XP), losing 0.5 per hour down to ×1; a new Pearly resets ×3.', es: 'El 1 % de los pagos de XP son Perlados (×3 XP), que bajan 0,5 por hora hasta ×1; un nuevo Perlado vuelve a ×3.', fr: '1 % des paiements d’XP sont Nacrés (×3 XP), perdant 0,5 par heure jusqu’à ×1 ; un nouveau Nacré remet ×3.' } },
+    { id: 'lava-lamp', skin: 'magma', accessories: ['float-dragon'], trail: 'fire',
+      name: { en: 'Lava Lamp', es: 'Lámpara de Lava', fr: 'Lampe à lave' },
+      effect: { en: 'Every correct sink drains 0.1% water and sometimes cuts Faucet cooldown. Out of water, Faucet cooldown stays 1 h.', es: 'Cada hundimiento correcto drena un 0,1 % de agua y a veces recorta el enfriamiento del Grifo. Sin agua, el enfriamiento del Grifo se queda en 1 h.', fr: 'Chaque plongée réussie draine 0,1 % d’eau et raccourcit parfois le délai du Robinet. Sans eau, le délai du Robinet reste à 1 h.' } },
+    { id: 'critting-like-crazy', skin: 'krillion', accessories: ['float-duck'], trail: 'rainbow',
+      name: { en: 'Critting like Crazy!!!', es: 'Critting like Crazy!!!', fr: 'Critting like Crazy!!!' },
+      effect: { en: 'From :00 to :10 every hour, all crit chances are 10% (Krill Dive and main game).', es: 'De :00 a :10 de cada hora, toda probabilidad de crítico es 10 % (Krill Dive y juego principal).', fr: 'De :00 à :10 chaque heure, toutes les chances de critique sont de 10 % (Krill Dive et jeu principal).' } }
+  ]);
+  const SET_BY_ID = {};
+  for (const st of SETS) SET_BY_ID[st.id] = st;
+  const JELLY_DEPTHS = Object.freeze([620, 700, 900, 1500, 3600, 5200]);
+  const activeSetFor = (rawState) => {
+    const state = normalize(rawState);
+    const skin = state.skins.equipped, acc = state.accessories.equipped, trail = state.trails.equipped;
+    for (const st of SETS) {
+      const accOk = Array.isArray(st.accessories) ? st.accessories.includes(acc) : st.accessories === acc;
+      if (st.skin === skin && st.trail === trail && accOk) return st;
+    }
+    return null;
+  };
+  const reefBonusPctFor = (rawState) => {
+    const state = normalize(rawState);
+    const active = activeSetFor(state);
+    if (!active || active.id !== 'reefs-are-good') return 0;
+    return Math.min(100, Math.max(0, Number.isSafeInteger(state.reefJellies) ? state.reefJellies : 0));
+  };
+  const pearlyMultAt = (pearly, atMs) => {
+    if (!pearly || typeof pearly !== 'object') return 1;
+    const base = Number(pearly.mult) || 1;
+    const hours = Math.max(0, Math.floor((Number(atMs) - Number(pearly.at)) / 3600000));
+    return Math.max(1, Math.round((base - 0.5 * hours) * 100) / 100);
+  };
+  const critClockActive = (now) => {
+    const d = now instanceof Date ? now : new Date(now === undefined ? Date.now() : Number(now));
+    return d.getMinutes() < 10;
+  };
+  const icyFreezeFor = (date, promptPos, tick) => {
+    const key = 'icy-set|' + String(date || '') + '|' + String(promptPos || 0) + '|' + String(tick || 0);
+    return (hashDate(key) % 5) === 0;
+  };
 
   /* ------------------------------------------- The Krillion Shop -- */
   /* Vouchers and Jokers are bought with Krilli Bucks inside the dive and
      last until that dive ends.  Prices and limits are shared by the model
      and the UI; the catalog is deterministic and never random per device. */
   const SHOP_PRICE = 5;
+  const SPEED_MAX = 0.5;
+  const SPEED_SNAP_BONUS = 0.1;
+  const OCEANIC_LEVEL = 50;
+  const OCEANIC_RATE = 1000;
+  const OCEANIC_MULT = 3;
+  const PEARLY_MULT = 3;
+  const PEARLY_DECAY = 0.5;
+  const PEARLY_RATE = 100;
+  const UP_DOWN_RATE = 20;
+  const UP_DOWN_MAX_M = 100;
+  const EELEK_RATE = 5;
+  const EELEK_XP = 15;
+  const EELEK_KP = 2;
+  const ABYSS_DEPTH = 5000;
+  const ABYSS_CUT_MS = 60000;
+  const LAVA_CUT_CHANCE = 10;
+  const LAVA_CUT_MS = 30000;
+  const REEF_CAP = 100;
   const SELL_PRICE = 2.5;
   const MAX_JOKERS = 4;
   const SHOP_RANK_TIER = 12;
@@ -1523,7 +1621,9 @@
     { id: 'gem-polisher', price: 12, name: { en: 'Gem Polisher', es: 'Pulidor de gemas', fr: 'Polisseur de gemmes' },
       desc: { en: 'Gems earned at dive end +25%.', es: 'Gemas ganadas al final de la inmersión +25 %.', fr: 'Gemmes gagnées à la fin de la plongée +25 %.' } },
     { id: 'critical-current', price: 15, name: { en: 'Critical Current', es: 'Corriente crítica', fr: 'Courant critique' },
-      desc: { en: 'Critical answers go ×1.6 instead of ×1.4, and crit chance +1%.', es: 'Las respuestas críticas van ×1,6 en vez de ×1,4, y probabilidad de crítico +1 %.', fr: 'Les réponses critiques descendent ×1,6 au lieu de ×1,4, et chances de critique +1 %.' } }
+      desc: { en: 'Critical answers go ×1.6 instead of ×1.4, and crit chance +1%.', es: 'Las respuestas críticas van ×1,6 en vez de ×1,4, y probabilidad de crítico +1 %.', fr: 'Les réponses critiques descendent ×1,6 au lieu de ×1,4, et chances de critique +1 %.' } },
+    { id: 'speed-tide', price: 8, name: { en: 'Speed Tide', es: 'Marea Veloz', fr: 'Marée Rapide' },
+      desc: { en: 'Speed Krillibucks +50%.', es: 'Krillibucks por velocidad +50 %.', fr: 'Krillibucks de vitesse +50 %.' } }
   ]);
   const JOKERS = Object.freeze([
     { id: 'seeping-coins', price: SHOP_PRICE, name: { en: 'Seeping Coins', es: 'Seeping Coins', fr: 'Seeping Coins' },
@@ -1541,7 +1641,11 @@
     { id: 'deep-diver', price: 12, name: { en: 'Deep Diver', es: 'Buceador profundo', fr: 'Plongeur profond' },
       desc: { en: 'Answers worth 500 m or more go +15% deeper.', es: 'Las respuestas de 500 m o más van +15 % más profundo.', fr: 'Les réponses de 500 m ou plus descendent 15 % plus profond.' } },
     { id: 'steady-breath', price: 15, name: { en: 'Steady Breath', es: 'Respiración firme', fr: 'Souffle régulier' },
-      desc: { en: 'Each correct answer adds +0.5 s to the timer, with the bonus capped at the dive’s base timer + bonuses.', es: 'Cada respuesta correcta suma +0,5 s al tiempo, con la bonificación limitada al tiempo base de la inmersión + bonificaciones.', fr: 'Chaque réponse correcte ajoute +0,5 s au chrono, avec le bonus plafonné au temps de base de la plongée + bonus.' } }
+      desc: { en: 'Each correct answer adds +0.5 s to the timer, with the bonus capped at the dive’s base timer + bonuses.', es: 'Cada respuesta correcta suma +0,5 s al tiempo, con la bonificación limitada al tiempo base de la inmersión + bonificaciones.', fr: 'Chaque réponse correcte ajoute +0,5 s au chrono, avec le bonus plafonné au temps de base de la plongée + bonus.' } },
+    { id: 'quick-fin', price: 12, name: { en: 'Quick Fin', es: 'Aleta Rápida', fr: 'Nageoire Vive' },
+      desc: { en: 'Speed Krillibucks ×2.', es: 'Krillibucks por velocidad ×2.', fr: 'Krillibucks de vitesse ×2.' } },
+    { id: 'snap-jaw', price: 10, name: { en: 'Snap Jaw', es: 'Mandíbula Veloz', fr: 'Mâchoire Vive' },
+      desc: { en: 'Answer with at least half the timer left for +0.1 speed Krillibucks.', es: 'Responde con al menos la mitad del tiempo restante para +0,1 Krillibucks de velocidad.', fr: 'Réponds avec au moins la moitié du chrono restant pour +0,1 Krillibuck de vitesse.' } }
   ]);
   const VOUCHER_BY_ID = {};
   for (const v of VOUCHERS) VOUCHER_BY_ID[v.id] = v;
@@ -1844,6 +1948,10 @@
     const bossPromptNo = 7;
     const bossActive = !fresh && !closed && answeredCount + 1 === bossPromptNo;
     const faucetReady = options.faucetReady === true;
+    const activeSet = activeSetFor(state);
+    const activeSetId = activeSet ? activeSet.id : null;
+    const reefJellies = Number.isSafeInteger(state.reefJellies) ? state.reefJellies : 0;
+    const reefBonusPct = activeSetId === 'reefs-are-good' ? Math.min(REEF_CAP, reefJellies) : 0;
     const nextLevel = level >= MAX_LEVEL ? null : level + 1;
     const atMs = nowMsOf(now);
     const asleep = asleepAt(state, atMs);
@@ -1882,6 +1990,12 @@
       bossPromptNo: bossPromptNo, bossActive: bossActive, boss: bossFor(level),
       dailyBonusAvailable: state.bonusDate !== today,
       achievements: Object.freeze(Array.isArray(state.achievements) ? state.achievements.slice() : []),
+      activeSet: activeSetId,
+      activeSetInfo: activeSet ? Object.freeze({ id: activeSet.id, name: label(activeSet.name, options.locale), effect: label(activeSet.effect, options.locale) }) : null,
+      reefJellies: reefJellies, reefBonusPct: reefBonusPct,
+      pearly: state.pearly ? Object.freeze({ at: state.pearly.at, mult: state.pearly.mult, current: pearlyMultAt(state.pearly, atMs) }) : null,
+      lavaSinks: Number.isSafeInteger(state.lavaSinks) ? state.lavaSinks : 0,
+      speedMax: SPEED_MAX, speedVoucher: vouchers.includes('speed-tide'), speedJokers: Object.freeze(jokers.filter((id) => id === 'quick-fin' || id === 'snap-jaw')),
       asleep: asleep, interestUnlocked: interestUnlocked, interestRate: KP_INTEREST_RATE,
       kpFrac: kpFrac,
       lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
@@ -1926,6 +2040,7 @@
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
       state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
+      delete state.abyssCutDive; delete state.lavaSinks;
       if (state.streak !== undefined) state.streak = 0;
       if (hadOrder) {
         state.order = [];
@@ -1969,12 +2084,16 @@
     const streakMult = streakMultFor(streakAfter);
     const vouchers = state.vouchers;
     const jokers = state.jokers;
+    const activeSet = activeSetFor(state);
+    const setId = activeSet ? activeSet.id : null;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
     const rankMult = rankMultFor(rankTier);
     let critPct = vouchers.includes('level-crittingdeeep') ? critPctFor(options.playerLevel) : CRIT_BASE_PCT;
     if (vouchers.includes('critical-current')) critPct = Math.min(100, critPct + 1);
     if (jokers.includes('lucky-fin')) critPct = Math.min(100, critPct + 1);
     critPct = Math.min(100, critPct + friendBuffs.critPct);
+    if (setId === 'second-sun') critPct = Math.min(100, critPct + 4);
+    if (setId === 'critting-like-crazy' && critClockActive(now)) critPct = 10;
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
@@ -1990,7 +2109,19 @@
        balance is read before this answer's payout, and wrong/timeout answers
        still sink 0 m. */
     const ballast = Math.max(0.5, Math.min(1, 1 - 0.002 * Math.max(0, Number(state.bucks) || 0)));
-    const depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * ballast * (crit ? critMult : 1));
+    let depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * ballast * (crit ? critMult : 1));
+    if (setId === 'og-krillion' && depth > 0) depth = Math.round(depth * 1.2);
+    let upDown = false, upDownXp = 0, upDownDepth = 0;
+    if (setId === 'up-down' && paidRarity !== null && (hashDate('up-down|' + today + '|' + promptId + '|' + typed) % UP_DOWN_RATE) === 0) {
+      upDown = true;
+      upDownDepth = 1 + (hashDate('up-down-x|' + today + '|' + promptId + '|' + typed) % UP_DOWN_MAX_M);
+      upDownXp = upDownDepth;
+      depth += upDownDepth;
+    }
+    let zap = false, zapXp = 0, zapKp = 0;
+    if (setId === 'eeleckriking' && paidRarity !== null && (hashDate('eeleckriking|' + today + '|' + promptId + '|' + typed) % EELEK_RATE) === 0) {
+      zap = true; zapXp = EELEK_XP; zapKp = EELEK_KP;
+    }
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
     const xpMult = 1 + buffs.xpPct / 100 + friendBuffs.xpPct / 100;
@@ -2002,11 +2133,38 @@
     const onceBucks = once ? 100 : 0;
     const onceCoins = once ? 100 : 0;
     const treaoceanBucks = vouchers.includes('treaocean') && paidRarity !== null ? 0.05 : 0;
-    const faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0);
+    let faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0);
     const voucherXpMult = vouchers.includes('deep-knowledge') ? 1.15 : 1;
-    const xp = (paidRarity === null ? 0 : Math.floor(payFor(rewardRarity) * xpMult * knowledgeMult * voucherXpMult)) + onceXp;
+    const xpBase = paidRarity === null ? 0 : Math.floor(payFor(rewardRarity) * xpMult * knowledgeMult * voucherXpMult);
+    const nowMs = nowMsOf(now);
+    const playerLevel = Math.max(0, Math.floor(Number(options.playerLevel) || 0));
+    const oceanUnlocked = playerLevel >= OCEANIC_LEVEL;
+    const oceanic = paidRarity !== null && oceanUnlocked && (hashDate('oceanic|' + today + '|' + promptId + '|' + typed) % OCEANIC_RATE) === 0;
+    const oceanicMult = oceanic ? OCEANIC_MULT : 1;
+    let pearly = false, pearlyMult = 1, pearlyNext = null;
+    if (setId === 'treasurer' && paidRarity !== null) {
+      if ((hashDate('pearly|' + today + '|' + promptId + '|' + typed) % PEARLY_RATE) === 0) {
+        pearly = true; pearlyMult = PEARLY_MULT; pearlyNext = { at: nowMs, mult: PEARLY_MULT };
+      } else if (state.pearly) pearlyMult = pearlyMultAt(state.pearly, nowMs);
+    }
+    const xp = Math.floor(xpBase * pearlyMult * oceanicMult) + onceXp + upDownXp + zapXp;
     let kpEarn = paidRarity === null ? 0 : kpForAnswer(rewardRarity);
     if (boss) kpEarn *= 2;
+    kpEarn += zapKp;
+    /* Speed Krillibucks: only a correct answer with a reported clock remaining
+       earns them.  The model clamps leftMs to the prompt's base timer; missing
+       leftMs (old callers, timeouts, wrong answers) pays 0. */
+    const leftKnown = options.leftMs !== undefined && options.leftMs !== null && Number.isFinite(Number(options.leftMs));
+    const leftMs = leftKnown ? Math.max(0, Math.min(buffs.timerMs, Number(options.leftMs))) : 0;
+    let speedMult = 1;
+    if (vouchers.includes('speed-tide')) speedMult += 0.5;
+    if (jokers.includes('quick-fin')) speedMult *= 2;
+    let speedBucks = 0;
+    if (paidRarity !== null && leftKnown) {
+      speedBucks = SPEED_MAX * (leftMs / buffs.timerMs) * speedMult;
+      if (jokers.includes('snap-jaw') && leftMs >= buffs.timerMs / 2) speedBucks += SPEED_SNAP_BONUS;
+      speedBucks = round2(Math.max(0, speedBucks));
+    }
     const eventBucks = event && event.type === 'chest' ? 3 : 0;
     const eventKp = event && event.type === 'whale' ? 15 : 0;
     const eventTimerCutMs = event && event.type === 'urchin' ? 3000 : 0;
@@ -2026,6 +2184,22 @@
       correct += 1;
       if (rec.rarity === 'krillion') krillion += 1;
       if (rec.depth > best) best = rec.depth;
+    }
+    /* Reefs Are Good: count each distinct jellyfish depth newly passed by
+       this dive's best depth, once per critter depth, capped at +100%. */
+    let reefPassed = 0;
+    let reefJellies = Number.isSafeInteger(state.reefJellies) ? state.reefJellies : 0;
+    if (setId === 'reefs-are-good' && paidRarity !== null) {
+      const prevBest = state.depth || 0;
+      for (const d of JELLY_DEPTHS) if (prevBest < d && best >= d) reefPassed += 1;
+      if (reefPassed > 0) reefJellies = Math.min(REEF_CAP, reefJellies + reefPassed);
+    }
+    let abyssCut = 0;
+    if (setId === 'abyss-watcher' && paidRarity !== null && best >= ABYSS_DEPTH && state.abyssCutDive !== state.dive) abyssCut = ABYSS_CUT_MS;
+    let lavaCut = 0, lavaSinks = Number.isSafeInteger(state.lavaSinks) ? state.lavaSinks : 0;
+    if (setId === 'lava-lamp' && paidRarity !== null) {
+      lavaSinks = Math.min(1000, lavaSinks + 1);
+      if ((hashDate('lava-lamp|' + today + '|' + promptId + '|' + typed) % LAVA_CUT_CHANCE) === 0) lavaCut = LAVA_CUT_MS;
     }
     const bonus = Math.floor(best * DEPTH_BONUS_PER_METRE * buffs.depthMult);
     const gemVoucherMult = vouchers.includes('gem-polisher') ? 1.25 : 1;
@@ -2055,6 +2229,11 @@
     });
     patch.lifetime.kp = kpAfter;
     patch.streak = streakAfter;
+    if (setId === 'reefs-are-good' && reefPassed > 0) patch.reefJellies = reefJellies;
+    if (pearlyNext) patch.pearly = pearlyNext;
+    if (abyssCut > 0) patch.abyssCutDive = state.dive;
+    if (setId === 'lava-lamp' && paidRarity !== null) patch.lavaSinks = lavaSinks;
+    faucetCutMs += abyssCut + lavaCut;
     if (state.lifetime.correct !== undefined || isCorrect) patch.lifetime.correct = (state.lifetime.correct || 0) + (isCorrect ? 1 : 0);
     if (boss && isCorrect) patch.lifetime.bosses = (state.lifetime.bosses || 0) + 1;
     const unlocked = [];
@@ -2082,7 +2261,7 @@
        already deepened the best, so its ×1.4 depth counts here too. */
     const baseBucks = bucksForDepth(best);
     const interest = interestFor(state.bucks);
-    const walletMid = round2(state.bucks + treaoceanBucks + onceBucks);
+    const walletMid = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks);
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / 5) : 0;
     const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(best / 500) : 0;
     const payout = finished ? baseBucks + interest + gills + bucksDividend : 0;
@@ -2091,7 +2270,7 @@
     const totalPayout = payout + bonusBucks;
     const totalBucks = round2(walletMid + eventBucks + totalPayout);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
@@ -2107,7 +2286,14 @@
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: buffs.timerMs,
+      oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,
+      pearly: pearly, pearlyMult: pearlyMult, pearlyState: pearlyNext,
+      upDown: upDown, upDownDepth: upDownDepth, upDownXp: upDownXp,
+      zap: zap, zapXp: zapXp, zapKp: zapKp,
+      setId: setId, reefPassed: reefPassed, reefJellies: reefJellies, reefBonusPct: setId === 'reefs-are-good' ? Math.min(REEF_CAP, reefJellies) : 0,
+      abyssCutMs: abyssCut, lavaSinks: lavaSinks, lavaCutMs: lavaCut,
       dailyBonus: bonusDateToday, bonusBucks: bonusBucks,
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
       seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct,
@@ -2140,6 +2326,7 @@
         return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
       }
       const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
+      delete patch.abyssCutDive; delete patch.lavaSinks;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
     }
@@ -2160,11 +2347,13 @@
       const shelf = orderShelf(order, cursor, count);
       seen = markSeenList(seen, shelf.map((p) => p.id));
       const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order });
+      delete patch.abyssCutDive; delete patch.lavaSinks;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: normalize(patch), state: normalize(patch) };
     }
     const cursor = (state.cursor + count) % PROMPTS.length;
     const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
+    delete patch.abyssCutDive; delete patch.lavaSinks;
     if (state.streak !== undefined) patch.streak = 0;
     return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: patch, state: normalize(patch) };
   };
@@ -2251,6 +2440,8 @@
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
     RARITIES: RARITIES, RARITY_KEYS: RARITY_KEYS, PROMPTS: PROMPTS, POOLS: POOLS, SKINS: SKINS, SPRITE: SPRITE,
     ACCESSORIES: ACCESSORIES, TRAILS: TRAILS, ACCESSORY_BY_ID: ACCESSORY_BY_ID, TRAIL_BY_ID: TRAIL_BY_ID,
+    SETS: SETS, SET_BY_ID: SET_BY_ID, activeSetFor: activeSetFor, reefBonusPctFor: reefBonusPctFor, pearlyMultAt: pearlyMultAt, icyFreezeFor: icyFreezeFor, critClockActive: critClockActive,
+    JELLY_DEPTHS: JELLY_DEPTHS, REEF_CAP: REEF_CAP, SPEED_MAX: SPEED_MAX, OCEANIC_LEVEL: OCEANIC_LEVEL, OCEANIC_RATE: OCEANIC_RATE,
     VOUCHERS: VOUCHERS, JOKERS: JOKERS, VOUCHER_BY_ID: VOUCHER_BY_ID, JOKER_BY_ID: JOKER_BY_ID,
     SHOP_PRICE: SHOP_PRICE, SELL_PRICE: SELL_PRICE, MAX_JOKERS: MAX_JOKERS, SHOP_RANK_TIER: SHOP_RANK_TIER,
     rankMultFor: rankMultFor, critPctFor: critPctFor, shopMilestones: shopMilestones, shopOffersFor: shopOffersFor,
