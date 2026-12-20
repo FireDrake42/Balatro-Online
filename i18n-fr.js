@@ -5397,6 +5397,7 @@
   "uiC.gameSpeed.globalValue": "Vitesse de jeu globale ×{value}",
   "uiC.gameSpeed.globalBreakdown": "Vitesse des animations ×{anim} · Bon de vitesse ×{voucher} · Bonus de vitesse de jeu globale ×{boost}",
   "uiC.gameSpeed.globalOcean": "Océan ×{ocean}",
+  "uiC.gameSpeed.globalIcy": "Set Glacé ×{icy}",
   "uiC.gameSpeed.globalLevel50": "Niveau 50 ×{level50}",
   "uiC.gameSpeed.globalAria": "{title}. {breakdown}.",
   "pet.unit.days": "{n} jours",

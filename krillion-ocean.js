@@ -26,9 +26,16 @@
   'use strict';
 
   const DAY_PROMPTS = 7;
+  const BALATRO_PROMPTS = 40;
+  const CLASSIC_PROMPTS = 7;
+  const SHOP_REROLL_BASE = 5;
+  const SHOP_REROLL_STEP = 1;
+  const CONSECUTIVE_DIVE_COST = 3;
+  const MODES = Object.freeze(['classic', 'balatro', 'unlimited']);
   const TIMER_MS = 25000;
   const VERSION = 1;
   const MAX_LEVEL = 50;
+  const MAX_DEPTH = 8000;
   /* Cumulative lifetime KP needed to REACH level 2..50 (level 1 is 0 KP). */
   const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300, 2600, 2940, 3320, 3750, 4240, 4790, 5410, 6110, 6900, 7800, 8810, 9960, 11250, 12710, 14360, 16230, 18340, 20720, 23410, 26450, 29890, 33780, 38170, 43130, 48740, 55080, 62240, 70330, 79470, 89800]);
   const KP_INTEREST_UNLOCK_LEVEL = 20;
@@ -73,6 +80,16 @@
       dayPrompts: lv >= 20 ? 9 : (lv >= 10 ? 8 : DAY_PROMPTS),
       primeSkin: lv >= 20
     });
+  };
+  /* Mode helpers.  Old saves without a mode keep the legacy day length until a
+     mode is picked; explicit Classic is 7 prompts, Balatro-styled is 40 and
+     Unlimited is the UI's endless air mode. */
+  const modeOf = (state) => (state && MODES.includes(state.mode) ? state.mode : 'legacy');
+  const dayPromptsFor = (state, level) => {
+    const m = modeOf(state);
+    if (m === 'classic') return CLASSIC_PROMPTS;
+    if (m === 'balatro') return BALATRO_PROMPTS;
+    return buffsFor(level).dayPrompts;
   };
   /* What each level costs and what it unlocks, in order, for the requirements. */
   const LEVELS = Object.freeze(Array.from({ length: MAX_LEVEL }, (_, i) => {
@@ -754,7 +771,183 @@
     Q('extra-shape-round', 'shapeSides', 'uncommon', 'Name a shape that is round', 'Nombra una forma redonda', 'Nomme une forme ronde'),
     Q('extra-science-space', 'scienceField', 'common', 'Name a science about space', 'Nombra una ciencia sobre el espacio', 'Nomme une science de l’espace'),
     Q('extra-science-body', 'scienceField', 'schoolar', 'Name a science about the human body', 'Nombra una ciencia sobre el cuerpo humano', 'Nomme une science du corps humain'),
-    Q('extra-phone-tap', 'phoneFeature', 'common', 'Name something you tap on a phone screen', 'Nombra algo que tocas en la pantalla del móvil', 'Nomme une chose que l’on touche sur l’écran d’un téléphone')
+    Q('extra-phone-tap', 'phoneFeature', 'common', 'Name something you tap on a phone screen', 'Nombra algo que tocas en la pantalla del móvil', 'Nomme une chose que l’on touche sur l’écran d’un téléphone'),
+    Q('extra2-seaAnimal-1', 'seaAnimal', 'common', 'Name another sea animal (set 1)', 'Nombra otro animal marino (serie 1)', 'Nomme un autre animal marin (série 1)'),
+    Q('extra2-seaAnimal-2', 'seaAnimal', 'uncommon', 'Name another sea animal (set 2)', 'Nombra otro animal marino (serie 2)', 'Nomme un autre animal marin (série 2)'),
+    Q('extra2-seaAnimal-3', 'seaAnimal', 'rare', 'Name another sea animal (set 3)', 'Nombra otro animal marino (serie 3)', 'Nomme un autre animal marin (série 3)'),
+    Q('extra2-seaAnimal-4', 'seaAnimal', 'schoolar', 'Name another sea animal (set 4)', 'Nombra otro animal marino (serie 4)', 'Nomme un autre animal marin (série 4)'),
+    Q('extra2-seaAnimal-5', 'seaAnimal', 'common', 'Name another sea animal (set 5)', 'Nombra otro animal marino (serie 5)', 'Nomme un autre animal marin (série 5)'),
+    Q('extra2-seaAnimal-6', 'seaAnimal', 'uncommon', 'Name another sea animal (set 6)', 'Nombra otro animal marino (serie 6)', 'Nomme un autre animal marin (série 6)'),
+    Q('extra2-seaAnimal-7', 'seaAnimal', 'rare', 'Name another sea animal (set 7)', 'Nombra otro animal marino (serie 7)', 'Nomme un autre animal marin (série 7)'),
+    Q('extra2-seaAnimal-8', 'seaAnimal', 'legendary', 'Name another sea animal (set 8)', 'Nombra otro animal marino (serie 8)', 'Nomme un autre animal marin (série 8)'),
+    Q('extra2-fishName-1', 'fishName', 'common', 'Name another fish (set 1)', 'Nombra otro pez (serie 1)', 'Nomme un autre poisson (série 1)'),
+    Q('extra2-fishName-2', 'fishName', 'uncommon', 'Name another fish (set 2)', 'Nombra otro pez (serie 2)', 'Nomme un autre poisson (série 2)'),
+    Q('extra2-fishName-3', 'fishName', 'rare', 'Name another fish (set 3)', 'Nombra otro pez (serie 3)', 'Nomme un autre poisson (série 3)'),
+    Q('extra2-fishName-4', 'fishName', 'schoolar', 'Name another fish (set 4)', 'Nombra otro pez (serie 4)', 'Nomme un autre poisson (série 4)'),
+    Q('extra2-fishName-5', 'fishName', 'common', 'Name another fish (set 5)', 'Nombra otro pez (serie 5)', 'Nomme un autre poisson (série 5)'),
+    Q('extra2-fishName-6', 'fishName', 'uncommon', 'Name another fish (set 6)', 'Nombra otro pez (serie 6)', 'Nomme un autre poisson (série 6)'),
+    Q('extra2-fishName-7', 'fishName', 'rare', 'Name another fish (set 7)', 'Nombra otro pez (serie 7)', 'Nomme un autre poisson (série 7)'),
+    Q('extra2-fishName-8', 'fishName', 'legendary', 'Name another fish (set 8)', 'Nombra otro pez (serie 8)', 'Nomme un autre poisson (série 8)'),
+    Q('extra2-game-1', 'game', 'common', 'Name another game (set 1)', 'Nombra otro juego (serie 1)', 'Nomme un autre jeu (série 1)'),
+    Q('extra2-game-2', 'game', 'uncommon', 'Name another game (set 2)', 'Nombra otro juego (serie 2)', 'Nomme un autre jeu (série 2)'),
+    Q('extra2-game-3', 'game', 'rare', 'Name another game (set 3)', 'Nombra otro juego (serie 3)', 'Nomme un autre jeu (série 3)'),
+    Q('extra2-game-4', 'game', 'schoolar', 'Name another game (set 4)', 'Nombra otro juego (serie 4)', 'Nomme un autre jeu (série 4)'),
+    Q('extra2-game-5', 'game', 'common', 'Name another game (set 5)', 'Nombra otro juego (serie 5)', 'Nomme un autre jeu (série 5)'),
+    Q('extra2-game-6', 'game', 'uncommon', 'Name another game (set 6)', 'Nombra otro juego (serie 6)', 'Nomme un autre jeu (série 6)'),
+    Q('extra2-game-7', 'game', 'rare', 'Name another game (set 7)', 'Nombra otro juego (serie 7)', 'Nomme un autre jeu (série 7)'),
+    Q('extra2-game-8', 'game', 'legendary', 'Name another game (set 8)', 'Nombra otro juego (serie 8)', 'Nomme un autre jeu (série 8)'),
+    Q('extra2-magnetic-1', 'magnetic', 'common', 'Name another magnetic thing (set 1)', 'Nombra otro cosa magnética (serie 1)', 'Nomme un autre objet magnétique (série 1)'),
+    Q('extra2-magnetic-2', 'magnetic', 'uncommon', 'Name another magnetic thing (set 2)', 'Nombra otro cosa magnética (serie 2)', 'Nomme un autre objet magnétique (série 2)'),
+    Q('extra2-magnetic-3', 'magnetic', 'rare', 'Name another magnetic thing (set 3)', 'Nombra otro cosa magnética (serie 3)', 'Nomme un autre objet magnétique (série 3)'),
+    Q('extra2-magnetic-4', 'magnetic', 'schoolar', 'Name another magnetic thing (set 4)', 'Nombra otro cosa magnética (serie 4)', 'Nomme un autre objet magnétique (série 4)'),
+    Q('extra2-magnetic-5', 'magnetic', 'common', 'Name another magnetic thing (set 5)', 'Nombra otro cosa magnética (serie 5)', 'Nomme un autre objet magnétique (série 5)'),
+    Q('extra2-magnetic-6', 'magnetic', 'uncommon', 'Name another magnetic thing (set 6)', 'Nombra otro cosa magnética (serie 6)', 'Nomme un autre objet magnétique (série 6)'),
+    Q('extra2-magnetic-7', 'magnetic', 'rare', 'Name another magnetic thing (set 7)', 'Nombra otro cosa magnética (serie 7)', 'Nomme un autre objet magnétique (série 7)'),
+    Q('extra2-magnetic-8', 'magnetic', 'legendary', 'Name another magnetic thing (set 8)', 'Nombra otro cosa magnética (serie 8)', 'Nomme un autre objet magnétique (série 8)'),
+    Q('extra2-titleName-1', 'titleName', 'common', 'Name another title (set 1)', 'Nombra otro título (serie 1)', 'Nomme un autre titre (série 1)'),
+    Q('extra2-titleName-2', 'titleName', 'uncommon', 'Name another title (set 2)', 'Nombra otro título (serie 2)', 'Nomme un autre titre (série 2)'),
+    Q('extra2-titleName-3', 'titleName', 'rare', 'Name another title (set 3)', 'Nombra otro título (serie 3)', 'Nomme un autre titre (série 3)'),
+    Q('extra2-titleName-4', 'titleName', 'schoolar', 'Name another title (set 4)', 'Nombra otro título (serie 4)', 'Nomme un autre titre (série 4)'),
+    Q('extra2-titleName-5', 'titleName', 'common', 'Name another title (set 5)', 'Nombra otro título (serie 5)', 'Nomme un autre titre (série 5)'),
+    Q('extra2-titleName-6', 'titleName', 'uncommon', 'Name another title (set 6)', 'Nombra otro título (serie 6)', 'Nomme un autre titre (série 6)'),
+    Q('extra2-titleName-7', 'titleName', 'rare', 'Name another title (set 7)', 'Nombra otro título (serie 7)', 'Nomme un autre titre (série 7)'),
+    Q('extra2-titleName-8', 'titleName', 'legendary', 'Name another title (set 8)', 'Nombra otro título (serie 8)', 'Nomme un autre titre (série 8)'),
+    Q('extra2-cardGame-1', 'cardGame', 'common', 'Name another card game (set 1)', 'Nombra otro juego de cartas (serie 1)', 'Nomme un autre jeu de cartes (série 1)'),
+    Q('extra2-cardGame-2', 'cardGame', 'uncommon', 'Name another card game (set 2)', 'Nombra otro juego de cartas (serie 2)', 'Nomme un autre jeu de cartes (série 2)'),
+    Q('extra2-cardGame-3', 'cardGame', 'rare', 'Name another card game (set 3)', 'Nombra otro juego de cartas (serie 3)', 'Nomme un autre jeu de cartes (série 3)'),
+    Q('extra2-cardGame-4', 'cardGame', 'schoolar', 'Name another card game (set 4)', 'Nombra otro juego de cartas (serie 4)', 'Nomme un autre jeu de cartes (série 4)'),
+    Q('extra2-cardGame-5', 'cardGame', 'common', 'Name another card game (set 5)', 'Nombra otro juego de cartas (serie 5)', 'Nomme un autre jeu de cartes (série 5)'),
+    Q('extra2-cardGame-6', 'cardGame', 'uncommon', 'Name another card game (set 6)', 'Nombra otro juego de cartas (serie 6)', 'Nomme un autre jeu de cartes (série 6)'),
+    Q('extra2-cardGame-7', 'cardGame', 'rare', 'Name another card game (set 7)', 'Nombra otro juego de cartas (serie 7)', 'Nomme un autre jeu de cartes (série 7)'),
+    Q('extra2-cardGame-8', 'cardGame', 'legendary', 'Name another card game (set 8)', 'Nombra otro juego de cartas (serie 8)', 'Nomme un autre jeu de cartes (série 8)'),
+    Q('extra2-hoofed-1', 'hoofed', 'common', 'Name another hoofed animal (set 1)', 'Nombra otro animal con pezuñas (serie 1)', 'Nomme un autre animal à sabots (série 1)'),
+    Q('extra2-hoofed-2', 'hoofed', 'uncommon', 'Name another hoofed animal (set 2)', 'Nombra otro animal con pezuñas (serie 2)', 'Nomme un autre animal à sabots (série 2)'),
+    Q('extra2-hoofed-3', 'hoofed', 'rare', 'Name another hoofed animal (set 3)', 'Nombra otro animal con pezuñas (serie 3)', 'Nomme un autre animal à sabots (série 3)'),
+    Q('extra2-hoofed-4', 'hoofed', 'schoolar', 'Name another hoofed animal (set 4)', 'Nombra otro animal con pezuñas (serie 4)', 'Nomme un autre animal à sabots (série 4)'),
+    Q('extra2-hoofed-5', 'hoofed', 'common', 'Name another hoofed animal (set 5)', 'Nombra otro animal con pezuñas (serie 5)', 'Nomme un autre animal à sabots (série 5)'),
+    Q('extra2-hoofed-6', 'hoofed', 'uncommon', 'Name another hoofed animal (set 6)', 'Nombra otro animal con pezuñas (serie 6)', 'Nomme un autre animal à sabots (série 6)'),
+    Q('extra2-hoofed-7', 'hoofed', 'rare', 'Name another hoofed animal (set 7)', 'Nombra otro animal con pezuñas (serie 7)', 'Nomme un autre animal à sabots (série 7)'),
+    Q('extra2-hoofed-8', 'hoofed', 'legendary', 'Name another hoofed animal (set 8)', 'Nombra otro animal con pezuñas (serie 8)', 'Nomme un autre animal à sabots (série 8)'),
+    Q('extra2-schoolJob-1', 'schoolJob', 'common', 'Name another school job (set 1)', 'Nombra otro trabajo de escuela (serie 1)', 'Nomme un autre métier d’école (série 1)'),
+    Q('extra2-schoolJob-2', 'schoolJob', 'uncommon', 'Name another school job (set 2)', 'Nombra otro trabajo de escuela (serie 2)', 'Nomme un autre métier d’école (série 2)'),
+    Q('extra2-schoolJob-3', 'schoolJob', 'rare', 'Name another school job (set 3)', 'Nombra otro trabajo de escuela (serie 3)', 'Nomme un autre métier d’école (série 3)'),
+    Q('extra2-schoolJob-4', 'schoolJob', 'schoolar', 'Name another school job (set 4)', 'Nombra otro trabajo de escuela (serie 4)', 'Nomme un autre métier d’école (série 4)'),
+    Q('extra2-schoolJob-5', 'schoolJob', 'common', 'Name another school job (set 5)', 'Nombra otro trabajo de escuela (serie 5)', 'Nomme un autre métier d’école (série 5)'),
+    Q('extra2-schoolJob-6', 'schoolJob', 'uncommon', 'Name another school job (set 6)', 'Nombra otro trabajo de escuela (serie 6)', 'Nomme un autre métier d’école (série 6)'),
+    Q('extra2-schoolJob-7', 'schoolJob', 'rare', 'Name another school job (set 7)', 'Nombra otro trabajo de escuela (serie 7)', 'Nomme un autre métier d’école (série 7)'),
+    Q('extra2-schoolJob-8', 'schoolJob', 'legendary', 'Name another school job (set 8)', 'Nombra otro trabajo de escuela (serie 8)', 'Nomme un autre métier d’école (série 8)'),
+    Q('extra2-gymExercise-1', 'gymExercise', 'common', 'Name another exercise (set 1)', 'Nombra otro ejercicio (serie 1)', 'Nomme un autre exercice (série 1)'),
+    Q('extra2-gymExercise-2', 'gymExercise', 'uncommon', 'Name another exercise (set 2)', 'Nombra otro ejercicio (serie 2)', 'Nomme un autre exercice (série 2)'),
+    Q('extra2-gymExercise-3', 'gymExercise', 'rare', 'Name another exercise (set 3)', 'Nombra otro ejercicio (serie 3)', 'Nomme un autre exercice (série 3)'),
+    Q('extra2-gymExercise-4', 'gymExercise', 'schoolar', 'Name another exercise (set 4)', 'Nombra otro ejercicio (serie 4)', 'Nomme un autre exercice (série 4)'),
+    Q('extra2-gymExercise-5', 'gymExercise', 'common', 'Name another exercise (set 5)', 'Nombra otro ejercicio (serie 5)', 'Nomme un autre exercice (série 5)'),
+    Q('extra2-gymExercise-6', 'gymExercise', 'uncommon', 'Name another exercise (set 6)', 'Nombra otro ejercicio (serie 6)', 'Nomme un autre exercice (série 6)'),
+    Q('extra2-gymExercise-7', 'gymExercise', 'rare', 'Name another exercise (set 7)', 'Nombra otro ejercicio (serie 7)', 'Nomme un autre exercice (série 7)'),
+    Q('extra2-gymExercise-8', 'gymExercise', 'legendary', 'Name another exercise (set 8)', 'Nombra otro ejercicio (serie 8)', 'Nomme un autre exercice (série 8)'),
+    Q('extra2-famousJohn-1', 'famousJohn', 'common', 'Name another famous John (set 1)', 'Nombra otro John famoso (serie 1)', 'Nomme un autre John célèbre (série 1)'),
+    Q('extra2-famousJohn-2', 'famousJohn', 'uncommon', 'Name another famous John (set 2)', 'Nombra otro John famoso (serie 2)', 'Nomme un autre John célèbre (série 2)'),
+    Q('extra2-famousJohn-3', 'famousJohn', 'rare', 'Name another famous John (set 3)', 'Nombra otro John famoso (serie 3)', 'Nomme un autre John célèbre (série 3)'),
+    Q('extra2-famousJohn-4', 'famousJohn', 'schoolar', 'Name another famous John (set 4)', 'Nombra otro John famoso (serie 4)', 'Nomme un autre John célèbre (série 4)'),
+    Q('extra2-famousJohn-5', 'famousJohn', 'common', 'Name another famous John (set 5)', 'Nombra otro John famoso (serie 5)', 'Nomme un autre John célèbre (série 5)'),
+    Q('extra2-famousJohn-6', 'famousJohn', 'uncommon', 'Name another famous John (set 6)', 'Nombra otro John famoso (serie 6)', 'Nomme un autre John célèbre (série 6)'),
+    Q('extra2-famousJohn-7', 'famousJohn', 'rare', 'Name another famous John (set 7)', 'Nombra otro John famoso (serie 7)', 'Nomme un autre John célèbre (série 7)'),
+    Q('extra2-famousJohn-8', 'famousJohn', 'legendary', 'Name another famous John (set 8)', 'Nombra otro John famoso (serie 8)', 'Nomme un autre John célèbre (série 8)'),
+    Q('extra2-famousRobert-1', 'famousRobert', 'common', 'Name another famous Robert (set 1)', 'Nombra otro Robert famoso (serie 1)', 'Nomme un autre Robert célèbre (série 1)'),
+    Q('extra2-famousRobert-2', 'famousRobert', 'uncommon', 'Name another famous Robert (set 2)', 'Nombra otro Robert famoso (serie 2)', 'Nomme un autre Robert célèbre (série 2)'),
+    Q('extra2-famousRobert-3', 'famousRobert', 'rare', 'Name another famous Robert (set 3)', 'Nombra otro Robert famoso (serie 3)', 'Nomme un autre Robert célèbre (série 3)'),
+    Q('extra2-famousRobert-4', 'famousRobert', 'schoolar', 'Name another famous Robert (set 4)', 'Nombra otro Robert famoso (serie 4)', 'Nomme un autre Robert célèbre (série 4)'),
+    Q('extra2-famousRobert-5', 'famousRobert', 'common', 'Name another famous Robert (set 5)', 'Nombra otro Robert famoso (serie 5)', 'Nomme un autre Robert célèbre (série 5)'),
+    Q('extra2-famousRobert-6', 'famousRobert', 'uncommon', 'Name another famous Robert (set 6)', 'Nombra otro Robert famoso (serie 6)', 'Nomme un autre Robert célèbre (série 6)'),
+    Q('extra2-famousRobert-7', 'famousRobert', 'rare', 'Name another famous Robert (set 7)', 'Nombra otro Robert famoso (serie 7)', 'Nomme un autre Robert célèbre (série 7)'),
+    Q('extra2-famousRobert-8', 'famousRobert', 'legendary', 'Name another famous Robert (set 8)', 'Nombra otro Robert famoso (serie 8)', 'Nomme un autre Robert célèbre (série 8)'),
+    Q('extra2-foodCube-1', 'foodCube', 'common', 'Name another food in a cube (set 1)', 'Nombra otro comida en cubo (serie 1)', 'Nomme un autre aliment en cube (série 1)'),
+    Q('extra2-foodCube-2', 'foodCube', 'uncommon', 'Name another food in a cube (set 2)', 'Nombra otro comida en cubo (serie 2)', 'Nomme un autre aliment en cube (série 2)'),
+    Q('extra2-foodCube-3', 'foodCube', 'rare', 'Name another food in a cube (set 3)', 'Nombra otro comida en cubo (serie 3)', 'Nomme un autre aliment en cube (série 3)'),
+    Q('extra2-foodCube-4', 'foodCube', 'schoolar', 'Name another food in a cube (set 4)', 'Nombra otro comida en cubo (serie 4)', 'Nomme un autre aliment en cube (série 4)'),
+    Q('extra2-foodCube-5', 'foodCube', 'common', 'Name another food in a cube (set 5)', 'Nombra otro comida en cubo (serie 5)', 'Nomme un autre aliment en cube (série 5)'),
+    Q('extra2-foodCube-6', 'foodCube', 'uncommon', 'Name another food in a cube (set 6)', 'Nombra otro comida en cubo (serie 6)', 'Nomme un autre aliment en cube (série 6)'),
+    Q('extra2-foodCube-7', 'foodCube', 'rare', 'Name another food in a cube (set 7)', 'Nombra otro comida en cubo (serie 7)', 'Nomme un autre aliment en cube (série 7)'),
+    Q('extra2-foodCube-8', 'foodCube', 'legendary', 'Name another food in a cube (set 8)', 'Nombra otro comida en cubo (serie 8)', 'Nomme un autre aliment en cube (série 8)'),
+    Q('extra2-collar-1', 'collar', 'common', 'Name another thing with a collar (set 1)', 'Nombra otro cosa con cuello (serie 1)', 'Nomme un autre chose avec un col (série 1)'),
+    Q('extra2-collar-2', 'collar', 'uncommon', 'Name another thing with a collar (set 2)', 'Nombra otro cosa con cuello (serie 2)', 'Nomme un autre chose avec un col (série 2)'),
+    Q('extra2-collar-3', 'collar', 'rare', 'Name another thing with a collar (set 3)', 'Nombra otro cosa con cuello (serie 3)', 'Nomme un autre chose avec un col (série 3)'),
+    Q('extra2-collar-4', 'collar', 'schoolar', 'Name another thing with a collar (set 4)', 'Nombra otro cosa con cuello (serie 4)', 'Nomme un autre chose avec un col (série 4)'),
+    Q('extra2-collar-5', 'collar', 'common', 'Name another thing with a collar (set 5)', 'Nombra otro cosa con cuello (serie 5)', 'Nomme un autre chose avec un col (série 5)'),
+    Q('extra2-collar-6', 'collar', 'uncommon', 'Name another thing with a collar (set 6)', 'Nombra otro cosa con cuello (serie 6)', 'Nomme un autre chose avec un col (série 6)'),
+    Q('extra2-collar-7', 'collar', 'rare', 'Name another thing with a collar (set 7)', 'Nombra otro cosa con cuello (serie 7)', 'Nomme un autre chose avec un col (série 7)'),
+    Q('extra2-collar-8', 'collar', 'legendary', 'Name another thing with a collar (set 8)', 'Nombra otro cosa con cuello (serie 8)', 'Nomme un autre chose avec un col (série 8)'),
+    Q('extra2-food-1', 'food', 'common', 'Name another food (set 1)', 'Nombra otro comida (serie 1)', 'Nomme un autre aliment (série 1)'),
+    Q('extra2-food-2', 'food', 'uncommon', 'Name another food (set 2)', 'Nombra otro comida (serie 2)', 'Nomme un autre aliment (série 2)'),
+    Q('extra2-food-3', 'food', 'rare', 'Name another food (set 3)', 'Nombra otro comida (serie 3)', 'Nomme un autre aliment (série 3)'),
+    Q('extra2-food-4', 'food', 'schoolar', 'Name another food (set 4)', 'Nombra otro comida (serie 4)', 'Nomme un autre aliment (série 4)'),
+    Q('extra2-food-5', 'food', 'common', 'Name another food (set 5)', 'Nombra otro comida (serie 5)', 'Nomme un autre aliment (série 5)'),
+    Q('extra2-food-6', 'food', 'uncommon', 'Name another food (set 6)', 'Nombra otro comida (serie 6)', 'Nomme un autre aliment (série 6)'),
+    Q('extra2-food-7', 'food', 'rare', 'Name another food (set 7)', 'Nombra otro comida (serie 7)', 'Nomme un autre aliment (série 7)'),
+    Q('extra2-food-8', 'food', 'legendary', 'Name another food (set 8)', 'Nombra otro comida (serie 8)', 'Nomme un autre aliment (série 8)'),
+    Q('extra2-countryA-1', 'countryA', 'common', 'Name another country (set 1)', 'Nombra otro país (serie 1)', 'Nomme un autre pays (série 1)'),
+    Q('extra2-countryA-2', 'countryA', 'uncommon', 'Name another country (set 2)', 'Nombra otro país (serie 2)', 'Nomme un autre pays (série 2)'),
+    Q('extra2-countryA-3', 'countryA', 'rare', 'Name another country (set 3)', 'Nombra otro país (serie 3)', 'Nomme un autre pays (série 3)'),
+    Q('extra2-countryA-4', 'countryA', 'schoolar', 'Name another country (set 4)', 'Nombra otro país (serie 4)', 'Nomme un autre pays (série 4)'),
+    Q('extra2-countryA-5', 'countryA', 'common', 'Name another country (set 5)', 'Nombra otro país (serie 5)', 'Nomme un autre pays (série 5)'),
+    Q('extra2-countryA-6', 'countryA', 'uncommon', 'Name another country (set 6)', 'Nombra otro país (serie 6)', 'Nomme un autre pays (série 6)'),
+    Q('extra2-countryA-7', 'countryA', 'rare', 'Name another country (set 7)', 'Nombra otro país (serie 7)', 'Nomme un autre pays (série 7)'),
+    Q('extra2-countryA-8', 'countryA', 'legendary', 'Name another country (set 8)', 'Nombra otro país (serie 8)', 'Nomme un autre pays (série 8)'),
+    Q('extra2-shapeSides-1', 'shapeSides', 'common', 'Name another shape (set 1)', 'Nombra otro forma (serie 1)', 'Nomme un autre forme (série 1)'),
+    Q('extra2-shapeSides-2', 'shapeSides', 'uncommon', 'Name another shape (set 2)', 'Nombra otro forma (serie 2)', 'Nomme un autre forme (série 2)'),
+    Q('extra2-shapeSides-3', 'shapeSides', 'rare', 'Name another shape (set 3)', 'Nombra otro forma (serie 3)', 'Nomme un autre forme (série 3)'),
+    Q('extra2-shapeSides-4', 'shapeSides', 'schoolar', 'Name another shape (set 4)', 'Nombra otro forma (serie 4)', 'Nomme un autre forme (série 4)'),
+    Q('extra2-shapeSides-5', 'shapeSides', 'common', 'Name another shape (set 5)', 'Nombra otro forma (serie 5)', 'Nomme un autre forme (série 5)'),
+    Q('extra2-shapeSides-6', 'shapeSides', 'uncommon', 'Name another shape (set 6)', 'Nombra otro forma (serie 6)', 'Nomme un autre forme (série 6)'),
+    Q('extra2-shapeSides-7', 'shapeSides', 'rare', 'Name another shape (set 7)', 'Nombra otro forma (serie 7)', 'Nomme un autre forme (série 7)'),
+    Q('extra2-shapeSides-8', 'shapeSides', 'legendary', 'Name another shape (set 8)', 'Nombra otro forma (serie 8)', 'Nomme un autre forme (série 8)'),
+    Q('extra2-scienceField-1', 'scienceField', 'common', 'Name another science field (set 1)', 'Nombra otro campo de ciencia (serie 1)', 'Nomme un autre domaine scientifique (série 1)'),
+    Q('extra2-scienceField-2', 'scienceField', 'uncommon', 'Name another science field (set 2)', 'Nombra otro campo de ciencia (serie 2)', 'Nomme un autre domaine scientifique (série 2)'),
+    Q('extra2-scienceField-3', 'scienceField', 'rare', 'Name another science field (set 3)', 'Nombra otro campo de ciencia (serie 3)', 'Nomme un autre domaine scientifique (série 3)'),
+    Q('extra2-scienceField-4', 'scienceField', 'schoolar', 'Name another science field (set 4)', 'Nombra otro campo de ciencia (serie 4)', 'Nomme un autre domaine scientifique (série 4)'),
+    Q('extra2-scienceField-5', 'scienceField', 'common', 'Name another science field (set 5)', 'Nombra otro campo de ciencia (serie 5)', 'Nomme un autre domaine scientifique (série 5)'),
+    Q('extra2-scienceField-6', 'scienceField', 'uncommon', 'Name another science field (set 6)', 'Nombra otro campo de ciencia (serie 6)', 'Nomme un autre domaine scientifique (série 6)'),
+    Q('extra2-scienceField-7', 'scienceField', 'rare', 'Name another science field (set 7)', 'Nombra otro campo de ciencia (serie 7)', 'Nomme un autre domaine scientifique (série 7)'),
+    Q('extra2-scienceField-8', 'scienceField', 'legendary', 'Name another science field (set 8)', 'Nombra otro campo de ciencia (serie 8)', 'Nomme un autre domaine scientifique (série 8)'),
+    Q('extra2-phoneFeature-1', 'phoneFeature', 'common', 'Name another phone feature (set 1)', 'Nombra otro función de teléfono (serie 1)', 'Nomme un autre fonction de téléphone (série 1)'),
+    Q('extra2-phoneFeature-2', 'phoneFeature', 'uncommon', 'Name another phone feature (set 2)', 'Nombra otro función de teléfono (serie 2)', 'Nomme un autre fonction de téléphone (série 2)'),
+    Q('extra2-phoneFeature-3', 'phoneFeature', 'rare', 'Name another phone feature (set 3)', 'Nombra otro función de teléfono (serie 3)', 'Nomme un autre fonction de téléphone (série 3)'),
+    Q('extra2-phoneFeature-4', 'phoneFeature', 'schoolar', 'Name another phone feature (set 4)', 'Nombra otro función de teléfono (serie 4)', 'Nomme un autre fonction de téléphone (série 4)'),
+    Q('extra2-phoneFeature-5', 'phoneFeature', 'common', 'Name another phone feature (set 5)', 'Nombra otro función de teléfono (serie 5)', 'Nomme un autre fonction de téléphone (série 5)'),
+    Q('extra2-phoneFeature-6', 'phoneFeature', 'uncommon', 'Name another phone feature (set 6)', 'Nombra otro función de teléfono (serie 6)', 'Nomme un autre fonction de téléphone (série 6)'),
+    Q('extra2-phoneFeature-7', 'phoneFeature', 'rare', 'Name another phone feature (set 7)', 'Nombra otro función de teléfono (serie 7)', 'Nomme un autre fonction de téléphone (série 7)'),
+    Q('extra2-phoneFeature-8', 'phoneFeature', 'legendary', 'Name another phone feature (set 8)', 'Nombra otro función de teléfono (serie 8)', 'Nomme un autre fonction de téléphone (série 8)'),
+    Q('extra2-rolls-1', 'rolls', 'common', 'Name another thing that rolls (set 1)', 'Nombra otro cosa que rueda (serie 1)', 'Nomme un autre chose qui roule (série 1)'),
+    Q('extra2-rolls-2', 'rolls', 'uncommon', 'Name another thing that rolls (set 2)', 'Nombra otro cosa que rueda (serie 2)', 'Nomme un autre chose qui roule (série 2)'),
+    Q('extra2-rolls-3', 'rolls', 'rare', 'Name another thing that rolls (set 3)', 'Nombra otro cosa que rueda (serie 3)', 'Nomme un autre chose qui roule (série 3)'),
+    Q('extra2-rolls-4', 'rolls', 'schoolar', 'Name another thing that rolls (set 4)', 'Nombra otro cosa que rueda (serie 4)', 'Nomme un autre chose qui roule (série 4)'),
+    Q('extra2-rolls-5', 'rolls', 'common', 'Name another thing that rolls (set 5)', 'Nombra otro cosa que rueda (serie 5)', 'Nomme un autre chose qui roule (série 5)'),
+    Q('extra2-rolls-6', 'rolls', 'uncommon', 'Name another thing that rolls (set 6)', 'Nombra otro cosa que rueda (serie 6)', 'Nomme un autre chose qui roule (série 6)'),
+    Q('extra2-rolls-7', 'rolls', 'rare', 'Name another thing that rolls (set 7)', 'Nombra otro cosa que rueda (serie 7)', 'Nomme un autre chose qui roule (série 7)'),
+    Q('extra2-rolls-8', 'rolls', 'legendary', 'Name another thing that rolls (set 8)', 'Nombra otro cosa que rueda (serie 8)', 'Nomme un autre chose qui roule (série 8)'),
+    Q('extra2-tree-1', 'tree', 'common', 'Name another tree (set 1)', 'Nombra otro árbol (serie 1)', 'Nomme un autre arbre (série 1)'),
+    Q('extra2-tree-2', 'tree', 'uncommon', 'Name another tree (set 2)', 'Nombra otro árbol (serie 2)', 'Nomme un autre arbre (série 2)'),
+    Q('extra2-tree-3', 'tree', 'rare', 'Name another tree (set 3)', 'Nombra otro árbol (serie 3)', 'Nomme un autre arbre (série 3)'),
+    Q('extra2-tree-4', 'tree', 'schoolar', 'Name another tree (set 4)', 'Nombra otro árbol (serie 4)', 'Nomme un autre arbre (série 4)'),
+    Q('extra2-tree-5', 'tree', 'common', 'Name another tree (set 5)', 'Nombra otro árbol (serie 5)', 'Nomme un autre arbre (série 5)'),
+    Q('extra2-tree-6', 'tree', 'uncommon', 'Name another tree (set 6)', 'Nombra otro árbol (serie 6)', 'Nomme un autre arbre (série 6)'),
+    Q('extra2-tree-7', 'tree', 'rare', 'Name another tree (set 7)', 'Nombra otro árbol (serie 7)', 'Nomme un autre arbre (série 7)'),
+    Q('extra2-tree-8', 'tree', 'legendary', 'Name another tree (set 8)', 'Nombra otro árbol (serie 8)', 'Nomme un autre arbre (série 8)'),
+    Q('extra2-drinkCan-1', 'drinkCan', 'common', 'Name another drink in a can (set 1)', 'Nombra otro bebida en lata (serie 1)', 'Nomme un autre boisson en canette (série 1)'),
+    Q('extra2-drinkCan-2', 'drinkCan', 'uncommon', 'Name another drink in a can (set 2)', 'Nombra otro bebida en lata (serie 2)', 'Nomme un autre boisson en canette (série 2)'),
+    Q('extra2-drinkCan-3', 'drinkCan', 'rare', 'Name another drink in a can (set 3)', 'Nombra otro bebida en lata (serie 3)', 'Nomme un autre boisson en canette (série 3)'),
+    Q('extra2-drinkCan-4', 'drinkCan', 'schoolar', 'Name another drink in a can (set 4)', 'Nombra otro bebida en lata (serie 4)', 'Nomme un autre boisson en canette (série 4)'),
+    Q('extra2-drinkCan-5', 'drinkCan', 'common', 'Name another drink in a can (set 5)', 'Nombra otro bebida en lata (serie 5)', 'Nomme un autre boisson en canette (série 5)'),
+    Q('extra2-drinkCan-6', 'drinkCan', 'uncommon', 'Name another drink in a can (set 6)', 'Nombra otro bebida en lata (serie 6)', 'Nomme un autre boisson en canette (série 6)'),
+    Q('extra2-drinkCan-7', 'drinkCan', 'rare', 'Name another drink in a can (set 7)', 'Nombra otro bebida en lata (serie 7)', 'Nomme un autre boisson en canette (série 7)'),
+    Q('extra2-drinkCan-8', 'drinkCan', 'legendary', 'Name another drink in a can (set 8)', 'Nombra otro bebida en lata (serie 8)', 'Nomme un autre boisson en canette (série 8)'),
+    Q('extra2-oneName-1', 'oneName', 'common', 'Name another one-word name (set 1)', 'Nombra otro nombre de una palabra (serie 1)', 'Nomme un autre nom en un mot (série 1)'),
+    Q('extra2-oneName-2', 'oneName', 'uncommon', 'Name another one-word name (set 2)', 'Nombra otro nombre de una palabra (serie 2)', 'Nomme un autre nom en un mot (série 2)'),
+    Q('extra2-oneName-3', 'oneName', 'rare', 'Name another one-word name (set 3)', 'Nombra otro nombre de una palabra (serie 3)', 'Nomme un autre nom en un mot (série 3)'),
+    Q('extra2-oneName-4', 'oneName', 'schoolar', 'Name another one-word name (set 4)', 'Nombra otro nombre de una palabra (serie 4)', 'Nomme un autre nom en un mot (série 4)'),
+    Q('extra2-oneName-5', 'oneName', 'common', 'Name another one-word name (set 5)', 'Nombra otro nombre de una palabra (serie 5)', 'Nomme un autre nom en un mot (série 5)'),
+    Q('extra2-oneName-6', 'oneName', 'uncommon', 'Name another one-word name (set 6)', 'Nombra otro nombre de una palabra (serie 6)', 'Nomme un autre nom en un mot (série 6)'),
+    Q('extra2-oneName-7', 'oneName', 'rare', 'Name another one-word name (set 7)', 'Nombra otro nombre de una palabra (serie 7)', 'Nomme un autre nom en un mot (série 7)'),
+    Q('extra2-oneName-8', 'oneName', 'legendary', 'Name another one-word name (set 8)', 'Nombra otro nombre de una palabra (serie 8)', 'Nomme un autre nom en un mot (série 8)'),
   ]);
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
@@ -945,12 +1138,13 @@
       state.date = today; state.answered = {}; state.xp = 0; state.correct = 0; state.krillion = 0;
       state.depth = 0; state.answers = 0; state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
+      delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
       cursor = 0;
       if (seen.length >= PROMPTS.length) seen = [];
       order = [];
     }
     const level = levelFor(state.lifetime.kp);
-    const dayCount = buffsFor(level).dayPrompts;
+    const dayCount = dayPromptsFor(state, level);
     if (!validPromptList(order, true) || cursor < 0 || cursor >= order.length) {
       const built = buildOrder(seen, randomSeed());
       order = built.order; seen = built.seen; cursor = 0;
@@ -1170,6 +1364,7 @@
     }
     /* Today's counters are derived from the ledger and never read, so a save
        cannot claim an XP total it did not earn answer by answer. */
+    let depthSum = 0;
     for (const id of Object.keys(out.answered).sort()) {
       const rec = out.answered[id];
       out.answers += 1;
@@ -1178,7 +1373,11 @@
       out.correct += 1;
       if (rec.rarity === 'krillion') out.krillion += 1;
       if (rec.depth > out.depth) out.depth = rec.depth;
+      depthSum += rec.depth;
     }
+    /* Explicit modes add every paid answer's metres; legacy saves keep the
+       historical max-of-one-answer depth so old days read back unchanged. */
+    if (MODES.includes(raw.mode) && raw.mode !== 'legacy') out.depth = depthSum;
     /* Gems are a wallet, so they are read -- but only as a whole number. */
     if (count(raw.gems)) out.gems = raw.gems;
     const skins = raw.skins;
@@ -1204,7 +1403,8 @@
     }
     if (Array.isArray(raw.jokers)) {
       for (const id of raw.jokers) if (typeof id === 'string' && JOKER_BY_ID[id] && !out.jokers.includes(id)) out.jokers.push(id);
-      if (out.jokers.length > MAX_JOKERS) out.jokers.length = MAX_JOKERS;
+      const cap = maxJokersFor(out);
+      if (out.jokers.length > cap) out.jokers.length = cap;
     }
     if (Array.isArray(raw.shopSeen)) {
       for (const m of raw.shopSeen) if (Number.isSafeInteger(m) && m >= 5 && m <= 100 && !out.shopSeen.includes(m)) out.shopSeen.push(m);
@@ -1232,6 +1432,18 @@
     if (raw.pearly && typeof raw.pearly === 'object' && !Array.isArray(raw.pearly) &&
         count(raw.pearly.at) && [1, 1.5, 2, 2.5, 3].includes(raw.pearly.mult)) out.pearly = { at: raw.pearly.at, mult: raw.pearly.mult };
     if (Number.isSafeInteger(raw.lavaSinks) && raw.lavaSinks >= 0 && raw.lavaSinks <= 1000) out.lavaSinks = raw.lavaSinks;
+    /* Optional v19-49 fields. */
+    if (MODES.includes(raw.mode)) out.mode = raw.mode;
+    if (Number.isSafeInteger(raw.shopRerolls) && raw.shopRerolls >= 0 && raw.shopRerolls <= 999) out.shopRerolls = raw.shopRerolls;
+    if (raw.jokerLevels && typeof raw.jokerLevels === 'object' && !Array.isArray(raw.jokerLevels)) {
+      const lv = {};
+      for (const id of Object.keys(raw.jokerLevels)) {
+        if (!JOKER_BY_ID[id]) continue;
+        const n = raw.jokerLevels[id];
+        if (Number.isSafeInteger(n) && n >= 1 && n <= 5) lv[id] = n;
+      }
+      if (Object.keys(lv).length) out.jokerLevels = lv;
+    }
     return out;
   };
   const validate = (raw) => {
@@ -1290,7 +1502,8 @@
       return max === undefined || seen.length <= max;
     };
     if (raw.vouchers !== undefined && !validShopList(raw.vouchers, VOUCHER_BY_ID)) return false;
-    if (raw.jokers !== undefined && !validShopList(raw.jokers, JOKER_BY_ID, MAX_JOKERS)) return false;
+    const rawJokerCap = BASE_MAX_JOKERS + ((Array.isArray(raw.vouchers) && raw.vouchers.includes('black-sea')) ? 1 : 0);
+    if (raw.jokers !== undefined && !validShopList(raw.jokers, JOKER_BY_ID, rawJokerCap)) return false;
     if (raw.shopSeen !== undefined) {
       if (!Array.isArray(raw.shopSeen)) return false;
       const seen = [];
@@ -1312,6 +1525,16 @@
     };
     if (raw.accessories !== undefined && !validCosmetic(raw.accessories, ACCESSORY_BY_ID)) return false;
     if (raw.trails !== undefined && !validCosmetic(raw.trails, TRAIL_BY_ID)) return false;
+    if (raw.mode !== undefined && !MODES.includes(raw.mode)) return false;
+    if (raw.shopRerolls !== undefined && !(Number.isSafeInteger(raw.shopRerolls) && raw.shopRerolls >= 0 && raw.shopRerolls <= 999)) return false;
+    if (raw.jokerLevels !== undefined) {
+      if (!raw.jokerLevels || typeof raw.jokerLevels !== 'object' || Array.isArray(raw.jokerLevels)) return false;
+      for (const id of Object.keys(raw.jokerLevels)) {
+        if (!JOKER_BY_ID[id]) return false;
+        const n = raw.jokerLevels[id];
+        if (!(Number.isSafeInteger(n) && n >= 1 && n <= 5)) return false;
+      }
+    }
     /* A record written before the Krillion levels (v19-27·h) has no
        lifetime.kp: it reads as 0 KP and the next write stores the field.
        Nothing else about that record is different, so it validates as it
@@ -1466,7 +1689,8 @@
     { id: 'float-unicorn', price: 90, name: { en: 'Unicorn Float', es: 'Flotador de unicornio', fr: 'Bouée licorne' } },
     { id: 'float-shark', price: 105, name: { en: 'Shark Float', es: 'Flotador de tiburón', fr: 'Bouée requin' } },
     { id: 'float-mouse', price: 64, name: { en: 'Mouse Float', es: 'Flotador de ratón', fr: 'Bouée souris' } },
-    { id: 'float-dragon', price: 115, name: { en: 'Dragon Float', es: 'Flotador de dragón', fr: 'Bouée dragon' } }
+    { id: 'float-dragon', price: 115, name: { en: 'Dragon Float', es: 'Flotador de dragón', fr: 'Bouée dragon' } },
+    { id: 'float-toucan', price: 40, name: { en: 'Toucan Float', es: 'Flotador de tucán', fr: 'Bouée toucan' } }
   ]);
   const TRAILS = Object.freeze([
     { id: 'icy', price: 35, name: { en: 'Icy', es: 'Helada', fr: 'Glacée' } },
@@ -1580,7 +1804,8 @@
   const LAVA_CUT_MS = 30000;
   const REEF_CAP = 100;
   const SELL_PRICE = 2.5;
-  const MAX_JOKERS = 4;
+  const BASE_MAX_JOKERS = 4;
+  const MAX_JOKERS = BASE_MAX_JOKERS;
   const SHOP_RANK_TIER = 12;
   const RANK_MULT_STEP = 0.01;
   const CRIT_BASE_PCT = 1;
@@ -1623,7 +1848,89 @@
     { id: 'critical-current', price: 15, name: { en: 'Critical Current', es: 'Corriente crítica', fr: 'Courant critique' },
       desc: { en: 'Critical answers go ×1.6 instead of ×1.4, and crit chance +1%.', es: 'Las respuestas críticas van ×1,6 en vez de ×1,4, y probabilidad de crítico +1 %.', fr: 'Les réponses critiques descendent ×1,6 au lieu de ×1,4, et chances de critique +1 %.' } },
     { id: 'speed-tide', price: 8, name: { en: 'Speed Tide', es: 'Marea Veloz', fr: 'Marée Rapide' },
-      desc: { en: 'Speed Krillibucks +50%.', es: 'Krillibucks por velocidad +50 %.', fr: 'Krillibucks de vitesse +50 %.' } }
+      desc: { en: 'Speed Krillibucks +50%.', es: 'Krillibucks por velocidad +50 %.', fr: 'Krillibucks de vitesse +50 %.' } },
+    { id: 'krilli-reroll-surplus', price: 9, name: { en: 'KrilliRerollSurplus', es: 'KrilliRerollSurplus', fr: 'KrilliRerollSurplus' },
+      desc: { en: 'Reroll costs 2 less Krillibucks.', es: 'Repetir cuesta 2 Krillibucks menos.', fr: 'Le relance coûte 2 Krillibucks de moins.' } },
+    { id: 'krilli-reroll-gluttening', price: 13, name: { en: 'KrilliRerollGluttening', es: 'KrilliRerollGluttening', fr: 'KrilliRerollGluttening' },
+      desc: { en: 'Reroll costs another 2 less Krillibucks.', es: 'Repetir cuesta otros 2 Krillibucks menos.', fr: 'Le relance coûte encore 2 Krillibucks de moins.' } },
+    { id: 'clear-surfaces', price: 13, name: { en: 'Clear Surfaces', es: 'Superficies Limpias', fr: 'Surfaces Claires' },
+      desc: { en: 'All shop prices −25%.', es: 'Todos los precios de la tienda −25 %.', fr: 'Tous les prix de la boutique −25 %.' } },
+    { id: 'inflationated-floaties', price: 20, name: { en: 'Inflationated Floaties', es: 'Flotadores Inflados', fr: 'Bouées Gonflées' },
+      desc: { en: 'All shop prices −50%. Stacks multiplicatively with Clear Surfaces.', es: 'Todos los precios de la tienda −50 %. Se acumula multiplicativamente con Superficies Limpias.', fr: 'Tous les prix de la boutique −50 %. Se cumule multiplicativement avec Surfaces Claires.' } },
+    { id: 'seablack', price: 5, name: { en: 'SeaBlack', es: 'MarNegro', fr: 'MerNoire' },
+      desc: { en: 'Does nothing. It is just very, very black.', es: 'No hace nada. Simplemente es muy, muy negro.', fr: 'Ne fait rien. C’est simplement très, très noir.' } },
+    { id: 'black-sea', price: 14, name: { en: 'Black Sea', es: 'Mar Negro', fr: 'Mer Noire' },
+      desc: { en: '+1 Joker slot (4 → 5).', es: '+1 espacio de comodín (4 → 5).', fr: '+1 emplacement de joker (4 → 5).' } },
+    { id: 'deep-tide', price: 8, fx: { depthPct: 0.1 }, name: { en: 'Deep Tide', es: 'Deep Tide', fr: 'Deep Tide' },
+      desc: { en: 'Depth +10%.', es: 'Profundidad +10 %.', fr: 'Profondeur +10 %.' } },
+    { id: 'xp-current', price: 8, fx: { xpPct: 0.1 }, name: { en: 'XP Current', es: 'XP Current', fr: 'XP Current' },
+      desc: { en: 'Answer XP +10%.', es: 'XP de respuesta +10 %.', fr: 'XP des réponses +10 %.' } },
+    { id: 'gem-tide', price: 8, fx: { gemPct: 0.1 }, name: { en: 'Gem Tide', es: 'Gem Tide', fr: 'Gem Tide' },
+      desc: { en: 'Gems +10%.', es: 'Gemas +10 %.', fr: 'Gemmes +10 %.' } },
+    { id: 'crit-lens', price: 10, fx: { critPct: 2 }, name: { en: 'Crit Lens', es: 'Crit Lens', fr: 'Crit Lens' },
+      desc: { en: 'Crit chance +2%.', es: 'Probabilidad de crítico +2 %.', fr: 'Chances de critique +2 %.' } },
+    { id: 'timer-plus', price: 8, fx: { timerMs: 2000 }, name: { en: 'Timer Plus', es: 'Timer Plus', fr: 'Timer Plus' },
+      desc: { en: 'Timer +2 s.', es: 'Tiempo +2 s.', fr: 'Chrono +2 s.' } },
+    { id: 'streak-keep', price: 10, fx: { streakPct: 0.1 }, name: { en: 'Streak Keep', es: 'Streak Keep', fr: 'Streak Keep' },
+      desc: { en: 'Streak depth +10%.', es: 'Profundidad de racha +10 %.', fr: 'Profondeur de série +10 %.' } },
+    { id: 'buck-float', price: 8, fx: { baseBucks: 0.5 }, name: { en: 'Buck Float', es: 'Buck Float', fr: 'Buck Float' },
+      desc: { en: '+0.5 Krillibucks at dive end.', es: '+0.5 Krillibucks al final de la inmersión.', fr: '+0.5 Krillibucks à la fin de la plongée.' } },
+    { id: 'speed-surge', price: 10, fx: { speedPct: 0.25 }, name: { en: 'Speed Surge', es: 'Speed Surge', fr: 'Speed Surge' },
+      desc: { en: 'Speed Krillibucks +25%.', es: 'Krillibucks por velocidad +25 %.', fr: 'Krillibucks de vitesse +25 %.' } },
+    { id: 'market-tide', price: 8, fx: { sellPct: 0.25 }, name: { en: 'Market Tide', es: 'Market Tide', fr: 'Market Tide' },
+      desc: { en: 'Selling jokers gives +25% Krillibucks.', es: 'Vender comodines da +25 % Krillibucks.', fr: 'Vendre des jokers donne +25 % Krillibucks.' } },
+    { id: 'faucet-stream', price: 10, fx: { faucetCutMs: 1000 }, name: { en: 'Faucet Stream', es: 'Faucet Stream', fr: 'Faucet Stream' },
+      desc: { en: 'Faucet cooldown −1 s per correct answer.', es: 'Enfriamiento del Grifo −1 s por respuesta correcta.', fr: 'Délai du Robinet −1 s par bonne réponse.' } },
+    { id: 'rarity-hunter', price: 12, fx: { rarePct: 0.1 }, name: { en: 'Rarity Hunter', es: 'Rarity Hunter', fr: 'Rarity Hunter' },
+      desc: { en: 'Rare+ answers go +10% deeper.', es: 'Las respuestas raras o mejores van +10 % más profundo.', fr: 'Les réponses rares ou mieux descendent +10 % plus profond.' } },
+    { id: 'krillion-luck', price: 12, fx: { krillionPct: 0.05 }, name: { en: 'Krillion Luck', es: 'Krillion Luck', fr: 'Krillion Luck' },
+      desc: { en: '1 in a Krillion answers go +5% deeper.', es: 'Las respuestas 1 in a Krillion van +5 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +5 % plus profond.' } },
+    { id: 'boss-bane', price: 12, fx: { bossPct: 0.15 }, name: { en: 'Boss Bane', es: 'Boss Bane', fr: 'Boss Bane' },
+      desc: { en: 'Boss answers go +15% deeper.', es: 'Las respuestas de jefe van +15 % más profundo.', fr: 'Les réponses de boss descendent +15 % plus profond.' } },
+    { id: 'reef-growth', price: 12, fx: { reefXpPct: 0.1 }, name: { en: 'Reef Growth', es: 'Reef Growth', fr: 'Reef Growth' },
+      desc: { en: 'Reefs Are Good XP +10%.', es: 'XP de Arrecifes Bonitos +10 %.', fr: 'XP de Beaux Récifs +10 %.' } },
+    { id: 'pearly-glow', price: 12, fx: { pearlyAdd: 0.5 }, name: { en: 'Pearly Glow', es: 'Pearly Glow', fr: 'Pearly Glow' },
+      desc: { en: 'Pearly multiplier +0.5.', es: 'Multiplicador Perlado +0.5.', fr: 'Multiplicateur Nacré +0.5.' } },
+    { id: 'ocean-call', price: 12, fx: { oceanicXpPct: 0.1 }, name: { en: 'Ocean Call', es: 'Ocean Call', fr: 'Ocean Call' },
+      desc: { en: 'Oceanic XP +10%.', es: 'XP Oceánico +10 %.', fr: 'XP Océanique +10 %.' } },
+    { id: 'interest-gills', price: 10, name: { en: 'Interest Gills', es: 'Agallas de Interés', fr: 'Branchies d’Intérêt' },
+      desc: { en: 'Interesting Gills pays +1 Krillibuck for every 4 you hold.', es: 'Interesantes Agallas da +1 Krillibuck por cada 4 que tengas.', fr: 'Branchies Intéressantes donne +1 Krillibuck pour chaque 4 possédés.' } },
+    { id: 'dividend-plus', price: 10, name: { en: 'Dividend Plus', es: 'Dividendo Plus', fr: 'Dividende Plus' },
+      desc: { en: 'Depth Dividend pays +1 Krillibuck for every 400 m.', es: 'Dividendo de profundidad da +1 Krillibuck por cada 400 m.', fr: 'Dividende de profondeur donne +1 Krillibuck tous les 400 m.' } },
+    { id: 'friend-fin', price: 10, fx: { friendPct: 0.1 }, name: { en: 'Friend Fin', es: 'Friend Fin', fr: 'Friend Fin' },
+      desc: { en: 'Friend bonuses +10%.', es: 'Bonificaciones de amigos +10 %.', fr: 'Bonus d’amis +10 %.' } },
+    { id: 'event-chest', price: 8, fx: { chestBucks: 1 }, name: { en: 'Event Chest', es: 'Event Chest', fr: 'Event Chest' },
+      desc: { en: 'Chest event +1 Krillibuck.', es: 'Evento de cofre +1 Krillibuck.', fr: 'Événement coffre +1 Krillibuck.' } },
+    { id: 'event-whale', price: 8, fx: { whaleKp: 5 }, name: { en: 'Event Whale', es: 'Event Whale', fr: 'Event Whale' },
+      desc: { en: 'Whale event +5 KP.', es: 'Evento de ballena +5 KP.', fr: 'Événement baleine +5 KP.' } },
+    { id: 'event-urchin', price: 8, fx: { urchinCutMs: 500 }, name: { en: 'Event Urchin', es: 'Event Urchin', fr: 'Event Urchin' },
+      desc: { en: 'Urchin timer cut −500 ms.', es: 'Recorte de tiempo de erizo −500 ms.', fr: 'Coupe de chrono d’oursin −500 ms.' } },
+    { id: 'boss-kp', price: 10, fx: { bossKp: 1 }, name: { en: 'Boss KP', es: 'Boss KP', fr: 'Boss KP' },
+      desc: { en: 'Boss answers +1 KP.', es: 'Respuestas de jefe +1 KP.', fr: 'Réponses de boss +1 KP.' } },
+    { id: 'level-breath', price: 10, fx: { levelBreathMs: 1000 }, name: { en: 'Level Breath', es: 'Level Breath', fr: 'Level Breath' },
+      desc: { en: 'Timer +1 s per 10 player levels.', es: 'Tiempo +1 s por cada 10 niveles de jugador.', fr: 'Chrono +1 s par 10 niveaux de joueur.' } },
+    { id: 'abyss-diver', price: 12, fx: { abyssDepthPct: 0.1 }, name: { en: 'Abyss Diver', es: 'Abyss Diver', fr: 'Abyss Diver' },
+      desc: { en: 'Answers from 3000 m go +10% deeper.', es: 'Las respuestas desde 3000 m van +10 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +10 % plus profond.' } },
+    { id: 'shallow-start', price: 8, fx: { commonFlat: 50 }, name: { en: 'Shallow Start', es: 'Shallow Start', fr: 'Shallow Start' },
+      desc: { en: 'Common answers +50 m depth.', es: 'Respuestas comunes +50 m de profundidad.', fr: 'Réponses communes +50 m de profondeur.' } },
+    { id: 'weird-sense', price: 8, fx: { weirdPct: 0.1 }, name: { en: 'Weird Sense', es: 'Weird Sense', fr: 'Weird Sense' },
+      desc: { en: 'Unlisted answers +10% depth.', es: 'Respuestas no listadas +10 % de profundidad.', fr: 'Réponses non listées +10 % de profondeur.' } },
+    { id: 'crit-wave', price: 12, fx: { critMultAdd: 0.2 }, name: { en: 'Crit Wave', es: 'Crit Wave', fr: 'Crit Wave' },
+      desc: { en: 'Crit multiplier +0.2.', es: 'Multiplicador crítico +0.2.', fr: 'Multiplicateur critique +0.2.' } },
+    { id: 'bucks-base', price: 8, fx: { baseBucks: 0.2 }, name: { en: 'Bucks Base', es: 'Bucks Base', fr: 'Bucks Base' },
+      desc: { en: '+0.2 Krillibucks at dive end.', es: '+0.2 Krillibucks al final de la inmersión.', fr: '+0.2 Krillibucks à la fin de la plongée.' } },
+    { id: 'bucks-bonus', price: 12, fx: { dailyBonusPct: 0.25 }, name: { en: 'Bucks Bonus', es: 'Bucks Bonus', fr: 'Bucks Bonus' },
+      desc: { en: 'Daily bonus +25%.', es: 'Bonificación diaria +25 %.', fr: 'Bonus quotidien +25 %.' } },
+    { id: 'gills-plus', price: 8, fx: { gillsFlat: 1 }, name: { en: 'Gills Plus', es: 'Gills Plus', fr: 'Gills Plus' },
+      desc: { en: '+1 gill Krillibuck at dive end.', es: '+1 Krillibuck de agallas al final.', fr: '+1 Krillibuck de branchies à la fin.' } },
+    { id: 'kp-tide', price: 15, fx: { kpFlat: 1 }, name: { en: 'KP Tide', es: 'KP Tide', fr: 'KP Tide' },
+      desc: { en: 'Correct answers +1 KP.', es: 'Respuestas correctas +1 KP.', fr: 'Réponses correctes +1 KP.' } },
+    { id: 'xp-bank', price: 10, fx: { xpBankPct: 0.05 }, name: { en: 'XP Bank', es: 'XP Bank', fr: 'XP Bank' },
+      desc: { en: 'Answer XP +5% per 1000 lifetime XP (cap +25%).', es: 'XP de respuesta +5 % por cada 1000 XP totales (máx. +25 %).', fr: 'XP des réponses +5 % par 1000 XP à vie (max +25 %).' } },
+    { id: 'gem-bank', price: 10, fx: { gemBankFlat: 1 }, name: { en: 'Gem Bank', es: 'Gem Bank', fr: 'Gem Bank' },
+      desc: { en: '+1 gem per 1000 m of best depth.', es: '+1 gema por cada 1000 m de mejor profundidad.', fr: '+1 gemme par 1000 m de meilleure profondeur.' } },
+    { id: 'coin-drop', price: 10, fx: { coinDrop: 1 }, name: { en: 'Coin Drop', es: 'Coin Drop', fr: 'Coin Drop' },
+      desc: { en: '+1 main-game coins at dive end.', es: '+1 monedas del juego principal al final de la inmersión.', fr: '+1 pièces du jeu principal à la fin de la plongée.' } },
   ]);
   const JOKERS = Object.freeze([
     { id: 'seeping-coins', price: SHOP_PRICE, name: { en: 'Seeping Coins', es: 'Seeping Coins', fr: 'Seeping Coins' },
@@ -1645,7 +1952,107 @@
     { id: 'quick-fin', price: 12, name: { en: 'Quick Fin', es: 'Aleta Rápida', fr: 'Nageoire Vive' },
       desc: { en: 'Speed Krillibucks ×2.', es: 'Krillibucks por velocidad ×2.', fr: 'Krillibucks de vitesse ×2.' } },
     { id: 'snap-jaw', price: 10, name: { en: 'Snap Jaw', es: 'Mandíbula Veloz', fr: 'Mâchoire Vive' },
-      desc: { en: 'Answer with at least half the timer left for +0.1 speed Krillibucks.', es: 'Responde con al menos la mitad del tiempo restante para +0,1 Krillibucks de velocidad.', fr: 'Réponds avec au moins la moitié du chrono restant pour +0,1 Krillibuck de vitesse.' } }
+      desc: { en: 'Answer with at least half the timer left for +0.1 speed Krillibucks.', es: 'Responde con al menos la mitad del tiempo restante para +0,1 Krillibucks de velocidad.', fr: 'Réponds avec au moins la moitié du chrono restant pour +0,1 Krillibuck de vitesse.' } },
+    { id: 'tidal-fin', price: 12, rarity: 'rare', fx: { depthPct: 0.12 }, name: { en: 'Tidal Fin', es: 'Tidal Fin', fr: 'Tidal Fin' },
+      desc: { en: 'Depth +12%.', es: 'Profundidad +12 %.', fr: 'Profondeur +12 %.' } },
+    { id: 'xp-otter', price: 10, rarity: 'uncommon', fx: { xpPct: 0.12 }, name: { en: 'XP Otter', es: 'XP Otter', fr: 'XP Otter' },
+      desc: { en: 'Answer XP +12%.', es: 'XP de respuesta +12 %.', fr: 'XP des réponses +12 %.' } },
+    { id: 'gem-crab', price: 10, rarity: 'uncommon', fx: { gemPct: 0.15 }, name: { en: 'Gem Crab', es: 'Gem Crab', fr: 'Gem Crab' },
+      desc: { en: 'Gems +15%.', es: 'Gemas +15 %.', fr: 'Gemmes +15 %.' } },
+    { id: 'crit-eel', price: 12, rarity: 'rare', fx: { critPct: 2 }, name: { en: 'Crit Eel', es: 'Crit Eel', fr: 'Crit Eel' },
+      desc: { en: 'Crit chance +2%.', es: 'Probabilidad de crítico +2 %.', fr: 'Chances de critique +2 %.' } },
+    { id: 'swift-shrimp', price: 10, rarity: 'uncommon', fx: { speedPct: 0.3 }, name: { en: 'Swift Shrimp', es: 'Swift Shrimp', fr: 'Swift Shrimp' },
+      desc: { en: 'Speed Krillibucks +30%.', es: 'Krillibucks por velocidad +30 %.', fr: 'Krillibucks de vitesse +30 %.' } },
+    { id: 'calm-turtle', price: 5, rarity: 'common', fx: { timerMs: 1500 }, name: { en: 'Calm Turtle', es: 'Calm Turtle', fr: 'Calm Turtle' },
+      desc: { en: 'Timer +1.5 s.', es: 'Tiempo +1.5 s.', fr: 'Chrono +1.5 s.' } },
+    { id: 'boss-barracuda', price: 12, rarity: 'rare', fx: { bossPct: 0.2 }, name: { en: 'Boss Barracuda', es: 'Boss Barracuda', fr: 'Boss Barracuda' },
+      desc: { en: 'Boss answers go +20% deeper.', es: 'Las respuestas de jefe van +20 % más profundo.', fr: 'Les réponses de boss descendent +20 % plus profond.' } },
+    { id: 'abyss-angler', price: 12, rarity: 'rare', fx: { abyssDepthPct: 0.18 }, name: { en: 'Abyss Angler', es: 'Abyss Angler', fr: 'Abyss Angler' },
+      desc: { en: 'Answers from 3000 m go +18% deeper.', es: 'Las respuestas desde 3000 m van +18 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +18 % plus profond.' } },
+    { id: 'krillion-kraken', price: 20, rarity: 'legendary', fx: { krillionPct: 0.12 }, name: { en: 'Krillion Kraken', es: 'Krillion Kraken', fr: 'Krillion Kraken' },
+      desc: { en: '1 in a Krillion answers go +12% deeper.', es: 'Las respuestas 1 in a Krillion van +12 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +12 % plus profond.' } },
+    { id: 'rare-ray', price: 10, rarity: 'uncommon', fx: { rarePct: 0.12 }, name: { en: 'Rare Ray', es: 'Rare Ray', fr: 'Rare Ray' },
+      desc: { en: 'Rare+ answers go +12% deeper.', es: 'Las respuestas raras o mejores van +12 % más profundo.', fr: 'Les réponses rares ou mieux descendent +12 % plus profond.' } },
+    { id: 'weird-worm', price: 5, rarity: 'common', fx: { weirdPct: 0.15 }, name: { en: 'Weird Worm', es: 'Weird Worm', fr: 'Weird Worm' },
+      desc: { en: 'Unlisted answers +15% depth.', es: 'Respuestas no listadas +15 % de profundidad.', fr: 'Réponses non listées +15 % de profondeur.' } },
+    { id: 'streak-seal', price: 12, rarity: 'rare', fx: { streakPct: 0.12 }, name: { en: 'Streak Seal', es: 'Streak Seal', fr: 'Streak Seal' },
+      desc: { en: 'Streak depth +12%.', es: 'Profundidad de racha +12 %.', fr: 'Profondeur de série +12 %.' } },
+    { id: 'crit-marlin', price: 20, rarity: 'legendary', fx: { critMultAdd: 0.4 }, name: { en: 'Crit Marlin', es: 'Crit Marlin', fr: 'Crit Marlin' },
+      desc: { en: 'Crit multiplier +0.4.', es: 'Multiplicador crítico +0.4.', fr: 'Multiplicateur critique +0.4.' } },
+    { id: 'pearly-oyster', price: 20, rarity: 'legendary', fx: { pearlyAdd: 1 }, name: { en: 'Pearly Oyster', es: 'Pearly Oyster', fr: 'Pearly Oyster' },
+      desc: { en: 'Pearly multiplier +1.', es: 'Multiplicador Perlado +1.', fr: 'Multiplicateur Nacré +1.' } },
+    { id: 'ocean-whale', price: 12, rarity: 'rare', fx: { oceanicXpPct: 0.2 }, name: { en: 'Ocean Whale', es: 'Ocean Whale', fr: 'Ocean Whale' },
+      desc: { en: 'Oceanic XP +20%.', es: 'XP Oceánico +20 %.', fr: 'XP Océanique +20 %.' } },
+    { id: 'reef-tang', price: 10, rarity: 'uncommon', fx: { reefXpPct: 0.15 }, name: { en: 'Reef Tang', es: 'Reef Tang', fr: 'Reef Tang' },
+      desc: { en: 'Reefs Are Good XP +15%.', es: 'XP de Arrecifes Bonitos +15 %.', fr: 'XP de Beaux Récifs +15 %.' } },
+    { id: 'coin-clown', price: 10, rarity: 'uncommon', fx: { coinDrop: 2 }, name: { en: 'Coin Clown', es: 'Coin Clown', fr: 'Coin Clown' },
+      desc: { en: '+2 main-game coins at dive end.', es: '+2 monedas del juego principal al final de la inmersión.', fr: '+2 pièces du jeu principal à la fin de la plongée.' } },
+    { id: 'chest-urchin', price: 5, rarity: 'common', fx: { chestBucks: 1 }, name: { en: 'Chest Urchin', es: 'Chest Urchin', fr: 'Chest Urchin' },
+      desc: { en: 'Chest event +1 Krillibuck.', es: 'Evento de cofre +1 Krillibuck.', fr: 'Événement coffre +1 Krillibuck.' } },
+    { id: 'whale-song', price: 10, rarity: 'uncommon', fx: { whaleKp: 5 }, name: { en: 'Whale Song', es: 'Whale Song', fr: 'Whale Song' },
+      desc: { en: 'Whale event +5 KP.', es: 'Evento de ballena +5 KP.', fr: 'Événement baleine +5 KP.' } },
+    { id: 'urchin-shell', price: 5, rarity: 'common', fx: { urchinCutMs: 800 }, name: { en: 'Urchin Shell', es: 'Urchin Shell', fr: 'Urchin Shell' },
+      desc: { en: 'Urchin timer cut −800 ms.', es: 'Recorte de tiempo de erizo −800 ms.', fr: 'Coupe de chrono d’oursin −800 ms.' } },
+    { id: 'boss-crown', price: 12, rarity: 'rare', fx: { bossKp: 2 }, name: { en: 'Boss Crown', es: 'Boss Crown', fr: 'Boss Crown' },
+      desc: { en: 'Boss answers +2 KP.', es: 'Respuestas de jefe +2 KP.', fr: 'Réponses de boss +2 KP.' } },
+    { id: 'level-lantern', price: 10, rarity: 'uncommon', fx: { levelBreathMs: 500 }, name: { en: 'Level Lantern', es: 'Level Lantern', fr: 'Level Lantern' },
+      desc: { en: 'Timer +0.5 s per 10 player levels.', es: 'Tiempo +0.5 s por cada 10 niveles de jugador.', fr: 'Chrono +0.5 s par 10 niveaux de joueur.' } },
+    { id: 'common-clown', price: 5, rarity: 'common', fx: { commonFlat: 40 }, name: { en: 'Common Clown', es: 'Common Clown', fr: 'Common Clown' },
+      desc: { en: 'Common answers +40 m depth.', es: 'Respuestas comunes +40 m de profundidad.', fr: 'Réponses communes +40 m de profondeur.' } },
+    { id: 'buck-barnacle', price: 5, rarity: 'common', fx: { baseBucks: 0.5 }, name: { en: 'Buck Barnacle', es: 'Buck Barnacle', fr: 'Buck Barnacle' },
+      desc: { en: '+0.5 Krillibucks at dive end.', es: '+0.5 Krillibucks al final de la inmersión.', fr: '+0.5 Krillibucks à la fin de la plongée.' } },
+    { id: 'daily-dolphin', price: 12, rarity: 'rare', fx: { dailyBonusPct: 0.2 }, name: { en: 'Daily Dolphin', es: 'Daily Dolphin', fr: 'Daily Dolphin' },
+      desc: { en: 'Daily bonus +20%.', es: 'Bonificación diaria +20 %.', fr: 'Bonus quotidien +20 %.' } },
+    { id: 'gill-goby', price: 10, rarity: 'uncommon', fx: { gillsFlat: 1 }, name: { en: 'Gill Goby', es: 'Gill Goby', fr: 'Gill Goby' },
+      desc: { en: '+1 gill Krillibuck at dive end.', es: '+1 Krillibuck de agallas al final.', fr: '+1 Krillibuck de branchies à la fin.' } },
+    { id: 'kp-star', price: 20, rarity: 'legendary', fx: { kpFlat: 1 }, name: { en: 'KP Star', es: 'KP Star', fr: 'KP Star' },
+      desc: { en: 'Correct answers +1 KP.', es: 'Respuestas correctas +1 KP.', fr: 'Réponses correctes +1 KP.' } },
+    { id: 'xp-tide', price: 12, rarity: 'rare', fx: { xpBankPct: 0.05 }, name: { en: 'XP Tide', es: 'XP Tide', fr: 'XP Tide' },
+      desc: { en: 'Answer XP +5% per 1000 lifetime XP (cap +25%).', es: 'XP de respuesta +5 % por cada 1000 XP totales (máx. +25 %).', fr: 'XP des réponses +5 % par 1000 XP à vie (max +25 %).' } },
+    { id: 'gem-bankfish', price: 10, rarity: 'uncommon', fx: { gemBankFlat: 1 }, name: { en: 'Gem Bankfish', es: 'Gem Bankfish', fr: 'Gem Bankfish' },
+      desc: { en: '+1 gem per 1000 m of best depth.', es: '+1 gema por cada 1000 m de mejor profundidad.', fr: '+1 gemme par 1000 m de meilleure profondeur.' } },
+    { id: 'faucet-fish', price: 5, rarity: 'common', fx: { faucetCutMs: 1000 }, name: { en: 'Faucet Fish', es: 'Faucet Fish', fr: 'Faucet Fish' },
+      desc: { en: 'Faucet cooldown −1 s per correct answer.', es: 'Enfriamiento del Grifo −1 s por respuesta correcta.', fr: 'Délai du Robinet −1 s par bonne réponse.' } },
+    { id: 'market-shark', price: 10, rarity: 'uncommon', fx: { sellPct: 0.25 }, name: { en: 'Market Shark', es: 'Market Shark', fr: 'Market Shark' },
+      desc: { en: 'Selling jokers gives +25% Krillibucks.', es: 'Vender comodines da +25 % Krillibucks.', fr: 'Vendre des jokers donne +25 % Krillibucks.' } },
+    { id: 'friend-otter', price: 12, rarity: 'rare', fx: { friendPct: 0.15 }, name: { en: 'Friend Otter', es: 'Friend Otter', fr: 'Friend Otter' },
+      desc: { en: 'Friend bonuses +15%.', es: 'Bonificaciones de amigos +15 %.', fr: 'Bonus d’amis +15 %.' } },
+    { id: 'deep-dolphin', price: 10, rarity: 'uncommon', fx: { depthPct: 0.08 }, name: { en: 'Deep Dolphin', es: 'Deep Dolphin', fr: 'Deep Dolphin' },
+      desc: { en: 'Depth +8%.', es: 'Profundidad +8 %.', fr: 'Profondeur +8 %.' } },
+    { id: 'crit-puffer', price: 10, rarity: 'uncommon', fx: { critPct: 1 }, name: { en: 'Crit Puffer', es: 'Crit Puffer', fr: 'Crit Puffer' },
+      desc: { en: 'Crit chance +1%.', es: 'Probabilidad de crítico +1 %.', fr: 'Chances de critique +1 %.' } },
+    { id: 'speed-squid', price: 12, rarity: 'rare', fx: { speedPct: 0.4 }, name: { en: 'Speed Squid', es: 'Speed Squid', fr: 'Speed Squid' },
+      desc: { en: 'Speed Krillibucks +40%.', es: 'Krillibucks por velocidad +40 %.', fr: 'Krillibucks de vitesse +40 %.' } },
+    { id: 'timer-whale', price: 12, rarity: 'rare', fx: { timerMs: 2500 }, name: { en: 'Timer Whale', es: 'Timer Whale', fr: 'Timer Whale' },
+      desc: { en: 'Timer +2.5 s.', es: 'Tiempo +2.5 s.', fr: 'Chrono +2.5 s.' } },
+    { id: 'xp-clownfish', price: 5, rarity: 'common', fx: { xpPct: 0.08 }, name: { en: 'XP Clownfish', es: 'XP Clownfish', fr: 'XP Clownfish' },
+      desc: { en: 'Answer XP +8%.', es: 'XP de respuesta +8 %.', fr: 'XP des réponses +8 %.' } },
+    { id: 'gem-urchin', price: 5, rarity: 'common', fx: { gemPct: 0.08 }, name: { en: 'Gem Urchin', es: 'Gem Urchin', fr: 'Gem Urchin' },
+      desc: { en: 'Gems +8%.', es: 'Gemas +8 %.', fr: 'Gemmes +8 %.' } },
+    { id: 'boss-orca', price: 20, rarity: 'legendary', fx: { bossPct: 0.3 }, name: { en: 'Boss Orca', es: 'Boss Orca', fr: 'Boss Orca' },
+      desc: { en: 'Boss answers go +30% deeper.', es: 'Las respuestas de jefe van +30 % más profundo.', fr: 'Les réponses de boss descendent +30 % plus profond.' } },
+    { id: 'streak-star', price: 10, rarity: 'uncommon', fx: { streakPct: 0.08 }, name: { en: 'Streak Star', es: 'Streak Star', fr: 'Streak Star' },
+      desc: { en: 'Streak depth +8%.', es: 'Profundidad de racha +8 %.', fr: 'Profondeur de série +8 %.' } },
+    { id: 'abyss-viper', price: 12, rarity: 'rare', fx: { abyssDepthPct: 0.12 }, name: { en: 'Abyss Viper', es: 'Abyss Viper', fr: 'Abyss Viper' },
+      desc: { en: 'Answers from 3000 m go +12% deeper.', es: 'Las respuestas desde 3000 m van +12 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +12 % plus profond.' } },
+    { id: 'rare-eel', price: 12, rarity: 'rare', fx: { rarePct: 0.08 }, name: { en: 'Rare Eel', es: 'Rare Eel', fr: 'Rare Eel' },
+      desc: { en: 'Rare+ answers go +8% deeper.', es: 'Las respuestas raras o mejores van +8 % más profundo.', fr: 'Les réponses rares ou mieux descendent +8 % plus profond.' } },
+    { id: 'krillion-lobster', price: 12, rarity: 'rare', fx: { krillionPct: 0.06 }, name: { en: 'Krillion Lobster', es: 'Krillion Lobster', fr: 'Krillion Lobster' },
+      desc: { en: '1 in a Krillion answers go +6% deeper.', es: 'Las respuestas 1 in a Krillion van +6 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +6 % plus profond.' } },
+    { id: 'weird-octopus', price: 10, rarity: 'uncommon', fx: { weirdPct: 0.1 }, name: { en: 'Weird Octopus', es: 'Weird Octopus', fr: 'Weird Octopus' },
+      desc: { en: 'Unlisted answers +10% depth.', es: 'Respuestas no listadas +10 % de profundidad.', fr: 'Réponses non listées +10 % de profondeur.' } },
+    { id: 'crit-ray', price: 10, rarity: 'uncommon', fx: { critMultAdd: 0.2 }, name: { en: 'Crit Ray', es: 'Crit Ray', fr: 'Crit Ray' },
+      desc: { en: 'Crit multiplier +0.2.', es: 'Multiplicador crítico +0.2.', fr: 'Multiplicateur critique +0.2.' } },
+    { id: 'pearly-shell', price: 12, rarity: 'rare', fx: { pearlyAdd: 0.5 }, name: { en: 'Pearly Shell', es: 'Pearly Shell', fr: 'Pearly Shell' },
+      desc: { en: 'Pearly multiplier +0.5.', es: 'Multiplicador Perlado +0.5.', fr: 'Multiplicateur Nacré +0.5.' } },
+    { id: 'ocean-turtle', price: 10, rarity: 'uncommon', fx: { oceanicXpPct: 0.1 }, name: { en: 'Ocean Turtle', es: 'Ocean Turtle', fr: 'Ocean Turtle' },
+      desc: { en: 'Oceanic XP +10%.', es: 'XP Oceánico +10 %.', fr: 'XP Océanique +10 %.' } },
+    { id: 'coin-manta', price: 12, rarity: 'rare', fx: { coinDrop: 4 }, name: { en: 'Coin Manta', es: 'Coin Manta', fr: 'Coin Manta' },
+      desc: { en: '+4 main-game coins at dive end.', es: '+4 monedas del juego principal al final de la inmersión.', fr: '+4 pièces du jeu principal à la fin de la plongée.' } },
+    { id: 'daily-seal', price: 10, rarity: 'uncommon', fx: { dailyBonusPct: 0.1 }, name: { en: 'Daily Seal', es: 'Daily Seal', fr: 'Daily Seal' },
+      desc: { en: 'Daily bonus +10%.', es: 'Bonificación diaria +10 %.', fr: 'Bonus quotidien +10 %.' } },
+    { id: 'all-rounder', price: 20, rarity: 'legendary', fx: { depthPct: 0.1, xpPct: 0.1, gemPct: 0.1 }, name: { en: 'All-Rounder', es: 'All-Rounder', fr: 'All-Rounder' },
+      desc: { en: 'Depth +10%. Answer XP +10%. Gems +10%.', es: 'Profundidad +10 %. XP de respuesta +10 %. Gemas +10 %.', fr: 'Profondeur +10 %. XP des réponses +10 %. Gemmes +10 %.' } },
   ]);
   const VOUCHER_BY_ID = {};
   for (const v of VOUCHERS) VOUCHER_BY_ID[v.id] = v;
@@ -1662,6 +2069,27 @@
     for (const id of RESPIRATION_IDS) if (!owned.includes(id)) return id;
     return null;
   };
+  const maxJokersFor = (state) => BASE_MAX_JOKERS + ((state && Array.isArray(state.vouchers) && state.vouchers.includes('black-sea')) ? 1 : 0);
+  const shopDiscountMult = (state) => {
+    const v = state && Array.isArray(state.vouchers) ? state.vouchers : [];
+    let mult = 1;
+    if (v.includes('clear-surfaces')) mult *= 0.75;
+    if (v.includes('inflationated-floaties')) mult *= 0.5;
+    return mult;
+  };
+  const shopPriceFor = (state, base) => {
+    const b = Number(base) || 0;
+    return Math.max(1, Math.floor(b * shopDiscountMult(state) + 1e-9));
+  };
+  const rerollCost = (state) => {
+    const v = state && Array.isArray(state.vouchers) ? state.vouchers : [];
+    const n = Math.max(0, Math.floor(Number(state && state.shopRerolls) || 0));
+    let cost = SHOP_REROLL_BASE + n * SHOP_REROLL_STEP;
+    if (v.includes('krilli-reroll-surplus')) cost -= 2;
+    if (v.includes('krilli-reroll-gluttening')) cost -= 2;
+    cost = Math.max(0, cost);
+    return Math.max(0, Math.floor(cost * shopDiscountMult(state) + 1e-9));
+  };
   const availableVoucherIds = (owned) => {
     const nextRespiration = respirationNext(owned);
     return VOUCHERS.map((v) => v.id).filter((id) => {
@@ -1669,6 +2097,64 @@
       if (RESPIRATION_IDS.includes(id)) return id === nextRespiration;
       return true;
     });
+  };
+  const JOKER_RARITIES = Object.freeze({
+    common: Object.freeze({ id: 'common', weight: 60, priceMult: 1, color: '#9fb7c7' }),
+    uncommon: Object.freeze({ id: 'uncommon', weight: 25, priceMult: 1.35, color: '#5fd18b' }),
+    rare: Object.freeze({ id: 'rare', weight: 12, priceMult: 1.8, color: '#67a9ff' }),
+    legendary: Object.freeze({ id: 'legendary', weight: 3, priceMult: 2.5, color: '#ffb347' })
+  });
+  const jokerRarityOf = (row) => (row && JOKER_RARITIES[row.rarity] ? row.rarity : 'common');
+  const jokerLevelFor = (state, id) => {
+    const n = state && state.jokerLevels && Number(state.jokerLevels[id]);
+    return Number.isSafeInteger(n) && n >= 1 && n <= 5 ? n : 1;
+  };
+  const jokerLevelMult = (level) => 1 + (Math.max(1, Math.min(5, Number(level) || 1)) - 1) * 0.25;
+  const voucherFxFor = (state) => {
+    const out = {};
+    const owned = state && Array.isArray(state.vouchers) ? state.vouchers : [];
+    for (const id of owned) {
+      const row = VOUCHER_BY_ID[id];
+      if (row && row.fx) for (const k of Object.keys(row.fx)) out[k] = (out[k] || 0) + Number(row.fx[k] || 0);
+      if (id === 'interest-gills') out.gillsDiv = 4;
+      if (id === 'dividend-plus') out.dividendDiv = 400;
+    }
+    return out;
+  };
+  const jokerFxFor = (state) => {
+    const out = {};
+    const owned = state && Array.isArray(state.jokers) ? state.jokers : [];
+    for (const id of owned) {
+      const row = JOKER_BY_ID[id];
+      if (!row || !row.fx) continue;
+      const mult = jokerLevelMult(jokerLevelFor(state, id));
+      for (const k of Object.keys(row.fx)) out[k] = (out[k] || 0) + Number(row.fx[k] || 0) * mult;
+    }
+    return out;
+  };
+  const fxFor = (state) => {
+    const out = voucherFxFor(state);
+    const j = jokerFxFor(state);
+    for (const k of Object.keys(j)) out[k] = (out[k] || 0) + j[k];
+    return out;
+  };
+  const rarityOrder = (seed, ids) => {
+    const rand = lcg(hashDate(seed));
+    const pool = ids.slice();
+    const out = [];
+    while (pool.length) {
+      let total = 0;
+      for (const id of pool) total += JOKER_RARITIES[jokerRarityOf(JOKER_BY_ID[id])].weight;
+      let roll = rand() * total;
+      let pick = pool.length - 1;
+      for (let i = 0; i < pool.length; i += 1) {
+        roll -= JOKER_RARITIES[jokerRarityOf(JOKER_BY_ID[pool[i]])].weight;
+        if (roll < 0) { pick = i; break; }
+      }
+      out.push(pool[pick]);
+      pool.splice(pick, 1);
+    }
+    return out;
   };
   const shopDesc = (row, opts) => {
     const locale = LOCALES.includes(opts && opts.locale) ? opts.locale : 'en';
@@ -1684,13 +2170,11 @@
     const ownedJokers = state.jokers.slice();
     const vouchers = availableVoucherIds(ownedVouchers);
     const jokers = JOKERS.map((j) => j.id).filter((id) => !ownedJokers.includes(id));
-    /* Two independent priority orders (vouchers and jokers) plus a separate
-       joker-roll stream.  Removing an item that was just bought therefore
-       never reshuffles the other offers: the remaining displayed offers stay
-       the same when a purchase is validated against the same shop. */
-    const seed = 'krillion-shop|' + String(today || '') + '|' + String(state.dive) + '|' + String(milestone || 0);
+    const balatroShop = state.mode === 'balatro';
+    const rerolls = balatroShop ? Math.max(0, Math.floor(Number(state.shopRerolls) || 0)) : 0;
+    const seedBase = 'krillion-shop|' + String(today || '') + '|' + String(state.dive) + '|' + String(milestone || 0);
     const priority = (salt, arr) => {
-      const rand = lcg(hashDate(seed + '|' + salt));
+      const rand = lcg(hashDate(seedBase + '|' + salt));
       const out = arr.slice();
       for (let i = out.length - 1; i > 0; i -= 1) {
         const j = Math.floor(rand() * (i + 1));
@@ -1699,28 +2183,43 @@
       return out;
     };
     const voucherOrder = priority('vouchers', VOUCHERS.map((v) => v.id)).filter((id) => vouchers.includes(id));
-    const jokerOrder = priority('jokers', JOKERS.map((j) => j.id)).filter((id) => jokers.includes(id));
-    const jokerRoll = lcg(hashDate(seed + '|joker-roll'));
-    const rollJoker = jokerRoll() < 0.30;
+    const jokerOrder = balatroShop
+      ? rarityOrder(seedBase + '|jokers|r' + String(rerolls), JOKERS.map((j) => j.id)).filter((id) => jokers.includes(id))
+      : priority('jokers', JOKERS.map((j) => j.id)).filter((id) => jokers.includes(id));
+    const jokerRoll = lcg(hashDate(seedBase + '|joker-roll'))();
+    const rollJoker = jokerRoll < 0.30;
     const chosen = [];
     const pushOffer = (kind, id) => {
       const row = kind === 'voucher' ? VOUCHER_BY_ID[id] : JOKER_BY_ID[id];
-      chosen.push({ kind: kind, id: id, name: label(row.name, locale), desc: shopDesc(row, options), price: row.price, owned: false });
+      const base = Number(row.price) || 0;
+      const price = shopPriceFor(state, base);
+      const offer = { kind: kind, id: id, name: label(row.name, locale), desc: shopDesc(row, options), price: price, basePrice: base, owned: false };
+      if (kind === 'joker') {
+        offer.rarity = jokerRarityOf(row);
+        offer.level = jokerLevelFor(state, id);
+        offer.levelMult = jokerLevelMult(offer.level);
+      }
+      chosen.push(offer);
     };
-    /* Every shop guarantees one voucher and one joker in its first two slots.
-       The third slot stays flexible: it follows the existing joker roll when
-       that pool still has another item, otherwise it falls back to the other
-       pool.  Buying an item never reshuffles the remaining displayed offers
-       because each pool keeps its own deterministic priority order. */
-    if (voucherOrder.length > 0) pushOffer('voucher', voucherOrder[0]);
-    if (jokerOrder.length > 0) pushOffer('joker', jokerOrder[0]);
-    const thirdKind = rollJoker
-      ? (jokerOrder.length > 1 ? 'joker' : (voucherOrder.length > 1 ? 'voucher' : ''))
-      : (voucherOrder.length > 1 ? 'voucher' : (jokerOrder.length > 1 ? 'joker' : ''));
-    if (thirdKind === 'voucher') pushOffer('voucher', voucherOrder[1]);
-    else if (thirdKind === 'joker') pushOffer('joker', jokerOrder[1]);
+    if (balatroShop) {
+      if (voucherOrder.length > 0) pushOffer('voucher', voucherOrder[0]);
+      for (let i = 0; i < 2 && i < jokerOrder.length; i += 1) pushOffer('joker', jokerOrder[i]);
+      while (chosen.length < 3 && voucherOrder.length > chosen.filter((o) => o.kind === 'voucher').length) {
+        const used = chosen.filter((o) => o.kind === 'voucher').length;
+        pushOffer('voucher', voucherOrder[used]);
+      }
+    } else {
+      if (voucherOrder.length > 0) pushOffer('voucher', voucherOrder[0]);
+      if (jokerOrder.length > 0) pushOffer('joker', jokerOrder[0]);
+      const thirdKind = rollJoker
+        ? (jokerOrder.length > 1 ? 'joker' : (voucherOrder.length > 1 ? 'voucher' : ''))
+        : (voucherOrder.length > 1 ? 'voucher' : (jokerOrder.length > 1 ? 'joker' : ''));
+      if (thirdKind === 'voucher') pushOffer('voucher', voucherOrder[1]);
+      else if (thirdKind === 'joker') pushOffer('joker', jokerOrder[1]);
+    }
+    const cap = maxJokersFor(state);
     return chosen.map((offer) => {
-      const full = offer.kind === 'joker' && ownedJokers.length >= MAX_JOKERS;
+      const full = offer.kind === 'joker' && ownedJokers.length >= cap;
       const poor = round2(state.bucks) < offer.price;
       return Object.assign({}, offer, {
         owned: false,
@@ -1743,8 +2242,9 @@
     if (!VOUCHER_BY_ID[id]) return { ok: false, reason: 'no such voucher' };
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
     if (rankTier < SHOP_RANK_TIER) return { ok: false, reason: 'shop locked' };
+    if (state.mode === 'classic') return { ok: false, reason: 'shop locked' };
     if (state.vouchers.includes(id)) return { ok: false, reason: 'already owned' };
-    const milestone = shopMilestones(buffsFor(levelFor(state.lifetime.kp)).dayPrompts).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
+    const milestone = shopMilestones(dayPromptsFor(state, levelFor(state.lifetime.kp))).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
     if (!milestone) return { ok: false, reason: 'no shop open' };
     if (RESPIRATION_IDS.includes(id) && respirationNext(state.vouchers) !== id) return { ok: false, reason: 'buy Respiration in order' };
     const offer = shopOffersFor(state, today, milestone, options).find((o) => o.kind === 'voucher' && o.id === id);
@@ -1761,9 +2261,10 @@
     if (!JOKER_BY_ID[id]) return { ok: false, reason: 'no such joker' };
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
     if (rankTier < SHOP_RANK_TIER) return { ok: false, reason: 'shop locked' };
+    if (state.mode === 'classic') return { ok: false, reason: 'shop locked' };
     if (state.jokers.includes(id)) return { ok: false, reason: 'already owned' };
-    if (state.jokers.length >= MAX_JOKERS) return { ok: false, reason: 'jokers full' };
-    const milestone = shopMilestones(buffsFor(levelFor(state.lifetime.kp)).dayPrompts).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
+    if (state.jokers.length >= maxJokersFor(state)) return { ok: false, reason: 'jokers full' };
+    const milestone = shopMilestones(dayPromptsFor(state, levelFor(state.lifetime.kp))).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
     if (!milestone) return { ok: false, reason: 'no shop open' };
     const offer = shopOffersFor(state, today, milestone, options).find((o) => o.kind === 'joker' && o.id === id);
     if (!offer) return { ok: false, reason: 'not in this shop' };
@@ -1780,18 +2281,39 @@
     if (at < 0) return { ok: false, reason: 'you do not own that joker' };
     const jokers = state.jokers.slice();
     jokers.splice(at, 1);
-    const next = Object.assign({}, state, { jokers: jokers, bucks: round2(state.bucks + SELL_PRICE) });
-    return { ok: true, jokerId: id, price: SELL_PRICE, patch: next };
+    const sellPrice = round2(SELL_PRICE * (1 + (Number(fxFor(state).sellPct) || 0)));
+    const next = Object.assign({}, state, { jokers: jokers, bucks: round2(state.bucks + sellPrice) });
+    return { ok: true, jokerId: id, price: sellPrice, patch: next };
   };
   const continueShop = (rawState, now) => {
     const state = normalize(rawState);
     const today = dayKey(now);
     if (state.date !== today) return { ok: false, reason: 'no shop today' };
-    const milestone = shopMilestones(buffsFor(levelFor(state.lifetime.kp)).dayPrompts).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
+    if (state.mode === 'classic') return { ok: false, reason: 'shop locked' };
+    const level = levelFor(state.lifetime.kp);
+    const milestone = shopMilestones(dayPromptsFor(state, level)).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
     if (!milestone) return { ok: false, reason: 'no shop open' };
     const seen = state.shopSeen.includes(milestone) ? state.shopSeen.slice() : state.shopSeen.concat(milestone);
-    return { ok: true, milestone: milestone, patch: Object.assign({}, state, { shopSeen: seen }) };
+    const patchObj = { shopSeen: seen };
+    if (state.mode === 'balatro') patchObj.shopRerolls = 0;
+    const patch = Object.assign({}, state, patchObj);
+    return { ok: true, milestone: milestone, patch: patch, state: normalize(patch) };
   };
+  const rerollShop = (rawState, now, opts) => {
+    const options = opts || {};
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (state.date !== today) return { ok: false, reason: 'no shop today' };
+    if (state.mode === 'classic') return { ok: false, reason: 'shop locked' };
+    const level = levelFor(state.lifetime.kp);
+    const milestone = shopMilestones(dayPromptsFor(state, level)).find((m) => Object.keys(state.answered).length === m && !state.shopSeen.includes(m));
+    if (!milestone) return { ok: false, reason: 'no shop open' };
+    const cost = rerollCost(state);
+    if (round2(state.bucks) < cost) return { ok: false, reason: 'not-enough-bucks', cost: cost };
+    const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks - cost), shopRerolls: Math.max(0, Math.floor(Number(state.shopRerolls) || 0)) + 1 }));
+    return { ok: true, cost: cost, state: next, patch: next, offers: shopOffersFor(next, today, milestone, options), rerolls: next.shopRerolls };
+  };
+
   const shopItemName = (kind, id, locale) => {
     const row = (kind === 'joker' ? JOKER_BY_ID : VOUCHER_BY_ID)[id];
     return row ? label(row.name, LOCALES.includes(locale) ? locale : 'en') : '';
@@ -1903,7 +2425,7 @@
     const kp = state.lifetime.kp;
     const level = levelFor(kp);
     const buffs = buffsFor(level);
-    const dayCount = buffs.dayPrompts;
+    const dayCount = dayPromptsFor(state, level);
     const dive = fresh ? 1 : state.dive;
     const cursor = fresh ? 0 : state.cursor;
     const answered = fresh ? {} : state.answered;
@@ -1921,29 +2443,38 @@
     const playerLevel = Math.max(0, Math.floor(Number(options.playerLevel) || 0));
     const rankMult = rankMultFor(rankTier);
     const critChancePct = critPctFor(playerLevel);
-    const shopUnlocked = rankTier >= SHOP_RANK_TIER;
-    const vouchers = fresh ? [] : state.vouchers.slice();
-    const jokers = fresh ? [] : state.jokers.slice();
+    const shopUnlocked = rankTier >= SHOP_RANK_TIER && modeOf(state) !== 'classic';
+    const vouchers = (fresh || state.mode === 'classic') ? [] : state.vouchers.slice();
+    const jokers = (fresh || state.mode === 'classic') ? [] : state.jokers.slice();
     const shopSeen = fresh ? [] : state.shopSeen.slice();
     const answeredCount = fresh ? 0 : Object.keys(state.answered).length;
     const milestones = shopMilestones(dayCount);
     const shopMilestone = shopUnlocked ? (milestones.find((m) => answeredCount === m && !shopSeen.includes(m)) || 0) : 0;
     const shopPending = shopMilestone > 0;
     const shopOffers = shopPending ? shopOffersFor(state, today, shopMilestone, options) : [];
+    const fx = fresh ? {} : fxFor(state);
     const respirationMs = RESPIRATION_IDS.filter((id) => vouchers.includes(id)).length * 5000;
     const quickBreathMs = vouchers.includes('quick-breath') ? 3000 : 0;
-    const baseTimerMs = buffs.timerMs + respirationMs + quickBreathMs;
+    const fxTimerMs = Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(level / 10));
+    const baseTimerMs = buffs.timerMs + respirationMs + quickBreathMs + fxTimerMs;
     const correctCount = fresh ? 0 : state.correct;
     const steadyBreathMs = jokers.includes('steady-breath')
       ? Math.max(0, Math.min(correctCount * 500, baseTimerMs)) : 0;
     const timerMs = baseTimerMs + steadyBreathMs;
     const friendBuffs = friendBuffsFor(level);
+    const friendPct = Number(fx.friendPct) || 0;
+    const effectiveFriendBuff = Object.freeze({
+      xpPct: friendBuffs.xpPct * (1 + friendPct),
+      timerMs: Math.round(friendBuffs.timerMs * (1 + friendPct)),
+      gemsPct: friendBuffs.gemsPct * (1 + friendPct),
+      critPct: friendBuffs.critPct * (1 + friendPct)
+    });
     const friendList = friendsFor(level);
     const lastAnsweredPrompt = answeredCount > 0 ? day[answeredCount - 1] : null;
     const lastAnsweredRec = lastAnsweredPrompt ? answered[lastAnsweredPrompt.id] : null;
     const pendingUrchin = !fresh && !closed && answeredCount > 0 && lastAnsweredRec && lastAnsweredRec.event && lastAnsweredRec.event.type === 'urchin';
     const timerPenaltyMs = pendingUrchin ? 3000 : 0;
-    const effectiveTimerMs = Math.max(1000, timerMs + friendBuffs.timerMs - timerPenaltyMs);
+    const effectiveTimerMs = Math.max(1000, timerMs + effectiveFriendBuff.timerMs - timerPenaltyMs);
     const streak = state.streak || 0;
     const bossPromptNo = 7;
     const bossActive = !fresh && !closed && answeredCount + 1 === bossPromptNo;
@@ -1964,7 +2495,7 @@
       cost: KP_THRESHOLDS[nextLevel - 2] - kpFloorFor(level)
     });
     return Object.freeze({
-      version: VERSION, today: today, fresh: fresh === true, prompts: day,
+      version: VERSION, today: today, fresh: fresh === true, prompts: day, mode: modeOf(state),
       dive: dive, divesToday: fresh ? 0 : Math.max(0, dive - 1 + (closed ? 1 : 0)), cursor: cursor,
       closed: closed, answered: Object.keys(answered).length, correct: fresh ? 0 : state.correct,
       answeredToday: done, remaining: remaining, left: Math.max(0, dayCount - done),
@@ -1976,7 +2507,7 @@
       bucks: state.bucks, bucksInterest: interestFor(state.bucks),
       vouchers: Object.freeze(vouchers), jokers: Object.freeze(jokers), shopSeen: Object.freeze(shopSeen),
       shopUnlocked: shopUnlocked, shopPending: shopPending, shopMilestone: shopMilestone, shopOffers: Object.freeze(shopOffers),
-      shopPrices: Object.freeze({ voucher: SHOP_PRICE, joker: SHOP_PRICE, sell: SELL_PRICE, maxJokers: MAX_JOKERS }),
+      shopPrices: Object.freeze({ voucher: shopPriceFor(state, SHOP_PRICE), joker: shopPriceFor(state, SHOP_PRICE), sell: SELL_PRICE, maxJokers: maxJokersFor(state), discount: shopDiscountMult(state), reroll: rerollCost(state), rerolls: Math.max(0, Math.floor(Number(state.shopRerolls) || 0)) }),
       rankTier: rankTier, rankMult: rankMult, critChancePct: critChancePct,
       faucetReady: faucetReady, faucetCornerReady: faucetReady && vouchers.includes('faucet-corner'),
       detailedOcean: jokers.includes('detailed-ocean'),
@@ -1985,7 +2516,7 @@
       timerMs: timerMs, respirationMs: respirationMs, quickBreathMs: quickBreathMs,
       baseTimerMs: baseTimerMs, steadyBreathMs: steadyBreathMs, dayPrompts: dayCount,
       effectiveTimerMs: effectiveTimerMs, timerPenaltyMs: timerPenaltyMs,
-      friendBuffs: Object.freeze(friendBuffs), friends: Object.freeze(friendList),
+      friendBuffs: effectiveFriendBuff, friends: Object.freeze(friendList), fx: Object.freeze(fx), jokerLevels: Object.freeze(Object.assign({}, state.jokerLevels || {})),
       evolution: evolutionFor(level), streak: streak, streakMult: streakMultFor(streak),
       bossPromptNo: bossPromptNo, bossActive: bossActive, boss: bossFor(level),
       dailyBonusAvailable: state.bonusDate !== today,
@@ -2040,7 +2571,7 @@
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
       state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
-      delete state.abyssCutDive; delete state.lavaSinks;
+      delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
       if (state.streak !== undefined) state.streak = 0;
       if (hadOrder) {
         state.order = [];
@@ -2054,7 +2585,7 @@
     const levelBefore = levelFor(kpBefore);
     const buffs = buffsFor(levelBefore);
     const friendBuffs = friendBuffsFor(levelBefore);
-    const dayCount = buffs.dayPrompts;
+    const dayCount = dayPromptsFor(state, levelBefore);
     /* Only today's shelf is today's dive: a prompt left over from before
        midnight must not spend a slot of the new day's sea. */
     const shelfNow = validPromptList(state.order, true)
@@ -2082,8 +2613,9 @@
     const streakBefore = state.streak || 0;
     const streakAfter = isCorrect ? streakBefore + 1 : 0;
     const streakMult = streakMultFor(streakAfter);
-    const vouchers = state.vouchers;
-    const jokers = state.jokers;
+    const vouchers = state.mode === 'classic' ? [] : state.vouchers;
+    const jokers = state.mode === 'classic' ? [] : state.jokers;
+    const fx = fxFor(state);
     const activeSet = activeSetFor(state);
     const setId = activeSet ? activeSet.id : null;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
@@ -2094,6 +2626,7 @@
     critPct = Math.min(100, critPct + friendBuffs.critPct);
     if (setId === 'second-sun') critPct = Math.min(100, critPct + 4);
     if (setId === 'critting-like-crazy' && critClockActive(now)) critPct = 10;
+    if (fx.critPct) critPct = Math.min(100, critPct + Number(fx.critPct));
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
@@ -2103,7 +2636,13 @@
     if (boss) depthMult *= 2;
     if (oldmapActive && paidRarity) depthMult *= 2;
     depthMult *= streakMult;
-    const critMult = vouchers.includes('critical-current') ? 1.6 : 1.4;
+    if (fx.depthPct) depthMult *= 1 + Number(fx.depthPct);
+    if (fx.rarePct && (rewardRarity === 'rare' || rewardRarity === 'legendary' || rewardRarity === 'krillion')) depthMult *= 1 + Number(fx.rarePct);
+    if (fx.krillionPct && rewardRarity === 'krillion') depthMult *= 1 + Number(fx.krillionPct);
+    if (fx.bossPct && boss) depthMult *= 1 + Number(fx.bossPct);
+    if (fx.abyssDepthPct && baseDepth >= 3000) depthMult *= 1 + Number(fx.abyssDepthPct);
+    if (fx.streakPct && streakAfter > 0) depthMult *= 1 + Number(fx.streakPct);
+    const critMult = (vouchers.includes('critical-current') ? 1.6 : 1.4) + (Number(fx.critMultAdd) || 0);
     /* Krilli Bucks are ballast: every buck on hand lightens the Krillion by
        0.2% of the depth an answer would reach, floored at half depth.  The
        balance is read before this answer's payout, and wrong/timeout answers
@@ -2111,6 +2650,8 @@
     const ballast = Math.max(0.5, Math.min(1, 1 - 0.002 * Math.max(0, Number(state.bucks) || 0)));
     let depth = paidRarity === null ? 0 : Math.round(baseDepth * depthMult * ballast * (crit ? critMult : 1));
     if (setId === 'og-krillion' && depth > 0) depth = Math.round(depth * 1.2);
+    if (paidRarity === 'common' && fx.commonFlat) depth += Math.round(Number(fx.commonFlat));
+    if (depth > 0 && weird && fx.weirdPct) depth = Math.round(depth * (1 + Number(fx.weirdPct)));
     let upDown = false, upDownXp = 0, upDownDepth = 0;
     if (setId === 'up-down' && paidRarity !== null && (hashDate('up-down|' + today + '|' + promptId + '|' + typed) % UP_DOWN_RATE) === 0) {
       upDown = true;
@@ -2124,8 +2665,11 @@
     }
     /* The level's +5% XP and +5% gems apply here, rounded down, so the player
        is paid exactly what the rules promise at the level they hold. */
-    const xpMult = 1 + buffs.xpPct / 100 + friendBuffs.xpPct / 100;
-    const gemMult = 1 + buffs.gemsPct / 100 + friendBuffs.gemsPct / 100;
+    const friendPct = Number(fx.friendPct) || 0;
+    let xpMult = 1 + buffs.xpPct / 100 + (friendBuffs.xpPct / 100) * (1 + friendPct) + (Number(fx.xpPct) || 0);
+    if (setId === 'reefs-are-good') xpMult += Number(fx.reefXpPct) || 0;
+    if (fx.xpBankPct) xpMult += Math.min(0.25, Number(fx.xpBankPct) * Math.floor((Number(state.lifetime.xp) || 0) / 1000));
+    const gemMult = 1 + buffs.gemsPct / 100 + (friendBuffs.gemsPct / 100) * (1 + friendPct) + (Number(fx.gemPct) || 0);
     const knowledgeMult = vouchers.includes('rarities-knowledge') && rewardRarity ? RARITIES[rewardRarity].order : 1;
     const once = jokers.includes('once-in-a-lifetime') && paidRarity === 'krillion';
     const onceXp = once ? 10000 : 0;
@@ -2133,41 +2677,45 @@
     const onceBucks = once ? 100 : 0;
     const onceCoins = once ? 100 : 0;
     const treaoceanBucks = vouchers.includes('treaocean') && paidRarity !== null ? 0.05 : 0;
-    let faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0);
+    let faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0) + (paidRarity !== null && fx.faucetCutMs ? Number(fx.faucetCutMs) : 0);
     const voucherXpMult = vouchers.includes('deep-knowledge') ? 1.15 : 1;
     const xpBase = paidRarity === null ? 0 : Math.floor(payFor(rewardRarity) * xpMult * knowledgeMult * voucherXpMult);
     const nowMs = nowMsOf(now);
     const playerLevel = Math.max(0, Math.floor(Number(options.playerLevel) || 0));
     const oceanUnlocked = playerLevel >= OCEANIC_LEVEL;
     const oceanic = paidRarity !== null && oceanUnlocked && (hashDate('oceanic|' + today + '|' + promptId + '|' + typed) % OCEANIC_RATE) === 0;
-    const oceanicMult = oceanic ? OCEANIC_MULT : 1;
+    const oceanicMult = oceanic ? OCEANIC_MULT * (1 + (Number(fx.oceanicXpPct) || 0)) : 1;
     let pearly = false, pearlyMult = 1, pearlyNext = null;
     if (setId === 'treasurer' && paidRarity !== null) {
       if ((hashDate('pearly|' + today + '|' + promptId + '|' + typed) % PEARLY_RATE) === 0) {
         pearly = true; pearlyMult = PEARLY_MULT; pearlyNext = { at: nowMs, mult: PEARLY_MULT };
       } else if (state.pearly) pearlyMult = pearlyMultAt(state.pearly, nowMs);
     }
+    if (fx.pearlyAdd && (pearly || state.pearly)) pearlyMult += Number(fx.pearlyAdd);
     const xp = Math.floor(xpBase * pearlyMult * oceanicMult) + onceXp + upDownXp + zapXp;
     let kpEarn = paidRarity === null ? 0 : kpForAnswer(rewardRarity);
     if (boss) kpEarn *= 2;
+    if (paidRarity !== null && fx.kpFlat) kpEarn += Math.floor(Number(fx.kpFlat));
+    if (boss && paidRarity !== null && fx.bossKp) kpEarn += Math.floor(Number(fx.bossKp));
     kpEarn += zapKp;
     /* Speed Krillibucks: only a correct answer with a reported clock remaining
        earns them.  The model clamps leftMs to the prompt's base timer; missing
        leftMs (old callers, timeouts, wrong answers) pays 0. */
+    const timerBaseMs = buffs.timerMs + Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(levelBefore / 10));
     const leftKnown = options.leftMs !== undefined && options.leftMs !== null && Number.isFinite(Number(options.leftMs));
-    const leftMs = leftKnown ? Math.max(0, Math.min(buffs.timerMs, Number(options.leftMs))) : 0;
-    let speedMult = 1;
+    const leftMs = leftKnown ? Math.max(0, Math.min(timerBaseMs, Number(options.leftMs))) : 0;
+    let speedMult = 1 + (Number(fx.speedPct) || 0);
     if (vouchers.includes('speed-tide')) speedMult += 0.5;
     if (jokers.includes('quick-fin')) speedMult *= 2;
     let speedBucks = 0;
     if (paidRarity !== null && leftKnown) {
-      speedBucks = SPEED_MAX * (leftMs / buffs.timerMs) * speedMult;
-      if (jokers.includes('snap-jaw') && leftMs >= buffs.timerMs / 2) speedBucks += SPEED_SNAP_BONUS;
+      speedBucks = SPEED_MAX * (leftMs / timerBaseMs) * speedMult;
+      if (jokers.includes('snap-jaw') && leftMs >= timerBaseMs / 2) speedBucks += SPEED_SNAP_BONUS;
       speedBucks = round2(Math.max(0, speedBucks));
     }
-    const eventBucks = event && event.type === 'chest' ? 3 : 0;
-    const eventKp = event && event.type === 'whale' ? 15 : 0;
-    const eventTimerCutMs = event && event.type === 'urchin' ? 3000 : 0;
+    const eventBucks = event && event.type === 'chest' ? 3 + Math.floor(Number(fx.chestBucks) || 0) : 0;
+    const eventKp = event && event.type === 'whale' ? 15 + Math.floor(Number(fx.whaleKp) || 0) : 0;
+    const eventTimerCutMs = event && event.type === 'urchin' ? Math.max(0, 3000 - Math.floor(Number(fx.urchinCutMs) || 0)) : 0;
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
@@ -2175,7 +2723,7 @@
     if (event) nextRec.event = { type: event.type };
     next.answered[promptId] = nextRec;
     if (validPromptList(next.order, true)) next.seen = markSeenList(next.seen, [promptId]);
-    let totalXp = 0, correct = 0, krillion = 0, best = 0, answers = 0;
+    let totalXp = 0, correct = 0, krillion = 0, best = 0, depthSum = 0, answers = 0;
     for (const id of Object.keys(next.answered)) {
       const rec = next.answered[id];
       answers += 1;
@@ -2184,7 +2732,13 @@
       correct += 1;
       if (rec.rarity === 'krillion') krillion += 1;
       if (rec.depth > best) best = rec.depth;
+      depthSum += rec.depth;
     }
+    /* Cumulative depth (all modes except legacy saves): every paid answer
+       adds its metres to the dive total.  Rewards tied to depth are capped at
+       the 8000 m ruler ceiling so a 40-prompt dive cannot explode them. */
+    if (state.mode && state.mode !== 'legacy') best = depthSum;
+    const rewardDepth = Math.min(best, MAX_DEPTH);
     /* Reefs Are Good: count each distinct jellyfish depth newly passed by
        this dive's best depth, once per critter depth, capped at +100%. */
     let reefPassed = 0;
@@ -2201,7 +2755,7 @@
       lavaSinks = Math.min(1000, lavaSinks + 1);
       if ((hashDate('lava-lamp|' + today + '|' + promptId + '|' + typed) % LAVA_CUT_CHANCE) === 0) lavaCut = LAVA_CUT_MS;
     }
-    const bonus = Math.floor(best * DEPTH_BONUS_PER_METRE * buffs.depthMult);
+    const bonus = Math.floor(rewardDepth * DEPTH_BONUS_PER_METRE * buffs.depthMult);
     const gemVoucherMult = vouchers.includes('gem-polisher') ? 1.25 : 1;
     const gemCollectorGems = jokers.includes('gem-collector') ? correct * 2 : 0;
     const planktonPearlGems = vouchers.includes('plankton-pearls')
@@ -2209,10 +2763,10 @@
         const rec = next.answered[id];
         return n + (rec.correct === true && rec.rarity === 'common' ? 1 : 0);
       }, 0) : 0;
-    const gems = Math.floor((Math.floor(best * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems;
+    const gems = Math.floor((Math.floor(rewardDepth * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems + Math.floor(Number(fx.gemBankFlat) || 0) * Math.floor(rewardDepth / 1000);
     const kpAfter = kpBefore + kpEarn + eventKp;
     const levelAfter = levelFor(kpAfter);
-    const dayCountAfter = buffsFor(levelAfter).dayPrompts;
+    const dayCountAfter = dayPromptsFor(next, levelAfter);
     next.answers = answers; next.correct = correct; next.krillion = krillion;
     next.xp = totalXp; next.depth = best; next.gems = state.gems; next.bucks = state.bucks;
     next.lifetime.kp = kpAfter;
@@ -2262,11 +2816,14 @@
     const baseBucks = bucksForDepth(best);
     const interest = interestFor(state.bucks);
     const walletMid = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks);
-    const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / 5) : 0;
-    const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(best / 500) : 0;
-    const payout = finished ? baseBucks + interest + gills + bucksDividend : 0;
+    const gillsDiv = Number(fx.gillsDiv) === 4 ? 4 : 5;
+    const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / gillsDiv) + Math.floor(Number(fx.gillsFlat) || 0) : 0;
+    const dividendM = Number(fx.dividendDiv) === 400 ? 400 : 500;
+    const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(rewardDepth / dividendM) : 0;
+    const flatBucks = Math.max(0, Number(fx.baseBucks) || 0);
+    const payout = finished ? round2(baseBucks + interest + gills + bucksDividend + flatBucks) : 0;
     const bonusDateToday = finished && state.bonusDate !== today;
-    const bonusBucks = bonusDateToday ? payout : 0;
+    const bonusBucks = bonusDateToday ? round2(payout * (1 + (Number(fx.dailyBonusPct) || 0))) : 0;
     const totalPayout = payout + bonusBucks;
     const totalBucks = round2(walletMid + eventBucks + totalPayout);
     if (bonusDateToday) patch.bonusDate = today;
@@ -2274,7 +2831,16 @@
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
-    const seepingCoins = finished && jokers.includes('seeping-coins') ? Math.floor(best / 1000) : 0;
+    const coinDrop = finished ? Math.floor(Number(fx.coinDrop) || 0) : 0;
+    const seepingCoins = (finished && jokers.includes('seeping-coins') ? Math.floor(rewardDepth / 1000) : 0) + coinDrop;
+    let jokerLevelsOut = null;
+    if (state.mode === 'balatro' && jokers.length > 0 && (Object.keys(next.answered).length % 5) === 0) {
+      const lv = Object.assign({}, state.jokerLevels || {});
+      for (const id of jokers) lv[id] = Math.min(5, (Number(lv[id]) || 1) + 1);
+      patch.jokerLevels = lv;
+      next.jokerLevels = lv;
+      jokerLevelsOut = lv;
+    }
     const prevAch = Array.isArray(state.achievements) ? state.achievements : [];
     const newlyAch = achievementsFor(patch).filter((id) => prevAch.indexOf(id) < 0);
     if (newlyAch.length || Array.isArray(state.achievements)) patch.achievements = prevAch.concat(newlyAch);
@@ -2287,7 +2853,7 @@
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
       bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
-      speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: buffs.timerMs,
+      speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: timerBaseMs,
       oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,
       pearly: pearly, pearlyMult: pearlyMult, pearlyState: pearlyNext,
       upDown: upDown, upDownDepth: upDownDepth, upDownXp: upDownXp,
@@ -2296,7 +2862,7 @@
       abyssCutMs: abyssCut, lavaSinks: lavaSinks, lavaCutMs: lavaCut,
       dailyBonus: bonusDateToday, bonusBucks: bonusBucks,
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
-      seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct,
+      seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct, fx: Object.freeze(fx), jokerLevels: jokerLevelsOut,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
       kp: kpEarn, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
@@ -2315,6 +2881,19 @@
   /* Classic is unlimited: once a dive is closed, its paid ledger stays in
      place until the player starts the next dive.  nextDive advances the bank
      cursor without paying anything again. */
+  const setMode = (rawState, mode) => {
+    if (!MODES.includes(mode)) return { ok: false, reason: 'no such mode' };
+    const state = normalize(rawState);
+    const patch = Object.assign({}, state, { mode: mode });
+    if (mode === 'classic') {
+      patch.vouchers = []; patch.jokers = []; patch.shopSeen = [];
+      delete patch.shopRerolls; delete patch.jokerLevels;
+    } else {
+      patch.shopRerolls = 0;
+    }
+    const next = normalize(patch);
+    return { ok: true, mode: mode, patch: next };
+  };
   const nextDive = (rawState, now) => {
     const state = normalize(rawState);
     const today = dayKey(now);
@@ -2326,15 +2905,16 @@
         return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
       }
       const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
-      delete patch.abyssCutDive; delete patch.lavaSinks;
+      delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
     }
-    const count = buffsFor(levelFor(state.lifetime.kp)).dayPrompts;
+    const count = dayPromptsFor(state, levelFor(state.lifetime.kp));
     if (Object.keys(state.answered).length < count) {
       return { ok: true, fresh: false, dive: state.dive, cursor: state.cursor, patch: Object.assign({}, state), state: state };
     }
     const dive = state.dive + 1;
+    const diveCost = Math.min(CONSECUTIVE_DIVE_COST, Math.max(0, round2(state.bucks)));
     if (hadOrder) {
       let cursor = state.cursor + count;
       let seen = state.seen.slice();
@@ -2346,16 +2926,16 @@
       }
       const shelf = orderShelf(order, cursor, count);
       seen = markSeenList(seen, shelf.map((p) => p.id));
-      const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order });
-      delete patch.abyssCutDive; delete patch.lavaSinks;
+      const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order, bucks: round2(state.bucks - diveCost) });
+      delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
-      return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: normalize(patch), state: normalize(patch) };
+      return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: normalize(patch), state: normalize(patch) };
     }
     const cursor = (state.cursor + count) % PROMPTS.length;
-    const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
-    delete patch.abyssCutDive; delete patch.lavaSinks;
+    const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], bucks: round2(state.bucks - diveCost) });
+    delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
     if (state.streak !== undefined) patch.streak = 0;
-    return { ok: true, fresh: false, dive: dive, cursor: cursor, patch: patch, state: normalize(patch) };
+    return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: patch, state: normalize(patch) };
   };
   const buy = (rawState, skinId) => {
     const state = normalize(rawState);
@@ -2443,9 +3023,14 @@
     SETS: SETS, SET_BY_ID: SET_BY_ID, activeSetFor: activeSetFor, reefBonusPctFor: reefBonusPctFor, pearlyMultAt: pearlyMultAt, icyFreezeFor: icyFreezeFor, critClockActive: critClockActive,
     JELLY_DEPTHS: JELLY_DEPTHS, REEF_CAP: REEF_CAP, SPEED_MAX: SPEED_MAX, OCEANIC_LEVEL: OCEANIC_LEVEL, OCEANIC_RATE: OCEANIC_RATE,
     VOUCHERS: VOUCHERS, JOKERS: JOKERS, VOUCHER_BY_ID: VOUCHER_BY_ID, JOKER_BY_ID: JOKER_BY_ID,
+    MODES: MODES, modeOf: modeOf, dayPromptsFor: dayPromptsFor, BASE_MAX_JOKERS: BASE_MAX_JOKERS, maxJokersFor: maxJokersFor,
+    JOKER_RARITIES: JOKER_RARITIES, jokerRarityOf: jokerRarityOf, jokerLevelFor: jokerLevelFor, jokerLevelMult: jokerLevelMult,
+    voucherFxFor: voucherFxFor, jokerFxFor: jokerFxFor, fxFor: fxFor, rarityOrder: rarityOrder,
+    shopPriceFor: shopPriceFor, shopDiscountMult: shopDiscountMult, rerollCost: rerollCost, rerollShop: rerollShop,
+    BALATRO_PROMPTS: BALATRO_PROMPTS, CLASSIC_PROMPTS: CLASSIC_PROMPTS, CONSECUTIVE_DIVE_COST: CONSECUTIVE_DIVE_COST,
     SHOP_PRICE: SHOP_PRICE, SELL_PRICE: SELL_PRICE, MAX_JOKERS: MAX_JOKERS, SHOP_RANK_TIER: SHOP_RANK_TIER,
     rankMultFor: rankMultFor, critPctFor: critPctFor, shopMilestones: shopMilestones, shopOffersFor: shopOffersFor,
-    buyVoucher: buyVoucher, buyJoker: buyJoker, sellJoker: sellJoker, continueShop: continueShop,
+    buyVoucher: buyVoucher, buyJoker: buyJoker, sellJoker: sellJoker, continueShop: continueShop, rerollShop: rerollShop, setMode: setMode,
     shopItemName: shopItemName, shopItemDesc: shopItemDesc,
     CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, MAX_INTEREST: MAX_INTEREST,
     bucksForDepth: bucksForDepth, interestFor: interestFor,

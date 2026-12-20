@@ -2,6 +2,7 @@
 (function(root){'use strict';
  let receipt,dialgaUntil=0,levelHint=null;const wall=Date.now.bind(Date);
  const OCEAN_FACTOR=0.8;
+ const ICY_FACTOR=0.8;
  const multiplier=()=>{const t=wall();return dialgaUntil&&t>=dialgaUntil-3000&&t<dialgaUntil?5:root.BOGameSpeed.info(receipt,t).multiplier;};
  function setDialgaDeadline(until){dialgaUntil=Number.isSafeInteger(until)&&until>0?until:0;}
  function tr(key,fallback,params){
@@ -20,24 +21,25 @@
  const fmt=(value)=>{const n=round2(value);return Number.isInteger(n)?String(n):String(n);};
  function oceanOpen(){try{return !!(root.BOKrillionOceanUI&&typeof root.BOKrillionOceanUI.isOpen==='function'&&root.BOKrillionOceanUI.isOpen());}catch(_){return false;}}
  function speedParts(){
-  let anim=1,voucher=1,boost=1,level50=1;
+  let anim=1,voucher=1,boost=1,level50=1,icy=1,icySet=false;
   try{const prefs=root.BOApp&&typeof root.BOApp.getSettings==='function'?root.BOApp.getSettings():null;const n=Number(prefs&&prefs.speed);if(Number.isFinite(n)&&n>0)anim=Math.max(.25,Math.min(4,n));}catch(_){}
   try{const run=root.BOApp&&typeof root.BOApp.getRun==='function'?root.BOApp.getRun():null;const v=Number(root.BO&&typeof root.BO.runSpeed==='function'?root.BO.runSpeed(run):1);if(Number.isFinite(v)&&v>0)voucher=v;}catch(_){}
   try{const m=Number(multiplier());if(Number.isFinite(m)&&m>0)boost=m;}catch(_){}
   let lvl=levelHint;
   try{const prog=root.BOApp&&typeof root.BOApp.getProgress==='function'?root.BOApp.getProgress():null;const n=Number(prog&&prog.level);if(prog&&Number.isFinite(n))lvl=n;}catch(_){}
   if(Number.isFinite(Number(lvl))&&Number(lvl)>=50)level50=1.5;
-  const open=oceanOpen(),ocean=open?OCEAN_FACTOR:1,base=anim*voucher*boost*level50,effective=base*ocean;
-  return {anim,voucher,boost,level50,ocean,oceanOpen:open,base,effective};
+  try{const KO=root.BOKrillionOcean,app=root.BOApp;const prof=app&&typeof app.getProfile==='function'?app.getProfile():null;if(KO&&prof&&typeof KO.activeSetFor==='function'){const set=KO.activeSetFor(prof.krillionDive);if(set&&set.id==='icy-set'){icy=ICY_FACTOR;icySet=true;}}}catch(_){}
+  const open=oceanOpen(),ocean=open?OCEAN_FACTOR:1,base=anim*voucher*boost*level50,effective=base*ocean*icy;
+  return {anim,voucher,boost,level50,ocean,oceanOpen:open,icy,icySet,base,effective};
  }
  function globalSpeed(){
   const p=speedParts(),display=fmt(p.effective);
   const label=tr('uiC.gameSpeed.globalLabel','Global Game Speed');
-  const breakdown=tr('uiC.gameSpeed.globalBreakdown','Animation speed ×{anim} · Speed voucher ×{voucher} · Global Game Speed boost ×{boost}',{anim:fmt(p.anim),voucher:fmt(p.voucher),boost:fmt(p.boost)})+(p.level50>1?' · '+tr('uiC.gameSpeed.globalLevel50','Level 50 ×{level50}',{level50:fmt(p.level50)}):'')+(p.oceanOpen?' · '+tr('uiC.gameSpeed.globalOcean','Ocean ×{ocean}',{ocean:fmt(OCEAN_FACTOR)}):'');
+  const breakdown=tr('uiC.gameSpeed.globalBreakdown','Animation speed ×{anim} · Speed voucher ×{voucher} · Global Game Speed boost ×{boost}',{anim:fmt(p.anim),voucher:fmt(p.voucher),boost:fmt(p.boost)})+(p.level50>1?' · '+tr('uiC.gameSpeed.globalLevel50','Level 50 ×{level50}',{level50:fmt(p.level50)}):'')+(p.oceanOpen?' · '+tr('uiC.gameSpeed.globalOcean','Ocean ×{ocean}',{ocean:fmt(OCEAN_FACTOR)}):'')+(p.icySet?' · '+tr('uiC.gameSpeed.globalIcy','Icy Set ×{icy}',{icy:fmt(ICY_FACTOR)}):'');
   const valueText=tr('uiC.gameSpeed.globalValue','Global Game Speed ×{value}',{value:display});
   const aria=tr('uiC.gameSpeed.globalAria','{title}. {breakdown}.',{title:valueText,breakdown});
   const durationScale=Math.max(1e-6,Math.round((1/p.effective)*1e6)/1e6);
-  return Object.freeze({label,display,value:round2(p.effective),valueText,breakdown,aria,titleAttr:valueText+' · '+breakdown,anim:p.anim,voucher:p.voucher,boost:p.boost,level50:p.level50,ocean:p.ocean,oceanOpen:p.oceanOpen,base:p.base,durationScale});
+  return Object.freeze({label,display,value:round2(p.effective),valueText,breakdown,aria,titleAttr:valueText+' · '+breakdown,anim:p.anim,voucher:p.voucher,boost:p.boost,level50:p.level50,ocean:p.ocean,oceanOpen:p.oceanOpen,icy:p.icy,icySet:p.icySet,base:p.base,durationScale});
  }
  function paintPanelSpeed(d,stack){
   let el=d.querySelector('#panel-game-speed');
@@ -85,5 +87,5 @@ function update(state,level,writable){
   button.style.setProperty('--passive-progress',progress+'%');
   button.setAttribute('aria-label',aria);button.title=tooltip;
  }
- root.BOGameSpeedPresentation=Object.freeze({update,multiplier,setDialgaDeadline,globalSpeed,OCEAN_FACTOR});
+ root.BOGameSpeedPresentation=Object.freeze({update,multiplier,setDialgaDeadline,globalSpeed,OCEAN_FACTOR,ICY_FACTOR});
 })(typeof globalThis!=='undefined'?globalThis:this);

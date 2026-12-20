@@ -55,7 +55,7 @@
     ]);
     const RULER_PAD = 8;
     const RULER_LABEL_POOL = 14;
-    const RULER_TICK_POOL = 26;
+    const RULER_TICK_POOL = 40;
     const RULER_SCROLL_AT = 0.68;
 
     const T = {
@@ -93,6 +93,15 @@
         shopUnlockNext: 'Unlocks at your next rank', shopFaucetReady: 'Faucet Ready', shopFaucetAria: 'Open the Faucet',
         shopVoucherTag: 'Voucher', shopJokerTag: 'Joker', shopSellNote: 'Sells for {n} Krillibucks',
         shopStep: 'Shop after prompt {n}',
+        modePick: 'Choose a dive mode', modeClassic: 'Classic', modeBalatro: 'Balatro-styled Krillion', modeUnlimited: 'Unlimited',
+        modeClassicNote: '7 prompts · no shop, jokers or vouchers', modeBalatroNote: '40 prompts · shop every 5 (8 Antes) · jokers, vouchers and rerolls', modeUnlimitedNote: 'Endless prompts · 3 air tanks · no air, instant loss',
+        anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
+        shopReroll: 'Reroll · {n}', shopRerollPoor: 'Not enough Krillibucks to reroll', shopRerollCount: 'Rerolls this shop: {n}',
+        shopRerollDone: 'Jokers rerolled · next reroll costs {n}',
+        rarityCommon: 'Common', rarityUncommon: 'Uncommon', rarityRare: 'Rare', rarityLegendary: 'Legendary',
+        jokerLevel: 'Lv {n}', shopRerollErr: 'You cannot reroll right now.',
+        depthCumulative: 'Cumulative depth', depthBest: 'Best depth',
+        diveCostNote: 'Next dive today · −{n} Krillibucks', diveCostToast: 'Consecutive dive · −{n} Krillibucks',
         shopRankDeepNow: 'Currently ×{rank} depth', shopCritNow: 'Currently: {crit}% crit',
         errShopLocked: 'The Krillion Shop unlocks at your next rank.', errShopOwned: 'You already own that.', errShopNoOpen: 'No shop is open right now.',
         errShopNotIn: 'That offer is not in this shop.', errShopFull: 'All four joker slots are full. Sell one first.', errShopOrder: 'Buy Respiration in order.',
@@ -166,7 +175,7 @@
         collectionSearch: 'Search collection', collectionSearchClear: 'Clear', collectionSearchEmpty: 'No items match “{q}”.',
         speedFast: '+{n} ⛁ fast!', oceanicLabel: 'Oceanic!', pearlyLabel: 'Pearly!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking! +{xp} XP +{kp} KP',
         setActiveChip: 'Set: {name}', collectionSets: 'Sets', collectionSetActive: 'Active', collectionSetEquipped: 'Equipped', collectionSetInactive: 'Not active',
-        reefChip: 'Reef +{p}%', waterLevel: 'Water {p}%', freezeBadge: 'Frozen 1 s'
+        reefChip: 'Reef +{p}%', waterLevel: 'Water {p}%', freezeBadge: 'Frozen!'
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
@@ -202,6 +211,15 @@
         shopUnlockNext: 'Se desbloquea en tu próximo rango', shopFaucetReady: 'Grifo listo', shopFaucetAria: 'Abrir el Grifo',
         shopVoucherTag: 'Vale', shopJokerTag: 'Comodín', shopSellNote: 'Se vende por {n} Krillibucks',
         shopStep: 'Tienda tras la pregunta {n}',
+        modePick: 'Elige un modo de inmersión', modeClassic: 'Clásico', modeBalatro: 'Krillion estilo Balatro', modeUnlimited: 'Ilimitado',
+        modeClassicNote: '7 preguntas · sin tienda, comodines ni vales', modeBalatroNote: '40 preguntas · tienda cada 5 (8 Antes) · comodines, vales y relanzamientos', modeUnlimitedNote: 'Preguntas infinitas · 3 tanques de aire · sin aire, derrota instantánea',
+        anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
+        shopReroll: 'Relanzar · {n}', shopRerollPoor: 'No tienes suficientes Krillibucks para relanzar', shopRerollCount: 'Relanzamientos en esta tienda: {n}',
+        shopRerollDone: 'Comodines relanzados · el siguiente cuesta {n}',
+        rarityCommon: 'Común', rarityUncommon: 'Poco común', rarityRare: 'Raro', rarityLegendary: 'Legendario',
+        jokerLevel: 'Nv {n}', shopRerollErr: 'No se puede relanzar ahora mismo.',
+        depthCumulative: 'Profundidad acumulada', depthBest: 'Mejor profundidad',
+        diveCostNote: 'Próxima inmersión hoy · −{n} Krillibucks', diveCostToast: 'Inmersión consecutiva · −{n} Krillibucks',
         shopRankDeepNow: 'Actualmente ×{rank} profundidad', shopCritNow: 'Actualmente: {crit}% crítico',
         errShopLocked: 'La Tienda del Krill se desbloquea en tu próximo rango.', errShopOwned: 'Ya tienes eso.', errShopNoOpen: 'Ahora mismo no hay tienda abierta.',
         errShopNotIn: 'Esa oferta no está en esta tienda.', errShopFull: 'Los cuatro huecos de comodín están llenos. Vende uno primero.', errShopOrder: 'Compra Respiration en orden.',
@@ -275,7 +293,7 @@
         collectionSearch: 'Buscar en la colección', collectionSearchClear: 'Limpiar', collectionSearchEmpty: 'Ningún objeto coincide con «{q}».',
         speedFast: '+{n} ⛁ ¡rápido!', oceanicLabel: '¡Oceánico!', pearlyLabel: '¡Perlado!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: '¡Eeleckriking! +{xp} XP +{kp} KP',
         setActiveChip: 'Conjunto: {name}', collectionSets: 'Conjuntos', collectionSetActive: 'Activo', collectionSetEquipped: 'Equipado', collectionSetInactive: 'Inactivo',
-        reefChip: 'Arrecife +{p}%', waterLevel: 'Agua {p}%', freezeBadge: 'Congelado 1 s'
+        reefChip: 'Arrecife +{p}%', waterLevel: 'Agua {p}%', freezeBadge: '¡Congelado!'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
@@ -311,6 +329,15 @@
         shopUnlockNext: 'Se débloque à ton prochain rang', shopFaucetReady: 'Robinet prêt', shopFaucetAria: 'Ouvrir le Robinet',
         shopVoucherTag: 'Bon', shopJokerTag: 'Joker', shopSellNote: 'Se vend {n} Krillibucks',
         shopStep: 'Boutique après la question {n}',
+        modePick: 'Choisis un mode de plongée', modeClassic: 'Classique', modeBalatro: 'Krillion façon Balatro', modeUnlimited: 'Illimité',
+        modeClassicNote: '7 questions · sans boutique, jokers ni bons', modeBalatroNote: '40 questions · boutique toutes les 5 (8 Antes) · jokers, bons et relances', modeUnlimitedNote: 'Questions infinies · 3 réservoirs d’air · plus d’air, défaite instantanée',
+        anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
+        shopReroll: 'Relancer · {n}', shopRerollPoor: 'Pas assez de Krillibucks pour relancer', shopRerollCount: 'Relances dans cette boutique : {n}',
+        shopRerollDone: 'Jokers relancés · la prochaine relance coûte {n}',
+        rarityCommon: 'Commun', rarityUncommon: 'Peu commun', rarityRare: 'Rare', rarityLegendary: 'Légendaire',
+        jokerLevel: 'Nv {n}', shopRerollErr: 'Impossible de relancer pour le moment.',
+        depthCumulative: 'Profondeur cumulée', depthBest: 'Meilleure profondeur',
+        diveCostNote: 'Prochaine plongée aujourd’hui · −{n} Krillibucks', diveCostToast: 'Plongée consécutive · −{n} Krillibucks',
         shopRankDeepNow: 'Actuellement ×{rank} profondeur', shopCritNow: 'Actuellement : {crit}% critique',
         errShopLocked: 'La Boutique du Krill se débloque à ton prochain rang.', errShopOwned: 'Tu possèdes déjà cela.', errShopNoOpen: 'Aucune boutique n’est ouverte en ce moment.',
         errShopNotIn: 'Cette offre n’est pas dans cette boutique.', errShopFull: 'Les quatre emplacements de joker sont pleins. Vends-en un d’abord.', errShopOrder: 'Achète Respiration dans l’ordre.',
@@ -384,7 +411,7 @@
         collectionSearch: 'Rechercher dans la collection', collectionSearchClear: 'Effacer', collectionSearchEmpty: 'Aucun objet ne correspond à « {q} ».',
         speedFast: '+{n} ⛁ rapide !', oceanicLabel: 'Océanique !', pearlyLabel: 'Nacré !', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking ! +{xp} XP +{kp} KP',
         setActiveChip: 'Ensemble : {name}', collectionSets: 'Ensembles', collectionSetActive: 'Actif', collectionSetEquipped: 'Équipé', collectionSetInactive: 'Inactif',
-        reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gel 1 s'
+        reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gelé !'
       }
     };
     const lang = () => {
@@ -480,12 +507,12 @@
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
-    let timer = null, ticker = null, freezeTimer = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
+    let timer = null, ticker = null, freezeTimer = null, freezeFlashTimer = null, sinkTimer = null, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
     let closing = null, oops = null, levelNote = null, ballastNote = null, lastAnswerResult = null, duplicateMsg = null, duplicateSeen = 0;
     let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
     let divePrompts = [], diveAnswered = {};
-    let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [], freeze: null }, clockTick = 0, clockFreezeCount = 0, clockPromptPos = 0;
+    let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [], freeze: null, frost: null, flakes: null }, clockTick = 0, clockFreezeCount = 0, clockPromptPos = 0, clockFreezeUntil = 0;
     let accepted = new Set(), runAnswers = [], runDepth = 0, freeDepth = 0, freeCount = 0;
     let sink = null, drawerOpen = false;
     let shopOffersCache = null, shopMilestoneOpen = 0;
@@ -521,7 +548,8 @@
       if (timer !== null) { clearTimeout(timer); timer = null; }
       if (ticker !== null) { clearInterval(ticker); ticker = null; }
       if (freezeTimer !== null) { clearInterval(freezeTimer); freezeTimer = null; }
-      clockPrompt = null; clockEnd = 0; clockRefs = { clock: null, num: null, segs: [], freeze: null };
+      if (freezeFlashTimer !== null) { clearTimeout(freezeFlashTimer); freezeFlashTimer = null; }
+      clockPrompt = null; clockEnd = 0; clockFreezeUntil = 0; clockRefs = { clock: null, num: null, segs: [], freeze: null, frost: null, flakes: null };
     };
     const stopVerdict = () => {
       if (verdictTimer !== null) { clearTimeout(verdictTimer); verdictTimer = null; }
@@ -849,7 +877,8 @@
       if (!st || !st.shopPending) { clearShopCache(); return; }
       if (!shopOffersCache || shopMilestoneOpen !== st.shopMilestone) {
         shopOffersCache = (st.shopOffers || []).map((o) => ({
-          kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price
+          kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price,
+          basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult
         }));
         shopMilestoneOpen = st.shopMilestone;
       }
@@ -894,7 +923,8 @@
   const floatIds = {
     floaties: 1, 'float-flamingo': 1, 'float-crocodile': 1, 'float-butterfly': 1, 'float-dragonfly': 1,
     'float-duck': 1, 'float-swan': 1, 'float-donut': 1, 'float-turtle': 1, 'float-strawberry': 1,
-    'float-whale': 1, 'float-unicorn': 1, 'float-shark': 1, 'float-mouse': 1, 'float-dragon': 1
+    'float-whale': 1, 'float-unicorn': 1, 'float-shark': 1, 'float-mouse': 1, 'float-dragon': 1,
+    'float-toucan': 1
   };
   if (layer === 'back' && !floatIds[accId] && accId !== 'backpack' && accId !== 'royal-cape') return;
   const paintFloatRing = (ink, layer) => {
@@ -1143,6 +1173,23 @@
     }
     if (layer !== 'back') {
       for (const [x, y, c] of [[3, 8, '#ffe066'], [6, 7, '#ffe066'], [17, 7, '#ffe066'], [19, 8, '#ffe066'], [10, 9, '#ffe066'], [14, 9, '#ffe066']]) P(x, y, c);
+    }
+  } else if (accId === 'float-toucan') {
+    paintFloatRing({ o: '#141821', L: '#3b4252', Y: '#222938', W: '#cbd5e1', y: '#0f131b' }, layer);
+    if (layer !== 'front') {
+      for (const [x, y, c] of [
+        [0, -2, '#ff9f1c'], [1, -2, '#ffc247'], [2, -2, '#ff9f1c'], [3, -2, '#ffd166'],
+        [0, -1, '#ff8c1a'], [1, -1, '#ffe066'], [2, -1, '#ffb347'], [3, -1, '#ff9f1c'], [4, -1, '#222938'],
+        [0, 0, '#ff8c1a'], [1, 0, '#ffb347'], [2, 0, '#fff2a8'], [3, 0, '#ffd166'], [4, 0, '#1d1410'], [5, 0, '#222938'],
+        [0, 1, '#ff9f1c'], [1, 1, '#ffc247'], [2, 1, '#ffe066'], [3, 1, '#ffb347'], [4, 1, '#ffd166'], [5, 1, '#222938'], [6, 1, '#141821'],
+        [2, 2, '#ffd166'], [3, 2, '#ffe066'], [4, 2, '#ffb347'], [5, 2, '#ffd166'], [6, 2, '#222938'],
+        [2, 3, '#ffd166'], [3, 3, '#ffe066'], [4, 3, '#ffd166'], [5, 3, '#222938'],
+        [3, 4, '#ffe066'], [4, 4, '#ffd166'], [5, 4, '#222938'],
+        [7, 1, '#222938'], [8, 1, '#141821'], [7, 2, '#222938'], [8, 2, '#141821'], [7, 3, '#141821']
+      ]) P(x, y, c);
+    }
+    if (layer !== 'back') {
+      for (const [x, y, c] of [[2, 8, '#ffb347'], [7, 7, '#ffd166'], [16, 7, '#ffb347'], [19, 8, '#ffd166']]) P(x, y, c);
     }
   } else if (accId === 'float-whale') {
     paintFloatRing({ o: '#1f4a7a', L: '#bfe6ff', Y: '#3b8fd4', W: '#f4fbff', y: '#2a6fb0' }, layer);
@@ -2153,6 +2200,8 @@
       main.appendChild(center);
 
       const right = el('div', 'ko-top-right');
+      const purseStack = el('div', 'ko-purse-stack');
+      purseStack.dataset.ko = 'purse-stack';
       const purse = el('div', 'ko-chipbox ko-purse');
       purse.dataset.ko = 'purse';
       const gemIcon = el('span', 'ko-gem-icon', '◆');
@@ -2161,7 +2210,7 @@
       const purseVal = el('b', 'ko-purse-value', '0');
       purseVal.dataset.ko = 'purse-value';
       purse.appendChild(purseVal);
-      right.appendChild(purse);
+      purseStack.appendChild(purse);
       const bucks = el('div', 'ko-chipbox ko-bucks');
       bucks.dataset.ko = 'bucks';
       const buckIcon = el('span', 'ko-buck-icon', '✦');
@@ -2170,7 +2219,8 @@
       const bucksVal = el('b', 'ko-bucks-value', '0');
       bucksVal.dataset.ko = 'bucks-value';
       bucks.appendChild(bucksVal);
-      right.appendChild(bucks);
+      purseStack.appendChild(bucks);
+      right.appendChild(purseStack);
       const sound = el('button', 'ko-btn ko-icon-btn ko-sound');
       sound.type = 'button';
       sound.dataset.ko = 'sound';
@@ -2204,7 +2254,7 @@
       bar.appendChild(levelRow);
 
       topbarRefs = {
-        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, progress, right, purse, purseVal, bucks, bucksVal,
+        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, progress, right, purseStack, purse, purseVal, bucks, bucksVal,
         sound, quit, levelRow, lv, barTrack, fill, frac
       };
       sound.addEventListener('click', () => setDiveSound(!diveSoundOn));
@@ -2246,7 +2296,7 @@
       marker.appendChild(chip);
       ruler.appendChild(marker);
       rulerEl = ruler;
-      rulerRefs = { ruler, ticks, labels, marker, chip, step: 0, scroll: 0, ppm: 0, labelStep: 100, height: 0, maxScroll: 0 };
+      rulerRefs = { ruler, ticks, labels, marker, chip, step: 0, scroll: 0, ppm: 0, labelStep: 250, height: 0, maxScroll: 0 };
       return ruler;
     }
 
@@ -3123,11 +3173,19 @@
       overlay.classList.toggle('ko-abyss', ratio >= 0.9);
     }
 
+    function rulerLabel(metres) {
+      const m = Math.max(0, Math.round(Number(metres) || 0));
+      if (m < 1000) return m + 'm';
+      const km = m / 1000;
+      const text = Number.isInteger(km) ? String(km) : String(km).replace(/0+$/, '').replace(/\.$/, '');
+      return text + 'km';
+    }
     function rulerGeometry(H) {
       const h = Math.max(1, Number(H) || 1);
-      const labelStep = h < 80 ? 200 : 100;
-      const minStep = labelStep === 200 ? 40 : 34;
-      const step = clamp(h / 5.5, minStep, 160);
+      /* 250 m labels in km format, 50 m minor ticks; the window shows about
+         five and a half labels (roughly 1.4 km) at every viewport. */
+      const labelStep = 250;
+      const step = clamp(h / 5.5, 22, 240);
       const ppm = step / labelStep;
       const pad = RULER_PAD;
       const maxScroll = Math.max(0, pad + MAX_DEPTH * ppm - (h - pad));
@@ -3163,7 +3221,7 @@
         rulerSnapRaf = raf(() => { rulerSnapRaf = null; try { refs.marker.classList.remove('ko-ruler-snap'); } catch (_) {} });
       }
       refs.marker.style.transform = 'translateY(' + markerY.toFixed(2) + 'px) translateY(-50%)';
-      refs.chip.textContent = Math.round(d) + 'm';
+      refs.chip.textContent = num(Math.round(d)) + 'm';
       rulerEl.setAttribute('aria-label', t('ruler') + ' · ' + Math.round(d) + 'm');
       rulerEl.dataset.depth = String(Math.round(d));
       rulerEl.dataset.step = g.step.toFixed(2);
@@ -3186,7 +3244,7 @@
           /* Keep the label nearest the pill readable instead of hidden behind
              it: at 0 m and at 8000 m the marker sits on the edge label. */
           if (Math.abs(y - markerY) < 14) y = markerY + (markerY < H / 2 ? 18 : -18);
-          node.textContent = ld + 'm';
+          node.textContent = rulerLabel(ld);
           node.dataset.depth = String(ld);
           node.style.transform = 'translateY(' + y.toFixed(2) + 'px) translateY(-50%)';
           node.style.visibility = 'visible';
@@ -3210,7 +3268,7 @@
         if (k <= lastTickK) {
           const td = k * tickStep;
           const y = g.pad + k * tickPx - scroll;
-          node.className = 'ko-ruler-tick' + (td % 100 === 0 ? ' ko-major' : '');
+          node.className = 'ko-ruler-tick' + (td % 250 === 0 ? ' ko-major' : '');
           node.dataset.depth = String(td);
           node.style.transform = 'translateY(' + y.toFixed(2) + 'px) translateY(-50%)';
           node.style.visibility = 'visible';
@@ -3449,6 +3507,13 @@
           ? num(st.remaining) + ' ' + t('of') + ' ' + num(st.dayPrompts) + ' · ' + t('today')
           : tf('divesToday', { n: num(st.divesToday || 0) });
       wrap.appendChild(el('p', 'ko-closed', line));
+      const nextDiveCost = closedEntry ? Math.min(KO.CONSECUTIVE_DIVE_COST || 3, Math.max(0, Math.floor(Number(st.bucks) || 0))) : 0;
+      if (nextDiveCost > 0) {
+        const costLine = el('p', 'ko-soft ko-dive-cost', tf('diveCostNote', { n: num(nextDiveCost) }));
+        costLine.dataset.ko = 'dive-cost';
+        costLine.dataset.cost = String(nextDiveCost);
+        wrap.appendChild(costLine);
+      }
       if (st.dailyBonusAvailable) {
         const bonus = el('p', 'ko-soft ko-daily-bonus', t('dailyBonus'));
         bonus.dataset.ko = 'daily-bonus-entry';
@@ -3479,17 +3544,38 @@
       wrap.appendChild(stats);
       const finds = todayFindsEl();
       if (finds) wrap.appendChild(finds);
-      wrap.appendChild(el('p', 'ko-soft', t('classicNote')));
-      wrap.appendChild(el('p', 'ko-soft', t('unlimited')));
-      if (!st.shopUnlocked) {
+      const picker = el('div', 'ko-mode-picker');
+      picker.dataset.ko = 'mode-picker';
+      picker.appendChild(el('p', 'ko-soft ko-mode-pick-title', t('modePick')));
+      const modeDefs = [
+        ['classic', 'mode-classic', t('modeClassic'), t('modeClassicNote')],
+        ['balatro', 'mode-balatro', t('modeBalatro'), t('modeBalatroNote')],
+        ['unlimited', 'free', t('modeUnlimited'), t('modeUnlimitedNote')]
+      ];
+      for (const [id, key, label, note] of modeDefs) {
+        const card = el('div', 'ko-mode-card');
+        card.dataset.ko = 'mode-card';
+        card.dataset.mode = id;
+        card.dataset.current = (!free && st.mode === id) ? 'true' : (free && id === 'unlimited') ? 'true' : 'false';
+        card.appendChild(el('b', 'ko-mode-name', label));
+        card.appendChild(el('span', 'ko-mode-note', note));
+        const btn = button(label, key, id === 'balatro' ? 'ko-primary' : '', () => {
+          if (id === 'unlimited') startFree(); else startDay(id);
+        });
+        card.appendChild(btn);
+        picker.appendChild(card);
+      }
+      wrap.appendChild(picker);
+      if (!st.shopUnlocked && st.mode !== 'classic') {
         const lock = el('p', 'ko-soft ko-shop-lock', t('shopLocked'));
         lock.dataset.ko = 'shop-locked';
         wrap.appendChild(lock);
       }
       const row = el('div', 'ko-row ko-entry-row');
-      const classicKey = closedEntry ? 'dive-again' : 'resume';
-      row.appendChild(button(t('classic'), classicKey, 'ko-primary', () => startDay()));
-      row.appendChild(button(t('endless'), 'free', '', () => startFree()));
+      if (closedEntry || st.answered > 0) {
+        const classicKey = closedEntry ? 'dive-again' : 'resume';
+        row.appendChild(button(closedEntry ? t('dive') : t('resume'), classicKey, 'ko-primary', () => startDay()));
+      }
       row.appendChild(button(t('shop'), 'open-shop', '', () => { drawerOpen = true; paint(); }));
       row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
       wrap.appendChild(row);
@@ -3515,8 +3601,9 @@
       const diff = el('div', 'ko-diff', t(difficultyFor(current)));
       diff.dataset.ko = 'difficulty';
       head.appendChild(diff);
-      const modeChip = button(free ? t('endless') : t('classic'), 'mode', 'ko-chip ko-mode-chip', () => openModes());
-      modeChip.setAttribute('aria-label', free ? t('endless') : t('classic'));
+      const modeKey = free ? 'modeUnlimited' : (st && st.mode === 'classic' ? 'modeClassic' : 'modeBalatro');
+      const modeChip = button(t(modeKey), 'mode', 'ko-chip ko-mode-chip', () => openModes());
+      modeChip.setAttribute('aria-label', t(modeKey));
       head.appendChild(modeChip);
       const dep = el('span', 'ko-ask-depth', tf('depthNow', { n: num(currentDepth) }));
       dep.dataset.ko = 'ask-depth';
@@ -3597,11 +3684,28 @@
           }
           const numEl = el('b', 'ko-clock-num', String(Math.ceil(((st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS) / 1000)));
           clock.appendChild(numEl);
+          const frost = el('span', 'ko-clock-frost', '');
+          frost.dataset.ko = 'clock-frost';
+          frost.setAttribute('aria-hidden', 'true');
+          frost.hidden = true;
+          frost.appendChild(el('i', 'ko-clock-ice', ''));
+          frost.appendChild(el('i', 'ko-clock-shimmer', ''));
+          clock.appendChild(frost);
+          const flakes = el('span', 'ko-clock-flakes', '');
+          flakes.dataset.ko = 'clock-flakes';
+          flakes.setAttribute('aria-hidden', 'true');
+          flakes.hidden = true;
+          for (let i = 0; i < 6; i += 1) {
+            const flake = el('i', 'ko-clock-flake', '❄');
+            flake.style.setProperty('--f', String(i));
+            flakes.appendChild(flake);
+          }
+          clock.appendChild(flakes);
           const freeze = el('span', 'ko-clock-freeze', '');
           freeze.dataset.ko = 'clock-freeze';
           freeze.hidden = true;
           clock.appendChild(freeze);
-          clockRefs = { clock, num: numEl, segs, freeze };
+          clockRefs = { clock, num: numEl, segs, freeze, frost, flakes };
           row.appendChild(clock);
         }
         if (free) {
@@ -3910,7 +4014,19 @@
           row.dataset.ko = 'owned-joker';
           row.dataset.id = id;
           const text = el('div', 'ko-shop-owned-text');
-          text.appendChild(el('b', 'ko-shop-owned-name', KO.shopItemName('joker', id, short())));
+          const ownedHead = el('span', 'ko-shop-owned-head');
+          ownedHead.appendChild(el('b', 'ko-shop-owned-name', KO.shopItemName('joker', id, short())));
+          const ownedRar = KO.jokerRarityOf ? KO.jokerRarityOf(KO.JOKER_BY_ID[id]) : 'common';
+          const ownedRtag = el('span', 'ko-shop-rarity', jokerRarityName(ownedRar));
+          ownedRtag.dataset.ko = 'owned-rarity';
+          ownedRtag.dataset.rarity = ownedRar;
+          ownedHead.appendChild(ownedRtag);
+          const ownedLv = Math.max(1, Math.min(5, Number((st.jokerLevels || {})[id]) || 1));
+          const ownedLtag = el('span', 'ko-shop-level', tf('jokerLevel', { n: num(ownedLv) }));
+          ownedLtag.dataset.ko = 'owned-level';
+          ownedLtag.dataset.level = String(ownedLv);
+          ownedHead.appendChild(ownedLtag);
+          row.appendChild(ownedHead);
           text.appendChild(el('span', 'ko-shop-owned-desc', KO.shopItemDesc('joker', id, opts)));
           row.appendChild(text);
           const sell = button(tf('shopSell', { n: fmtBucks(prices.sell || 2.5) }), 'shop-sell', '', () => act('sellJoker', id));
@@ -3923,6 +4039,12 @@
       }
       return wrap;
     }
+    const jokerRarityName = (key) => {
+      if (key === 'uncommon') return t('rarityUncommon');
+      if (key === 'rare') return t('rarityRare');
+      if (key === 'legendary') return t('rarityLegendary');
+      return t('rarityCommon');
+    };
     function shopView(st) {
       const wrap = el('div', 'ko-card ko-shop-panel');
       wrap.dataset.ko = 'shop';
@@ -3949,9 +4071,17 @@
       if (st.shopMilestone) {
         const step = el('p', 'ko-soft ko-shop-step', tf('shopStep', { n: num(st.shopMilestone) }));
         step.dataset.ko = 'shop-step';
+        if (st.mode === 'balatro') {
+          const ante = Math.max(1, Math.min(8, Math.ceil(Number(st.shopMilestone) / 5)));
+          const anteEl = el('span', 'ko-shop-ante', tf('anteShop', { n: ante }));
+          anteEl.dataset.ko = 'shop-ante';
+          anteEl.dataset.ante = String(ante);
+          step.appendChild(document.createTextNode(' · '));
+          step.appendChild(anteEl);
+        }
         wrap.appendChild(step);
       }
-      const offers = shopOffersCache || (st.shopOffers || []).map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price }));
+      const offers = shopOffersCache || (st.shopOffers || []).map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price, basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult }));
       const grid = el('div', 'ko-shop-grid');
       grid.dataset.ko = 'shop-offers';
       if (!offers.length) grid.appendChild(el('p', 'ko-soft ko-shop-empty', t('shopNothing')));
@@ -3966,6 +4096,18 @@
         card.dataset.buyable = state.buyable ? 'true' : 'false';
         card.dataset.reason = state.reason;
         card.appendChild(el('span', 'ko-shop-tag', offer.kind === 'joker' ? t('shopJokerTag') : t('shopVoucherTag')));
+        if (offer.kind === 'joker') {
+          const rar = offer.rarity || (KO.jokerRarityOf ? KO.jokerRarityOf(KO.JOKER_BY_ID[offer.id]) : 'common');
+          const rtag = el('span', 'ko-shop-rarity', jokerRarityName(rar));
+          rtag.dataset.ko = 'shop-rarity';
+          rtag.dataset.rarity = rar;
+          card.appendChild(rtag);
+          const lv = Math.max(1, Math.min(5, Number(offer.level) || 1));
+          const ltag = el('span', 'ko-shop-level', tf('jokerLevel', { n: num(lv) }));
+          ltag.dataset.ko = 'shop-level';
+          ltag.dataset.level = String(lv);
+          card.appendChild(ltag);
+        }
         card.appendChild(el('b', 'ko-shop-name', offer.name));
         card.appendChild(el('p', 'ko-shop-desc', offer.desc));
         card.appendChild(el('span', 'ko-shop-price', tf('shopPrice', { n: fmtBucks(offer.price) })));
@@ -3996,9 +4138,26 @@
       wrap.appendChild(grid);
       wrap.appendChild(shopActiveSection(st));
       const actions = el('div', 'ko-shop-actions');
+      const rerollCost = Number.isFinite(Number(prices.reroll)) ? Number(prices.reroll) : (KO.rerollCost ? KO.rerollCost(st) : 5);
+      const rerollPoor = (Number(st.bucks) || 0) + 1e-9 < rerollCost;
+      const rerollBtn = button(tf('shopReroll', { n: fmtBucks(rerollCost) }), 'shop-reroll', '', () => act('rerollShop'));
+      rerollBtn.disabled = rerollPoor;
+      rerollBtn.dataset.cost = String(rerollCost);
+      rerollBtn.dataset.rerolls = String(Number(prices.rerolls) || 0);
+      if (rerollPoor) { rerollBtn.title = t('shopRerollPoor'); rerollBtn.setAttribute('aria-label', t('shopRerollPoor')); }
+      actions.appendChild(rerollBtn);
+      if (rerollPoor) {
+        const poorNote = el('span', 'ko-soft ko-shop-reroll-poor', t('shopRerollPoor'));
+        poorNote.dataset.ko = 'shop-reroll-poor';
+        actions.appendChild(poorNote);
+      }
       actions.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
       actions.appendChild(button(t('shopContinue'), 'shop-continue', 'ko-primary', () => act('continueShop')));
       wrap.appendChild(actions);
+      const rerollCount = el('p', 'ko-soft ko-shop-rerolls', tf('shopRerollCount', { n: num(Number(prices.rerolls) || 0) }));
+      rerollCount.dataset.ko = 'shop-rerolls';
+      rerollCount.dataset.rerolls = String(Number(prices.rerolls) || 0);
+      wrap.appendChild(rerollCount);
       return wrap;
     }
     function renderDrawer(st) {
@@ -4258,6 +4417,16 @@
         else if (kind === 'buyJoker') r = typeof h.buyJoker === 'function' ? h.buyJoker(itemId) : null;
         else if (kind === 'sellJoker') r = typeof h.sellJoker === 'function' ? h.sellJoker(itemId) : null;
         else if (kind === 'continueShop') r = typeof h.continueShop === 'function' ? h.continueShop() : null;
+        else if (kind === 'rerollShop') r = typeof h.rerollShop === 'function' ? h.rerollShop() : null;
+        if (kind === 'rerollShop' && r && r.ok === true) {
+          clearShopCache();
+          const stR = statusNow();
+          if (stR) ensureShopCache(stR);
+          const nextCost = stR && stR.shopPrices && Number.isFinite(Number(stR.shopPrices.reroll)) ? Number(stR.shopPrices.reroll) : null;
+          if (nextCost !== null) showToast(tf('shopRerollDone', { n: fmtBucks(nextCost) }));
+          paint();
+          return;
+        }
         if (kind === 'continueShop' && r && r.ok === true) {
           clearShopCache();
           const st = statusNow();
@@ -4276,7 +4445,7 @@
             'no such trail': 'errTrail', 'you already own that trail': 'errOwnedTrail', 'you have not bought that trail yet': 'errNotOwnedTrail',
             'shop locked': 'errShopLocked', 'already owned': 'errShopOwned', 'no shop open': 'errShopNoOpen', 'not in this shop': 'errShopNotIn',
             'not enough Krillibucks': 'errShopPoor', 'jokers full': 'errShopFull', 'buy Respiration in order': 'errShopOrder',
-            'no such voucher': 'errShopVoucher', 'no such joker': 'errShopJoker', 'you do not own that joker': 'errShopNotOwned', 'no shop today': 'errShopNoToday'
+            'no such voucher': 'errShopVoucher', 'no such joker': 'errShopJoker', 'you do not own that joker': 'errShopNotOwned', 'no shop today': 'errShopNoToday', 'not-enough-bucks': 'errShopPoor'
           }[r.reason];
           oops = reasonKey ? t(reasonKey) : t('writeFail');
           showToast(oops);
@@ -4729,7 +4898,7 @@
     function paintTopbar(st, depth) {
       if (!topbarRefs) return;
       const stSafe = st || { level: 1, kp: 0, next: null, gems: 0 };
-      topbarRefs.scoreVal.textContent = Math.round(depth) + 'm';
+      topbarRefs.scoreVal.textContent = num(Math.round(depth)) + 'm';
       topbarRefs.score.dataset.depth = String(Math.round(depth));
       if (mode === 'entry') {
         topbarRefs.progress.textContent = stSafe.remaining === 0 ? t('total') : t('today');
@@ -4740,7 +4909,14 @@
       } else {
         const total = free ? (queue.length || KO.PROMPTS.length) : stSafe.dayPrompts;
         const shown = free ? promptNo : Math.min(total, promptNo);
-        topbarRefs.progress.textContent = tf('promptOf', { a: num(shown), b: num(total) });
+        if (!free && stSafe.mode === 'balatro') {
+          const ante = Math.max(1, Math.min(8, Math.floor((Math.max(1, shown) - 1) / 5) + 1));
+          topbarRefs.progress.textContent = tf('antePrompt', { n: ante, a: num(shown), b: num(total) });
+          topbarRefs.progress.dataset.ante = String(ante);
+        } else {
+          topbarRefs.progress.textContent = tf('promptOf', { a: num(shown), b: num(total) });
+          delete topbarRefs.progress.dataset.ante;
+        }
       }
       topbarRefs.purseVal.textContent = num(stSafe.gems || 0);
       topbarRefs.purse.setAttribute('aria-label', t('gems') + ': ' + num(stSafe.gems || 0));
@@ -4830,15 +5006,20 @@
       const rest = Math.max(0, clockEnd - Date.now());
       const secs = Math.ceil(rest / 1000);
       if (clockRefs.num) clockRefs.num.textContent = String(secs);
+      const frozenNow = Date.now() < clockFreezeUntil;
       if (clockRefs.clock) {
         clockRefs.clock.dataset.left = String(secs);
         clockRefs.clock.dataset.frozen = String(clockFreezeCount);
+        clockRefs.clock.dataset.frozenNow = frozenNow ? 'true' : 'false';
+        clockRefs.clock.classList.toggle('ko-frozen', frozenNow);
         clockRefs.clock.style.setProperty('--ko-clock', (rest / Math.max(1, clockTotal)).toFixed(3));
       }
       if (clockRefs.freeze) {
-        clockRefs.freeze.hidden = !(clockFreezeCount > 0);
-        clockRefs.freeze.textContent = clockFreezeCount > 0 ? t('freezeBadge') : '';
+        clockRefs.freeze.hidden = !frozenNow;
+        clockRefs.freeze.textContent = frozenNow ? t('freezeBadge') : '';
       }
+      if (clockRefs.frost) clockRefs.frost.hidden = !frozenNow;
+      if (clockRefs.flakes) clockRefs.flakes.hidden = !frozenNow;
       const active = Math.ceil(CLOCK_SEGMENTS * rest / Math.max(1, clockTotal));
       for (let i = 0; i < clockRefs.segs.length; i += 1) {
         if (clockRefs.segs[i]) clockRefs.segs[i].classList.toggle('ko-on', i < active);
@@ -4852,7 +5033,7 @@
       clockPromptPos = promptNo;
       clockTotal = (st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS;
       clockEnd = Date.now() + clockTotal;
-      clockTick = 0; clockFreezeCount = 0;
+      clockTick = 0; clockFreezeCount = 0; clockFreezeUntil = 0;
       paintClock();
       ticker = setInterval(paintClock, 200);
       timer = setTimeout(() => { timer = null; timeUp(); }, clockTotal);
@@ -4870,6 +5051,9 @@
           clockEnd += 1000;
           clockTotal += 1000;
           clockFreezeCount += 1;
+          clockFreezeUntil = Date.now() + 1000;
+          if (freezeFlashTimer !== null) clearTimeout(freezeFlashTimer);
+          freezeFlashTimer = setTimeout(() => { freezeFlashTimer = null; clockFreezeUntil = 0; paintClock(); }, 1000);
           if (timer !== null) clearTimeout(timer);
           const remain = Math.max(0, clockEnd - Date.now());
           timer = setTimeout(() => { timer = null; timeUp(); }, remain);
@@ -4929,15 +5113,26 @@
       lastEvent = null;
       paint();
     }
-    function startDay() {
+    function startDay(requestedMode) {
       let st = statusNow();
       if (!st) return;
+      if (requestedMode === 'classic' || requestedMode === 'balatro') {
+        const hm = host();
+        if (hm && typeof hm.setMode === 'function') {
+          try {
+            const mr = hm.setMode(requestedMode);
+            if (!mr || mr.ok === false) { showToast(t('writeFail')); return; }
+          } catch (_) { showToast(t('writeFail')); return; }
+          st = statusNow() || st;
+        }
+      }
       if ((st.answered || 0) >= (st.dayPrompts || 0) || st.remaining <= 0) {
         const h = host();
         if (h && typeof h.nextDive === 'function') {
           let r = null;
           try { r = h.nextDive(); } catch (_) { showToast(t('writeFail')); return; }
           if (!r || r.ok === false) { showToast(t('writeFail')); return; }
+          if (Number(r.diveCost) > 0) showToast(tf('diveCostToast', { n: num(r.diveCost) }));
           st = statusNow() || st;
         }
       }
@@ -5424,7 +5619,7 @@
         const st = statusNow();
         const ast = audioStatus();
         return {
-          open: !!overlay, mode: mode, free: free === true,
+          open: !!overlay, mode: mode, free: free === true, diveMode: st ? st.mode : 'legacy',
           prompt: current ? current.id : null, index: qpos,
           depth: st ? st.depth : 0, gems: st ? st.gems : 0, bucks: st ? st.bucks : 0, xp: st ? st.xp : 0,
           remaining: st ? st.remaining : 0,
@@ -5455,8 +5650,8 @@
           shopUnlocked: !!(st && st.shopUnlocked),
           shopPending: !!(st && st.shopPending),
           shopMilestone: st ? (st.shopMilestone || 0) : 0,
-          shopOffers: st && Array.isArray(st.shopOffers) ? st.shopOffers.map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price })) : [],
-          shopCache: shopOffersCache ? shopOffersCache.map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price })) : null,
+          shopOffers: st && Array.isArray(st.shopOffers) ? st.shopOffers.map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price, rarity: o.rarity, level: o.level, levelMult: o.levelMult, basePrice: o.basePrice })) : [],
+          shopCache: shopOffersCache ? shopOffersCache.map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price, rarity: o.rarity, level: o.level, levelMult: o.levelMult, basePrice: o.basePrice })) : null,
           shopCacheMilestone: shopMilestoneOpen,
           shopPrices: st && st.shopPrices ? st.shopPrices : { voucher: KO.SHOP_PRICE, joker: KO.SHOP_PRICE, sell: KO.SELL_PRICE, maxJokers: KO.MAX_JOKERS },
           faucetReady: !!(st && st.faucetReady),
@@ -5599,6 +5794,9 @@
       '.ko-topbar-main{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;pointer-events:none}',
       '.ko-top-left,.ko-top-right{display:flex;align-items:center;gap:4px;flex-wrap:wrap;pointer-events:auto;min-width:0}',
       '.ko-top-right{justify-content:flex-end}.ko-top-center{display:flex;justify-content:center;pointer-events:auto}',
+      '.ko-purse-stack{display:flex;flex-direction:column;gap:2px;align-items:stretch}',
+      '.ko-mode-picker{display:flex;flex-wrap:wrap;gap:6px;align-items:stretch;margin:8px 0}.ko-mode-pick-title{flex:1 0 100%;margin:0}.ko-mode-card{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;padding:7px;border:2px solid #1b4a63;border-radius:5px;background:#04121fcc;min-width:0}.ko-mode-card[data-current="true"]{border-color:#8ff0d8}.ko-mode-name{font-size:12px;color:#dff3ff}.ko-mode-note{font-size:10px;color:#9fc4e0;line-height:1.25;flex:1}.ko-mode-card .ko-btn{width:100%}',
+      '.ko-shop-rarity{display:inline-block;margin:2px 4px 0 0;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700;border:1px solid #3b6f8c;color:#dff3ff;background:#0a2233}.ko-shop-rarity[data-rarity="uncommon"]{border-color:#4fd18b;color:#b7ffd8}.ko-shop-rarity[data-rarity="rare"]{border-color:#5aa9ff;color:#cfe6ff}.ko-shop-rarity[data-rarity="legendary"]{border-color:#ffcf5a;color:#fff0b8}.ko-shop-level{display:inline-block;margin:2px 4px 0 0;padding:1px 5px;border-radius:3px;font-size:10px;font-weight:700;color:#ffe9a8;background:#1a2b1b;border:1px solid #6f7a3b}.ko-shop-owned-head{display:flex;flex-wrap:wrap;align-items:center;gap:3px}.ko-shop-actions{flex-wrap:wrap}.ko-shop-reroll-poor{flex:1 0 100%;font-size:11px}',
       '.ko-chipbox{display:inline-flex;align-items:center;gap:4px;padding:3px 6px;border:2px solid #1b4a63;border-radius:4px;background:#041826e6;color:#eaf7ff;font-size:11px;line-height:14px;white-space:nowrap;box-shadow:2px 2px 0 #001018}',
       '.ko-chip-label{color:#8fb8cf;font-size:9px;letter-spacing:1px}',
       '.ko-score-value{font-size:13px;color:#fff}',
@@ -6086,7 +6284,18 @@
       ,'.ko-oceanic-wave i:nth-child(2){animation-delay:calc(.15s * var(--ko-dur,1))}'
       ,'.ko-oceanic-wave i:nth-child(3){animation-delay:calc(.3s * var(--ko-dur,1))}'
       ,'@keyframes ko-oceanic-wave{0%,100%{transform:scaleY(.55)}50%{transform:scaleY(1)}}'
-      ,'.ko-clock-freeze{position:absolute;left:50%;bottom:-15px;transform:translateX(-50%);font-size:9px;line-height:11px;color:#9ff;white-space:nowrap}'
+      ,'.ko-clock.ko-frozen{border-color:#9fe8ff;box-shadow:0 0 0 2px #7fe7ff66,inset 0 0 8px #7fe7ff88}'
+      ,'.ko-clock-frost{position:absolute;inset:-5px;border:2px solid #9fe8ff;border-radius:50%;overflow:visible;pointer-events:none;background:linear-gradient(180deg,#d9f7ffcc 0%,#7fe7ff55 38%,transparent 72%);animation:ko-frost-shimmer calc(.45s * var(--ko-dur,1)) steps(3) 2 alternate}'
+      ,'.ko-clock-ice{position:absolute;left:50%;bottom:-11px;width:32px;height:5px;margin-left:-16px;border:1px solid #e6fbff;border-radius:2px;background:#7fe7ff;box-shadow:0 0 6px #7fe7ff}'
+      ,'.ko-clock-shimmer{position:absolute;inset:2px;border-radius:50%;background:linear-gradient(120deg,transparent 25%,#e6fbffdd 45%,#9fe8ff99 55%,transparent 75%);animation:ko-frost-shimmer calc(.4s * var(--ko-dur,1)) linear 2}'
+      ,'.ko-clock-flakes{position:absolute;left:50%;top:50%;width:0;height:0;pointer-events:none}'
+      ,'.ko-clock-flake{position:absolute;left:-4px;top:-6px;font-style:normal;font-size:9px;line-height:11px;color:#e6fbff;text-shadow:0 0 4px #7fe7ff;animation:ko-flake calc(.7s * var(--ko-dur,1)) steps(4) 1 both}'
+      ,'.ko-clock-frost[hidden],.ko-clock-flakes[hidden],.ko-clock-freeze[hidden]{display:none}'
+      ,'.ko-clock-freeze{position:absolute;left:50%;bottom:-22px;transform:translateX(-50%);z-index:2;padding:1px 5px;border:1px solid #9fe8ff;border-radius:999px;background:#083044;color:#e6fbff;font-size:10px;line-height:13px;font-weight:700;white-space:nowrap;box-shadow:0 0 6px #7fe7ff66}'
+      ,'@keyframes ko-frost-shimmer{0%{opacity:.35}50%{opacity:1}100%{opacity:.35}}'
+      ,'@keyframes ko-flake{0%{opacity:0;transform:rotate(calc(var(--f) * 60deg)) translateY(-5px) scale(.6)}40%{opacity:1}100%{opacity:0;transform:rotate(calc(var(--f) * 60deg)) translateY(-26px) scale(1.15)}}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-clock-frost,.ko-clock-shimmer,.ko-clock-flake{animation:none!important}}'
+      ,'body.reduced-motion .ko-clock-frost,body.motion-off .ko-clock-frost,body.ko-effects-off .ko-clock-frost,body.reduced-motion .ko-clock-shimmer,body.motion-off .ko-clock-shimmer,body.ko-effects-off .ko-clock-shimmer,body.reduced-motion .ko-clock-flake,body.motion-off .ko-clock-flake,body.ko-effects-off .ko-clock-flake{animation:none!important}'
       ,'.ko-water-drain{position:absolute;left:0;right:0;bottom:0;height:100%;background:#03121f;opacity:.72;z-index:1;pointer-events:none;transition:height calc(.6s * var(--ko-dur,1)) linear}'
       ,'.ko-water-drain[hidden]{display:none}'
       ,'.ko-collection-sets .ko-set-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}'
@@ -6102,6 +6311,19 @@
       ,'@media (prefers-reduced-motion: reduce){.ko-oceanic-wave i{animation:none!important;transform:scaleY(.7)}}'
       ,'@media (max-width: 900px){.ko-friends{right:clamp(170px,23vw,210px)}}'
       ,'@media (max-width: 620px){.ko-friends{right:68px;width:112px}.ko-collection{padding:6px 8px}.ko-collection-grid{grid-template-columns:repeat(auto-fill,minmax(82px,1fr))}}'
+      ,'.ko-entry .ko-entry-head{gap:8px;margin-bottom:3px}'
+      ,'.ko-entry .ko-entry-head .ko-avatar{height:46px;width:auto}'
+      ,'.ko-entry>p{margin:1px 0}'
+      ,'.ko-entry .ko-entry-streak{margin:2px 0}'
+      ,'.ko-entry .ko-stats{gap:4px;margin:4px 0}'
+      ,'.ko-entry .ko-stat{padding:2px 5px;min-width:70px}'
+      ,'.ko-entry .ko-mode-picker{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;margin:4px 0;align-items:stretch}'
+      ,'.ko-entry .ko-mode-pick-title{grid-column:1/-1;margin:0;font-size:9px;line-height:11px}'
+      ,'.ko-entry .ko-mode-card{gap:2px;padding:4px 5px;min-width:0}'
+      ,'.ko-entry .ko-mode-name{font-size:10px;line-height:12px;overflow-wrap:anywhere}'
+      ,'.ko-entry .ko-mode-note{font-size:8.5px;line-height:10px;flex:1;overflow-wrap:anywhere}'
+      ,'.ko-entry .ko-mode-card .ko-btn{min-height:24px;padding:2px 4px;font-size:9px;line-height:1;letter-spacing:.2px}'
+      ,'.ko-entry .ko-entry-row{margin-top:4px}'
     ].join('\n');
     document.head.appendChild(style);
   }
