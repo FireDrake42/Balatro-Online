@@ -8,8 +8,8 @@
        seven without a network;
      * 25 seconds a prompt in the rewarded dive (the UI owns the clock);
      * a prompt's rarity is how deep it sits, and a deeper dive pays more;
-     * an answer carries its OWN rarity -- the six of them: Plankton, Tide,
-       Scholar, Rare, Deep Cut and 1 in a Krillion -- and that is what sets
+     * an answer carries its OWN rarity -- the six of them: Plankton, Too Clever,
+       Schooler, Rare, Deep Cut and One in a Krillion -- and that is what sets
        the XP and the Krill Points;
      * Ocean Gems come from the depth you reached, and buy krill skins;
      * lifetime KP lifts the Krillion from level 1 to level 20, and every
@@ -35,7 +35,7 @@
   const TIMER_MS = 25000;
   const VERSION = 1;
   const MAX_LEVEL = 50;
-  const MAX_DEPTH = 8000;
+  const MAX_DEPTH = 7000;
   /* Cumulative lifetime KP needed to REACH level 2..50 (level 1 is 0 KP). */
   const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300, 2600, 2940, 3320, 3750, 4240, 4790, 5410, 6110, 6900, 7800, 8810, 9960, 11250, 12710, 14360, 16230, 18340, 20720, 23410, 26450, 29890, 33780, 38170, 43130, 48740, 55080, 62240, 70330, 79470, 89800]);
   const KP_INTEREST_UNLOCK_LEVEL = 20;
@@ -45,14 +45,16 @@
 
   /* Depth in metres, the XP and the KP each rarity of ANSWER pays, and the
      name Dani gave it: six rarities, lowest to highest, the same name in all
-     three tongues (like Krillion always was). */
+     three tongues (like Krillion always was).  Ten metres per point: Plankton
+     10, Too Clever 15, Schooler 30, Rare 60, Deep Cut 85, One in a Krillion
+     100, so a Classic dive of 7 prompts tops out at 7,000 m. */
   const RARITIES = Object.freeze({
-    common:    Object.freeze({ m: 200,  xp: 40,  kp: 1,  order: 1, name: 'Plankton' }),
-    uncommon:  Object.freeze({ m: 800,  xp: 90,  kp: 2,  order: 2, name: 'Tide' }),
-    schoolar:  Object.freeze({ m: 1300, xp: 130, kp: 3,  order: 3, name: 'Scholar' }),
-    rare:      Object.freeze({ m: 2000, xp: 180, kp: 4,  order: 4, name: 'Rare' }),
-    legendary: Object.freeze({ m: 5000, xp: 400, kp: 6,  order: 5, name: 'Deep Cut' }),
-    krillion:  Object.freeze({ m: 8000, xp: 900, kp: 10, order: 6, name: '1 in a Krillion' })
+    common:    Object.freeze({ m: 100,  xp: 40,  kp: 1,  order: 1, name: 'Plankton' }),
+    uncommon:  Object.freeze({ m: 150,  xp: 90,  kp: 2,  order: 2, name: 'Too Clever' }),
+    schoolar:  Object.freeze({ m: 300,  xp: 130, kp: 3,  order: 3, name: 'Schooler' }),
+    rare:      Object.freeze({ m: 600,  xp: 180, kp: 4,  order: 4, name: 'Rare' }),
+    legendary: Object.freeze({ m: 850,  xp: 400, kp: 6,  order: 5, name: 'Deep Cut' }),
+    krillion:  Object.freeze({ m: 1000, xp: 900, kp: 10, order: 6, name: 'One in a Krillion' })
   });
   const RARITY_KEYS = Object.freeze(Object.keys(RARITIES));
   const KP_BY_RARITY = Object.freeze(RARITY_KEYS.reduce((out, k) => { out[k] = RARITIES[k].kp; return out; }, {}));
@@ -178,13 +180,13 @@
      Common words are politely kept near the surface, and keyboard mash is
      caught before it can pretend to be a deep-sea monster. */
   const WEIRD_BANDS = Object.freeze([
-    Object.freeze({ key: 'shallow',  min: 0,  max: 14, depth: 50,   rarity: 'common' }),
-    Object.freeze({ key: 'ripple',   min: 15, max: 29, depth: 100,  rarity: 'common' }),
-    Object.freeze({ key: 'plankton', min: 30, max: 44, depth: 200,  rarity: 'common' }),
-    Object.freeze({ key: 'tide',     min: 45, max: 59, depth: 400,  rarity: 'uncommon' }),
-    Object.freeze({ key: 'undertow', min: 60, max: 74, depth: 800,  rarity: 'uncommon' }),
-    Object.freeze({ key: 'scholar',  min: 75, max: 87, depth: 1300, rarity: 'schoolar' }),
-    Object.freeze({ key: 'abyss',    min: 88, max: 100, depth: 2000, rarity: 'rare' })
+    Object.freeze({ key: 'shallow',  min: 0,  max: 14, depth: 10,   rarity: 'common' }),
+    Object.freeze({ key: 'ripple',   min: 15, max: 29, depth: 20,   rarity: 'common' }),
+    Object.freeze({ key: 'plankton', min: 30, max: 44, depth: 50,   rarity: 'common' }),
+    Object.freeze({ key: 'tide',     min: 45, max: 59, depth: 80,   rarity: 'uncommon' }),
+    Object.freeze({ key: 'undertow', min: 60, max: 74, depth: 120,  rarity: 'uncommon' }),
+    Object.freeze({ key: 'scholar',  min: 75, max: 87, depth: 180,  rarity: 'schoolar' }),
+    Object.freeze({ key: 'abyss',    min: 88, max: 100, depth: 250, rarity: 'rare' })
   ]);
   const WEIRD_COMMON = Object.freeze({
     en: Object.freeze(('a an the and or but if of to in on at by for with from as is are was were be been am do does did have has had i you he she it we they me him her us them my your his its our their this that these those not no yes hi hello hey ok okay test cat dog fish bird tree house home car bus boat ship sea ocean water rock sand shell star sun moon sky cloud rain wind fire earth stone wood glass paper book pen cup plate table chair door window wall floor roof road street city town country world man woman boy girl child people friend family mother father sister brother baby good bad big small long short hot cold old new young fast slow easy hard happy sad angry tired hungry thirsty red blue green yellow black white brown pink purple orange grey gray one two three four five six seven eight nine ten zero banana apple bread milk egg meat rice pasta pizza cake cookie chocolate school class teacher student work job money time day night week month year today tomorrow yesterday here there where when why how what who which all some any many much more most less few little every each other another same different please thanks thank sorry love like want need know think see look go come get make take give say tell ask help play run walk swim jump sit stand sleep eat drink read write sing dance laugh cry smile big small thing stuff stuffs blah bleh hmm um uh oh ah eh yeah yep nope maybe sure fine cool nice great awesome weird strange silly funny random word words answer answers nothing something anything everything nobody somebody anybody everybody').split(/\s+/)),
@@ -1509,9 +1511,13 @@
     return (hashDate(String(date || '') + String(promptId || '') + String(answer || '')) % 100) < pct;
   };
   const BUCKS_PER_METRE = 200;
-  const MAX_INTEREST = 5;
+  /* Dive interest: every accepted answer pays 1/10,000 of the Krilli Bucks
+     held before that answer (round 2, no cap, no minimum).  It is paid on
+     the sink itself, so it compounds answer after answer; a failed or timed
+     out answer (0 m) pays none. */
+  const INTEREST_DIVISOR = 10000;
   const bucksForDepth = (depth) => Math.floor((Number(depth) || 0) / BUCKS_PER_METRE);
-  const interestFor = (balance) => Math.min(MAX_INTEREST, Math.floor((Number(balance) || 0) / 10));
+  const interestFor = (balance) => Math.round(((Number(balance) || 0) / INTEREST_DIVISOR) * 100) / 100;
   const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
   const dayKey = (now) => {
     const d = now instanceof Date ? now : new Date(Number(now) || Date.now());
@@ -1909,6 +1915,11 @@
         if (!count(rec.xp) || !count(rec.depth) || !RARITIES[rec.rarity]) continue;
         const outRec = { correct: rec.correct === true, xp: rec.xp, depth: rec.depth, rarity: rec.rarity };
         if (rec.crit === true) outRec.crit = true;
+        if (rec.interest !== undefined) {
+          const iv = rec.interest;
+          if (typeof iv !== 'number' || !Number.isFinite(iv) || iv < 0 || Math.abs(Math.round(iv * 100) - iv * 100) > 1e-7) continue;
+          outRec.interest = Math.round(iv * 100) / 100;
+        }
         if (typeof rec.text === 'string' && rec.text.length > 0 && rec.text.length <= 200) outRec.text = rec.text;
         if (rec.event && typeof rec.event === 'object' && !Array.isArray(rec.event) && DEEP_EVENT_TYPES.includes(rec.event.type)) outRec.event = { type: rec.event.type };
         out.answered[id] = outRec;
@@ -2023,6 +2034,10 @@
         if (rec && typeof rec === 'object' && !Array.isArray(rec) && rec.event !== undefined) {
           if (!rec.event || typeof rec.event !== 'object' || Array.isArray(rec.event) || !DEEP_EVENT_TYPES.includes(rec.event.type)) return false;
           if (Object.keys(rec.event).length !== 1) return false;
+        }
+        if (rec && typeof rec === 'object' && !Array.isArray(rec) && rec.interest !== undefined) {
+          const iv = rec.interest;
+          if (typeof iv !== 'number' || !Number.isFinite(iv) || iv < 0 || Math.abs(Math.round(iv * 100) - iv * 100) > 1e-7) return false;
         }
       }
     }
@@ -2439,7 +2454,7 @@
     { id: 'rarity-hunter', price: 12, fx: { rarePct: 0.1 }, name: { en: 'Rarity Hunter', es: 'Rarity Hunter', fr: 'Rarity Hunter' },
       desc: { en: 'Rare+ answers go +10% deeper.', es: 'Las respuestas raras o mejores van +10 % más profundo.', fr: 'Les réponses rares ou mieux descendent +10 % plus profond.' } },
     { id: 'krillion-luck', price: 12, fx: { krillionPct: 0.05 }, name: { en: 'Krillion Luck', es: 'Krillion Luck', fr: 'Krillion Luck' },
-      desc: { en: '1 in a Krillion answers go +5% deeper.', es: 'Las respuestas 1 in a Krillion van +5 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +5 % plus profond.' } },
+      desc: { en: 'One in a Krillion answers go +5% deeper.', es: 'Las respuestas One in a Krillion van +5 % más profundo.', fr: 'Les réponses One in a Krillion descendent +5 % plus profond.' } },
     { id: 'boss-bane', price: 12, fx: { bossPct: 0.15 }, name: { en: 'Boss Bane', es: 'Boss Bane', fr: 'Boss Bane' },
       desc: { en: 'Boss answers go +15% deeper.', es: 'Las respuestas de jefe van +15 % más profundo.', fr: 'Les réponses de boss descendent +15 % plus profond.' } },
     { id: 'reef-growth', price: 12, fx: { reefXpPct: 0.1 }, name: { en: 'Reef Growth', es: 'Reef Growth', fr: 'Reef Growth' },
@@ -2465,7 +2480,7 @@
     { id: 'level-breath', price: 10, fx: { levelBreathMs: 1000 }, name: { en: 'Level Breath', es: 'Level Breath', fr: 'Level Breath' },
       desc: { en: 'Timer +1 s per 10 player levels.', es: 'Tiempo +1 s por cada 10 niveles de jugador.', fr: 'Chrono +1 s par 10 niveaux de joueur.' } },
     { id: 'abyss-diver', price: 12, fx: { abyssDepthPct: 0.1 }, name: { en: 'Abyss Diver', es: 'Abyss Diver', fr: 'Abyss Diver' },
-      desc: { en: 'Answers from 3000 m go +10% deeper.', es: 'Las respuestas desde 3000 m van +10 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +10 % plus profond.' } },
+      desc: { en: 'Answers from 600 m go +10% deeper.', es: 'Las respuestas desde 600 m van +10 % más profundo.', fr: 'Les réponses depuis 600 m descendent +10 % plus profond.' } },
     { id: 'shallow-start', price: 8, fx: { commonFlat: 50 }, name: { en: 'Shallow Start', es: 'Shallow Start', fr: 'Shallow Start' },
       desc: { en: 'Common answers +50 m depth.', es: 'Respuestas comunes +50 m de profundidad.', fr: 'Réponses communes +50 m de profondeur.' } },
     { id: 'weird-sense', price: 8, fx: { weirdPct: 0.1 }, name: { en: 'Weird Sense', es: 'Weird Sense', fr: 'Weird Sense' },
@@ -2493,7 +2508,7 @@
     { id: 'rare-is-good', price: SHOP_PRICE, name: { en: 'Rare is good', es: 'Rare is good', fr: 'Rare is good' },
       desc: { en: 'Rare answers go ×1.25 deeper.', es: 'Las respuestas Rare van ×1,25 más profundo.', fr: 'Les réponses Rare descendent ×1,25 plus profond.' } },
     { id: 'once-in-a-lifetime', price: SHOP_PRICE, name: { en: 'Once in a Lifetime', es: 'Once in a Lifetime', fr: 'Once in a Lifetime' },
-      desc: { en: 'When a 1 in a Krillion answer occurs: +10000 XP, +100 coins, Faucet cooldown −2 s, +10 gems, +100 Krillibucks.', es: 'Cuando ocurre una respuesta 1 in a Krillion: +10000 XP, +100 monedas, enfriamiento del Grifo −2 s, +10 gemas, +100 Krillibucks.', fr: 'Quand une réponse 1 in a Krillion survient : +10000 XP, +100 pièces, délai du Robinet −2 s, +10 gemmes, +100 Krillibucks.' } },
+      desc: { en: 'When a One in a Krillion answer occurs: +10000 XP, +100 coins, Faucet cooldown −2 s, +10 gems, +100 Krillibucks.', es: 'Cuando ocurre una respuesta One in a Krillion: +10000 XP, +100 monedas, enfriamiento del Grifo −2 s, +10 gemas, +100 Krillibucks.', fr: 'Quand une réponse One in a Krillion survient : +10000 XP, +100 pièces, délai du Robinet −2 s, +10 gemmes, +100 Krillibucks.' } },
     { id: 'detailed-ocean', price: SHOP_PRICE, name: { en: 'Detailed Ocean', es: 'Detailed Ocean', fr: 'Detailed Ocean' },
       desc: { en: 'Deeper dives reveal more scene critters.', es: 'Cuanto más profundo, más criaturas de la escena se ven.', fr: 'Plus la plongée est profonde, plus de créatures de la scène apparaissent.' } },
     { id: 'gem-collector', price: 8, name: { en: 'Gem Collector', es: 'Coleccionista de gemas', fr: 'Collectionneur de gemmes' },
@@ -2501,7 +2516,7 @@
     { id: 'lucky-fin', price: 10, name: { en: 'Lucky Fin', es: 'Aleta afortunada', fr: 'Nageoire chanceuse' },
       desc: { en: 'Crit chance +1%.', es: 'Probabilidad de crítico +1 %.', fr: 'Chances de critique +1 %.' } },
     { id: 'deep-diver', price: 12, name: { en: 'Deep Diver', es: 'Buceador profundo', fr: 'Plongeur profond' },
-      desc: { en: 'Answers worth 500 m or more go +15% deeper.', es: 'Las respuestas de 500 m o más van +15 % más profundo.', fr: 'Les réponses de 500 m ou plus descendent 15 % plus profond.' } },
+      desc: { en: 'Answers worth 150 m or more go +15% deeper.', es: 'Las respuestas de 150 m o más van +15 % más profundo.', fr: 'Les réponses de 150 m ou plus descendent 15 % plus profond.' } },
     { id: 'steady-breath', price: 15, name: { en: 'Steady Breath', es: 'Respiración firme', fr: 'Souffle régulier' },
       desc: { en: 'Each correct answer adds +0.5 s to the timer, with the bonus capped at the dive’s base timer + bonuses.', es: 'Cada respuesta correcta suma +0,5 s al tiempo, con la bonificación limitada al tiempo base de la inmersión + bonificaciones.', fr: 'Chaque réponse correcte ajoute +0,5 s au chrono, avec le bonus plafonné au temps de base de la plongée + bonus.' } },
     { id: 'quick-fin', price: 12, name: { en: 'Quick Fin', es: 'Aleta Rápida', fr: 'Nageoire Vive' },
@@ -2523,9 +2538,9 @@
     { id: 'boss-barracuda', price: 12, rarity: 'rare', fx: { bossPct: 0.2 }, name: { en: 'Boss Barracuda', es: 'Boss Barracuda', fr: 'Boss Barracuda' },
       desc: { en: 'Boss answers go +20% deeper.', es: 'Las respuestas de jefe van +20 % más profundo.', fr: 'Les réponses de boss descendent +20 % plus profond.' } },
     { id: 'abyss-angler', price: 12, rarity: 'rare', fx: { abyssDepthPct: 0.18 }, name: { en: 'Abyss Angler', es: 'Abyss Angler', fr: 'Abyss Angler' },
-      desc: { en: 'Answers from 3000 m go +18% deeper.', es: 'Las respuestas desde 3000 m van +18 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +18 % plus profond.' } },
+      desc: { en: 'Answers from 600 m go +18% deeper.', es: 'Las respuestas desde 600 m van +18 % más profundo.', fr: 'Les réponses depuis 600 m descendent +18 % plus profond.' } },
     { id: 'krillion-kraken', price: 20, rarity: 'legendary', fx: { krillionPct: 0.12 }, name: { en: 'Krillion Kraken', es: 'Krillion Kraken', fr: 'Krillion Kraken' },
-      desc: { en: '1 in a Krillion answers go +12% deeper.', es: 'Las respuestas 1 in a Krillion van +12 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +12 % plus profond.' } },
+      desc: { en: 'One in a Krillion answers go +12% deeper.', es: 'Las respuestas One in a Krillion van +12 % más profundo.', fr: 'Les réponses One in a Krillion descendent +12 % plus profond.' } },
     { id: 'rare-ray', price: 10, rarity: 'uncommon', fx: { rarePct: 0.12 }, name: { en: 'Rare Ray', es: 'Rare Ray', fr: 'Rare Ray' },
       desc: { en: 'Rare+ answers go +12% deeper.', es: 'Las respuestas raras o mejores van +12 % más profundo.', fr: 'Les réponses rares ou mieux descendent +12 % plus profond.' } },
     { id: 'weird-worm', price: 5, rarity: 'common', fx: { weirdPct: 0.15 }, name: { en: 'Weird Worm', es: 'Weird Worm', fr: 'Weird Worm' },
@@ -2589,11 +2604,11 @@
     { id: 'streak-star', price: 10, rarity: 'uncommon', fx: { streakPct: 0.08 }, name: { en: 'Streak Star', es: 'Streak Star', fr: 'Streak Star' },
       desc: { en: 'Streak depth +8%.', es: 'Profundidad de racha +8 %.', fr: 'Profondeur de série +8 %.' } },
     { id: 'abyss-viper', price: 12, rarity: 'rare', fx: { abyssDepthPct: 0.12 }, name: { en: 'Abyss Viper', es: 'Abyss Viper', fr: 'Abyss Viper' },
-      desc: { en: 'Answers from 3000 m go +12% deeper.', es: 'Las respuestas desde 3000 m van +12 % más profundo.', fr: 'Les réponses depuis 3000 m descendent +12 % plus profond.' } },
+      desc: { en: 'Answers from 600 m go +12% deeper.', es: 'Las respuestas desde 600 m van +12 % más profundo.', fr: 'Les réponses depuis 600 m descendent +12 % plus profond.' } },
     { id: 'rare-eel', price: 12, rarity: 'rare', fx: { rarePct: 0.08 }, name: { en: 'Rare Eel', es: 'Rare Eel', fr: 'Rare Eel' },
       desc: { en: 'Rare+ answers go +8% deeper.', es: 'Las respuestas raras o mejores van +8 % más profundo.', fr: 'Les réponses rares ou mieux descendent +8 % plus profond.' } },
     { id: 'krillion-lobster', price: 12, rarity: 'rare', fx: { krillionPct: 0.06 }, name: { en: 'Krillion Lobster', es: 'Krillion Lobster', fr: 'Krillion Lobster' },
-      desc: { en: '1 in a Krillion answers go +6% deeper.', es: 'Las respuestas 1 in a Krillion van +6 % más profundo.', fr: 'Les réponses 1 in a Krillion descendent +6 % plus profond.' } },
+      desc: { en: 'One in a Krillion answers go +6% deeper.', es: 'Las respuestas One in a Krillion van +6 % más profundo.', fr: 'Les réponses One in a Krillion descendent +6 % plus profond.' } },
     { id: 'weird-octopus', price: 10, rarity: 'uncommon', fx: { weirdPct: 0.1 }, name: { en: 'Weird Octopus', es: 'Weird Octopus', fr: 'Weird Octopus' },
       desc: { en: 'Unlisted answers +10% depth.', es: 'Respuestas no listadas +10 % de profundidad.', fr: 'Réponses non listées +10 % de profondeur.' } },
     { id: 'crit-ray', price: 10, rarity: 'uncommon', fx: { critMultAdd: 0.2 }, name: { en: 'Crit Ray', es: 'Crit Ray', fr: 'Crit Ray' },
@@ -3115,7 +3130,7 @@
         answerRarity: found, promptRarity: prompt.rarity, timedOut: timedOut,
         weird: weird !== null, weirdScore: weird ? weird.score : 0,
         weirdBand: weird ? weird.band : null, listed: found !== null,
-        depth: depth, crit: crit, ballast: 1, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, bucksBalance: state.bucks, answer: typed,
+        depth: depth, crit: crit, ballast: 1, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, interest: 0, bucksBalance: state.bucks, answer: typed,
         promptId: promptId, reason: null, state: state
       };
     }
@@ -3188,7 +3203,7 @@
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
     if (jokers.includes('rare-is-good') && paidRarity === 'rare') depthMult *= 1.25;
-    if (jokers.includes('deep-diver') && baseDepth >= 500) depthMult *= 1.15;
+    if (jokers.includes('deep-diver') && baseDepth >= 150) depthMult *= 1.15;
     if (vouchers.includes('rank-deep')) depthMult *= rankMult;
     if (boss) depthMult *= 2;
     if (oldmapActive && paidRarity) depthMult *= 2;
@@ -3197,7 +3212,7 @@
     if (fx.rarePct && (rewardRarity === 'rare' || rewardRarity === 'legendary' || rewardRarity === 'krillion')) depthMult *= 1 + Number(fx.rarePct);
     if (fx.krillionPct && rewardRarity === 'krillion') depthMult *= 1 + Number(fx.krillionPct);
     if (fx.bossPct && boss) depthMult *= 1 + Number(fx.bossPct);
-    if (fx.abyssDepthPct && baseDepth >= 3000) depthMult *= 1 + Number(fx.abyssDepthPct);
+    if (fx.abyssDepthPct && baseDepth >= 600) depthMult *= 1 + Number(fx.abyssDepthPct);
     if (fx.streakPct && streakAfter > 0) depthMult *= 1 + Number(fx.streakPct);
     const critMult = (vouchers.includes('critical-current') ? 1.6 : 1.4) + (Number(fx.critMultAdd) || 0);
     /* Krilli Bucks are ballast: every buck on hand lightens the Krillion by
@@ -3216,6 +3231,13 @@
       upDownXp = upDownDepth;
       depth += upDownDepth;
     }
+    /* Ten metres per point and 7 prompts make 7,000 m the Classic ceiling;
+       bonuses can push an answer deep, never past the ruler. */
+    if (state.mode === 'classic' && depth > MAX_DEPTH) depth = MAX_DEPTH;
+    /* Dive interest is paid on the sink itself: 1/10,000 of the Krilli Bucks
+       held before this answer's payments, round 2, no cap, no minimum.  A
+       wrong or timed-out answer sinks 0 m and pays none. */
+    const interest = paidRarity !== null && depth > 0 ? interestFor(state.bucks) : 0;
     let zap = false, zapXp = 0, zapKp = 0;
     if (setId === 'eeleckriking' && paidRarity !== null && (hashDate('eeleckriking|' + today + '|' + promptId + '|' + typed) % EELEK_RATE) === 0) {
       zap = true; zapXp = EELEK_XP; zapKp = EELEK_KP;
@@ -3276,15 +3298,17 @@
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
+    nextRec.interest = interest;
     if (typed) nextRec.text = typed.slice(0, 200);
     if (event) nextRec.event = { type: event.type };
     next.answered[promptId] = nextRec;
     if (validPromptList(next.order, true)) next.seen = markSeenList(next.seen, [promptId]);
-    let totalXp = 0, correct = 0, krillion = 0, best = 0, depthSum = 0, answers = 0;
+    let totalXp = 0, correct = 0, krillion = 0, best = 0, depthSum = 0, answers = 0, diveInterest = 0;
     for (const id of Object.keys(next.answered)) {
       const rec = next.answered[id];
       answers += 1;
       totalXp += rec.xp;
+      diveInterest += Number(rec.interest) || 0;
       if (rec.correct !== true) continue;
       correct += 1;
       if (rec.rarity === 'krillion') krillion += 1;
@@ -3292,10 +3316,12 @@
       depthSum += rec.depth;
     }
     /* Cumulative depth (all modes except legacy saves): every paid answer
-       adds its metres to the dive total.  Rewards tied to depth are capped at
-       the 8000 m ruler ceiling so a 40-prompt dive cannot explode them. */
+       adds its metres to the dive total.  Classic cannot pass 7,000 m;
+       rewards tied to depth are capped at the ruler ceiling. */
     if (state.mode && state.mode !== 'legacy') best = depthSum;
+    if (state.mode === 'classic' && best > MAX_DEPTH) best = MAX_DEPTH;
     const rewardDepth = Math.min(best, MAX_DEPTH);
+    const diveInterestTotal = round2(diveInterest);
     /* Reefs Are Good: count each distinct jellyfish depth newly passed by
        this dive's best depth, once per critter depth, capped at +100%. */
     let reefPassed = 0;
@@ -3366,25 +3392,24 @@
       patch.lifetime.gems = state.gems + onceGems;
       patch.lifetime.earned = state.lifetime.earned + onceGems;
     }
-    /* Krilli Bucks are paid once, when the daily dive closes: one for every
-       full 200 m of the deepest answer, plus interest on the wallet held
-       before this payout (1 per full 10, capped at 5).  A critical answer
-       already deepened the best, so its ×1.4 depth counts here too. */
+    /* Depth bucks are paid once, when the daily dive closes: one for every
+       full 200 m of the deepest answer.  Dive interest is different: it was
+       already paid into the wallet on each accepted sink, so it is added to
+       the running balance here but never paid a second time at the end. */
     const baseBucks = bucksForDepth(best);
-    const interest = interestFor(state.bucks);
-    const walletMid = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks);
+    const walletMid = round2(state.bucks + interest + treaoceanBucks + onceBucks + speedBucks);
     const gillsDiv = Number(fx.gillsDiv) === 4 ? 4 : 5;
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / gillsDiv) + Math.floor(Number(fx.gillsFlat) || 0) : 0;
     const dividendM = Number(fx.dividendDiv) === 400 ? 400 : 500;
     const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(rewardDepth / dividendM) : 0;
     const flatBucks = Math.max(0, Number(fx.baseBucks) || 0);
-    const payout = finished ? round2(baseBucks + interest + gills + bucksDividend + flatBucks) : 0;
+    const payout = finished ? round2(baseBucks + gills + bucksDividend + flatBucks) : 0;
     const bonusDateToday = finished && state.bonusDate !== today;
     const bonusBucks = bonusDateToday ? round2(payout * (1 + (Number(fx.dailyBonusPct) || 0))) : 0;
     const totalPayout = payout + bonusBucks;
     const totalBucks = round2(walletMid + eventBucks + totalPayout);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || interest > 0) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
@@ -3409,7 +3434,7 @@
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks), bucksBase: baseBucks, bucksInterest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + interest), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
       speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: timerBaseMs,
       oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,
       pearly: pearly, pearlyMult: pearlyMult, pearlyState: pearlyNext,
@@ -3588,7 +3613,7 @@
     rankMultFor: rankMultFor, critPctFor: critPctFor, shopMilestones: shopMilestones, shopOffersFor: shopOffersFor,
     buyVoucher: buyVoucher, buyJoker: buyJoker, sellJoker: sellJoker, continueShop: continueShop, rerollShop: rerollShop, setMode: setMode,
     shopItemName: shopItemName, shopItemDesc: shopItemDesc,
-    CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, MAX_INTEREST: MAX_INTEREST,
+    CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, INTEREST_DIVISOR: INTEREST_DIVISOR, MAX_DEPTH: MAX_DEPTH,
     bucksForDepth: bucksForDepth, interestFor: interestFor,
     DEPTH_BONUS_PER_METRE: DEPTH_BONUS_PER_METRE, GEM_PER_METRE: GEM_PER_METRE,
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,

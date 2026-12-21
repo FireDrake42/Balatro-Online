@@ -1250,7 +1250,7 @@
       info = faucetView(draft, now, settings);
     } catch (error) { return claimFailure(/overflow/i.test(error.message) ? 'overflow' : 'invalid-profile', error.message); }
     if (!info.unlocked) return claimFailure('locked', 'The virtual coin faucet unlocks at player level 25.');
-    if (!record(options) || options.passedCaptcha !== true || draft.level < 56 && options.passedQuiz !== true) return claimFailure('validation-failed', draft.level >= 56 ? 'The local CAPTCHA must be answered correctly.' : 'Both the local challenge and the Balatro question must be answered correctly.');
+    if (!record(options) || options.passedCaptcha !== true) return claimFailure('validation-failed', 'The local CAPTCHA must be answered correctly.');
     if (info.clockRollback) return claimFailure('clock-rollback', 'The daily clock is earlier than the last saved faucet day.');
     if (!info.ready) return Object.assign(claimFailure('cooldown', 'The faucet cooldown has not finished.'), {remainingMs: info.remainingMs, nextClaimAt: info.nextClaimAt});
     // Ocean claim law. The two rolls are drawn only for a genuine accepted claim
