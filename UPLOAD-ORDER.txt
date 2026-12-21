@@ -1,13 +1,47 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. game-speed-presentation.js
- 2. i18n-en-US.js
- 3. i18n-es.js
- 4. i18n-fr.js
- 5. krillion-ocean-ui.js
- 6. krillion-ocean.js
- 7. table-app-r172.js
- 8. version.json
- 9. index.html   <-- LAST, ALWAYS
+ 1. style-r168.css
+ 2. achievement-xp.js
+ 3. audio.js
+ 4. cloud-save-r172.js
+ 5. compound-interest-controller-v1.js
+ 6. compound-interest-policy-v1.js
+ 7. compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js
+ 8. compound-interest-receipt-v1.js
+ 9. engine.js
+10. i18n-en-US.js
+11. i18n-es.js
+12. i18n-fr.js
+13. krillion-ocean-ui.js
+14. krillion-ocean.js
+15. levels-ui-r172.js
+16. motion-r172.js
+17. native-profile-host-r172.js
+18. progression.js
+19. stats.js
+20. table-app-r172.js
+21. table-audio-r156.js
+22. tutorial-native-model.js
+23. xp-cost-policy.js
+24. yanma-anorith-native.js
+25. yanma-anorith.js
+26. combo-lab.html
+27. manual-recovery.html
+28. originalgames/circuit-weaver.html
+29. originalgames/crystal-catch.html
+30. originalgames/dodge-slimes.html
+31. originalgames/dragon-drill.html
+32. originalgames/emerald-clicker.html
+33. originalgames/honey-hop.html
+34. originalgames/idle-dice.html
+35. originalgames/lantern-guard.html
+36. originalgames/money-idle-maker.html
+37. originalgames/mossbound-critters.html
+38. originalgames/prism-stack.html
+39. originalgames/rocket-hit.html
+40. originalgames/snake.html
+41. originalgames/star-harbor.html
+42. version.json
+43. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

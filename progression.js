@@ -27,6 +27,152 @@
   function put(object, key, value) {
     Object.defineProperty(object, key, {value: value, enumerable: true, writable: true, configurable: true});
   }
+  // v19-49-hotfix1: bounded ledgers. Foldable receipt ids and old run cursors
+  // are kept as compact 64-bit hash proofs instead of repeated strings. Explicit
+  // entries always win and remain the recent window; all lookups stay exact.
+  var FOLD_RECENT = 64;
+  function foldHash(value) {
+    var a = 2166136261 >>> 0, b = 2246822507 >>> 0;
+    for (var i = 0; i < value.length; i++) {
+      var c = value.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619) >>> 0;
+      b = Math.imul(b ^ c, 2246822519) >>> 0;
+    }
+    var pad = function (n) { var t = (n >>> 0).toString(36); return '0000000'.slice(t.length) + t; };
+    return pad(a) + pad(b);
+  }
+  function foldableReceipt(id) {
+    return id.indexOf('rank-round:') === 0 || id.indexOf('krillion-dive:') === 0 ||
+      id.indexOf('emerald-poker:') === 0 || id.indexOf('emerald-highlow:') === 0;
+  }
+  function foldHas(fold, hash) {
+    return typeof fold === 'string' && fold.length > 0 && (fold + '|').indexOf('|' + hash + '|') !== -1;
+  }
+  function parseHashFold(value, label) {
+    if (value === undefined) return [];
+    if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14})+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
+    if (value === '') return [];
+    return value.slice(1).split('|');
+  }
+  function parseCursorFold(value, label) {
+    if (value === undefined) return {};
+    if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14}:(?:0|[1-9][0-9]*))+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
+    var out = {};
+    if (value === '') return out;
+    value.slice(1).split('|').forEach(function (part) {
+      var at = part.indexOf(':'), n = Number(part.slice(at + 1));
+      if (!integer(n, 0, MAX_SAFE)) throw new RangeError('Invalid saved ' + label + ' fold.');
+      out[part.slice(0, at)] = n;
+    });
+    return out;
+  }
+  function formatHashFold(hashes) {
+    var list = Object.keys(hashes).sort();
+    return list.length ? '|' + list.join('|') : null;
+  }
+  function formatCursorFold(map) {
+    var list = Object.keys(map).sort();
+    if (!list.length) return null;
+    return '|' + list.map(function (h) { return h + ':' + map[h]; }).join('|');
+  }
+  function cursorValue(p, id) {
+    if (p && record(p.cursors) && own(p.cursors, id)) return p.cursors[id];
+    if (p && typeof p.cursorsFold === 'string' && p.cursorsFold) {
+      var map = parseCursorFold(p.cursorsFold, 'run cursor');
+      var h = foldHash(id);
+      if (own(map, h)) return map[h];
+    }
+    return undefined;
+  }
+  function receiptHas(p, id) {
+    if (p && record(p.receipts) && p.receipts[id] === true) return true;
+    return !!(p && foldHas(p.receiptsFold, foldHash(id)));
+  }
+  function setCursor(p, id, value) {
+    if (!record(p.cursors)) p.cursors = {};
+    put(p.cursors, id, value);
+    if (typeof p.cursorsFold === 'string' && p.cursorsFold) {
+      var map = parseCursorFold(p.cursorsFold, 'run cursor');
+      delete map[foldHash(id)];
+      var formatted = formatCursorFold(map);
+      if (formatted) p.cursorsFold = formatted; else delete p.cursorsFold;
+    }
+  }
+  function preservedCursorIds(p) {
+    var keep = {};
+    if (p && record(p.capProgress) && record(p.capProgress.runs)) Object.keys(p.capProgress.runs).forEach(function (id) { keep[id] = true; });
+    var typed = p && record(p.xpDiscountSavings) ? p.xpDiscountSavings : null;
+    if (typed) {
+      var addId = function (id) {
+        var m = typeof id === 'string' ? /^balatro:(.+):([1-9][0-9]*)$/.exec(id) : null;
+        if (m) keep[m[1]] = true;
+      };
+      if (typed.activation && typed.activation.kind === 'balatro') addId(typed.activation.id);
+      if (typed.player && Array.isArray(typed.player.transitions)) typed.player.transitions.forEach(function (row) {
+        if (row && own(row, 'stakeXp10') && row.source && row.source.kind === 'balatro') addId(row.source.id);
+      });
+    }
+    return keep;
+  }
+  function compactFold(p) {
+    // Reinsert fold fields in one fixed order so normalize is byte-idempotent.
+    // Capture all four inputs before deleting anything.
+    var explicit = {}, fold = {}, foldList = parseHashFold(p.receiptsFold, 'XP receipt');
+    var raw = record(p.receipts) ? p.receipts : {};
+    var cur = {}, cmap = {}, cf = parseCursorFold(p.cursorsFold, 'run cursor');
+    var rawCur = record(p.cursors) ? p.cursors : {};
+    delete p.receipts; delete p.receiptsFold; delete p.cursors; delete p.cursorsFold;
+    // Receipts: preserve recent foldable entries and every non-foldable proof.
+    foldList.forEach(function (h) { fold[h] = true; });
+    var foldable = Object.keys(raw).filter(function (id) { return foldableReceipt(id) && raw[id] === true; });
+    var keepRecent = {};
+    foldable.slice(Math.max(0, foldable.length - FOLD_RECENT)).forEach(function (id) { keepRecent[id] = true; });
+    Object.keys(raw).forEach(function (id) {
+      if (raw[id] !== true) return;
+      if (!foldableReceipt(id)) { put(explicit, id, true); delete fold[foldHash(id)]; }
+    });
+    foldable.forEach(function (id) {
+      if (keepRecent[id]) { put(explicit, id, true); delete fold[foldHash(id)]; }
+      else fold[foldHash(id)] = true;
+    });
+    var rf = formatHashFold(fold);
+    if (Object.keys(explicit).length) p.receipts = explicit; else delete p.receipts;
+    if (rf) p.receiptsFold = rf; else delete p.receiptsFold;
+    // Cursors: preserve protected ids; keep recent 64 others explicit.
+    Object.keys(cf).forEach(function (h) { cmap[h] = cf[h]; });
+    var keep = preservedCursorIds(p);
+    var cursorIds = Object.keys(rawCur).filter(function (id) { return identifier(id) && integer(rawCur[id], 0, MAX_SAFE); });
+    var free = cursorIds.filter(function (id) { return !keep[id]; });
+    var keepCur = {};
+    free.slice(Math.max(0, free.length - FOLD_RECENT)).forEach(function (id) { keepCur[id] = true; });
+    cursorIds.forEach(function (id) {
+      if (keep[id]) { put(cur, id, rawCur[id]); delete cmap[foldHash(id)]; }
+    });
+    free.forEach(function (id) {
+      if (keepCur[id]) { put(cur, id, rawCur[id]); delete cmap[foldHash(id)]; }
+      else cmap[foldHash(id)] = rawCur[id];
+    });
+    p.cursors = cur;
+    var cfs = formatCursorFold(cmap);
+    if (cfs) p.cursorsFold = cfs; else delete p.cursorsFold;
+  }
+  // Cost policy activation can append xpDiscountSavings after capProgress when
+  // an earlier zero-XP commit already created capProgress. Normalization assigns
+  // the policy first, so keep the live and normalized JSON key order identical.
+  function canonicalCostOrder(p) {
+    if (!own(p, 'xpDiscountSavings') || !own(p, 'capProgress')) return;
+    var discount = p.xpDiscountSavings, cap = p.capProgress;
+    var keys = Object.keys(p), ordered = {};
+    keys.forEach(function (key) {
+      if (key === 'xpDiscountSavings') return;
+      if (key === 'capProgress') {
+        put(ordered, 'xpDiscountSavings', discount);
+        put(ordered, 'capProgress', cap);
+      } else put(ordered, key, p[key]);
+    });
+    keys.forEach(function (key) { delete p[key]; });
+    Object.keys(ordered).forEach(function (key) { put(p, key, ordered[key]); });
+  }
   function validLevel(level) {
     if (!integer(level, 1, MAX_PLAYER_LEVEL)) throw new RangeError('Player level must be an integer from 1 to 100.');
     return level;
@@ -283,7 +429,7 @@
       var entry = source.runs[id];
       capDataKeys(entry, ['ante', 'nextBlind', 'seq']);
       if (!identifier(id) || !integer(entry.ante, 0, MAX_SAFE) || !integer(entry.nextBlind, 1, 2) ||
-          !integer(entry.seq, entry.nextBlind, MAX_SAFE) || !own(p.cursors, id) || entry.seq > p.cursors[id]) {
+          !integer(entry.seq, entry.nextBlind, MAX_SAFE) || cursorValue(p, id) === undefined || entry.seq > cursorValue(p, id)) {
         throw new RangeError('Invalid saved whole-Ante Blind proof or cursor.');
       }
       put(runs, id, {ante: entry.ante, nextBlind: entry.nextBlind, seq: entry.seq});
@@ -448,6 +594,7 @@
     if (record(existing.cursors)) Object.keys(existing.cursors).forEach(function (id) {
       if (identifier(id) && integer(existing.cursors[id], 0, MAX_SAFE)) put(p.cursors, id, existing.cursors[id]);
     });
+    if (own(existing, 'cursorsFold')) { parseCursorFold(existing.cursorsFold, 'run cursor'); p.cursorsFold = existing.cursorsFold; }
     // Absence is an optional legacy state, not historic completion evidence.
     if (own(existing, 'capProgress')) {
       var capDescriptor = Object.getOwnPropertyDescriptor(existing, 'capProgress');
@@ -461,6 +608,7 @@
       });
       if (Object.keys(receipts).length) p.receipts = receipts;
     }
+    if (own(existing, 'receiptsFold')) { parseHashFold(existing.receiptsFold, 'XP receipt'); p.receiptsFold = existing.receiptsFold; }
     if (record(existing.faucet)) {
       var f = existing.faucet;
       if (integer(f.level, 1, MAX_FAUCET_LEVEL)) p.faucet.level = f.level;
@@ -527,6 +675,8 @@
       if (!Number.isFinite(minimumTotal)) throw new RangeError('XP total overflow during profile normalization.');
       p.totalXp = Math.max(p.totalXp, minimumTotal);
     }
+    compactFold(p);
+    canonicalCostOrder(p);
     return p;
   }
   function normalize(existing, config) { return normalizeWithCosts(existing, playerCosts(config)); }
@@ -544,8 +694,18 @@
     // Persist the zero-credit migration marker on a real model mutation, not a
     // read. Future Boss totals can then never re-activate the old cap policy.
     draft.capProgress = {version: 1, cap: MAX_PLAYER_LEVEL, clears: 0, runs: {}};
+    compactFold(draft);
+    canonicalCostOrder(draft);
     // Retain unrelated extension data; replace the model's nested data with clean copies.
-    Object.keys(draft).forEach(function (key) { put(target, key, draft[key]); });
+    // Reinsert model-owned keys in draft order. defineProperty on an existing key
+    // does not move it, and a raw legacy object can therefore keep a different
+    // JSON key order from the canonical normalized image even with equal values.
+    var draftKeys = Object.keys(draft);
+    draftKeys.forEach(function (key) { if (own(target, key)) delete target[key]; });
+    draftKeys.forEach(function (key) { put(target, key, draft[key]); });
+    if (!own(draft, 'receipts') && own(target, 'receipts')) delete target.receipts;
+    if (!own(draft, 'receiptsFold') && own(target, 'receiptsFold')) delete target.receiptsFold;
+    if (!own(draft, 'cursorsFold') && own(target, 'cursorsFold')) delete target.cursorsFold;
   }
   function percentText(percent) { return String(Number(percent.toFixed(2))) + '%'; }
   function view(p, table) {
@@ -671,7 +831,7 @@
     if (eventId !== undefined && !identifier(eventId)) throw new TypeError('XP event ID must be a non-empty string.');
     var table = playerCosts(config), fromLevel = savedLevel(p);
     // Eligibility is checked on the actual saved receipt BEFORE any cost activation.
-    var duplicate = eventId !== undefined && p.receipts && own(p.receipts, eventId);
+    var duplicate = eventId !== undefined && receiptHas(p, eventId);
     var draft = duplicate ? normalizeWithCosts(p, table) : prepareAward(p, table, baseXp, eventId);
     if (duplicate) {
       // A newly confirmed cost can release old XP, never re-award this receipt.
@@ -689,7 +849,7 @@
       var activation=draft.xpDiscountSavings.activation;
       if (!/^compound-interest:[1-9][0-9]*$/.test(activation.id)||!Number.isSafeInteger(Number(activation.id.slice(18)))) throw new Error('Compound Interest cost activation needs its native payment ordinal.');
       if (!draft.receipts) draft.receipts={};
-      if (own(draft.receipts,activation.id)) throw new Error('Compound Interest cost activation ordinal already used.');
+      if (receiptHas(draft,activation.id)) throw new Error('Compound Interest cost activation ordinal already used.');
       put(draft.receipts,activation.id,true);
     }
     if (eventId !== undefined) {
@@ -764,7 +924,7 @@
     var table = playerCosts(config), fromLevel = savedLevel(p), originalCostContext = table.costContext;
     var draft = normalizeWithCosts(p, table, !!originalCostContext);
     var active = openRunFaucetDay(draft.faucet, now);
-    var cursor = own(draft.cursors, runId) ? draft.cursors[runId] : 0;
+    var cursor = cursorValue(draft, runId); if (cursor === undefined) cursor = 0;
     var earned = 0, baseXp = 0, processed = 0, duplicates = 0, qualifiedRunsAdded = 0, capClearsAdded = 0;
     ordered.forEach(function (event) {
       if (event.seq <= cursor) {
@@ -800,9 +960,9 @@
       cursor = event.seq; processed++;
       // Still only a local draft: the next actual event must see this accepted
       // native cursor, including a just-admitted ALL3 activation, before replay.
-      if (originalCostContext) put(draft.cursors, runId, cursor);
+      if (originalCostContext) setCursor(draft, runId, cursor);
     });
-    if (processed) put(draft.cursors, runId, cursor);
+    if (processed) setCursor(draft, runId, cursor);
     if (!processed && !record(draft.xpDiscountSavings)) settleXp(draft, table);
     // Even an empty/replayed batch can settle a newly configured cost, without
     // moving the cursor or replaying any XP/counter award.
@@ -2344,7 +2504,7 @@
     });
   })();
 
-  return {validateFaucetSkill:validateFaucetSkill,faucetSkillInfo:faucetSkillInfo,grantFaucetSkill:grantFaucetSkill,MAX_PLAYER_LEVEL: MAX_PLAYER_LEVEL, MAX_FAUCET_LEVEL: MAX_FAUCET_LEVEL, CAP_THRESHOLDS: CAP_THRESHOLDS,
+  return {foldHash:foldHash,hasReceipt:receiptHas,cursorValue:cursorValue,validateFaucetSkill:validateFaucetSkill,faucetSkillInfo:faucetSkillInfo,grantFaucetSkill:grantFaucetSkill,MAX_PLAYER_LEVEL: MAX_PLAYER_LEVEL, MAX_FAUCET_LEVEL: MAX_FAUCET_LEVEL, CAP_THRESHOLDS: CAP_THRESHOLDS,
     create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, deckXpMultiplier:deckXpMultiplier, modeXpMultiplier:modeXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
     applyEvents: applyEvents, setGateMode: setGateMode, progress: progress, format: format, applyCooldownPotion: applyCooldownPotion,
     readLevelInterest: readLevelInterest, selectLevelInterest: selectLevelInterest, isInterestChoiceLevel: isInterestChoiceLevel, reverseShaveUnits: reverseShaveUnits, reverseRateUnits: reverseRateUnits,

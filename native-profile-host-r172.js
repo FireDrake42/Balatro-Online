@@ -11,13 +11,25 @@
  // Exact pre-existing app95 cost configuration, shared without a second rule fork.
  const PLAYER_XP_CONFIG=Object.freeze({level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,costOverrides:Object.freeze({35:25000,36:27500,37:30000,38:33000,39:36000,40:45000,41:50000,42:55000,43:60000,44:65000,45:70000,46:80000,47:90000,48:95000,49:100000})});
  const KEYS=M.NFT?.KEYS||[],PROFILE=KEYS[0],RUN=KEYS[1],SETTINGS=KEYS[2];
- function mirror(profile,run,at){const next=mirrorBase(profile,run,at);if(next!==null){if(profile.emerald?.version===4)next._emeraldProfile=emeraldNativeProgress.copy(profile.emerald);if(own(profile,'yanmaAnorith')){check(next._potionProfile,'native potion mirror required');next._potionProfile.yanmaAnorith=copy(profile.yanmaAnorith);}else if(next._potionProfile)delete next._potionProfile.yanmaAnorith;if(own(profile,'faucetChatAuthority'))next.faucetChatAuthority=copy(profile.faucetChatAuthority);else delete next.faucetChatAuthority;}return next;}
- function mirrorBase(profile,run,at){if(run===null)return null;const next=copy(run);check(!M.BO.isLabMarked(next),'Lab/practice is not an earning source');
+ function mirror(profile,run,at){const next=mirrorBase(profile,run,at);if(next!==null){if(profile.emerald?.version===4)next._emeraldProfile=emeraldNativeProgress.copy(profile.emerald);if(own(profile,'faucetChatAuthority'))next.faucetChatAuthority=copy(profile.faucetChatAuthority);else delete next.faucetChatAuthority;}return next;}
+ function mirrorBase(profile,run,at){if(run===null)return null;const next=copy(run);delete next._potionProfile;check(!M.BO.isLabMarked(next),'Lab/practice is not an earning source');
   M.CS.bindRankRewards(profile,next,true);
   if(next.playerLevel!==profile.progression.level)M.BO.setPlayerLevel(next,profile.progression.level);
-   if(own(profile,'potions')){if(profile.progression.level>=12||own(next,'potions'))M.BO.setPotionState(next,profile.potions,at);next._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};for(const k of ['passiveXp','expInterest','achievementXp','compoundInterest'])if(own(profile,k))next._potionProfile[k]=copy(profile[k]);}
-  else check(!own(next,'potions')&&!own(next,'_potionProfile'),'RUN Potion mirror is missing its whole PROFILE source');return next;
+   if(own(profile,'potions')){if(profile.progression.level>=12||own(next,'potions'))M.BO.setPotionState(next,profile.potions,at);}
+  else check(!own(next,'potions'),'RUN Potion state is missing its whole PROFILE source');return next;
  }
+  function foldHash(v){let a=2166136261>>>0,b=2246822507>>>0;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b^c,2246822519)>>>0;}const pad=n=>{const t=(n>>>0).toString(36);return '0000000'.slice(t.length)+t};return pad(a)+pad(b)}
+  function hasProgReceipt(p,id){if(p&&p.receipts&&p.receipts[id]===true)return true;const f=p&&p.receiptsFold;return typeof f==='string'&&f.length>0&&(f+'|').indexOf('|'+foldHash(id)+'|')!==-1}
+  function canonProfile(p){
+   if(!p||typeof p!=='object')return p;const out=copy(p);const g=globalThis;
+   try{if(out.progression&&g.BOProgress&&typeof g.BOProgress.normalize==='function')out.progression=g.BOProgress.normalize(out.progression,{...PLAYER_XP_CONFIG,levelInterestPolicy:2});}catch(_){}
+   try{if(out.passiveXp&&g.BOPassiveXP&&typeof g.BOPassiveXP.normalize==='function')out.passiveXp=g.BOPassiveXP.normalize(out.passiveXp);}catch(_){}
+   try{if(out.advancedStats&&g.BOStats&&typeof g.BOStats.normalize==='function')out.advancedStats=g.BOStats.normalize(out.advancedStats);}catch(_){}
+   try{if(out.expInterest&&g.BOCompoundProof&&typeof g.BOCompoundProof.normalize==='function')out.expInterest=g.BOCompoundProof.normalize(out.expInterest);}catch(_){}
+   try{if(out.compoundInterest&&compoundModel()?.normalize)out.compoundInterest=compoundModel().normalize(out.compoundInterest);}catch(_){}
+   return out;
+  }
+  function canonRun(r){if(!r||typeof r!=='object')return r;const out=copy(r);delete out._potionProfile;return out;}
  const bankrollModel=()=>typeof module==='object'&&module.exports?require('./bankroll'):globalThis.BOBankroll;
  function assertBankrollPreserved(before,after){if(own(before,'bankroll')||own(after,'bankroll'))check(bankrollModel()?.preserves(before,after),'only the fixed Bankroll operation may change its ledger');}
  // Only the engine attached to the actual paired controller can supply a
@@ -140,12 +152,12 @@
          if(prepared.accepted===false){guard();return {...prepared,committed:false};}const proof=interestProofs.get(prepared),rankProof=rankWitnessPostimages.get(prepared),kartProof=kartPostimages.get(prepared),kartClockProof=kartCursorPostimages.get(prepared);interestProofs.delete(prepared);rankWitnessPostimages.delete(prepared);kartPostimages.delete(prepared);kartCursorPostimages.delete(prepared);const proposedRun=prepared.run===undefined?c.run:prepared.run;assertInterestTransition(c.run,proposedRun,proof);assertRankWitness(c.run,proposedRun,rankProof);assertKartTransition(c.run,proposedRun,kartProof);assertKartCursor(c.run,proposedRun,kartClockProof);const nextProfile=prepared.profile;check(nextProfile&&typeof nextProfile==='object','projector must supply its detached whole PROFILE');assertBankrollPreserved(c.profile,nextProfile);yanmaNativeHost.checkModel(c.profile,{profile:nextProfile});M.AX.assertPreserved(c.profile,nextProfile);
        const grant=rankCoinPostimages.get(prepared);rankCoinPostimages.delete(prepared);
        const nextRun=grant?.plan.evidence.mode==='backfill'?prepared.run:mirror(nextProfile,prepared.run===undefined?c.run:prepared.run,at),after={...(auxiliary?prepared.after:{}),[PROFILE]:JSON.stringify(nextProfile),[RUN]:nextRun===null?null:JSON.stringify(nextRun),[SETTINGS]:before[SETTINGS]};
-      const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
+      const rawBeforeProfile=JSON.parse(before[PROFILE]),rawAfterProfile=JSON.parse(after[PROFILE]),canonBeforeProfile=canonProfile(rawBeforeProfile),canonAfterProfile=canonProfile(rawAfterProfile),oldRank=rankBytes(rawBeforeProfile),newRank=rankPostimages.get(prepared)??oldRank;rankPostimages.delete(prepared);
        check(rankBytes(c.profile)===oldRank&&rankBytes(nextProfile)===newRank&&rankBytes(rawAfterProfile)===newRank,'only confirmed physical PLAY may advance Player Rank');
        const grantKey=rankCoins.key;
        check(same(c.profile[grantKey],rawBeforeProfile[grantKey])&&same(nextProfile[grantKey],grant?grant.plan.receipt:rawBeforeProfile[grantKey]),'only the original Rank Unlock Coin source may change its receipt');
         const compound=compoundProofs.get(prepared);compoundProofs.delete(prepared);
-        if(compound)check(same(rawAfterProfile.compoundInterest,compound.state)&&same(rawBeforeProfile.expInterest,rawAfterProfile.expInterest)&&same(c.profile.expInterest,rawAfterProfile.expInterest),'original Compound Interest result or archived receipt changed');else keepCompound(rawBeforeProfile,rawAfterProfile);
+        if(compound)check(same(rawAfterProfile.compoundInterest,compound.state)&&same(canonBeforeProfile.expInterest,canonAfterProfile.expInterest)&&same(c.profile.expInterest,canonAfterProfile.expInterest),'original Compound Interest result or archived receipt changed');else keepCompound(canonBeforeProfile,canonAfterProfile);
           assertBankrollPreserved(rawBeforeProfile,rawAfterProfile);const rawBeforeRun=JSON.parse(before[RUN]),rawAfterRun=JSON.parse(after[RUN]);assertInterestTransition(rawBeforeRun,rawAfterRun,proof);assertRankWitness(rawBeforeRun,rawAfterRun,rankProof);assertKartTransition(rawBeforeRun,rawAfterRun,kartProof);assertKartCursor(rawBeforeRun,rawAfterRun,kartClockProof);for(const key of keys)bank(key,after[key]);image(after);if(history)options.assertOwnedCI(history,nextProfile,nextRun);guard();
       if(!grant&&keys.every(k=>after[k]===before[k]))return {...prepared,profile:copy(nextProfile),run:copy(nextRun),committed:false};
        stage?.(after[RUN],activeHistory);
@@ -205,10 +217,9 @@
    // Only the main owner registers this post-load lifecycle action. There is
    // no payable generic reward command, UI gesture, timer or import callback.
    if(typeof options.registerRankBackfill==='function')options.registerRankBackfill(intent=>transact((snap,c)=>{
-    const profile=JSON.parse(c.before[PROFILE]),run=JSON.parse(c.before[RUN]),grant=planRankCoins(c,rankModel.read(profile).tier,'backfill');
+    const profile=canonProfile(JSON.parse(c.before[PROFILE])),run=canonRun(JSON.parse(c.before[RUN])),grant=planRankCoins(c,rankModel.read(profile).tier,'backfill');
     if(!grant.plan.changed)return {accepted:false};
     const prepared={profile,run};applyRankCoins(profile,prepared,grant);
-    if(run&&grant.plan.half){if(run._potionProfile)run._potionProfile.progression.coinsHalf=profile.progression.coinsHalf;else run._potionProfile={revision:profile.potions.revision,progression:copy(profile.progression)};}
     return prepared;
    },intent,false,undefined,undefined,false,true));
 
@@ -432,7 +443,7 @@
        let roundSummary;
        if(closure&&rankModel.read(candidate.profile).tier>=3){
         const receipt='rank-round:'+afterRun._uiId+':'+afterRun.round;
-        if(!own(candidate.profile.progression.receipts||{},receipt)){
+        if(!hasProgReceipt(candidate.profile.progression,receipt)){
          const cfg={...options.xpConfig(candidate.profile,c.at,'rank-round'),sourceKind:'rank-round',xpSource:'rank-round',extraRewardMultiplier:1};
          roundSummary=yanmaNativeProgression.addAwardedXp(candidate.profile.progression,10,receipt,cfg);
          check(!roundSummary.duplicate&&roundSummary.awardedXp===10,'rank round XP must be exactly +10');

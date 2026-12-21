@@ -120,6 +120,15 @@
     // image's value, not the current wallet or a recomputed rank payout.
     p[key]=next;return JSON.stringify(p);
    }
+   function slimRankProfile(p){
+    const out=copy(p),cfg={level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,costOverrides:{35:25000,36:27500,37:30000,38:33000,39:36000,40:45000,41:50000,42:55000,43:60000,44:65000,45:70000,46:80000,47:90000,48:95000,49:100000},levelInterestPolicy:2};
+    try{if(out.progression)out.progression=M.PG.normalize(out.progression,cfg);}catch(_){}
+    try{if(out.passiveXp)out.passiveXp=M.PX.normalize(out.passiveXp);}catch(_){}
+    try{if(out.advancedStats)out.advancedStats=M.ST.normalize(out.advancedStats);}catch(_){}
+    try{if(out.expInterest)out.expInterest=M.EI.normalize(out.expInterest);}catch(_){}
+    try{const CR=typeof module==='object'&&module.exports?require('./compound-interest-receipt-v1'):root.BOCompoundInterestReceipt;if(out.compoundInterest&&CR&&typeof CR.normalize==='function')out.compoundInterest=CR.normalize(out.compoundInterest);}catch(_){}
+    return out;
+   }
    function validateTransition({context,before,after,rankGrant}){
      exact(rankGrant,['mode','id','scored','at'],'Rank Unlock Coin source');
     const a=json(before[PROFILE],'Rank Unlock Coin before PROFILE'),b=json(after[PROFILE],'Rank Unlock Coin after PROFILE'),slot=nativeAuxSlot(context);
@@ -128,17 +137,18 @@
     check(b.progression.coinsHalf===a.progression.coinsHalf+expected.half,'Incorrect Rank Unlock Coin delta.');
     check(after[SETTINGS]===before[SETTINGS]&&(before[RUN]===null)===(after[RUN]===null),'Rank Unlock Coins cannot replace RUN or settings.');
     const r0=before[RUN]===null?null:json(before[RUN],'Rank Unlock Coin before RUN'),r1=after[RUN]===null?null:json(after[RUN],'Rank Unlock Coin after RUN');
-    if(expected.half&&r1)check(r1._potionProfile?.progression?.coinsHalf===b.progression.coinsHalf,'The Rank Unlock Coin native RUN mirror is incomplete.');
+    if(expected.half&&r1&&r1._potionProfile)check(r1._potionProfile.progression?.coinsHalf===b.progression.coinsHalf,'The Rank Unlock Coin native RUN mirror is incomplete.');
     if(rankGrant.mode==='backfill'){
      a[key]=expected.receipt;a.progression.coinsHalf=b.progression.coinsHalf;
-     check(equal(a,b),'Rank Unlock Coin backfill changed unrelated PROFILE data.');
-     if(r0&&expected.half){if(r0._potionProfile)r0._potionProfile.progression.coinsHalf=b.progression.coinsHalf;else r0._potionProfile={revision:a.potions.revision,progression:a.progression};}
-     check(equal(r0,r1),'Rank Unlock Coin backfill changed unrelated RUN data.');
+     check(equal(slimRankProfile(a),slimRankProfile(b)),'Rank Unlock Coin backfill changed unrelated PROFILE data.');
+     if(r0&&expected.half&&r0._potionProfile)r0._potionProfile.progression.coinsHalf=b.progression.coinsHalf;
+     const sr0=r0?copy(r0):null,sr1=r1?copy(r1):null;if(sr0)delete sr0._potionProfile;if(sr1)delete sr1._potionProfile;
+     check(equal(sr0,sr1),'Rank Unlock Coin backfill changed unrelated RUN data.');
      }else{
       check(equal(b.playerRank,playerRank.advance(a,rankGrant.scored))&&r0?.phase==='play'&&r1&&r1._uiId&&(!r0._uiId||r0._uiId===r1._uiId)&&r0.round===r1.round&&r1.stats.handsPlayed===r0.stats.handsPlayed+1,'Rank Unlock Coins need one original physical scoring promotion.');
       // PLAY can legitimately roll the Faucet day and qualify an Ante 3 run,
       // but never pays a Faucet claim. Reuse that exact native event model.
-      const PG=requireModel('PG','faucetFromRunEvents'),cursor=a.progression.cursors?.[r1._uiId]||0;
+      const PG=requireModel('PG','faucetFromRunEvents'),cursor=PG.cursorValue?PG.cursorValue(a.progression,r1._uiId):(a.progression.cursors?.[r1._uiId]||0);
       const faucet=PG.faucetFromRunEvents(a.progression.faucet,r1._uiId,cursor,r1.progressEvents,rankGrant.at);
       check(equal(ordered(faucet),ordered(b.progression.faucet)),'The Rank Unlock Coin grant must not change Faucet carry or accounting beyond the original PLAY.');
      }
@@ -194,7 +204,7 @@
   version(p,[1],'player progression');for(const key of ['xp','totalXp'])check(amount(p[key]),'Invalid player XP.');check(Number.isInteger(p.level)&&p.level>=1&&p.level<=100&&[10,20,30,35,100].includes(p.cap),'Invalid player level or cap.');
   for(const key of ['highestAnteDefeated','bossesWon'])check(count(p[key]),'Invalid progression ledger.');check(Number.isSafeInteger(p.coinsHalf)&&p.coinsHalf>=-Number.MAX_SAFE_INTEGER&&!Object.is(p.coinsHalf,-0),'Invalid progression ledger.');check([null,'single-run','cumulative'].includes(p.gateMode)&&record(p.cursors)&&Array.isArray(p.unlockedJokers)&&p.unlockedJokers.every(x=>typeof x==='string'),'Invalid progression receipts.');for(const n of Object.values(p.cursors))check(count(n),'Invalid progression cursor.');
   check(record(p.faucet)&&Number.isInteger(p.faucet.level)&&p.faucet.level>=1&&p.faucet.level<=50,'Invalid faucet state.');for(const key of ['claims','totalClaims'])check(count(p.faucet[key]),'Invalid faucet claims.');for(const key of ['nextClaimAt','lastClaimAt'])check(amount(p.faucet[key])&&p.faucet[key]<=Number.MAX_SAFE_INTEGER,'Invalid faucet timestamp.');
-  const normalized=requireModel('PG').normalize(p,{level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,legacyLevelInterest:true});fields(p,Object.keys(normalized),'progression');subset(p.faucet,normalized.faucet,'faucet');if(own(p,'receipts'))subset(p.receipts,normalized.receipts||{},'XP receipts');if(own(p,'capProgress'))subset(p.capProgress,normalized.capProgress,'whole-Ante cap progress');
+  const normalized=requireModel('PG').normalize(p,{level25Cost:27500,exponentialBase:100000,exponentialFactor:1.15,legacyLevelInterest:true});fields(p,Object.keys(normalized),'progression');subset(p.faucet,normalized.faucet,'faucet');if(own(p,'receipts')){check(record(p.receipts),'Invalid XP receipts.');const PG=requireModel('PG');for(const id of Object.keys(p.receipts))check(p.receipts[id]===true&&PG.hasReceipt(normalized,id),'Malformed XP receipts field: '+id+'.');}if(own(p,'capProgress'))subset(p.capProgress,normalized.capProgress,'whole-Ante cap progress');
  }
  function validatePassive(p){version(p,[1,2,3],'passive XP');for(const k of ['sequence','creditedTicks','totalTicks','sessionsStarted','sessionsCompleted'])check(count(p[k]),'Invalid passive XP cursor.');check(amount(p.totalXp),'Invalid passive XP total.');if(p.version===3)for(const k of ['creditedMs','totalCreditedMs'])check(count(p[k]),'Invalid passive XP elapsed time.');const n=requireModel('PX').normalize(p);if(p.version===3)subset(p,n,'passive XP');else {check(n.sequence===p.sequence&&n.totalXp===p.totalXp,'Malformed legacy passive XP.');if(p.sequence>0)check(n.startedAt===p.startedAt&&n.endsAt===p.endsAt&&n.creditedTicks===p.creditedTicks,'Malformed legacy passive session.');}}
  function hasAchievementReceipt(p){return Object.keys(p?.progression?.receipts||{}).some(id=>id.startsWith('achievement:'));}
@@ -236,7 +246,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
  if(own(p,'krillionDive'))check(requireModel('KO','validate').validate(p.krillionDive),'Invalid Krillion dive record.');
  validateProgress(p.progression);if(M.AX||own(p,'achievementXp')||hasAchievementReceipt(p))requireModel('AX','validateProfile').validateProfile(p);if(own(p,'passiveXp'))validatePassive(p.passiveXp);if(own(p,'potions')){version(p.potions,[1],'potions');requireModel('PT').normalize(p.potions);check(!p.potions.blockedReason,'Potion ledger needs attention before cloud saving.');}validateCompoundHalf(p,true,history);
   if(own(p,'economy'))requireModel('SU','normalizeEconomy').normalizeEconomy(p.economy);if(own(p,'dailyStreak')){version(p.dailyStreak,[1],'Daily Streak');requireModel('DS').normalize(p.dailyStreak);}if(own(p,'dailyTasks')){version(p.dailyTasks,[1],'Daily Tasks');requireModel('DT').normalize(p.dailyTasks);}if(own(p,'dailyChallenge')){check(record(p.dailyChallenge),'Invalid Daily Challenge history.');for(const [k,v] of Object.entries(p.dailyChallenge)){check(/^\d{4}-\d{2}-\d{2}$/.test(k)&&record(v)&&['win','loss'].includes(v.result),'Invalid Daily Challenge record.');}}if(own(p,'stockMarket'))validateMarket(p.stockMarket);
-  if(own(p,'advancedStats')){version(p.advancedStats,[1],'statistics');subset(p.advancedStats,requireModel('ST').normalize(p.advancedStats),'statistics');}
+  if(own(p,'advancedStats')){version(p.advancedStats,[1],'statistics');requireModel('ST','validateStored').validateStored(p.advancedStats);}
   if(own(p,'discovery')){check(record(p.discovery),'Invalid collection.');for(const a of Object.values(p.discovery))check(Array.isArray(a)&&a.every(x=>typeof x==='string'),'Invalid collection history.');}
  }
  function validateMarket(s){version(s,[1],'Stock Market');check(count(s.revision)&&Array.isArray(s.history)&&record(s.receipts),'Invalid Stock Market ledger.');check(!requireModel('SM').normalize(s).blockedReason,'Stock Market save needs attention.');}
@@ -491,7 +501,7 @@ if(own(p,'emeraldDarts'))check(requireModel('DN','validate').validate(p.emeraldD
   const AX=requireModel('AX','rebind'),next=AX.rebind(profile,slot),keys={...snapshot.keys,[PROFILE]:JSON.stringify(next)};
   // Do not reserialize noncanonical inputs where unrelated raw bytes would change.
   check(JSON.stringify(profile)===snapshot.keys[PROFILE],'Achievement repair needs an exact native PROFILE image.');
-  if(keys[RUN]!==null){const run=JSON.parse(keys[RUN]);check(JSON.stringify(run)===keys[RUN],'Achievement repair needs an exact native RUN image.');run._potionProfile.achievementXp.host=copy(next.achievementXp.host);keys[RUN]=JSON.stringify(run);}
+  if(keys[RUN]!==null){const run=JSON.parse(keys[RUN]);check(JSON.stringify(run)===keys[RUN],'Achievement repair needs an exact native RUN image.');if(run._potionProfile&&run._potionProfile.achievementXp)run._potionProfile.achievementXp.host=copy(next.achievementXp.host);keys[RUN]=JSON.stringify(run);}
   return validateSnapshot({...snapshot,keys});
  }
  // Read-only, fixed to the selected CURRENT image. APP owns locks and commit.

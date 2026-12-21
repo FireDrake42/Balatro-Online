@@ -49,10 +49,10 @@
   const GAME_AUDIO = root.BOGameAudioData;
   const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
     'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain',
-    'poker_select', 'poker_unselect', 'poker_level_up', 'interest_critical', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', 'negative', ...Object.keys(GAME_AUDIO?.sounds || {})]);
+    'poker_select', 'poker_unselect', 'poker_level_up', 'crit', 'super_crit', 'interest_critical', 'interest_oceanic', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', 'negative', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
     joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1,
-    poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, interest_critical: 0.16,
+    poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, crit: 0.12, super_crit: 0.22, interest_critical: 0.16, interest_oceanic: 0.18,
     slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, build: 0.2, negative: 0.5 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
   const number = (n, fallback) => {
@@ -506,11 +506,15 @@
     [88,91].forEach((m,i)=>tone(graph,v,at+0.72+i*0.05,m,0.38,0.04*intensity,'sine',5200,0.01,0.3));
     return v;
   }
+  function interestOceanicSound(target,at,options){const v=voice(target,'fx',at,0,.18),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [60,64,67,72].entries()){tone(target,v,at+i*.06,midi,.26,.072*intensity,'sine',2800,.008,.34);tone(target,v,at+i*.06+.012,midi+12,.15,.03*intensity,'triangle',4600,.004,.2);}noise(target,v,at+.02,.30,.032*intensity,880,.5,false);return v;}
   function effect(graph, name, at, options) {
     if(name==='negative')return negativeSound(graph,at,options);
     if(GAME_AUDIO?.sounds[name])return gameSound(graph,GAME_AUDIO.sounds[name],at,options);
     if(name==='poker_select'||name==='poker_unselect'||name==='poker_level_up')return pokerSound(graph,name,at,options);
+    if(name==='crit')return critSound(graph,at,options);
+    if(name==='super_crit')return superCritSound(graph,at,options);
     if(name==='interest_critical')return interestCriticalSound(graph,at,options);
+    if(name==='interest_oceanic')return interestOceanicSound(graph,at,options);
     if(name==='money_gain')return moneyGainSound(graph,at,options);
     if(name==='slots_lock_left'||name==='slots_lock_middle'||name==='slots_lock_right')return slotsLockSound(graph,name,at,options);
     if(name==='faucet_tick')return faucetTickSound(graph,at,options);
@@ -1621,6 +1625,8 @@
   function moneyGain(bank) { return sfx('money_gain',{bank}); }
   // Original positive critical-CI motif: bright rising G/B/D/E, not the XP chime.
   // Ordinary SFX bus keeps trusted gesture/mute/hidden/volume/resource guards.
+  function critSound(target,at,options){const v=voice(target,'fx',at,0,.12),intensity=unit(options&&options.intensity,1);tone(target,v,at,84,.13,.085*intensity,'square',3600,.004,.18);tone(target,v,at+.045,91,.16,.06*intensity,'triangle',4600,.004,.2);return v;}
+  function superCritSound(target,at,options){const v=voice(target,'fx',at,0,.22),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [76,83,88,91,96].entries()){tone(target,v,at+i*.038,midi,.24,.075*intensity,'sawtooth',4800,.004,.22);tone(target,v,at+i*.038+.01,midi+12,.14,.035*intensity,'triangle',5600,.003,.18);}noise(target,v,at+.02,.22,.04*intensity,1800,.7,true);return v;}
   function interestCriticalSound(target,at,options){const v=voice(target,'fx',at,0,.14),intensity=unit(options&&options.intensity,1);for(const [i,midi]of [79,83,86,88].entries()){tone(target,v,at+i*.055,midi,.20,.075*intensity,'triangle',3700,.003,.25);tone(target,v,at+i*.055,midi-12,.16,.025*intensity,'sine',2300,.004,.2);}return v;}
   // Isolated original charging ping: the ordinary SFX bus supplies gesture,
   // mute/volume/hidden guards. No track selection or music scheduling changes.

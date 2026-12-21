@@ -3727,7 +3727,7 @@
   function scoreMaterials(s,scored,r){
     if(!MaterialsRules||!Array.isArray(scored)||!scored.length)return null;
     var levels={gems:0};
-    try{var v=BankrollModel?BankrollModel.view(s._potionProfile||s,0):null;if(v&&v.levels&&typeof v.levels.gems==='number')levels.gems=v.levels.gems;}catch(_){levels.gems=0;}
+    try{var source=s._potionProfile||(typeof globalThis!=='undefined'&&globalThis.BOApp&&typeof globalThis.BOApp.getProfile==='function'?globalThis.BOApp.getProfile():s),v=BankrollModel?BankrollModel.view(source,0):null;if(v&&v.levels&&typeof v.levels.gems==='number')levels.gems=v.levels.gems;}catch(_){levels.gems=0;}
     var total={gems:0,stones:0,clusters:0};
     for(var i=0;i<scored.length;i++){
       var c=scored[i];if(!c||c.debuffed)continue;

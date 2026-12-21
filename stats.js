@@ -50,6 +50,142 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     if (object(source)) Object.keys(source).forEach(function (k) { if (identifier(k) && valid(source[k])) put(out, k, source[k]); });
     return out;
   }
+  // v19-49-hotfix1: bounded statistics ledgers. Old overflow entries remain
+  // exact proofs in compact hash folds; explicit recent entries always win.
+  var FOLD_RECENT = 64;
+  function foldHash(value) {
+    var a = 2166136261 >>> 0, b = 2246822507 >>> 0;
+    for (var i = 0; i < value.length; i++) {
+      var c = value.charCodeAt(i);
+      a = Math.imul(a ^ c, 16777619) >>> 0;
+      b = Math.imul(b ^ c, 2246822519) >>> 0;
+    }
+    var pad = function (n) { var t = (n >>> 0).toString(36); return '0000000'.slice(t.length) + t; };
+    return pad(a) + pad(b);
+  }
+  function parseHashFold(value, label) {
+    if (value === undefined) return {};
+    if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14})+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
+    var out = {};
+    if (value === '') return out;
+    value.slice(1).split('|').forEach(function (h) { out[h] = true; });
+    return out;
+  }
+  function parseKeyFold(value, label, valid) {
+    if (value === undefined) return {};
+    if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14}:[^|]+)+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
+    var out = {};
+    if (value === '') return out;
+    value.slice(1).split('|').forEach(function (part) {
+      var at = part.indexOf(':'), key = part.slice(0, at), val = part.slice(at + 1);
+      if (!valid(val)) throw new RangeError('Invalid saved ' + label + ' fold.');
+      out[key] = val;
+    });
+    return out;
+  }
+  function parseCursorFold(value, label) {
+    if (value === undefined) return {};
+    if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14}:(?:0|[1-9][0-9]*))+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
+    var out = {};
+    if (value === '') return out;
+    value.slice(1).split('|').forEach(function (part) {
+      var at = part.indexOf(':'), n = Number(part.slice(at + 1));
+      if (!count(n)) throw new RangeError('Invalid saved ' + label + ' fold.');
+      out[part.slice(0, at)] = n;
+    });
+    return out;
+  }
+  function formatHashFold(map) { var k = Object.keys(map).sort(); return k.length ? '|' + k.join('|') : null; }
+  function formatKeyFold(map) { var k = Object.keys(map).sort(); return k.length ? '|' + k.map(function (h) { return h + ':' + map[h]; }).join('|') : null; }
+  function formatCursorFold(map) { var k = Object.keys(map).sort(); return k.length ? '|' + k.map(function (h) { return h + ':' + map[h]; }).join('|') : null; }
+  function actionKey(runId) { return foldHash(String(runId)); }
+  function actionReceiptValue(x) { return typeof x === 'string' && x.length <= 100 && x.indexOf('|') === -1; }
+  function hasAction(a, runId, receipt) {
+    if (object(a.actionReceipts) && own(a.actionReceipts, runId)) return a.actionReceipts[runId] === receipt;
+    var map = parseKeyFold(a.actionReceiptsFold, 'action receipt', actionReceiptValue);
+    var h = actionKey(runId);
+    return own(map, h) && map[h] === receipt;
+  }
+  function setAction(a, runId, receipt) {
+    put(a.actionReceipts, runId, receipt);
+    if (typeof a.actionReceiptsFold === 'string' && a.actionReceiptsFold) {
+      var map = parseKeyFold(a.actionReceiptsFold, 'action receipt', actionReceiptValue);
+      delete map[actionKey(runId)];
+      var f = formatKeyFold(map); if (f) a.actionReceiptsFold = f; else delete a.actionReceiptsFold;
+    }
+  }
+  function hasCashout(a, id) {
+    if (object(a.cashoutReceipts) && a.cashoutReceipts[id] === true) return true;
+    var map = parseHashFold(a.cashoutReceiptsFold, 'cashout receipt');
+    return own(map, foldHash(id));
+  }
+  function setCashout(a, id) {
+    put(a.cashoutReceipts, id, true);
+    if (typeof a.cashoutReceiptsFold === 'string' && a.cashoutReceiptsFold) {
+      var map = parseHashFold(a.cashoutReceiptsFold, 'cashout receipt');
+      delete map[foldHash(id)];
+      var f = formatHashFold(map); if (f) a.cashoutReceiptsFold = f; else delete a.cashoutReceiptsFold;
+    }
+  }
+  function cursorValue(a, mapKey, foldKey, runId) {
+    if (object(a[mapKey]) && own(a[mapKey], runId)) return a[mapKey][runId];
+    var map = parseCursorFold(a[foldKey], 'statistics cursor');
+    var h = foldHash(String(runId));
+    return own(map, h) ? map[h] : 0;
+  }
+  function setCursorValue(a, mapKey, foldKey, runId, value) {
+    if (!object(a[mapKey])) a[mapKey] = {};
+    put(a[mapKey], runId, value);
+    if (typeof a[foldKey] === 'string' && a[foldKey]) {
+      var map = parseCursorFold(a[foldKey], 'statistics cursor');
+      delete map[foldHash(String(runId))];
+      var f = formatCursorFold(map); if (f) a[foldKey] = f; else delete a[foldKey];
+    }
+  }
+  function compactStats(a) {
+    // actionReceipts: keyed by runId hash -> exact receipt string.
+    var af = parseKeyFold(a.actionReceiptsFold, 'action receipt', actionReceiptValue);
+    var ar = object(a.actionReceipts) ? a.actionReceipts : {};
+    var akeys = Object.keys(ar).filter(function (k) { return identifier(k) && actionReceiptValue(ar[k]); });
+    var keepA = {};
+    akeys.slice(Math.max(0, akeys.length - FOLD_RECENT)).forEach(function (k) { keepA[k] = true; });
+    var aout = {};
+    akeys.forEach(function (k) {
+      if (keepA[k]) { put(aout, k, ar[k]); delete af[actionKey(k)]; }
+      else af[actionKey(k)] = ar[k];
+    });
+    a.actionReceipts = aout;
+    var afs = formatKeyFold(af); if (afs) a.actionReceiptsFold = afs; else delete a.actionReceiptsFold;
+    // cashoutReceipts: hash set.
+    var cf = parseHashFold(a.cashoutReceiptsFold, 'cashout receipt');
+    var cr = object(a.cashoutReceipts) ? a.cashoutReceipts : {};
+    var ckeys = Object.keys(cr).filter(function (k) { return identifier(k) && cr[k] === true; });
+    var keepC = {};
+    ckeys.slice(Math.max(0, ckeys.length - FOLD_RECENT)).forEach(function (k) { keepC[k] = true; });
+    var cout = {};
+    ckeys.forEach(function (k) {
+      if (keepC[k]) { put(cout, k, true); delete cf[foldHash(k)]; }
+      else cf[foldHash(k)] = true;
+    });
+    a.cashoutReceipts = cout;
+    var cfs = formatHashFold(cf); if (cfs) a.cashoutReceiptsFold = cfs; else delete a.cashoutReceiptsFold;
+    // event/hand cursors: keyed hash -> exact sequence.
+    [['eventCursors', 'eventCursorsFold'], ['handCursors', 'handCursorsFold']].forEach(function (pair) {
+      var mapKey = pair[0], foldKey = pair[1];
+      var fm = parseCursorFold(a[foldKey], 'statistics cursor');
+      var raw = object(a[mapKey]) ? a[mapKey] : {};
+      var keys = Object.keys(raw).filter(function (k) { return identifier(k) && count(raw[k]); });
+      var keep = {};
+      keys.slice(Math.max(0, keys.length - FOLD_RECENT)).forEach(function (k) { keep[k] = true; });
+      var out = {};
+      keys.forEach(function (k) {
+        if (keep[k]) { put(out, k, raw[k]); delete fm[foldHash(String(k))]; }
+        else fm[foldHash(String(k))] = raw[k];
+      });
+      a[mapKey] = out;
+      var fs = formatCursorFold(fm); if (fs) a[foldKey] = fs; else delete a[foldKey];
+    });
+  }
   function timestamp(x) { return nonnegative(x) && x <= 8640000000000000; }
   function create(now) {
     var a = {version:VERSION, since:timestamp(now) ? now : Date.now(), peakMoney:null, worstDebt:null,
@@ -68,7 +204,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     if (nonnegative(existing.worstDebt)) a.worstDebt = existing.worstDebt;
     COUNT_MAPS.forEach(function (key) { a[key] = mapCopy(existing[key], count); });
     a.baseXpBySource = mapCopy(existing.baseXpBySource, nonnegative);
-    a.actionReceipts = mapCopy(existing.actionReceipts, function (x) { return typeof x === 'string' && x.length <= 100; });
+    a.actionReceipts = mapCopy(existing.actionReceipts, actionReceiptValue);
     a.cashoutReceipts = mapCopy(existing.cashoutReceipts, function (x) { return x === true; });
     if (object(existing.handScores)) {
       var h = existing.handScores;
@@ -77,6 +213,15 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
       if (nonnegative(h.bestChips)) a.handScores.bestChips = h.bestChips;
       if (nonnegative(h.bestMult)) a.handScores.bestMult = h.bestMult;
     }
+    // Fold fields are optional on old saves; validate/copy them before compacting.
+    parseKeyFold(existing.actionReceiptsFold, 'action receipt', actionReceiptValue);
+    parseHashFold(existing.cashoutReceiptsFold, 'cashout receipt');
+    parseCursorFold(existing.eventCursorsFold, 'statistics cursor');
+    parseCursorFold(existing.handCursorsFold, 'statistics cursor');
+    ['actionReceiptsFold','cashoutReceiptsFold','eventCursorsFold','handCursorsFold'].forEach(function (k) {
+      if (typeof existing[k] === 'string' && existing[k]) a[k] = existing[k];
+    });
+    compactStats(a);
     return a;
   }
   function add(o, key, amount, integer) {
@@ -155,20 +300,20 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     var a = normalize(profile.advancedStats);
     if (!after) return a;
     var runId = after.runId, receipt = fingerprint(before, after, meta);
-    if (own(a.actionReceipts, runId) && a.actionReceipts[runId] === receipt) return a;
-    put(a.actionReceipts, runId, receipt);
+    if (hasAction(a, runId, receipt)) return a;
+    setAction(a, runId, receipt);
     if (finite(after.money)) {
       a.peakMoney = a.peakMoney === null ? after.money : Math.max(a.peakMoney, after.money);
       a.worstDebt = Math.max(a.worstDebt === null ? 0 : a.worstDebt, -after.money, 0);
     }
-    if (!before || before.runId !== runId) { profile.advancedStats = a; return a; }
+    if (!before || before.runId !== runId) { compactStats(a); profile.advancedStats = a; return a; }
     if(count(before.tagPacksOpened)&&count(after.tagPacksOpened)&&after.tagPacksOpened>before.tagPacksOpened){var tagPacks=after.tagPacksOpened-before.tagPacksOpened;add(a,'packsOpened',tagPacks,true);add(a,'freePacksOpened',tagPacks,true);}
     add(a, 'cardsCreated', difference(after.cardIds, before.cardIds).length, true);
     add(a, 'cardsDestroyed', difference(before.cardIds, after.cardIds).length, true);
     var removedJokers = difference(before.jokerUids, after.jokerUids);
     add(a, 'jokersAcquired', difference(after.jokerUids, before.jokerUids).length, true);
     add(a, 'jokersRemoved', removedJokers.length, true);
-    var cursor = own(a.handCursors, runId) ? a.handCursors[runId] : 0;
+    var cursor = cursorValue(a, 'handCursors', 'handCursorsFold', runId);
     if (count(before.statsHands) && count(after.statsHands) && after.statsHands > cursor) {
       // One lastResult cannot honestly reconstruct multiple missed hands.
       if (after.statsHands === before.statsHands + 1 && nonnegative(after.lastResult.total)) {
@@ -178,15 +323,15 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
           if (nonnegative(value)) a.handScores[field] = a.handScores[field] === null ? value : Math.max(a.handScores[field], value);
         });
       }
-      put(a.handCursors, runId, after.statsHands);
+      setCursorValue(a, 'handCursors', 'handCursorsFold', runId, after.statsHands);
     }
     if ((before.phase === 'cashout' || before.phase === 'won') && after.phase === 'shop') add(a, 'shopVisits', 1, true);
     if (before.phase === 'cashout' && (after.phase === 'shop' || after.phase === 'won')) {
       var cashoutId = JSON.stringify([runId,before.round,before.ante,before.blindIndex]);
-      if (!own(a.cashoutReceipts, cashoutId) && nonnegative(before.payout.total)) {
+      if (!hasCashout(a, cashoutId) && nonnegative(before.payout.total)) {
         add(a, 'cashouts', 1, true); add(a, 'cashoutMoney', before.payout.total);
         add(a, 'interestMoney', before.payout.interest); add(a, 'level35BonusMoney', before.payout.level35Bonus);
-        put(a.cashoutReceipts, cashoutId, true);
+        setCashout(a, cashoutId);
       }
     }
     // A sound effect is deliberately NOT a purchase receipt: pack choices also use "purchase".
@@ -223,6 +368,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
         if (identifier(consumed.type)) add(used ? a.consumablesUsedByType : a.consumablesSoldByType, consumed.type, 1, true);
       }
     }
+    compactStats(a);
     profile.advancedStats = a;
     return a;
   }
@@ -246,7 +392,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   function recordEvents(profile, runId, events, fromSeq, toSeq) {
     requireProfile(profile);
     if (!identifier(runId) || !Array.isArray(events) || !count(fromSeq) || !count(toSeq) || toSeq < fromSeq) throw new TypeError('A run ID and successful progression cursor range are required.');
-    var a = normalize(profile.advancedStats), cursor = Math.max(fromSeq, own(a.eventCursors, runId) ? a.eventCursors[runId] : 0);
+    var a = normalize(profile.advancedStats), cursor = Math.max(fromSeq, cursorValue(a, 'eventCursors', 'eventCursorsFold', runId));
     var fresh = events.filter(function (e) { return e && e.seq > cursor && e.seq <= toSeq; }).map(validEvent).sort(function (x, y) { return x.seq - y.seq; });
     fresh.forEach(function (e) {
       if (e.seq <= cursor) return;
@@ -259,10 +405,33 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
       add(a, 'baseXp', e.baseXp); add(a.baseXpBySource, e.kind, e.baseXp); add(a, 'eventsRecorded', 1, true); cursor = e.seq;
     });
     if (cursor < toSeq) throw new RangeError('Missing statistics event sequence ' + (cursor + 1) + '; no counters applied.');
-    put(a.eventCursors, runId, cursor); profile.advancedStats = a;
+    setCursorValue(a, 'eventCursors', 'eventCursorsFold', runId, cursor); compactStats(a); profile.advancedStats = a;
     return a;
   }
 
+  function validateStored(existing) {
+    if (!object(existing) || existing.version !== VERSION) throw new RangeError('Invalid statistics record.');
+    var n = normalize(existing);
+    Object.keys(existing).forEach(function (k) { if (!own(n, k)) throw new RangeError('Unsupported statistics field: ' + k + '.'); });
+    var foldKeys = ['actionReceipts','cashoutReceipts','eventCursors','handCursors','actionReceiptsFold','cashoutReceiptsFold','eventCursorsFold','handCursorsFold'];
+    Object.keys(existing).forEach(function (k) {
+      if (foldKeys.indexOf(k) !== -1) return;
+      if (JSON.stringify(existing[k]) !== JSON.stringify(n[k])) throw new RangeError('Malformed statistics field: ' + k + '.');
+    });
+    if (object(existing.actionReceipts)) Object.keys(existing.actionReceipts).forEach(function (k) {
+      if (!identifier(k) || !actionReceiptValue(existing.actionReceipts[k]) || !hasAction(n, k, existing.actionReceipts[k])) throw new RangeError('Malformed action receipt.');
+    });
+    if (object(existing.cashoutReceipts)) Object.keys(existing.cashoutReceipts).forEach(function (k) {
+      if (!identifier(k) || existing.cashoutReceipts[k] !== true || !hasCashout(n, k)) throw new RangeError('Malformed cashout receipt.');
+    });
+    [['eventCursors','eventCursorsFold'], ['handCursors','handCursorsFold']].forEach(function (pair) {
+      if (!object(existing[pair[0]])) return;
+      Object.keys(existing[pair[0]]).forEach(function (k) {
+        if (!identifier(k) || !count(existing[pair[0]][k]) || cursorValue(n, pair[0], pair[1], k) !== existing[pair[0]][k]) throw new RangeError('Malformed statistics cursor.');
+      });
+    });
+    return true;
+  }
   function esc(x) { if(x&&typeof x==='object'&&_auxDisplayValues.has(x))return _auxValueHTML(x);return String(x === null || x === undefined ? '' : x).replace(/[&<>"']/g, function (c) { return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]; }); }
   function _statNumber(value){if(value&&typeof value==='object'&&value.kind==='authored-number'&&typeof value.source==='string'&&typeof value.group==='boolean'&&typeof value.percent==='boolean')_auxDisplayValues.set(value,{key:'uiC.numeric.value',fallback:'{value}',params:{value}});return value}
   function _statParameter(source){return globalThis.BOI18nAuthored?.numberParameter?.(source)??source}
@@ -427,5 +596,5 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     }
     return _auxMarkup(html + '</div></div>');
   }
-  return {create:create, normalize:normalize, capture:capture, recordAction:recordAction, recordEvents:recordEvents, render:render};
+  return {create:create, normalize:normalize, validateStored:validateStored, capture:capture, recordAction:recordAction, recordEvents:recordEvents, render:render};
 }));

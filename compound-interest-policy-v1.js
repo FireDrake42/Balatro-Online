@@ -33,10 +33,16 @@
  const fraction=units=>units/1e14;
  function crit(level){interval(level);return level<50?{chance:0,factor:1}:level<62?{chance:(Math.floor((level-50)/2)+1)/100,factor:2}:{chance:.1,factor:3};}
  function draw(seed){let n=seed;n^=n<<13;n^=n>>>17;n^=n<<5;return n>>>0;}
- function superCrit(rng){
+ function superCrit(rng,rate=1000){
   // An independent unbiased fork, with no change to the ordinary RNG cursor.
   let x=rng^0x7f4a7c15;
-  for(;;){x=(x+0x9e3779b9)>>>0;let h=Math.imul(x^(x>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);h=(h^(h>>>16))>>>0;if(h<4294967000)return h%1000===0;}
+  for(;;){x=(x+0x9e3779b9)>>>0;let h=Math.imul(x^(x>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);h=(h^(h>>>16))>>>0;if(h<4294967000)return h%rate===0;}
+ }
+ function oceanic(rng){
+  // Independent fork: a normal Compound Interest payment can be Oceanic without
+  // moving the ordinary critical cursor. 0.2% base chance (1 in 500).
+  let x=rng^0x5bd1e995;
+  for(;;){x=(x+0x9e3779b9)>>>0;let h=Math.imul(x^(x>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);h=(h^(h>>>16))>>>0;if(h<4294967000)return h%500===0;}
  }
  /* Integer real microseconds, divided into before/overlap/after in order.
   * Map window edges proportionally through the accepted matched wall span.
@@ -47,5 +53,5 @@
   const d=to-from,left=Math.ceil(us*Math.max(0,window.startedAt-from)/d),right=Math.floor(us*Math.min(d,window.activeUntil-from)/d);
   return right<=left?[[us,2]]:[[left,2],[right-left,3],[us-right,2]].filter(([n])=>n>0);
  }
- return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,slopeFor,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,time,rate});
+ return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,slopeFor,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,oceanic,time,rate,ROYAL_TIER:12,OCEANIC_RATE:500,SUPER_CRIT_ROYAL_RATE:500});
 });

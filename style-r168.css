@@ -1465,3 +1465,10 @@ body.pet-banned .tabbar,body.pet-banned .topbar-actions{pointer-events:none;opac
 .faucet-claim-plus{color:#7fe7ff}
 @media (prefers-reduced-motion: reduce){.faucet-claim-fx{display:none!important}.faucet-claim-animating .faucet-claim-track>span{transition:none!important}}
 body.reduced-motion .faucet-claim-fx,body.motion-off .faucet-claim-fx{display:none!important}
+.rank-help-list{list-style:none;margin:.15rem 0 .7rem;padding:0;display:grid;gap:2px}
+.rank-help-list-item{padding:2px 6px;border-radius:4px;font:600 .86rem/1.25 system-ui,sans-serif;color:#b9c9d6}
+.rank-help-list-current{background:#1d3648;color:#fff;outline:1px solid #6fb9d8}
+.rank-help-list-num{display:inline-block;min-width:1.6em;color:#8fb6c9}
+.rank-help-list-mark{color:#ffd166;font-weight:800}
+.rank-help-tip-important{color:#ffe9a8}
+.rank-help-tip-important strong{color:#ffd166}

@@ -398,7 +398,10 @@ return v}
 return r?add(r.legacyPotion.present?r.legacyPotion.value:0,r.savings.potion):p?.xpDiscountSavings||0}
  // A historical Player mirror is not a substitute for a whole PROFILE. Its
  // evolving Player rows may be older, but its immutable ALL3 origin must agree.
- function validateMirror(profile,mirror){data(profile);data(mirror);check(record(mirror.progression),'Player mirror unavailable');const current=read(profile.progression),incoming=read(mirror.progression);
+ function foldHash(v){let a=2166136261>>>0,b=2246822507>>>0;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b^c,2246822519)>>>0}const pad=n=>{const t=(n>>>0).toString(36);return '0000000'.slice(t.length)+t};return pad(a)+pad(b)}
+ function hasFoldReceipt(p,id){if(record(p?.receipts)&&p.receipts[id]===true)return true;const f=p?.receiptsFold;return typeof f==='string'&&f.length>0&&(f+'|').indexOf('|'+foldHash(id)+'|')!==-1}
+ function foldCursor(p,id){if(record(p?.cursors)&&own(p.cursors,id))return p.cursors[id];const f=p?.cursorsFold;if(typeof f!=='string'||!f)return undefined;const h=foldHash(id);for(const part of f.slice(1).split('|')){const at=part.indexOf(':');if(part.slice(0,at)===h)return Number(part.slice(at+1))}return undefined}
+ function validateMirror(profile,mirror){data(profile);if(mirror===null||mirror===undefined)return true;data(mirror);check(record(mirror.progression),'Player mirror unavailable');const current=read(profile.progression),incoming=read(mirror.progression);
  if(current||incoming){check(incoming,'a legacy-only Player mirror cannot replace a typed policy; use supported whole-profile restore');if(current){const origin=r=>({...r,player:{...r.player,transitions:[]},savings:{potion:0,perk:0}});check(equal(origin(current),origin(incoming)),'Player mirror policy origin differs; use supported whole-profile restore')}}
  const joined={...profile,progression:mirror.progression};for(const k of ['passiveXp','expInterest'])if(own(mirror,k))joined[k]=mirror[k];validateProfile(joined);return true}
  function contract(master,prefixSpinSerial){validate(master);
@@ -416,7 +419,7 @@ return true}
  function validateProfile(profile){const r=read(profile.progression);
 if(!r){check(profile.pokerLevelRewards?.version!==2&&profile.emeraldSlots?.version!==3,'detached real cost-bearing domain');
 return true}const a=r.activation,s=profile.emeraldSlots,p=profile.emeraldPoker;
- for(const row of r.player.transitions)if(own(row,'stakeXp10')){const [,runId,seq]=stakeSource(row.source,row.stakeXp10),cursors=profile.progression.cursors;check(own(cursors,runId)&&Number.isSafeInteger(cursors[runId])&&cursors[runId]>=Number(seq),'Stake debit is missing its native run cursor')}
+ for(const row of r.player.transitions)if(own(row,'stakeXp10')){const [,runId,seq]=stakeSource(row.source,row.stakeXp10),cur=foldCursor(profile.progression,runId);check(Number.isSafeInteger(cur)&&cur>=Number(seq),'Stake debit is missing its native run cursor')}
 function declaredNow(native,anchor,field){const now=optionalOf(native||{},'manualRestoration');
 check(equal(now,anchor.declared),'declared '+field+' anchor changed');
 return declared(now,field)}if(r.poker.present){check(p&&P.validate(p),'missing/invalid original Poker');
@@ -434,10 +437,10 @@ check(s.costContract.policyId===r.policyId&&equal(s.costContract.anchor,r.slots)
  if(reward?.version===2){check(reward.policyId===r.policyId&&reward.firstEligibleOutgoing===r.poker.firstEligibleOutgoing&&equal(reward.legacy,r.poker.legacyBonus),'whole Poker/master prefix mismatch');check(rewards()&&rewards().validatePoker(profile)===true,'invalid authentic v2 native Poker replay');}
  else {check(equal(optionalOf(profile,'pokerLevelRewards'),r.poker.legacyBonus),'legacy bonus changed without a real v2 hand');if(p){const h=r.poker.native||{completedRounds:0,totalPXP:0,matchedTargets:0,results:Object.fromEntries(IDS.map(k=>[k,0]))};check(P.validate(p)&&equal(header(p),{...clone(h),...(r.poker.declared.present?{manualRestoration:clone(r.poker.declared.value)}:{})}),'native Poker advanced without a real v2 cost source');}}
 if(a.kind==='interest'){check(profile.expInterest?.version===5&&profile.expInterest.revision>=Number(a.id.slice(a.id.lastIndexOf(':')+1)),'activation is missing its native interest receipt')}else if(a.kind==='balatro'){const parts=a.id.split(':'),seq=Number(parts.pop()),runId=parts.slice(1).join(':');
-check(profile.progression.cursors?.[runId]>=seq,'activation is missing native run cursor')}else if(a.kind==='faucet')check(profile.progression.faucet.totalClaims>=Number(a.id.slice(a.id.lastIndexOf(':')+1)),'activation is missing actual faucet claim');
+check(foldCursor(profile.progression,runId)>=seq,'activation is missing native run cursor')}else if(a.kind==='faucet')check(profile.progression.faucet.totalClaims>=Number(a.id.slice(a.id.lastIndexOf(':')+1)),'activation is missing actual faucet claim');
 else if(a.kind==='passive'){const match=/^passive:([0-9]+):([1-9][0-9]*)$/.exec(a.id),native=profile.passiveXp;
  check(match&&native&&Number.isSafeInteger(Number(match[1]))&&Number.isSafeInteger(Number(match[2]))&&native.startedAt>=Number(match[1])&&native.totalTicks>=Number(match[2])&&typeof native.totalXp==='number'&&Number.isFinite(native.totalXp)&&native.totalXp>=a.amount,'activation is missing its actual positive native passive cursor');}
- else check(own(profile.progression.receipts,a.id),'activation is missing its accepted native receipt');
+ else check(hasFoldReceipt(profile.progression,a.id),'activation is missing its accepted native receipt');
 return true}
  return Object.freeze({POLICY,MONEY,IDS,SIDS,SLOT_PAYOUTS,SLOT_CUT,SLOT_PAYOUTS_CURRENT,data,fields,count,amount,stakeXp10,stakeAward,stakeBalance,clone,equal,optionalOf,header,checkHeader,pokerUnits,pokerInfo,pokerPaidMilli,pokerCreditMilli,slotsInfo,slotsInfo50,slotsPaid50,slotsPrefix10,assertSlotsRateAnchor,bonusFor,scaleCoinsMilli,replayLegacy,replayPokerRows,pokerAnchor,slotsAnchor,potionPrice,futurePrice,capture,validateSnapshot,validateSourceContext,activate,price,transition,append,validate,read,savings,contract,validateContract,validateProfile,validateMirror});
 });

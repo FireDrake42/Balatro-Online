@@ -43,7 +43,7 @@ function critBurst(session,group,lineIndex,late){
  const leftEdge=Math.max(6,-stage.left+6),rightEdge=Math.min(stage.width-6,document.documentElement.clientWidth-stage.left-6),centre=Math.max(leftEdge+width/2,Math.min(rightEdge-width/2,card.left+card.width/2-stage.left));
  const node=document.createElement('div');node.className='fx-crit-burst';node.dataset.card=group.id;node.dataset.lineIndex=String(lineIndex);node.dataset.critLate=String(late);node.setAttribute('aria-hidden','true');node.style.cssText=`left:${centre-width/2}px;top:${Math.max(6,card.top-stage.top-61)}px;width:${width}px`;
  const halo=document.createElement('span');halo.className='fx-crit-halo';const label=document.createElement('strong');label.textContent=group.factor===6?'SUPER CRIT!':'CRIT!';const detail=document.createElement('small');detail.textContent=(late?'Total '+group.count+' ':'')+'×'+group.factor+(late?'':' Mult');node.append(halo,label,detail);
- group.shown=true;crit.layer.append(node);crit.bursts.add(node);group.target.classList.add('fx-critical-card');
+ group.shown=true;try{window.BOAudio?.sfx?.(group.factor===6?'super_crit':'crit');}catch(_){ }crit.layer.append(node);crit.bursts.add(node);group.target.classList.add('fx-critical-card');
  const finish=()=>{node.remove();crit.bursts.delete(node);group.target.classList.remove('fx-critical-card')};
  const a=animate(node,[{transform:'translateY(4px) scale(.86)',opacity:0},{transform:'translateY(0) scale(1)',opacity:1,offset:.2},{transform:'translateY(-2px) scale(1.02)',opacity:1,offset:.62},{transform:'translateY(-8px) scale(1.04)',opacity:0}],{duration:620/session.speed,easing:'cubic-bezier(.16,.7,.28,1)',fill:'none'});
  if(a){session.animations.push(a);a.finished.catch(()=>{}).finally(finish)}else finish();

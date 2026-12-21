@@ -61,7 +61,7 @@
     const T = {
       'en-US': {
         title: 'In the Ocean', sub: 'A new shelf of prompts every day. The rarer your answer, the deeper you go.',
-        close: 'Close', dive: 'Dive Classic', resume: 'Continue Classic', again: 'Back to the shelf',
+        close: 'Close', dive: 'Dive Classic', resume: 'Continue Classic', divePlain: 'Dive', resumePlain: 'Continue', again: 'Back to the shelf',
         right: 'Right!', wrong: 'Not in these waters.', missed: 'Too slow.',
         answer: 'Your answer', noAnswer: 'not answered', submit: 'Answer',
         xp: 'XP', gems: 'Ocean Gems', best: 'Best depth', today: 'Today',
@@ -152,11 +152,10 @@
         collection: 'Collection', collectionTitle: 'Krillion Collection', collectionClose: 'Close',
         collectionAccessories: 'Accessories', collectionFloats: 'Floats', collectionTrails: 'Trails', collectionSkins: 'Skins',
         collectionOwned: 'Owned', collectionLocked: 'Locked', collectionEquip: 'Equip', collectionEquipped: 'Equipped', collectionBuy: 'Buy · {n}',
-        collectionPreview: 'Preview', collectionFriends: 'Krill friends', collectionEvolution: 'Evolution',
+        collectionPreview: 'Preview', collectionFriends: 'Krill friends',
         collectionNoFriends: 'Reach higher Krillion levels to meet friends.',
         collectionAchLocked: 'Locked', collectionAchDone: 'Unlocked',
         friendsTitle: 'Krill friends', friendsLocked: 'Unlocks at Lv {n}', friendUnlock: 'New friend: {name}!',
-        evolutionStage: 'Stage {n}', evolutionNext: 'Next form at Lv {n}',
         collectionFilter: 'Filter', collectionFilterAll: 'All', collectionFilterSkins: 'Skins', collectionFilterAccessories: 'Accessories',
         collectionFilterTrails: 'Trails', collectionFilterFriends: 'Friends', collectionFilterAchievements: 'Achievements',
         collectionOwnedOnly: 'Owned only', collectionCount: '{a} / {b} owned', collectionTryOn: 'Try on',
@@ -179,7 +178,7 @@
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
-        close: 'Cerrar', dive: 'Bucear en Clásico', resume: 'Seguir en Clásico', again: 'Volver al estante',
+        close: 'Cerrar', dive: 'Bucear en Clásico', resume: 'Seguir en Clásico', divePlain: 'Bucear', resumePlain: 'Seguir', again: 'Volver al estante',
         right: '¡Correcto!', wrong: 'No está en estas aguas.', missed: 'Demasiado lento.',
         answer: 'Tu respuesta', noAnswer: 'sin responder', submit: 'Responder',
         xp: 'XP', gems: 'Gemas del Océano', best: 'Récord de profundidad', today: 'Hoy',
@@ -270,11 +269,10 @@
         collection: 'Colección', collectionTitle: 'Colección de Krillion', collectionClose: 'Cerrar',
         collectionAccessories: 'Accesorios', collectionFloats: 'Flotadores', collectionTrails: 'Estelas', collectionSkins: 'Pieles',
         collectionOwned: 'Comprado', collectionLocked: 'Bloqueado', collectionEquip: 'Equipar', collectionEquipped: 'Equipado', collectionBuy: 'Comprar · {n}',
-        collectionPreview: 'Vista previa', collectionFriends: 'Amigos del krill', collectionEvolution: 'Evolución',
+        collectionPreview: 'Vista previa', collectionFriends: 'Amigos del krill',
         collectionNoFriends: 'Alcanza niveles más altos de Krillion para conocer amigos.',
         collectionAchLocked: 'Bloqueado', collectionAchDone: 'Desbloqueado',
         friendsTitle: 'Amigos del krill', friendsLocked: 'Se desbloquea en Nv {n}', friendUnlock: '¡Nuevo amigo: {name}!',
-        evolutionStage: 'Etapa {n}', evolutionNext: 'Siguiente forma en Nv {n}',
         collectionFilter: 'Filtrar', collectionFilterAll: 'Todo', collectionFilterSkins: 'Pieles', collectionFilterAccessories: 'Accesorios',
         collectionFilterTrails: 'Estelas', collectionFilterFriends: 'Amigos', collectionFilterAchievements: 'Logros',
         collectionOwnedOnly: 'Solo comprados', collectionCount: '{a} / {b} comprados', collectionTryOn: 'Probar',
@@ -297,7 +295,7 @@
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
-        close: 'Fermer', dive: 'Plonger en Classique', resume: 'Continuer en Classique', again: 'Retour à l’étagère',
+        close: 'Fermer', dive: 'Plonger en Classique', resume: 'Continuer en Classique', divePlain: 'Plonger', resumePlain: 'Continuer', again: 'Retour à l’étagère',
         right: 'Bravo !', wrong: 'Pas dans ces eaux.', missed: 'Trop lent.',
         answer: 'Ta réponse', noAnswer: 'sans réponse', submit: 'Répondre',
         xp: 'XP', gems: 'Gemmes de l’Océan', best: 'Meilleure profondeur', today: 'Aujourd’hui',
@@ -388,11 +386,10 @@
         collection: 'Collection', collectionTitle: 'Collection de Krillion', collectionClose: 'Fermer',
         collectionAccessories: 'Accessoires', collectionFloats: 'Flotteurs', collectionTrails: 'Traînées', collectionSkins: 'Peaux',
         collectionOwned: 'Possédé', collectionLocked: 'Verrouillé', collectionEquip: 'Équiper', collectionEquipped: 'Équipé', collectionBuy: 'Acheter · {n}',
-        collectionPreview: 'Aperçu', collectionFriends: 'Amis du krill', collectionEvolution: 'Évolution',
+        collectionPreview: 'Aperçu', collectionFriends: 'Amis du krill',
         collectionNoFriends: 'Atteins des niveaux plus hauts de Krillion pour rencontrer des amis.',
         collectionAchLocked: 'Verrouillé', collectionAchDone: 'Débloqué',
         friendsTitle: 'Amis du krill', friendsLocked: 'Se débloque au Niv. {n}', friendUnlock: 'Nouvel ami : {name} !',
-        evolutionStage: 'Étape {n}', evolutionNext: 'Forme suivante au Niv. {n}',
         collectionFilter: 'Filtrer', collectionFilterAll: 'Tout', collectionFilterSkins: 'Peaux', collectionFilterAccessories: 'Accessoires',
         collectionFilterTrails: 'Traînées', collectionFilterFriends: 'Amis', collectionFilterAchievements: 'Succès',
         collectionOwnedOnly: 'Possédés', collectionCount: '{a} / {b} possédés', collectionTryOn: 'Essayer',
@@ -522,7 +519,7 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
@@ -1335,9 +1332,6 @@
       kr.root.dataset.accessory = accId;
       kr.root.dataset.trail = trailId;
       const level = Math.max(1, Math.floor(Number(state.level) || 1));
-      const evo = (KO.evolutionFor && KO.evolutionFor(level)) || { id: 'base', stage: 1, level: level };
-      kr.root.dataset.evo = evo.id;
-      kr.root.dataset.evoStage = String(evo.stage);
       const friendList = Array.isArray(state.friends) ? state.friends : (KO.friendsFor ? KO.friendsFor(level) : []);
       const friendsOn = friendList.filter((f) => f.unlocked === true);
       kr.root.dataset.friends = String(friendsOn.length);
@@ -1349,6 +1343,11 @@
           canvas.hidden = !unlocked;
           canvas.dataset.visible = unlocked ? 'true' : 'false';
           canvas.dataset.level = String(info ? info.level : '');
+          const fx = ocean.friendFx && ocean.friendFx[id];
+          if (fx) {
+            fx.hidden = !unlocked;
+            fx.dataset.visible = unlocked ? 'true' : 'false';
+          }
         }
       }
       if (ocean.friendsBox) {
@@ -2008,24 +2007,7 @@
       sceneKrill.dataset.skin = 'krill';
       sceneKrill.dataset.accessory = 'none';
       sceneKrill.dataset.trail = 'none';
-      sceneKrill.dataset.evo = 'base';
-      sceneKrill.dataset.evoStage = '1';
       sceneKrill.setAttribute('role', 'img');
-      const sceneEvoAura = el('div', 'ko-evo-aura');
-      sceneEvoAura.dataset.ko = 'evo-aura';
-      sceneEvoAura.setAttribute('aria-hidden', 'true');
-      const sceneEvoGlow = el('div', 'ko-evo-glow');
-      sceneEvoGlow.dataset.ko = 'evo-glow';
-      sceneEvoGlow.setAttribute('aria-hidden', 'true');
-      const sceneEvoCrown = el('div', 'ko-evo-crown');
-      sceneEvoCrown.dataset.ko = 'evo-crown';
-      sceneEvoCrown.setAttribute('aria-hidden', 'true');
-      sceneEvoCrown.appendChild(el('i', 'ko-evo-crown-gem'));
-      const sceneEvoAbyss = el('div', 'ko-evo-abyss');
-      sceneEvoAbyss.dataset.ko = 'evo-abyss';
-      sceneEvoAbyss.setAttribute('aria-hidden', 'true');
-      sceneKrill.appendChild(sceneEvoAura);
-      sceneKrill.appendChild(sceneEvoGlow);
       const sceneTrail = document.createElement('canvas');
       sceneTrail.className = 'ko-scene-trail';
       sceneTrail.dataset.ko = 'dive-trail';
@@ -2055,8 +2037,6 @@
         sceneMouth.appendChild(b);
       }
       sceneKrill.appendChild(sceneTrail);
-      sceneKrill.appendChild(sceneEvoCrown);
-      sceneKrill.appendChild(sceneEvoAbyss);
       sceneKrill.appendChild(sceneBob);
       sceneKrill.appendChild(sceneMouth);
       const sceneHit = el('div', 'ko-krill-hit');
@@ -2093,6 +2073,7 @@
       friendsBox.dataset.ko = 'krill-friends';
       friendsBox.setAttribute('aria-hidden', 'true');
       const friends = [];
+      const friendFx = {};
       const addFriend = (id, rows, pal, cls) => {
         const c = pxCanvas(rows, pal, 'ko-friend ko-friend-' + id + ' ' + cls);
         c.dataset.ko = 'krill-friend';
@@ -2102,11 +2083,31 @@
         friendsBox.appendChild(c);
         friends.push(c);
       };
+      const addFriendFx = (id, parts) => {
+        const fx = el('span', 'ko-friend-fx ko-fx-' + id);
+        fx.dataset.ko = 'friend-help';
+        fx.dataset.friend = id;
+        fx.dataset.visible = 'false';
+        fx.hidden = true;
+        fx.setAttribute('aria-hidden', 'true');
+        for (const part of parts) {
+          const dot = el('i', 'ko-fx-dot ' + part);
+          dot.setAttribute('aria-hidden', 'true');
+          fx.appendChild(dot);
+        }
+        friendsBox.appendChild(fx);
+        friendFx[id] = fx;
+      };
       addFriend('fish', SPR.fish, PAL.fish, 'ko-friend-fish');
       addFriend('shrimp', SPR.shrimp, PAL.shrimp, 'ko-friend-shrimp');
       addFriend('crab', SPR.crab, PAL.crab, 'ko-friend-crab');
       addFriend('jelly', SPR.jelly, PAL.jelly, 'ko-friend-jelly');
       addFriend('turtle', SPR.turtle, PAL.turtle, 'ko-friend-turtle');
+      addFriendFx('fish', ['ko-fx-wake a', 'ko-fx-wake b', 'ko-fx-push-bubble a']);
+      addFriendFx('shrimp', ['ko-fx-bubble a', 'ko-fx-bubble b', 'ko-fx-bubble c', 'ko-fx-light']);
+      addFriendFx('crab', ['ko-fx-gem', 'ko-fx-gem-shine a', 'ko-fx-gem-shine b']);
+      addFriendFx('jelly', ['ko-fx-spark a', 'ko-fx-spark b', 'ko-fx-spark c']);
+      addFriendFx('turtle', ['ko-fx-escort a', 'ko-fx-escort b']);
       overlay.appendChild(friendsBox);
       overlay.appendChild(sceneKrill);
       const sceneEvent = el('div', 'ko-scene-event');
@@ -2157,9 +2158,8 @@
       overlay.appendChild(waterDrain);
       overlay.appendChild(pills);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar, waterDrain, friendsBox, friends, sceneEvent: { root: sceneEvent, art: sceneEventArt },
-        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest,
-          evo: { aura: sceneEvoAura, glow: sceneEvoGlow, crown: sceneEvoCrown, abyss: sceneEvoAbyss } } };
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, rockL, rockR, life, lively, details, pills, vig, eyes, rays, snow, bubbles, glow, sonar, waterDrain, friendsBox, friends, friendFx, sceneEvent: { root: sceneEvent, art: sceneEventArt },
+        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest } };
     }
 
     function buildTopbar() {
@@ -2638,7 +2638,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -2812,6 +2812,48 @@
         }
       } catch (_) { diveAudioFailed = true; }
     }
+    function playDiveCrit(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime, notes = [1046.5, 1318.5];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator(); osc.type = 'square';
+          const at = t + i * 0.045;
+          osc.frequency.setValueAtTime(notes[i], at);
+          osc.frequency.exponentialRampToValueAtTime(notes[i] * 1.08, at + 0.1);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.10, at + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.16);
+          osc.connect(g); g.connect(diveAudioMaster); osc.start(at); osc.stop(at + 0.18);
+          diveAudioStats.nodes += 1;
+        }
+      } catch (_) { diveAudioFailed = true; }
+    }
+    function playDiveSuperCrit(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime, notes = [784, 1046.5, 1318.5, 1568, 2093];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator(); osc.type = 'sawtooth';
+          const at = t + i * 0.035;
+          osc.frequency.setValueAtTime(notes[i], at);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.09, at + 0.006); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+          osc.connect(g); g.connect(diveAudioMaster); osc.start(at); osc.stop(at + 0.22);
+          diveAudioStats.nodes += 1;
+        }
+      } catch (_) { diveAudioFailed = true; }
+    }
+    function playDiveOceanic(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime, osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = 'sine'; osc.frequency.setValueAtTime(196, t); osc.frequency.exponentialRampToValueAtTime(392, t + 0.34);
+        g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.08); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.42);
+        osc.connect(g); g.connect(diveAudioMaster); osc.start(t); osc.stop(t + 0.45);
+        diveAudioStats.nodes += 1;
+        diveAudioBubbles(ctx, 0.08, 4, ratio);
+      } catch (_) { diveAudioFailed = true; }
+    }
     function startDiveAudioBed(ratio) {
       const p = diveAudioParams(ratio);
       diveAudioStats.lastRatio = p.ratio;
@@ -2921,6 +2963,18 @@
           playDivePearly(ctx);
           diveAudioStats.pearly += 1;
           diveAudioStats.lastCue = 'pearly';
+        } else if (kind === 'crit') {
+          playDiveCrit(ctx, ratio);
+          diveAudioStats.crit += 1;
+          diveAudioStats.lastCue = 'crit';
+        } else if (kind === 'supercrit') {
+          playDiveSuperCrit(ctx, ratio);
+          diveAudioStats.supercrit += 1;
+          diveAudioStats.lastCue = 'supercrit';
+        } else if (kind === 'oceanic') {
+          playDiveOceanic(ctx, ratio);
+          diveAudioStats.oceanic += 1;
+          diveAudioStats.lastCue = 'oceanic';
         } else if (kind === 'bed') {
           startDiveAudioBed(ratio);
           diveAudioStats.lastCue = 'bed';
@@ -3536,7 +3590,7 @@
         d.appendChild(el('b', 'ko-stat-value', value));
         stats.appendChild(d);
       };
-      stat(t('best'), num(st.depth) + ' m');
+      stat(t('best'), num(st.lifetime && st.lifetime.best || 0) + ' m');
       stat(t('today'), num(st.answered) + ' / ' + num(st.dayPrompts));
       stat(t('gems'), num(st.gems));
       stat(t('bucks'), fmtBucks(st.bucks || 0));
@@ -3574,7 +3628,7 @@
       const row = el('div', 'ko-row ko-entry-row');
       if (closedEntry || st.answered > 0) {
         const classicKey = closedEntry ? 'dive-again' : 'resume';
-        row.appendChild(button(closedEntry ? t('dive') : t('resume'), classicKey, 'ko-primary', () => startDay()));
+        row.appendChild(button(closedEntry ? (st.mode === 'balatro' ? t('divePlain') : t('dive')) : (st.mode === 'balatro' ? t('resumePlain') : t('resume')), classicKey, 'ko-primary', () => startDay()));
       }
       row.appendChild(button(t('shop'), 'open-shop', '', () => { drawerOpen = true; paint(); }));
       row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
@@ -4594,13 +4648,6 @@
       }
       preview.appendChild(art);
       const info = el('div', 'ko-collection-info');
-      const evo = safe.evolution || (KO.evolutionFor ? KO.evolutionFor(safe.level || 1) : null);
-      if (evo) {
-        const evoLine = el('b', 'ko-collection-evo', t('collectionEvolution') + ': ' + locName(evo) + ' · ' + tf('evolutionStage', { n: num(evo.stage) }) + ' · ' + tf('levelTag', { n: num(safe.level || 1) }));
-        evoLine.dataset.ko = 'collection-evolution';
-        evoLine.dataset.evo = evo.id;
-        info.appendChild(evoLine);
-      }
       const frLine = friendsLine(safe.friends);
       if (frLine) info.appendChild(frLine);
       const wallet = el('span', 'ko-soft', t('gems') + ': ' + num(safe.gems || 0) + ' · ' + t('bucks') + ': ' + fmtBucks(safe.bucks || 0));
@@ -5236,8 +5283,9 @@
       if (!free && Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       const ans = recordAnswer(r, text, false);
       playDiveCue('answer', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.crit === true) playDiveCue(r.superCrit === true ? 'supercrit' : 'crit', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (!free && r.pearly === true) playDiveCue('pearly', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
-      if (!free && r.oceanic === true) showToast(t('oceanicLabel') + ' ×' + num(r.oceanicMult || 3));
+      if (!free && r.oceanic === true) { playDiveCue('oceanic', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) }); showToast(t('oceanicLabel') + ' ×' + num(r.oceanicMult || 3)); }
       if (free) {
         freeCount += 1;
         if (r.rarity === 'krillion' || r.answerRarity === 'krillion') {
@@ -5401,7 +5449,7 @@
         if (closing && typeof closing.bestDepth === 'number') return closing.bestDepth;
         return free ? freeDepth : Math.max(runDepth, st ? st.depth || 0 : 0);
       }
-      if (mode === 'entry') return st ? st.depth || 0 : 0;
+      if (mode === 'entry') return 0;
       if (free) return freeDepth;
       return Math.max(runDepth, st ? st.depth || 0 : 0);
     }
@@ -5678,6 +5726,10 @@
             splash: diveAudioStats.splash,
             answer: diveAudioStats.answer,
             descent: diveAudioStats.descent,
+            pearly: diveAudioStats.pearly,
+            crit: diveAudioStats.crit,
+            supercrit: diveAudioStats.supercrit,
+            oceanic: diveAudioStats.oceanic,
             bubbles: diveAudioStats.bubbles,
             blocked: diveAudioStats.blocked,
             nodes: diveAudioStats.nodes,
@@ -6098,34 +6150,53 @@
       ,'.ko-krill-interest{font-size:7px;line-height:9px;letter-spacing:0;color:#9fc4e0;font-weight:600}'
       ,'.ko-krill-interest[hidden]{display:none}'
       ,'.ko-sleep-state{color:#ffe89a}'
-      ,'.ko-evo-aura,.ko-evo-glow,.ko-evo-crown,.ko-evo-abyss{position:absolute;pointer-events:none;image-rendering:pixelated}'
-      ,'.ko-evo-aura{inset:-12%;z-index:0;border-radius:50%;background:rgba(255,224,102,.12);box-shadow:0 0 0 5px rgba(255,224,102,.22),0 0 0 11px rgba(255,224,102,.10);opacity:0}'
-      ,'.ko-evo-glow{inset:-16%;z-index:0;border-radius:50%;background:rgba(127,231,255,.14);box-shadow:0 0 0 6px rgba(127,231,255,.24),0 0 0 13px rgba(127,231,255,.11);opacity:0}'
-      ,'.ko-evo-crown{left:50%;top:-8%;width:18%;height:16%;z-index:1;transform:translateX(-50%);display:none}'
-      ,'.ko-evo-crown::before{content:"";position:absolute;inset:0;background:#ffd45c;clip-path:polygon(0 100%,0 38%,22% 68%,50% 0,78% 68%,100% 38%,100% 100%);box-shadow:0 0 0 1px #7a5307}'
-      ,'.ko-evo-crown-gem{position:absolute;left:50%;top:46%;width:22%;height:22%;transform:translateX(-50%);background:#7fe7ff;box-shadow:0 0 0 1px #164a6b}'
-      ,'.ko-evo-abyss{inset:-8%;z-index:0;border-radius:46%;background:rgba(30,0,60,.55);box-shadow:0 0 0 5px rgba(255,79,216,.24),0 0 0 11px rgba(30,0,60,.30);opacity:0}'
-      ,'.ko-scene-krill[data-evo="crowned"] .ko-evo-crown,.ko-scene-krill[data-evo="aura"] .ko-evo-crown,.ko-scene-krill[data-evo="glow"] .ko-evo-crown,.ko-scene-krill[data-evo="abyssal"] .ko-evo-crown{display:block}'
-      ,'.ko-scene-krill[data-evo="aura"] .ko-evo-aura,.ko-scene-krill[data-evo="glow"] .ko-evo-aura,.ko-scene-krill[data-evo="abyssal"] .ko-evo-aura{opacity:.8}'
-      ,'.ko-scene-krill[data-evo="glow"] .ko-evo-glow,.ko-scene-krill[data-evo="abyssal"] .ko-evo-glow{opacity:.8}'
-      ,'.ko-scene-krill[data-evo="abyssal"] .ko-evo-abyss{opacity:.9}'
-      ,'@keyframes ko-evo-pulse{0%{opacity:.45}100%{opacity:.95}}'
-      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="aura"] .ko-evo-aura,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="glow"] .ko-evo-glow,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="abyssal"] .ko-evo-glow,body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-scene-krill[data-evo="abyssal"] .ko-evo-abyss{animation:ko-evo-pulse calc(1.8s * var(--ko-dur,1)) steps(4) infinite alternate}}'
-      ,'body.reduced-motion .ko-evo-aura,body.reduced-motion .ko-evo-glow,body.reduced-motion .ko-evo-abyss,body.motion-off .ko-evo-aura,body.motion-off .ko-evo-glow,body.motion-off .ko-evo-abyss,body.ko-effects-off .ko-evo-aura,body.ko-effects-off .ko-evo-glow,body.ko-effects-off .ko-evo-abyss{animation:none!important}'
-      ,'@media (prefers-reduced-motion: reduce){.ko-evo-aura,.ko-evo-glow,.ko-evo-abyss{animation:none!important}}'
       ,'.ko-friends{position:absolute;right:clamp(78px,15vw,240px);top:33vh;width:clamp(128px,15vw,180px);height:120px;z-index:2;pointer-events:none}'
       ,'.ko-friends[hidden]{display:none}'
-      ,'.ko-friend{position:absolute;width:34px;height:34px;image-rendering:pixelated;pointer-events:none}'
+      ,'.ko-friend{position:absolute;width:38px;height:38px;image-rendering:pixelated;pointer-events:none}'
       ,'.ko-friend[hidden]{display:none}'
       ,'.ko-friend-fish{left:-22%;top:34%}'
       ,'.ko-friend-shrimp{left:-10%;top:68%}'
       ,'.ko-friend-crab{left:18%;top:84%}'
       ,'.ko-friend-jelly{left:72%;top:-8%}'
       ,'.ko-friend-turtle{left:84%;top:56%}'
-      ,'@keyframes ko-friend-swim{from{transform:translateY(-3px)}to{transform:translateY(3px)}}'
-      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend{animation:ko-friend-swim calc(2.2s * var(--ko-dur,1)) steps(4) infinite alternate}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-shrimp{animation-delay:calc(.3s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-crab{animation-delay:calc(.6s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-jelly{animation-delay:calc(.9s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-turtle{animation-delay:calc(1.2s * var(--ko-dur,1))}}'
-      ,'body.reduced-motion .ko-friend,body.motion-off .ko-friend,body.ko-effects-off .ko-friend{animation:none!important}'
-      ,'@media (prefers-reduced-motion: reduce){.ko-friend{animation:none!important}}'
+      ,'.ko-friend-fx{position:absolute;width:0;height:0;pointer-events:none;z-index:1}'
+      ,'.ko-friend-fx[hidden]{display:none}'
+      ,'.ko-fx-fish{left:-22%;top:34%}'
+      ,'.ko-fx-shrimp{left:-10%;top:68%}'
+      ,'.ko-fx-crab{left:18%;top:84%}'
+      ,'.ko-fx-jelly{left:72%;top:-8%}'
+      ,'.ko-fx-turtle{left:84%;top:56%}'
+      ,'.ko-fx-dot{position:absolute;display:block;pointer-events:none}'
+      ,'.ko-fx-wake{left:-14px;top:17px;width:12px;height:3px;background:#bff6ff;box-shadow:0 5px 0 #7fe7ff}'
+      ,'.ko-fx-wake.b{top:23px;left:-20px;width:8px;height:2px;background:#7fe7ff}'
+      ,'.ko-fx-push-bubble{left:-4px;top:8px;width:5px;height:5px;border:1px solid #d9f7ff;border-radius:50%;background:#7fe7ff55}'
+      ,'.ko-fx-bubble{left:8px;top:12px;width:5px;height:5px;border:1px solid #d9f7ff;border-radius:50%;background:#7fe7ff44}'
+      ,'.ko-fx-bubble.b{left:20px;top:18px;width:3px;height:3px}'
+      ,'.ko-fx-bubble.c{left:12px;top:4px;width:4px;height:4px}'
+      ,'.ko-fx-light{left:2px;top:2px;width:34px;height:34px;background:#7fe7ff;opacity:.18}'
+      ,'.ko-fx-gem{left:14px;top:-8px;width:9px;height:9px;background:#7fe7ff;border:1px solid #d9f7ff;box-shadow:0 0 7px #7fe7ff;transform:rotate(45deg)}'
+      ,'.ko-fx-gem-shine{left:6px;top:-4px;width:3px;height:3px;background:#fff6b8;box-shadow:0 0 4px #fff6b8}'
+      ,'.ko-fx-gem-shine.b{left:24px;top:2px}'
+      ,'.ko-fx-spark{left:12px;top:10px;width:3px;height:3px;background:#fff6b8;box-shadow:0 -4px 0 #fff6b8,0 4px 0 #fff6b8,-4px 0 0 #fff6b8,4px 0 0 #fff6b8}'
+      ,'.ko-fx-spark.b{left:24px;top:2px;transform:scale(.7)}'
+      ,'.ko-fx-spark.c{left:4px;top:22px;transform:scale(.6)}'
+      ,'.ko-fx-escort{left:-18px;top:12px;width:20px;height:14px;border:2px solid transparent;border-bottom-color:#7fe7ff;border-left-color:#7fe7ff;border-radius:50%;opacity:.55}'
+      ,'.ko-fx-escort.b{left:16px;top:22px;width:14px;height:10px;border-bottom-color:#bff6ff;border-left-color:transparent;border-right-color:#bff6ff;border-radius:50%;opacity:.35}'
+      ,'@keyframes ko-friend-push{0%{transform:translate(-5px,2px)}50%{transform:translate(3px,-1px)}100%{transform:translate(-2px,2px)}}'
+      ,'@keyframes ko-friend-bubble{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}'
+      ,'@keyframes ko-friend-gem{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px) rotate(-2deg)}}'
+      ,'@keyframes ko-friend-spark{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-3px) scale(1.06)}}'
+      ,'@keyframes ko-friend-escort{0%,100%{transform:translateX(3px)}50%{transform:translateX(-4px)}}'
+      ,'@keyframes ko-fx-wake{0%{opacity:.85;transform:translateX(0)}100%{opacity:0;transform:translateX(-16px)}}'
+      ,'@keyframes ko-fx-bubble{0%{opacity:.9;transform:translateY(0) scale(.7)}100%{opacity:0;transform:translateY(-20px) scale(1.25)}}'
+      ,'@keyframes ko-fx-light{0%,100%{opacity:.12}50%{opacity:.36}}'
+      ,'@keyframes ko-fx-gem{0%,100%{opacity:.85;transform:rotate(45deg) scale(.9)}50%{opacity:1;transform:rotate(45deg) scale(1.18)}}'
+      ,'@keyframes ko-fx-shine{0%,100%{opacity:0}50%{opacity:1}}'
+      ,'@keyframes ko-fx-spark{0%,100%{opacity:0;transform:scale(.4) rotate(0)}50%{opacity:1;transform:scale(1.35) rotate(45deg)}}'
+      ,'@keyframes ko-fx-escort{0%{opacity:.2;transform:translateX(4px)}50%{opacity:.8;transform:translateX(-4px)}100%{opacity:.2;transform:translateX(4px)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-fish{animation:ko-friend-push calc(1.6s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-shrimp{animation:ko-friend-bubble calc(2.4s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-crab{animation:ko-friend-gem calc(2.1s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-jelly{animation:ko-friend-spark calc(1.9s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-friend-turtle{animation:ko-friend-escort calc(2.6s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-wake{animation:ko-fx-wake calc(1.1s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-push-bubble{animation:ko-fx-bubble calc(1.7s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-bubble{animation:ko-fx-bubble calc(1.8s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-bubble.b{animation-delay:calc(.4s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-bubble.c{animation-delay:calc(.8s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-light{animation:ko-fx-light calc(1.4s * var(--ko-dur,1)) steps(3) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-gem{animation:ko-fx-gem calc(1.3s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-gem-shine{animation:ko-fx-shine calc(1.6s * var(--ko-dur,1)) steps(3) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-gem-shine.b{animation-delay:calc(.7s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-spark{animation:ko-fx-spark calc(1.2s * var(--ko-dur,1)) steps(4) infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-spark.b{animation-delay:calc(.35s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-spark.c{animation-delay:calc(.7s * var(--ko-dur,1))}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-escort{animation:ko-fx-escort calc(2.2s * var(--ko-dur,1)) linear infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-fx-escort.b{animation-delay:calc(.6s * var(--ko-dur,1))}}'
+      ,'body.reduced-motion .ko-friend,body.motion-off .ko-friend,body.ko-effects-off .ko-friend,body.reduced-motion .ko-friend-fx .ko-fx-dot,body.motion-off .ko-friend-fx .ko-fx-dot,body.ko-effects-off .ko-friend-fx .ko-fx-dot{animation:none!important}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-friend,.ko-friend-fx .ko-fx-dot{animation:none!important}}'
       ,'.ko-streak{display:flex;align-items:center;gap:4px}'
       ,'.ko-streak[hidden]{display:none}'
       ,'.ko-streak-value{color:#7fe7ff;font-weight:800}'
@@ -6172,7 +6243,6 @@
       ,'.ko-collection-art .ko-avatar{max-width:100%;max-height:100%;width:auto;height:auto;image-rendering:pixelated}'
       ,'.ko-collection-prev-trail{position:absolute;inset:8px;z-index:-1;opacity:.8}'
       ,'.ko-collection-info{display:flex;flex-direction:column;gap:3px;min-width:0}'
-      ,'.ko-collection-evo{color:#ffe89a;font-size:11px}'
       ,'.ko-collection-prev-label{color:#7fe7ff;font-size:10px}'
       ,'.ko-collection-filters{display:flex;flex-wrap:wrap;align-items:center;gap:4px;flex:0 0 auto;margin:0 0 6px}'
       ,'.ko-collection-filter-label{font-size:9px;color:#7fe7ff;text-transform:uppercase;letter-spacing:.5px}'

@@ -63,7 +63,7 @@
  function newNative(p,settings,input,guided){check(identifier(input.newRunId),'a fresh native run identity is required.');const seed=guided?'BO-TUTORIAL-'+p[KEY].id:settings.seed||'BO-'+input.now+'-'+input.newRunId;const r=E.newRun('red',seed,{stake:'white',playerLevel:p.progression.level,coinUnlocks:p.progression.unlockedJokers||[],handSortMode:settings.handSortMode||'rank',level10Deal:false});r._uiId=input.newRunId;r._uiSeeded=guided||!!settings.seed;ER.seedRun(p,r);if(p.stockMarket)r._stockMarket=p.stockMarket;p.runs++;if(guided)E.withTutorialPolicy(r,'prepare',()=>E.prepareTutorial(r));return r;}
  function sync(p,r,input,before,effect,statsMeta){
   if(Stats)Stats.recordAction(p,before,Stats.capture(r),{effect,...statsMeta});
-  if(r.progressEvents?.length){const cursor=p.progression.cursors[r._uiId]||0;PG.applyEvents(p.progression,r._uiId,r.progressEvents,input.xpConfig||{},input.now);if(Stats)Stats.recordEvents(p,r._uiId,r.progressEvents,cursor,p.progression.cursors[r._uiId]||cursor);}
+  if(r.progressEvents?.length){const cursor=typeof PG.cursorValue==='function'?PG.cursorValue(p.progression,r._uiId):(p.progression.cursors[r._uiId]||0);PG.applyEvents(p.progression,r._uiId,r.progressEvents,input.xpConfig||{},input.now);if(Stats)Stats.recordEvents(p,r._uiId,r.progressEvents,cursor,p.progression.cursors[r._uiId]||cursor);}
   if(r.playerLevel!==p.progression.level)E.setPlayerLevel(r,p.progression.level);
   const stats=r.stats||{},old=r._uiStats||{};
   for(const [field,key]of [['handsPlayed','hands'],['discardsUsed','discards'],['cardsPlayed','cardsPlayed'],['cardsDiscarded','cardsDiscarded'],['blindsWon','blinds'],['moneyEarned','money']])p[key]+=Math.max(0,(Number(stats[field])||0)-(Number(old[field])||0));

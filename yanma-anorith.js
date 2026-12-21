@@ -115,6 +115,7 @@
  function validateMirror(profile,run){
   const state=read(profile);if(run===null)return true;record(run,'RUN');
   const mirror=own(run,'_potionProfile')?value(run,'_potionProfile'):null;
+  if(mirror===null)return true;
   if(own(profile,FIELD)){
    record(mirror,'whole model mirror');check(own(mirror,FIELD),'missing whole shared model mirror');
    const mirrored=value(mirror,FIELD);validate(mirrored);
