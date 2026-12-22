@@ -269,6 +269,10 @@ const nativeGSPublications=new Map(),nativeGSConfirmations=new WeakSet();
 function nativeGameSpeedContext(flags){
  if(!writerGuard||!slotStore||!profile)return {eligible:false};
  writerGuard.assert();slotStore.assertCurrent();confirmedPowerPreferences();
+ // No Game Speed receipt means no Game Speed consumer can be eligible. Skip the
+ // whole-live-image and reward-writable checks for those inactive ticks; real
+ // native transactions keep the exact original validation path.
+ if(!profile.gameSpeed&&flags?.nativeTransaction!==true)return {eligible:false,owner:null,epoch:nativeRewardEpoch(),key:''};
  assertNativeRewardWritable({committing:flags?.nativeTransaction===true||nativeRewardLockScope!==null});
  const profileRaw=localStorage.getItem(PROFILE),runRaw=localStorage.getItem(SAVE),ownProfile=lastProfileWriteRaw===null?initialProfileRaw:lastProfileWriteRaw,ownRun=lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw;
   const phase=nativeGSMoneyPhase,nativePhase=flags?.nativeTransaction===true&&!!phase&&nativeRewardLockScope===phase.scope&&writerGuard===phase.owner&&nativeRewardEpoch()===phase.epoch&&featureContext()===phase.context&&profile===phase.profile&&run===phase.run&&phase.before[PROFILE]===ownProfile&&phase.before[SAVE]===ownRun&&phase.before[SETTINGS]===nativeSettingsWitness;
@@ -2714,7 +2718,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-51';
+const BUILD_STAMP='v19-52';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -4810,7 +4814,7 @@ function jokerSummaryCondition(j){
   }
   return JOKER_CONDITION[j.id]||null;
 }
-const EMPTY_RUN=Object.freeze({jokers:[],world:{},vouchers:[],deck:[]});
+const EMPTY_RUN=Object.freeze({jokers:[],world:{},vouchers:[],deck:[],money:0});
 function jokerScaleHTML(j,context){const line=jokerScaleLine(j,context);return line?'<span class="joker-current" aria-hidden="false">'+descriptionHTML(line,j)+'</span>':'';}
 function jokerCurrentLines(j,context){
   const owned=context==='owned',active=E.isJokerActive?E.isJokerActive(j):!(j.disabled||j.permanentDisabled),number=n=>fmt(Number(n.toFixed(8))),prefix=owned?(active?'Currently':'Stored'):Number.isFinite(j.counter)?'Offered':'Starts at',suffix=owned&&!active?' · inactive':'',lines=[];
@@ -6493,9 +6497,19 @@ const nativeCompoundProof=window.BOCompoundProof;
   for(const k of ['Math','BigInt','DataView','ArrayBuffer','RegExp'])edge(window,k);
   return ()=>{for(let i=0;i<edges.length;i++){const [obj,k,was]=edges[i],now=Object.getOwnPropertyDescriptor(obj,k);if(was===undefined?now!==undefined:!now||now.value!==was.value||now.get!==was.get||now.set!==was.set||now.enumerable!==was.enumerable||now.configurable!==was.configurable||now.writable!==was.writable)return false;}return true;};
  }
- function invalidateNativePair(){nativePairStamp=null;nativePair?.clear();slotStore?.clearRunPreflight();}
+ function invalidateNativePair(){nativePairStamp=null;nativePair?.clear();slotStore?.clearRunPreflight();slotStore?.clearTurnVerdict?.();}
+ let nativeCIModelsWitnessTask=false,nativeCIModelsWitnessValue=false,nativeCIModelsWitnessGen=-1;
+ function nativeCIModelsCurrent(){
+  const gen=window.BOStorageGeneration?.value;
+  if(nativeCIModelsWitnessTask&&nativeCIModelsWitnessGen===gen)return nativeCIModelsWitnessValue;
+  nativeCIModelsWitnessTask=true;nativeCIModelsWitnessGen=gen;
+  try{nativeCIModelsWitnessValue=nativeCIModels()===true;}catch(error){nativeCIModelsWitnessTask=false;throw error;}
+  const done=()=>{nativeCIModelsWitnessTask=false;nativeCIModelsWitnessValue=false;};
+  if(typeof setTimeout==='function')setTimeout(done,0);else Promise.resolve().then(done);
+  return nativeCIModelsWitnessValue;
+ }
  function reuseCurrentRunPreflight(raw){
-  if(!nativePair||typeof raw!=='string'||raw!==(lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw)||!cleanPairContext()||!navigator.locks?.request||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||localStorage.getItem(SETTINGS)!==nativeSettingsWitness||nativeCIModels()!==true)return false;
+  if(!nativePair||typeof raw!=='string'||raw!==(lastRunWriteRaw===null?initialRunRaw:lastRunWriteRaw)||!cleanPairContext()||!navigator.locks?.request||localStorage.getItem(SU.RESET_KEY)!==economyResetSignature||localStorage.getItem(SETTINGS)!==nativeSettingsWitness||!nativeCIModelsCurrent())return false;
   try{writerGuard.assert();return true;}catch(_){return false;}
  }
  function cleanPairContext(){return nativePair&&!document.hidden&&!saveReadBlocked&&!cloudRestoring&&!slotBusy&&writerGuard&&slotChosen&&nativeReplayCodec?.historicalReplayCompatible()&&!pairedSavePending()&&localStorage.getItem(CS.JOURNAL_KEY)===null&&localStorage.getItem(SS.JOURNAL_KEY)===null&&localStorage.getItem('danis-table.manual-recovery.journal.v1')===null;}
@@ -7205,7 +7219,6 @@ if(tableDidRender){
     } catch (_) { }
   }
   try { window.BOLevelUpBurst = levelUpBurst; } catch (_) { }
-  document.addEventListener('bo:hand-level-up', function (event) { levelUpBurst(event && event.detail); });
 
   function rerender() {
     try { var h = host(); if (h && typeof h.render === 'function') { h.render(); return; } } catch (_) { }

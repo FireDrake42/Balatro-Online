@@ -29,7 +29,10 @@
  * gates keep their exact behaviour. The reads that decide a verdict are still
  * the original ones; the counter only decides when to read again. */
  let paintDepth=0,paintGeneration=0,paintVerdict=null;
- const storageGeneration={get value(){return paintGeneration},bump(){paintGeneration++;paintVerdict=null}};
+ let turnVerdict=null,turnClearScheduled=false;
+ function clearTurnVerdict(){turnVerdict=null;turnClearScheduled=false;}
+ function scheduleTurnClear(){if(turnClearScheduled)return;turnClearScheduled=true;const done=()=>{turnVerdict=null;turnClearScheduled=false;};if(root&&typeof root.setTimeout==='function')root.setTimeout(done,0);else Promise.resolve().then(done);}
+ const storageGeneration={get value(){return paintGeneration},bump(){paintGeneration++;paintVerdict=null;turnVerdict=null}};
  const paintScope={get depth(){return paintDepth},begin(){paintDepth++;paintVerdict=null},end(){paintDepth--;if(paintDepth<=0){paintDepth=0;paintVerdict=null}}};
  /* A write that does not pass through put() or store() - a listener, another
   * module, a direct setItem - must still invalidate the paint verdict, so the
@@ -52,6 +55,7 @@
    }catch(_){return false;}
  })(root&&root.localStorage);
  if(root&&typeof root==='object'){try{root.BOStorageGeneration=storageGeneration;if(counterInstalled)root.BOSlotPaint=paintScope;else root.BOSlotPaint=null;}catch(_){/* A frozen host keeps the original path. */}}
+ if(counterInstalled&&root&&typeof root.addEventListener==='function'){try{root.addEventListener('storage',clearTurnVerdict);root.addEventListener('visibilitychange',clearTurnVerdict);}catch(_){}}
  function fields(o,list,label){check(record(o)&&Object.keys(o).length===list.length&&list.every(k=>own(o,k)),label+' is malformed. Stored data has not been overwritten.');}
  function sessionKey(k){return typeof k==='string'&&k.startsWith(SESSION_PREFIX)&&/^[a-zA-Z0-9_-]{1,128}$/.test(k.slice(SESSION_PREFIX.length))}
  function sessionKeys(storage){const out=[];for(let i=0;i<storage.length;i++){const k=storage.key(i);if(sessionKey(k))out.push(k)}return out.sort()}
@@ -127,15 +131,22 @@
    if(preflightVerdict(raw)===true&&options.reuseRunPreflight?.(raw)===true)knownRun={meta:bound,raw};
   }
   function assertCurrent(){
+   // A synchronous turn cannot interleave another tab or a wrapped write. Inside
+   // it, reuse a positive verdict only while the storage generation, slot and
+   // native preflight scope still match; a timer, any write or visibility change
+   // drops it, and a host without the storage counter keeps the original path.
+   if(counterInstalled&&!paused&&turnVerdict&&turnVerdict.generation===paintGeneration&&turnVerdict.meta===bound&&turnVerdict.native===nativeRunPreflight&&(nativeRunPreflight===null||(turnVerdict.staged===nativeRunPreflight.staged&&turnVerdict.after===nativeRunPreflight.after)))return true;
    // Inside one paint nothing writes, so a verdict already reached in this same
    // paint still holds. A write bumps the generation and drops this verdict.
    if(paintDepth>0&&nativeRunPreflight===null&&paintVerdict!==null&&paintVerdict.generation===paintGeneration)return true;
-   try{assertBound();}catch(error){clearRunPreflight();throw error;}
+   try{assertBound();}catch(error){clearRunPreflight();clearTurnVerdict();throw error;}
    const raw=storage.getItem(KEYS[1]),s=nativeRunPreflight;
-   if(!s){preflightCurrent(raw);if(paintDepth>0&&nativeRunPreflight===null)paintVerdict={generation:paintGeneration};return true;}
+   if(!s){preflightCurrent(raw);if(counterInstalled){turnVerdict={generation:paintGeneration,meta:bound,native:null};scheduleTurnClear();}if(paintDepth>0&&nativeRunPreflight===null)paintVerdict={generation:paintGeneration};return true;}
    check(bound===s.meta,'the selected slot changed during native RUN preflight.');
    const codec=runCodec();check(codec===s.codec&&codec?.validateBank===s.validator,'the native RUN validator changed. Reload before saving.');
-   check(raw===s.before||s.staged&&raw===s.after,'the native RUN changed outside the preflighted image. Reload before saving.');return true;
+   check(raw===s.before||s.staged&&raw===s.after,'the native RUN changed outside the preflighted image. Reload before saving.');
+   if(counterInstalled){turnVerdict={generation:paintGeneration,meta:bound,native:s,staged:s.staged,after:s.after};scheduleTurnClear();}
+   return true;
   }
   // Only the synchronous paired host opts in. These are exact immutable
   // byte witnesses, not a parsed-object cache or permission to write. Each
@@ -221,7 +232,7 @@
    check([1,2,3].includes(id),'choose Slot 1, 2 or 3.');assertOwner();const m=read(),next=clone(m);next.slots[id-1].generation=token();next.slots[id-1].profileSeen=false;delete next.slots[id-1].name;next.revision++;
    const active=id===m.active,keys=active?empty():snapshot(storage);if(active){assertNoPendingSurvey(snapshot(storage));keys[RESET_KEY]=token()}else next.slots[id-1].archive=empty();return {...exchange(next,keys,id===1),deleted:true,deletedSlot:id};
   }
-  return Object.freeze({initialize,recover,recoveryLocks,read,assertCurrent,withNativeRunPreflight,clearRunPreflight,confirmProfileWrite,select,rename,delete:remove,resetAll,restoreEndingBackup});
+  return Object.freeze({initialize,recover,recoveryLocks,read,assertCurrent,withNativeRunPreflight,clearRunPreflight,clearTurnVerdict,confirmProfileWrite,select,rename,delete:remove,resetAll,restoreEndingBackup});
  }
  return Object.freeze({META_KEY,MIGRATION_KEY,JOURNAL_KEY,CLOUD_JOURNAL_KEY,SURVEY_LOCK,PROFILE,RESET_KEY,SESSION_PREFIX,KEYS,sessionKey,snapshot,peek,validateMeta,assertNoPendingSurvey,create});
 });
