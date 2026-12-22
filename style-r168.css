@@ -1479,3 +1479,4 @@ body.reduced-motion .faucet-claim-fx,body.motion-off .faucet-claim-fx{display:no
 .joker-sort-heading span:last-child{font-variant-numeric:tabular-nums;color:var(--text)}
 .joker-sort-empty{margin-top:8px}
 .joker-cat-badge{display:inline-block;margin:0 6px 6px 0;padding:2px 6px;border:1px solid var(--line);border-radius:999px;background:#091f25;color:var(--muted);font-size:10px;line-height:1.3;letter-spacing:.04em}
+.pack-glyph .joker-art{width:min(120px,42vw);height:auto;margin:0 auto}

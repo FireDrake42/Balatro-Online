@@ -1,10 +1,9 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. i18n-en-US.js
- 2. i18n-es.js
- 3. i18n-fr.js
- 4. table-app-r172.js
- 5. version.json
- 6. index.html   <-- LAST, ALWAYS
+ 1. style-r168.css
+ 2. joker-art.js
+ 3. table-app-r172.js
+ 4. version.json
+ 5. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

@@ -773,7 +773,7 @@
    return out+'</g>';}
   function runeArt(v,a){
     var glyph={rune_ember:'M64 28Q80 48 72 64Q88 62 86 78Q80 96 64 98Q48 96 42 78Q40 62 56 64Q48 48 64 28Z',rune_tide:'M36 46Q50 34 64 46T92 46M36 64Q50 52 64 64T92 64M36 82Q50 70 64 82T92 82',rune_ward:'M64 26L92 42V68Q88 88 64 100Q40 88 36 68V42ZM64 42V84M52 60H76',rune_echo:'M64 64m-8 0a8 8 0 1 0 16 0a8 8 0 1 0-16 0M64 42a22 22 0 1 0 0 44M64 28a36 36 0 1 0 0 72',rune_prism:'M64 26L94 78H34ZM64 26V78M64 78L50 92M64 78L78 92M64 78V98',rune_forge:'M38 82H90M46 82L56 56H76L82 82M64 56V34M48 40L56 48M80 40L72 48M60 32H68'}[v]||'M64 30V98M44 46L64 30L84 46M48 64H80';
-    return circle(64,64,44,'none',a,2.5)+circle(64,64,37,'none','#e9dcc033',1.2)+path(glyph,a,null,0,'fill="none" stroke="'+a+'" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"')+circle(64,64,5,'#fff3d0',null,0,'opacity=".85"');
+    return circle(64,64,44,'none',a,2.5)+circle(64,64,37,'none','#e9dcc033',1.2)+path(glyph,'none',a,6.5)+circle(64,64,5,'#fff3d0',null,0,'opacity=".85"');
   }
   function fusedArt(v,a){
     var base=circle(64,64,40,'url(#violet)',ink,2.5)+circle(64,64,32,'url(#paper)',ink,1.6)+circle(43,64,20,'url(#gold)',ink,2)+circle(85,64,20,'url(#gold)',ink,2)+circle(43,64,13,'url(#paper)',ink,1.2)+circle(85,64,13,'url(#paper)',ink,1.2);
