@@ -2718,7 +2718,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-57';
+const BUILD_STAMP='v19-58';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -2857,10 +2857,10 @@ function requestRunPurchase(kind,index){
  const targets=kind==='item-use'?nativeIds():undefined;
  if(playerLevel()<33)return act(()=>discoverRunPurchase(applyRunPurchase(run,kind,index,undefined,targets)),runPurchaseSound(kind),runPurchaseMeta(kind,index));
  try{
-  assertRunPurchaseReady();const quote=E.purchaseQuote(run,kind,index),runRaw=localStorage.getItem(SAVE);
+  assertRunPurchaseReady();const quote=E.purchaseQuote(run,kind,index),runRaw=localStorage.getItem(SAVE),savedRun=runRaw===null?null:JSON.parse(runRaw);
   // Ordinary bank purchases remain bound to the exact durable originating run.
-   if(runRaw===null||E.purchaseQuote(CS.bindRankRewards(profile,JSON.parse(runRaw)),kind,index).token!==quote.token)throw new Error('The saved run does not match this offer. Finish the current save or reload safely.');
-  const c={run,profile,runId:run._uiId,level:playerLevel(),kind,index,targets,quote,runRaw,cloudSerial,slot:runSlotStamp(),reset:economyResetSignature,potions:runPurchasePotionStamp(),unlocks:JSON.stringify(coinUnlockIds()),meta:runPurchaseMeta(kind,index)};
+   if(runRaw===null||E.purchaseQuote(CS.bindRankRewards(profile,savedRun),kind,index).token!==quote.token)throw new Error('The saved run does not match this offer. Finish the current save or reload safely.');
+  const c={run,profile,runId:run._uiId,level:playerLevel(),kind,index,targets,quote,runRaw,savedRun,cloudSerial,slot:runSlotStamp(),reset:economyResetSignature,potions:runPurchasePotionStamp(),unlocks:JSON.stringify(coinUnlockIds()),meta:runPurchaseMeta(kind,index)};
   return executeRunPurchase(c);
  }catch(error){toast(error.message||'This purchase is unavailable.');return false}
 }
@@ -2868,7 +2868,10 @@ function executeRunPurchase(c){
  // Existing act() keeps its native potion, stats, collection and XP behavior.
  return act(()=>{
   const quote=assertRunPurchaseContext(c),runRaw=localStorage.getItem(SAVE);
-   if(runRaw===null||runRaw!==c.runRaw&&runRaw!==lastRunWriteRaw||E.purchaseQuote(CS.bindRankRewards(profile,JSON.parse(runRaw)),c.kind,c.index).token!==quote.token)throw new Error('Another action or tab changed the saved run. Choose the purchase again.');
+  let savedRun=c.savedRun;c.savedRun=null;if(runRaw!==c.runRaw)savedRun=runRaw===null?null:runRaw===lastRunWriteRaw?JSON.parse(runRaw):null;
+  const savedOk=runRaw!==null&&(runRaw===c.runRaw||runRaw===lastRunWriteRaw)&&E.purchaseQuote(CS.bindRankRewards(profile,savedRun),c.kind,c.index).token===quote.token;
+  savedRun=null;
+   if(!savedOk)throw new Error('Another action or tab changed the saved run. Choose the purchase again.');
   if(!quote.affordable)throw new Error('Not enough money or balance precision for this price.');
    const next=CS.bindRankRewards(profile,JSON.parse(JSON.stringify(run)));
     applyKartPurchaseMoney(next,nativeCoreProjection,quote,c.kind,c.index);
