@@ -84,12 +84,14 @@ function soundOnly(run,prefs){
   delay+=Math.max(38,Math.min(135,2100/Math.min(lines.length,limit)));
  }
 }
-async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,prefs,jokerName}=ctx;if(!enabled(prefs))return;const session={skipped:false,waiters:new Set(),animations:[],speed:(Number(prefs.speed)||1)*runSpeed(run)*level50Factor(),prefs,scoringDurationMultiplier:root.BOApp?.potionInfo?.()?.effects?.scoringDurationMultiplier||1};current=session;const result=run.lastResult;if(!result)return;const surface=document.querySelector('.table-surface');if(!surface)return;
+async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,prefs,jokerName}=ctx;if(!enabled(prefs)||prefs.instantScoring===true)return;const session={skipped:false,waiters:new Set(),animations:[],speed:(Number(prefs.speed)||1)*runSpeed(run)*level50Factor(),prefs,scoringDurationMultiplier:root.BOApp?.potionInfo?.()?.effects?.scoringDurationMultiplier||1};current=session;const result=run.lastResult;if(!result)return;const surface=document.querySelector('.table-surface');if(!surface)return;
  const cards=before.cards.map(c=>({...c,faceDown:false}));
  surface.innerHTML=`<div class="fx-scoring" aria-live="polite"><div class="eyebrow">Scoring your hand</div><h2>${esc(result.name)} ${ctx.handLevelHTML?ctx.handLevelHTML(result.handLevel):''}</h2><div class="score-pair"><span class="chips-pill" id="fx-chips">0</span><span>×</span><span class="mult-pill" id="fx-mult">0</span></div><div class="hand-row fx-played-row">${cards.map((c,i)=>cardHTML(c,'scored',i)).join('')}</div><div class="fx-event" id="fx-event">Cards on the table.</div><div class="fx-hand-total" id="fx-total">0</div><button class="btn ghost small" data-action="skip-animation">Skip animation →</button></div>`;
  const eventEl=document.getElementById('fx-event'),chipsEl=document.getElementById('fx-chips'),multEl=document.getElementById('fx-mult'),totalEl=document.getElementById('fx-total');const scoreEl=document.querySelector('.score-total');
  const paintRoundScore=value=>{if(scoreEl)scoreEl.textContent=scoreEl.hasAttribute('data-round-score-masked')?'???':fmt(value);};
  paintRoundScore(before.score);
+ const skipTap=event=>{if(event.target?.closest?.('[data-action="skip-animation"]'))return;skip();};
+ document.addEventListener?.('click',skipTap,true);
  try{
   const played=[...surface.querySelectorAll('[data-context="scored"]')];prepareCrit(session,surface.querySelector('.fx-scoring'),played,result);for(let i=0;i<played.length;i++){const el=played[i],to=el.getBoundingClientRect(),from=before.cardRects.find(c=>c.id===el.dataset.card)?.rect;const a=animate(el,[{transform:from?`translate(${from.left-to.left}px,${from.top-to.top}px) rotate(-8deg)`:'translateY(60px) rotate(-8deg)',opacity:.5},{transform:'translate(0,0) rotate(0)',opacity:1}],{duration:350/session.speed,delay:i*55/session.speed,easing:'cubic-bezier(.2,.8,.2,1)',fill:'none'});if(a)session.animations.push(a)}
   await wait(session,380+cards.length*45);
@@ -114,7 +116,7 @@ async function play(ctx){skip();const {before,run,cardHTML,fmt,esc,formatLine,pr
   const duration=650*durationMultiplier()/session.speed,start=performance.now();let soundTick=-1;
   await new Promise(resolve=>{const frame=now=>{if(session.skipped){totalEl.textContent='+'+fmt(result.total);paintRoundScore(run.score);resolve();return}const t=Math.min(1,(now-start)/duration),ease=1-Math.pow(1-t,3);const bucket=Math.floor(t*7);if(bucket>soundTick){soundTick=bucket;window.BOAudio?.sfx('chip',{pitch:bucket+3,intensity:.22})}totalEl.textContent='+'+fmt(Math.floor(result.total*ease));paintRoundScore(before.score+Math.floor((run.score-before.score)*ease));if(t<1)requestAnimationFrame(frame);else resolve()};requestAnimationFrame(frame)});
   if(!session.skipped&&run.phase==='lost')window.BOAudio?.sfx('lose');if(!session.skipped)pop(totalEl);if(!session.skipped&&['cashout','won'].includes(run.phase)){window.BOAudio?.sfx('win');eventEl.textContent='BLIND DEFEATED!';surface.classList.add('fx-victory');confetti(surface);await wait(session,550)}else await wait(session,210);
- }finally{clearCritBursts(session);for(const a of session.animations){try{a.cancel()}catch(e){}}for(const resolve of [...session.waiters])resolve();if(current===session)current=null;}
+ }finally{document.removeEventListener?.('click',skipTap,true);clearCritBursts(session);for(const a of session.animations){try{a.cancel()}catch(e){}}for(const resolve of [...session.waiters])resolve();if(current===session)current=null;}
 }
 root.BOMotion={enabled,capture,entrance,play,soundOnly,skip};
 })(window);
