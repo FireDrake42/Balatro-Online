@@ -1,27 +1,16 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. cloud-save-r172.js
+ 1. audio-additions-r174.js
  2. i18n-en-US.js
  3. i18n-es.js
  4. i18n-fr.js
- 5. motion-r172.js
- 6. table-app-r172.js
- 7. manual-recovery.html
- 8. originalgames/circuit-weaver.html
- 9. originalgames/crystal-catch.html
-10. originalgames/dodge-slimes.html
-11. originalgames/dragon-drill.html
-12. originalgames/emerald-clicker.html
-13. originalgames/honey-hop.html
-14. originalgames/idle-dice.html
-15. originalgames/lantern-guard.html
-16. originalgames/money-idle-maker.html
-17. originalgames/mossbound-critters.html
-18. originalgames/prism-stack.html
-19. originalgames/rocket-hit.html
-20. originalgames/snake.html
-21. originalgames/star-harbor.html
-22. version.json
-23. index.html   <-- LAST, ALWAYS
+ 5. table-app-r172.js
+ 6. PACK-MUSIC-CREDITS.md
+ 7. audio/r174/berrydeep.mp3
+ 8. audio/r174/cipher.mp3
+ 9. audio/r174/night-before-dawn.mp3
+10. audio/r174/red-earth-journey.mp3
+11. version.json
+12. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

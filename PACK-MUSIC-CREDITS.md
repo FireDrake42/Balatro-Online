@@ -15,3 +15,10 @@ Mega packs use the disclosed emphasis treatment (playbackRate 1.10, gain 0.46
 vs 0.36, +6 dB high shelf); non-Mega packs use normal playback. Mute, music
 volume and unlock guards still apply. The Standard Pack track is a new original
 synthesized composition in `table-audio-r156.js`, not a recording.
+
+## Added local soundtracks
+
+- `berrydeep.mp3` — Dani-supplied recording, "Berrydeep" (retro upbeat); artist and license not independently verified. SHA-256 `4c9a196ee0c9af495ad470b481848988c65ff1c75bcab26523fdfc3398b1c933`.
+- `cipher.mp3` — "Cipher" Kevin MacLeod (incompetech.com), Creative Commons Attribution 3.0 (https://creativecommons.org/licenses/by/3.0/). Official unmodified recording, SHA-256 `d3d0614535a61d748e2fd8d5117fc4d781022a7624794802a2462d8af3fdd522`.
+- `night-before-dawn.mp3` — Dani-supplied recording, "Night Before Dawn"; filename suggests artist `sweet_kr`, artist and license not independently verified. SHA-256 `9824e17bdd752eeb7be7e25c3847e4e2aceccdaca8a9338700e386804dfc42fb`.
+- `red-earth-journey.mp3` — Dani-supplied recording, "Red Earth Journey" (adventure music); filename suggests artist `juliush`, artist and license not independently verified. SHA-256 `5eb9697ad90f8a27f9a3310a4de18772737717b7c4fd78491190378a498961c5`.
