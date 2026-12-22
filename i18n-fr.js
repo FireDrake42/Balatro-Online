@@ -1213,6 +1213,7 @@
   "app.game.points": "{amount} points marqués",
   "app.game.choose": "Choisissez {count}",
   "app.shop.reroll": "Relancer · ${amount}",
+  "uiC.shop.rerollWait": " · {seconds} s",
   "app.shop.buy": "Acheter · ${amount}",
   "app.shop.use": "Utiliser · ${amount}",
   "app.shop.redeem": "Échanger · ${amount}",

@@ -109,7 +109,7 @@
         modePick: 'Choose a dive mode', modeClassic: 'Classic', modeBalatro: 'Balatro-styled Krillion', modeUnlimited: 'Unlimited',
         modeClassicNote: '7 prompts · no shop, jokers or vouchers', modeBalatroNote: '40 prompts · shop every 5 (8 Antes) · jokers, vouchers and rerolls', modeUnlimitedNote: 'Endless prompts · 3 air tanks · no air, instant loss',
         anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
-        shopReroll: 'Reroll · {n}', shopRerollPoor: 'Not enough Krillibucks to reroll', shopRerollCount: 'Rerolls this shop: {n}',
+        shopReroll: 'Reroll · {n}', shopRerollWait: 'Reroll · {n} · {s}s', shopRerollPoor: 'Not enough Krillibucks to reroll', shopRerollCount: 'Rerolls this shop: {n}',
         shopRerollDone: 'Jokers rerolled · next reroll costs {n}',
         rarityCommon: 'Common', rarityUncommon: 'Uncommon', rarityRare: 'Rare', rarityLegendary: 'Legendary',
         jokerLevel: 'Lv {n}', shopRerollErr: 'You cannot reroll right now.',
@@ -231,7 +231,7 @@
         modePick: 'Elige un modo de inmersión', modeClassic: 'Clásico', modeBalatro: 'Krillion estilo Balatro', modeUnlimited: 'Ilimitado',
         modeClassicNote: '7 preguntas · sin tienda, comodines ni vales', modeBalatroNote: '40 preguntas · tienda cada 5 (8 Antes) · comodines, vales y relanzamientos', modeUnlimitedNote: 'Preguntas infinitas · 3 tanques de aire · sin aire, derrota instantánea',
         anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
-        shopReroll: 'Relanzar · {n}', shopRerollPoor: 'No tienes suficientes Krillibucks para relanzar', shopRerollCount: 'Relanzamientos en esta tienda: {n}',
+        shopReroll: 'Relanzar · {n}', shopRerollWait: 'Relanzar · {n} · {s} s', shopRerollPoor: 'No tienes suficientes Krillibucks para relanzar', shopRerollCount: 'Relanzamientos en esta tienda: {n}',
         shopRerollDone: 'Comodines relanzados · el siguiente cuesta {n}',
         rarityCommon: 'Común', rarityUncommon: 'Poco común', rarityRare: 'Raro', rarityLegendary: 'Legendario',
         jokerLevel: 'Nv {n}', shopRerollErr: 'No se puede relanzar ahora mismo.',
@@ -353,7 +353,7 @@
         modePick: 'Choisis un mode de plongée', modeClassic: 'Classique', modeBalatro: 'Krillion façon Balatro', modeUnlimited: 'Illimité',
         modeClassicNote: '7 questions · sans boutique, jokers ni bons', modeBalatroNote: '40 questions · boutique toutes les 5 (8 Antes) · jokers, bons et relances', modeUnlimitedNote: 'Questions infinies · 3 réservoirs d’air · plus d’air, défaite instantanée',
         anteLabel: 'Ante {n}', antePrompt: 'Ante {n} · {a}/{b}', anteShop: 'Ante {n}',
-        shopReroll: 'Relancer · {n}', shopRerollPoor: 'Pas assez de Krillibucks pour relancer', shopRerollCount: 'Relances dans cette boutique : {n}',
+        shopReroll: 'Relancer · {n}', shopRerollWait: 'Relancer · {n} · {s} s', shopRerollPoor: 'Pas assez de Krillibucks pour relancer', shopRerollCount: 'Relances dans cette boutique : {n}',
         shopRerollDone: 'Jokers relancés · la prochaine relance coûte {n}',
         rarityCommon: 'Commun', rarityUncommon: 'Peu commun', rarityRare: 'Rare', rarityLegendary: 'Légendaire',
         jokerLevel: 'Nv {n}', shopRerollErr: 'Impossible de relancer pour le moment.',
@@ -500,6 +500,54 @@
       try { return new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); } catch (_) { return value.toFixed(2); }
     };
     const fmtMoney = (v) => '$' + fmtCoins(v);
+    const fmtRerollSeconds = (ms) => {
+      const value = (Math.max(0, Number(ms) || 0) / 1000).toFixed(1);
+      return short() === 'en' ? value : value.replace('.', ',');
+    };
+    const shopKeyOf = (st) => st ? [st.today || '', st.mode || '', st.dive || 1, st.shopMilestone || 0, (st.shopSeen || []).length].join('|') : '';
+    const clearRerollWait = () => {
+      rerollWaitUntil = 0; rerollWaitTotal = 0; rerollWaitShopKey = '';
+      if (rerollWaitTimer !== null) { clearTimeout(rerollWaitTimer); rerollWaitTimer = null; }
+    };
+    const rerollWaitRemainingFor = (st) => {
+      if (!rerollWaitUntil) return 0;
+      if (!st || shopKeyOf(st) !== rerollWaitShopKey) { clearRerollWait(); return 0; }
+      const left = Math.max(0, rerollWaitUntil - Date.now());
+      if (left <= 0) { clearRerollWait(); return 0; }
+      return left;
+    };
+    const paintRerollWaitButton = (left) => {
+      const b = overlay && overlay.querySelector('[data-ko="shop-reroll"]');
+      if (!b) return;
+      b.disabled = true;
+      const cost = Number(b.dataset.cost);
+      if (Number.isFinite(cost)) b.textContent = tf('shopRerollWait', { n: fmtBucks(cost), s: fmtRerollSeconds(Math.ceil(left / 100) * 100) });
+    };
+    const scheduleRerollWaitTick = () => {
+      if (rerollWaitTimer !== null) return;
+      const tick = () => {
+        rerollWaitTimer = null;
+        if (!rerollWaitUntil) return;
+        const left = Math.max(0, rerollWaitUntil - Date.now());
+        if (left <= 0) {
+          clearRerollWait();
+          if (overlay && mode === 'shop') paint();
+          return;
+        }
+        paintRerollWaitButton(left);
+        rerollWaitTimer = setTimeout(tick, 50);
+      };
+      rerollWaitTimer = setTimeout(tick, 0);
+    };
+    const startRerollWait = (st, waitMs) => {
+      clearRerollWait();
+      const ms = Math.max(0, Number(waitMs) || 0);
+      if (!st || !ms) return;
+      rerollWaitShopKey = shopKeyOf(st);
+      rerollWaitTotal = ms;
+      rerollWaitUntil = Date.now() + ms;
+      scheduleRerollWaitTick();
+    };
     const sinkNarrative = (depth) => {
       const d = Math.max(0, Number(depth) || 0);
       const pack = SINK_NARR[lang()] || SINK_NARR['en-US'];
@@ -590,6 +638,7 @@
     let sink = null, drawerOpen = false;
     let hudShown = HUD_ABOVE_DIVE;
     let shopOffersCache = null, shopMilestoneOpen = 0;
+    let rerollWaitUntil = 0, rerollWaitTotal = 0, rerollWaitShopKey = '', rerollWaitTimer = null;
     let audioBefore = null, audioChanged = false, diveSoundOn = true, lastMusicScale = null, musicFactor = 1;
     let ambienceEl = null, ambienceTimer = null, ambienceFadeTimer = null, ambienceExternalTimer = null;
     let ambienceMode = 'off', ambienceExternal = false, ambienceAvailable = true, ambienceBlocks = 0;
@@ -1022,6 +1071,7 @@
       sink = null; verdict = null; current = null; clockStarted = false;
       mode = 'shop';
       ensureShopCache(st);
+      rerollWaitRemainingFor(st);
     }
 
     /* One pixel-art accessory painter shared by the dive scene, every
@@ -4720,10 +4770,15 @@
       const actions = el('div', 'ko-shop-actions');
       const rerollCost = Number.isFinite(Number(prices.reroll)) ? Number(prices.reroll) : (KO.rerollCost ? KO.rerollCost(st) : 5);
       const rerollPoor = (Number(st.bucks) || 0) + 1e-9 < rerollCost;
-      const rerollBtn = button(tf('shopReroll', { n: fmtBucks(rerollCost) }), 'shop-reroll', '', () => act('rerollShop'));
-      rerollBtn.disabled = rerollPoor;
+      const waitLeft = rerollWaitRemainingFor(st);
+      const rerollLabel = waitLeft > 0
+        ? tf('shopRerollWait', { n: fmtBucks(rerollCost), s: fmtRerollSeconds(Math.ceil(waitLeft / 100) * 100) })
+        : tf('shopReroll', { n: fmtBucks(rerollCost) });
+      const rerollBtn = button(rerollLabel, 'shop-reroll', '', () => act('rerollShop'));
+      rerollBtn.disabled = rerollPoor || waitLeft > 0;
       rerollBtn.dataset.cost = String(rerollCost);
       rerollBtn.dataset.rerolls = String(Number(prices.rerolls) || 0);
+      if (waitLeft > 0) rerollBtn.dataset.waitMs = String(Math.round(waitLeft));
       if (rerollPoor) { rerollBtn.title = t('shopRerollPoor'); rerollBtn.setAttribute('aria-label', t('shopRerollPoor')); }
       actions.appendChild(rerollBtn);
       if (rerollPoor) {
@@ -4985,6 +5040,7 @@
     function act(kind, itemId) {
       const h = host();
       if (!h) return;
+      if (kind === 'rerollShop' && rerollWaitUntil > Date.now()) return;
       try {
         let r = null;
         if (kind === 'buy') r = h.buy(itemId);
@@ -5001,13 +5057,19 @@
         if (kind === 'rerollShop' && r && r.ok === true) {
           clearShopCache();
           const stR = statusNow();
-          if (stR) ensureShopCache(stR);
+          if (stR) {
+            ensureShopCache(stR);
+            const after = Number.isFinite(Number(r.rerolls)) ? Math.floor(Number(r.rerolls)) : Number(stR.shopPrices && stR.shopPrices.rerolls);
+            const before = Math.max(0, (Number.isFinite(after) ? after : 1) - 1);
+            startRerollWait(stR, KO.rerollWaitMs ? KO.rerollWaitMs(before) : Math.max(100, 1000 - 100 * before));
+          }
           const nextCost = stR && stR.shopPrices && Number.isFinite(Number(stR.shopPrices.reroll)) ? Number(stR.shopPrices.reroll) : null;
           if (nextCost !== null) showToast(tf('shopRerollDone', { n: fmtBucks(nextCost) }));
           paint();
           return;
         }
         if (kind === 'continueShop' && r && r.ok === true) {
+          clearRerollWait();
           clearShopCache();
           const st = statusNow();
           if (closing || !st || (st.answered || 0) >= (st.dayPrompts || 0) || st.remaining <= 0) {
@@ -5700,12 +5762,14 @@
       startClock();
     }
     function openModes() {
+      clearRerollWait();
       stopClock(); stopSink(); stopVerdict(); sink = null; verdict = null;
       mode = 'entry'; free = false; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
       lastEvent = null;
       paint();
     }
     function startDay(requestedMode) {
+      clearRerollWait();
       let st = statusNow();
       if (!st) return;
       if (requestedMode === 'classic' || requestedMode === 'balatro') {
@@ -5739,6 +5803,7 @@
       nextDailyPrompt();
     }
     function startFree() {
+      clearRerollWait();
       const h = host();
       let stFree = null;
       try { stFree = h ? (typeof h.peek === 'function' ? h.peek() : h.status()) : null; } catch (_) { stFree = null; }
@@ -6168,6 +6233,7 @@
       current = null; queue = []; qpos = 0; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; duplicateSeen = 0;
       refusedMsg = null; verdict = null; air = 3; divePrompts = []; diveAnswered = {};
       clearShopCache();
+      clearRerollWait();
       sceneLevelPrev = null;
       if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
       kpFxCleanup(false);
@@ -6218,6 +6284,7 @@
       drawerOpen = false; duplicateMsg = null; duplicateSeen = 0; clockStarted = false;
       refusedMsg = null; verdict = null; air = airMax; divePrompts = []; diveAnswered = {};
       clearShopCache();
+      clearRerollWait();
       sceneLevelPrev = null;
       if (sceneLevelPopTimer !== null) { clearTimeout(sceneLevelPopTimer); sceneLevelPopTimer = null; }
       kpFxCleanup(false);
