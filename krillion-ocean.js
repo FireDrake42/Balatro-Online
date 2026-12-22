@@ -2709,7 +2709,6 @@
     cost = Math.max(0, cost);
     return Math.max(0, Math.floor(cost * shopDiscountMult(state) + 1e-9));
   };
-  const rerollWaitMs = (rerolls) => Math.max(100, 1000 - 100 * Math.max(0, Math.floor(Number(rerolls) || 0)));
   const availableVoucherIds = (owned) => {
     const nextRespiration = respirationNext(owned);
     return VOUCHERS.map((v) => v.id).filter((id) => {
@@ -3672,7 +3671,7 @@
     MODES: MODES, modeOf: modeOf, dayPromptsFor: dayPromptsFor, BASE_MAX_JOKERS: BASE_MAX_JOKERS, maxJokersFor: maxJokersFor,
     JOKER_RARITIES: JOKER_RARITIES, jokerRarityOf: jokerRarityOf, jokerLevelFor: jokerLevelFor, jokerLevelMult: jokerLevelMult,
     voucherFxFor: voucherFxFor, jokerFxFor: jokerFxFor, fxFor: fxFor, rarityOrder: rarityOrder,
-    shopPriceFor: shopPriceFor, shopDiscountMult: shopDiscountMult, rerollCost: rerollCost, rerollWaitMs: rerollWaitMs, rerollShop: rerollShop,
+    shopPriceFor: shopPriceFor, shopDiscountMult: shopDiscountMult, rerollCost: rerollCost, rerollShop: rerollShop,
     BALATRO_PROMPTS: BALATRO_PROMPTS, CLASSIC_PROMPTS: CLASSIC_PROMPTS, CONSECUTIVE_DIVE_COST: CONSECUTIVE_DIVE_COST,
     SHOP_PRICE: SHOP_PRICE, SELL_PRICE: SELL_PRICE, MAX_JOKERS: MAX_JOKERS, SHOP_RANK_TIER: SHOP_RANK_TIER,
     rankMultFor: rankMultFor, critPctFor: critPctFor, shopMilestones: shopMilestones, shopOffersFor: shopOffersFor,

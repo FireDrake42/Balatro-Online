@@ -22,10 +22,10 @@
   // move the accepted wall highwater; use a continuous paired-clock witness.
   let timebase=null;
   function clock(t=clocks()){
-   if(!P.time(t.at)||!Number.isFinite(t.mt)||t.mt<0){clockOK=false;return null;}
+   if(!P.time(t.at)||!Number.isFinite(t.mt)||t.mt<0){timebase=null;high=null;clockOK=false;return null;}
    if(timebase===null){timebase=t;high=t.at;}
    const dt=elapsed(timebase,t),plausible=dt!==null&&t.at>=high;
-   if(!plausible){clockOK=false;return null;}
+   if(!plausible){timebase=t;high=t.at;clockOK=false;return null;}
    timebase=t;high=t.at;clockOK=true;return t;
   }
   function observed(){
@@ -33,7 +33,10 @@
    const t=clock(),c=source();
    if(!t){reset();return false;}
    if(!c?.eligible){anchor=null;return false;}
-   if(binding&&!exact(binding,c))clear();binding=c;
+   if(binding&&!exact(binding,c)){
+    if(!same(binding,c))clear();
+    else if(anchor){const a=binding.gameSpeed,b=c.gameSpeed;if(a!==b&&(a?.startedAt!==b?.startedAt||a?.activeUntil!==b?.activeUntil||a?.revision!==b?.revision))anchor=null;else anchor.c=c;}
+   }binding=c;
     const before=anchor;if(!before||!P.cadence(c.ms)){anchor={...t,c};return false;}
     const dt=elapsed(before,t),dw=t.at-before.at;
     // Date.now's integer quantum can span several monotonic samples.
@@ -76,7 +79,7 @@
   function checkpoint(){
    check(arguments.length===0,'checkpoint takes no public witness or budget');if(failed||!binding)return null;
    const before=source(),v=version;if(!before?.eligible||!exact(binding,before))return null;
-   let used=false;return ()=>{check(!used,'checkpoint continuation is one-use');used=true;const c=source({confirmedNative:true});check(!failed&&v===version&&c?.eligible&&same(before,c),'confirmed checkpoint lost its original source');if(!exact(before,c)){version++;binding=c;anchor=null;}};
+   let used=false;return ()=>{check(!used,'checkpoint continuation is one-use');used=true;const c=source({confirmedNative:true});check(!failed&&v===version&&c?.eligible&&same(before,c),'confirmed checkpoint lost its original source');if(!exact(before,c)){version++;binding=c;if(anchor){const a=before.gameSpeed,b=c.gameSpeed;if(a!==b&&(a?.startedAt!==b?.startedAt||a?.activeUntil!==b?.activeUntil||a?.revision!==b?.revision))anchor=null;else anchor.c=c;}}};
   }
   // Clock query only exposes the last verified sample, never an amount supplied
   // by a view nor an observation on behalf of a view.
