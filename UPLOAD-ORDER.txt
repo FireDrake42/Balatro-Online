@@ -1,16 +1,13 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. audio-additions-r174.js
+ 1. style-r168.css
  2. i18n-en-US.js
  3. i18n-es.js
  4. i18n-fr.js
- 5. table-app-r172.js
- 6. PACK-MUSIC-CREDITS.md
- 7. audio/r174/berrydeep.mp3
- 8. audio/r174/cipher.mp3
- 9. audio/r174/night-before-dawn.mp3
-10. audio/r174/red-earth-journey.mp3
-11. version.json
-12. index.html   <-- LAST, ALWAYS
+ 5. levels-ui-r172.js
+ 6. motion-r172.js
+ 7. table-app-r172.js
+ 8. version.json
+ 9. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

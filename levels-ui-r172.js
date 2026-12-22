@@ -25,7 +25,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
 
 let api=null,timer=null,attempt=null,serial=0,roadmapPage=0,graphMetric='claims',detailCostSignature=null;
 let xpHud=null,xpGain=null,xpGainTimer=null,xpGainAmount=0,xpCriticalAmount=0;
-let levelArt=null,levelArtTimer=null,levelArtObserver=null;
+let levelArt=null,levelArtTimer=null,levelArtObserver=null,levelArtClickBlock=false,levelArtClickTimer=null;
 const xpAwardsSeen=new WeakSet(),XP_GAIN_LIFETIME=1400;
 const critReward='Permanent +1% CRIT per actual scoring card trigger';
 const $=s=>document.querySelector(s),P=()=>root.BOProgress,progress=()=>api.getProgress();
@@ -260,12 +260,28 @@ function awardXp(result){
   document.removeEventListener('keydown',dismissLevelArtOnInput,true);
   levelArt.remove();levelArt=null;
  }
+ function blockLevelArtClick(event){
+  if(!levelArtClickBlock)return;
+  levelArtClickBlock=false;clearTimeout(levelArtClickTimer);levelArtClickTimer=null;
+  document.removeEventListener('click',blockLevelArtClick,true);
+  event.preventDefault?.();event.stopPropagation?.();event.stopImmediatePropagation?.();
+ }
+ function armLevelArtClickBlock(){
+  levelArtClickBlock=true;document.addEventListener('click',blockLevelArtClick,true);
+  clearTimeout(levelArtClickTimer);levelArtClickTimer=setTimeout(()=>{levelArtClickBlock=false;levelArtClickTimer=null;document.removeEventListener('click',blockLevelArtClick,true);},700);
+ }
  function dismissLevelArtOnInput(event){
-  // The same tap still reaches whatever is under the artwork.
-  if(event.isTrusted&&(event.type==='pointerdown'?event.isPrimary!==false:event.key==='Escape'))hideLevelArt();
+  // The tap that dismisses the artwork is spent on the artwork, never on the
+  // control underneath it; the next tap acts normally.
+  if(event.isTrusted&&(event.type==='pointerdown'?event.isPrimary!==false:event.key==='Escape')){
+   event.preventDefault?.();event.stopPropagation?.();event.stopImmediatePropagation?.();
+   if(event.type==='pointerdown')armLevelArtClickBlock();
+   hideLevelArt();
+  }
  }
  function showLevelArt(fromLevel,toLevel){
   if(!api||document.hidden||root.BOSurveyRunner?.isMounted?.())return;
+  if(api.instantAnimations?.()===true||document.body?.classList?.contains?.('instant-animations')){hideLevelArt();return;}
   const still=api.motionEnabled?.()===false||root.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const el=document.createElement('aside');el.id='level-celebration';
   el.className='level-celebration'+(toLevel>=3?' level-celebration-colourful':'');
@@ -286,8 +302,8 @@ function awardXp(result){
    el.append(particle);
   }
   hideLevelArt();document.body.append(el);levelArt=el;
-  document.addEventListener('pointerdown',dismissLevelArtOnInput,{capture:true,passive:true});
-  document.addEventListener('keydown',dismissLevelArtOnInput,{capture:true,passive:true});
+  document.addEventListener('pointerdown',dismissLevelArtOnInput,{capture:true});
+  document.addEventListener('keydown',dismissLevelArtOnInput,{capture:true});
   // In-place surveys park the body children in a hidden container. Discard,
   // rather than resurrecting the old celebration when the game is unparked.
   if(typeof root.MutationObserver==='function'){
