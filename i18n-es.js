@@ -5684,4 +5684,11 @@
   "uiC.chanceKrill.eventNote": "Tirada: 1 entre 22 en cada pregunta elegible, con separación de 3.",
   "uiC.chanceKrill.setsTitle": "Bonificaciones de set",
   "uiC.chanceKrill.shopTitle": "Probabilidades de rareza de comodines",
+  "uiC.jokerSort.button": "Ordenar comodines",
+  "uiC.jokerSort.sorted": "Ordenados por categoría",
+  "uiC.jokerSort.utility": "Utilidad",
+  "uiC.jokerSort.economy": "Economía",
+  "uiC.jokerSort.chips": "Fuentes de fichas",
+  "uiC.jokerSort.mult": "Fuentes de multiplicador",
+  "uiC.jokerSort.xmult": "Xmult",
 };});

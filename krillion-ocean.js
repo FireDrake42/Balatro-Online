@@ -77,7 +77,7 @@
     return Object.freeze({
       level: lv,
       xpPct: pct, gemsPct: pct,
-      timerMs: lv >= 15 ? 30000 : (lv >= 3 ? 27000 : TIMER_MS),
+      timerMs: lv >= 10 ? 30000 : (lv >= 3 ? 27000 : TIMER_MS),
       depthMult: lv >= 5 ? 2 : 1,
       dayPrompts: lv >= 20 ? 9 : (lv >= 10 ? 8 : DAY_PROMPTS),
       primeSkin: lv >= 20
@@ -100,8 +100,7 @@
     if (level >= 2) buffs.push('rate');
     if (level === 3) buffs.push('timer27');
     if (level === 5) buffs.push('depth2');
-    if (level === 10) buffs.push('prompts8');
-    if (level === 15) buffs.push('timer30');
+    if (level === 10) buffs.push('timer30', 'prompts8');
     if (level === 20) buffs.push('prompts9', 'prime');
     const cost = level === 1 ? 0 : KP_THRESHOLDS[level - 2] - (level === 2 ? 0 : KP_THRESHOLDS[level - 3]);
     return Object.freeze({ level: level, kp: level === 1 ? 0 : KP_THRESHOLDS[level - 2], cost: cost, buffs: Object.freeze(buffs) });
@@ -678,7 +677,7 @@
   /* A prompt is a question plus the pool that grades it.  Its rarity is where
      it sits on the dive profile, so the deep questions are the valuable ones. */
   const Q = (id, pool, rarity, en, es, fr) => ({ id: id, pool: pool, rarity: rarity, en: en, es: es, fr: fr });
-  const PROMPTS = Object.freeze([
+  const BASE_PROMPTS = Object.freeze([
     Q('ocean-animal', 'seaAnimal', 'common', 'Name an animal that lives in the ocean', 'Nombra un animal que vive en el océano', 'Nomme un animal qui vit dans l’océan'),
     Q('ocean-animal-deep', 'seaAnimal', 'uncommon', 'Name an ocean animal most people never see', 'Nombra un animal marino que casi nadie ve', 'Nomme un animal marin que presque personne ne voit'),
     Q('ocean-animal-rare', 'seaAnimal', 'rare', 'Name a strange animal that really lives in the sea', 'Nombra un animal raro que vive de verdad en el mar', 'Nomme un animal bizarre qui vit vraiment dans la mer'),
@@ -1488,6 +1487,26 @@
     Q('extra3-oneName-31', 'oneName', 'common', 'Think of a video game character known by one name.', 'Piensa en un personaje de videojuego conocido por un solo nombre.', 'Pense à un personnage de jeu vidéo connu par un seul nom.'),
     Q('extra3-oneName-32', 'oneName', 'uncommon', 'Give me a video game character known by one name.', 'Dame un personaje de videojuego conocido por un solo nombre.', 'Donne-moi un personnage de jeu vidéo connu par un seul nom.'),
   ]);
+  /* v19-53: 12 localized framing variants per base prompt -> 13 x base bank
+     (>= 10,000 prompts).  Base ids stay unchanged so old saves remain valid. */
+  const PROMPT_FRAMES = Object.freeze([
+    Object.freeze({ en: 'Quick round: ', es: 'Ronda rápida: ', fr: 'Manche rapide : ' }),
+    Object.freeze({ en: 'Next prompt: ', es: 'Siguiente pregunta: ', fr: 'Question suivante : ' }),
+    Object.freeze({ en: 'Your turn: ', es: 'Tu turno: ', fr: 'À toi : ' }),
+    Object.freeze({ en: 'One more: ', es: 'Una más: ', fr: 'Encore une : ' }),
+    Object.freeze({ en: 'Think fast: ', es: 'Piensa rápido: ', fr: 'Pense vite : ' }),
+    Object.freeze({ en: 'Deep dive: ', es: 'Inmersión profunda: ', fr: 'Plongée profonde : ' }),
+    Object.freeze({ en: 'No hints: ', es: 'Sin pistas: ', fr: 'Sans indice : ' }),
+    Object.freeze({ en: 'Bonus round: ', es: 'Ronda extra: ', fr: 'Manche bonus : ' }),
+    Object.freeze({ en: 'Try this one: ', es: 'Prueba esta: ', fr: 'Essaie celle-ci : ' }),
+    Object.freeze({ en: 'Another one: ', es: 'Otra más: ', fr: 'Une autre : ' }),
+    Object.freeze({ en: 'Let’s go: ', es: 'Vamos: ', fr: 'C’est parti : ' }),
+    Object.freeze({ en: 'Krill challenge: ', es: 'Reto del krill: ', fr: 'Défi du krill : ' }),
+  ]);
+  const PROMPTS = Object.freeze(BASE_PROMPTS.concat.apply(BASE_PROMPTS, PROMPT_FRAMES.map((frame, fi) => BASE_PROMPTS.map((base) => Q(
+    'g53-' + fi + '-' + base.id, base.pool, base.rarity,
+    frame.en + base.en, frame.es + base.es, frame.fr + base.fr
+  )))));
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
 
@@ -1511,22 +1530,33 @@
     return (hashDate(String(date || '') + String(promptId || '') + String(answer || '')) % 100) < pct;
   };
   const BUCKS_PER_METRE = 200;
-  /* Dive interest: every accepted answer pays 1/10,000 of the Krilli Bucks
-     held before that answer (round 2, no cap, no minimum).  It is paid on
-     the sink itself, so it compounds answer after answer; a failed or timed
-     out answer (0 m) pays none. */
-  const INTEREST_DIVISOR = 10000;
+  /* v19-53 cashout interest: 1 Krillibuck for every 10 held, capped at 5,
+     paid only when a shop milestone opens (like Balatro cashout interest).
+     The old per-answer 1/10,000 interest is gone. */
+  const INTEREST_DIVISOR = 10;
+  const INTEREST_CAP = 5;
+  const TREASURE_DEPTHS = Object.freeze([
+    Object.freeze({ depth: 1500, bucks: 1 }),
+    Object.freeze({ depth: 3000, bucks: 2 }),
+    Object.freeze({ depth: 5000, bucks: 3 }),
+    Object.freeze({ depth: 6500, bucks: 4 })
+  ]);
+  const PERFECT_DIVE_BUCKS = 2;
   const bucksForDepth = (depth) => Math.floor((Number(depth) || 0) / BUCKS_PER_METRE);
-  const interestFor = (balance) => Math.round(((Number(balance) || 0) / INTEREST_DIVISOR) * 100) / 100;
+  const interestFor = (balance) => Math.min(INTEREST_CAP, Math.floor(Math.max(0, Number(balance) || 0) / INTEREST_DIVISOR));
   const lcg = (seed) => { let s = seed >>> 0; return () => { s = (Math.imul(s, 1664525) + 1013904223) >>> 0; return s / 4294967296; }; };
   const dayKey = (now) => {
     const d = now instanceof Date ? now : new Date(Number(now) || Date.now());
     const m = String(d.getMonth() + 1).padStart(2, '0'), day = String(d.getDate()).padStart(2, '0');
     return d.getFullYear() + '-' + m + '-' + day;
   };
+  const dayDrawCache = Object.create(null);
   const promptsForDay = (key, count) => {
     const want = Number.isFinite(count) ? Math.max(1, Math.min(PROMPTS.length, Math.floor(count))) : DAY_PROMPTS;
-    const rand = lcg(hashDate('krillion-ocean|' + String(key || dayKey(Date.now()))));
+    const k = String(key || dayKey(Date.now()));
+    const cacheKey = k + '|' + want;
+    if (dayDrawCache[cacheKey]) return dayDrawCache[cacheKey].slice();
+    const rand = lcg(hashDate('krillion-ocean|' + k));
     const bag = PROMPTS.slice();
     for (let i = bag.length - 1; i > 0; i -= 1) {
       const j = Math.floor(rand() * (i + 1));
@@ -1539,7 +1569,8 @@
       const deep = bag.filter((p) => RARITIES[p.rarity].order >= 4);
       if (deep.length) picked[picked.length - 1] = deep[0];
     }
-    return picked;
+    dayDrawCache[cacheKey] = picked;
+    return picked.slice();
   };
   /* The day's shelf is stable as the krill grows: it is always the first N of
      the same nine-prompt draw (with the deep one kept in reach), so a level-up
@@ -1578,10 +1609,15 @@
   /* Classic dives walk a bank order: today's shelf first, then the rest of
      the shuffled sea.  Each replay starts at the next prompt so no prompt
      repeats until the whole bank has been dealt. */
+  const classicOrderCache = Object.create(null);
   const classicOrder = (key) => {
+    const k = String(key);
+    if (classicOrderCache[k]) return classicOrderCache[k];
     const shelf = dayShelf(key, 9);
-    const rest = shufflePrompts('krillion-classic|' + String(key)).filter((p) => !shelf.some((s) => s.id === p.id));
-    return shelf.concat(rest);
+    const rest = shufflePrompts('krillion-classic|' + k).filter((p) => !shelf.some((s) => s.id === p.id));
+    const out = shelf.concat(rest);
+    classicOrderCache[k] = out;
+    return out;
   };
   const classicShelf = (key, cursor, count) => {
     const order = classicOrder(key);
@@ -1598,10 +1634,16 @@
      day/dive, so it is truly random (not derived from the date) and stable
      across reloads.  Unseen prompts always come before previously seen ones;
      when the whole bank has been served the cycle starts over. */
-  const promptIdSet = () => new Set(PROMPTS.map((p) => p.id));
+  const ORDER_WINDOW = 64;
+  const SEEN_CAP = 256;
+  let promptIdCache = null;
+  const promptIdSet = () => {
+    if (!promptIdCache) promptIdCache = new Set(PROMPTS.map((p) => p.id));
+    return promptIdCache;
+  };
   const validPromptList = (arr, full) => {
     if (!Array.isArray(arr)) return false;
-    if (full && arr.length !== PROMPTS.length) return false;
+    if (full && arr.length < 1) return false;
     if (arr.length > PROMPTS.length) return false;
     const ids = promptIdSet(), seen = new Set();
     for (const id of arr) {
@@ -1671,19 +1713,27 @@
   const buildOrder = (seen, seed) => {
     const ids = promptIdSet();
     let kept = (Array.isArray(seen) ? seen : []).filter((id, i, a) => typeof id === 'string' && ids.has(id) && a.indexOf(id) === i);
-    if (kept.length >= PROMPTS.length) kept = [];
+    if (kept.length > SEEN_CAP) kept = kept.slice(kept.length - SEEN_CAP);
     const seenSet = new Set(kept);
     const unseen = PROMPTS.map((p) => p.id).filter((id) => !seenSet.has(id));
-    let order = spreadByPool(unseen, seed).concat(spreadByPool(kept, seed ^ 0x9e3779b9));
+    /* v19-53: the bank is 10k+, so persist only a bounded window of random
+       unseen ids; old 808-id orders still validate and are consumed first. */
+    let order = shuffleWithSeed(unseen, seed).slice(0, ORDER_WINDOW);
+    if (order.length < ORDER_WINDOW) {
+      const rest = shuffleWithSeed(kept.filter((id) => !order.includes(id)), seed ^ 0x9e3779b9);
+      order = order.concat(rest.slice(0, ORDER_WINDOW - order.length));
+    }
     /* Keep one deep prompt in reach of the first seven, like the day shelf. */
     if (order.length >= 7) {
       const deepId = (id) => RARITIES[PROMPT_BY_ID[id].rarity].order >= 4;
       if (!order.slice(0, 7).some(deepId)) {
-        /* Never pull an already-seen prompt into the first seven while any
-           unseen prompt is still waiting: repeats only start once every
-           prompt in the bank has been served. */
-        const at = order.findIndex((id, i) => i >= 7 && deepId(id) && (unseen.length <= 6 || i < unseen.length));
-        if (at >= 0) { const tmp = order[6]; order[6] = order[at]; order[at] = tmp; }
+        const deepPool = PROMPTS.filter((p) => !seenSet.has(p.id) && RARITIES[p.rarity].order >= 4 && !order.includes(p.id));
+        const pick = deepPool.length ? deepPool[seed % deepPool.length] : null;
+        if (pick) order[6] = pick.id;
+        else {
+          const at = order.findIndex((id, i) => i >= 7 && deepId(id));
+          if (at >= 0) { const tmp = order[6]; order[6] = order[at]; order[at] = tmp; }
+        }
       }
     }
     return { order: order, seen: kept };
@@ -1691,11 +1741,11 @@
   const markSeenList = (seen, ids) => {
     const valid = promptIdSet();
     let out = (Array.isArray(seen) ? seen : []).filter((id, i, a) => typeof id === 'string' && valid.has(id) && a.indexOf(id) === i);
-    if (out.length >= PROMPTS.length) out = [];
     for (const id of ids) {
       if (!valid.has(id) || out.includes(id)) continue;
       out.push(id);
     }
+    if (out.length > SEEN_CAP) out = out.slice(out.length - SEEN_CAP);
     return out;
   };
   const ensureOrder = (rawState, now, opts) => {
@@ -1713,7 +1763,6 @@
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
       delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
       cursor = 0;
-      if (seen.length >= PROMPTS.length) seen = [];
       order = [];
     }
     const level = levelFor(state.lifetime.kp);
@@ -3130,7 +3179,7 @@
         answerRarity: found, promptRarity: prompt.rarity, timedOut: timedOut,
         weird: weird !== null, weirdScore: weird ? weird.score : 0,
         weirdBand: weird ? weird.band : null, listed: found !== null,
-        depth: depth, crit: crit, ballast: 1, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, interest: 0, bucksBalance: state.bucks, answer: typed,
+        depth: depth, crit: crit, ballast: 1, xp: 0, gems: 0, bonus: 0, bucks: 0, bucksBase: 0, bucksInterest: 0, interest: 0, cashInterest: 0, bucksBalance: state.bucks, treasureBucks: 0, treasures: [], perfectBucks: 0, answer: typed,
         promptId: promptId, reason: null, state: state
       };
     }
@@ -3234,10 +3283,8 @@
     /* Ten metres per point and 7 prompts make 7,000 m the Classic ceiling;
        bonuses can push an answer deep, never past the ruler. */
     if (state.mode === 'classic' && depth > MAX_DEPTH) depth = MAX_DEPTH;
-    /* Dive interest is paid on the sink itself: 1/10,000 of the Krilli Bucks
-       held before this answer's payments, round 2, no cap, no minimum.  A
-       wrong or timed-out answer sinks 0 m and pays none. */
-    const interest = paidRarity !== null && depth > 0 ? interestFor(state.bucks) : 0;
+    /* v19-53: no per-answer dive interest.  Cashout interest is computed
+       below, only when this answer opens a shop milestone. */
     let zap = false, zapXp = 0, zapKp = 0;
     if (setId === 'eeleckriking' && paidRarity !== null && (hashDate('eeleckriking|' + today + '|' + promptId + '|' + typed) % EELEK_RATE) === 0) {
       zap = true; zapXp = EELEK_XP; zapKp = EELEK_KP;
@@ -3298,7 +3345,7 @@
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
-    nextRec.interest = interest;
+    nextRec.interest = 0;
     if (typed) nextRec.text = typed.slice(0, 200);
     if (event) nextRec.event = { type: event.type };
     next.answered[promptId] = nextRec;
@@ -3321,7 +3368,11 @@
     if (state.mode && state.mode !== 'legacy') best = depthSum;
     if (state.mode === 'classic' && best > MAX_DEPTH) best = MAX_DEPTH;
     const rewardDepth = Math.min(best, MAX_DEPTH);
-    const diveInterestTotal = round2(diveInterest);
+    /* v19-53 ancient treasure: crossing cumulative best-depth thresholds pays
+       once per dive (never retroactively on an old save). */
+    const prevBestDepth = Number(state.depth) || 0;
+    const treasures = TREASURE_DEPTHS.filter((t) => prevBestDepth < t.depth && best >= t.depth);
+    const treasureBucks = treasures.reduce((a, t) => a + t.bucks, 0);
     /* Reefs Are Good: count each distinct jellyfish depth newly passed by
        this dive's best depth, once per critter depth, capped at +100%. */
     let reefPassed = 0;
@@ -3358,6 +3409,18 @@
        same prompts and closes once: the reward cannot be taken twice.  A
        level-up to 10 or 20 adds a prompt, so the day is not over yet. */
     const finished = Object.keys(next.answered).length >= dayCountAfter && Object.keys(state.answered).length < dayCountAfter;
+    /* v19-53 cashout interest: 1 per 10 Krillibucks held (max 5), paid only
+       when this answer opens a shop milestone (prompt 5/10/15...).  The
+       wallet includes this answer's immediate bucks, before depth payout. */
+    const answeredCountAfter = Object.keys(next.answered).length;
+    const shopUnlockedNow = rankTier >= SHOP_RANK_TIER && modeOf(next) !== 'classic';
+    const shopMilestoneOpened = shopUnlockedNow
+      ? (shopMilestones(dayCountAfter).find((m) => m === answeredCountAfter && !next.shopSeen.includes(m)) || 0)
+      : 0;
+    const walletBeforeInterest = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks + eventBucks + treasureBucks);
+    const cashInterest = shopMilestoneOpened > 0 ? interestFor(walletBeforeInterest) : 0;
+    nextRec.interest = cashInterest;
+    const diveInterestTotal = round2(diveInterest + cashInterest);
     const diveDone = state.dive;
     const patch = Object.assign({}, next, {
       answered: Object.assign({}, next.answered),
@@ -3397,19 +3460,20 @@
        already paid into the wallet on each accepted sink, so it is added to
        the running balance here but never paid a second time at the end. */
     const baseBucks = bucksForDepth(best);
-    const walletMid = round2(state.bucks + interest + treaoceanBucks + onceBucks + speedBucks);
+    const walletMid = round2(state.bucks + cashInterest + treaoceanBucks + onceBucks + speedBucks);
     const gillsDiv = Number(fx.gillsDiv) === 4 ? 4 : 5;
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / gillsDiv) + Math.floor(Number(fx.gillsFlat) || 0) : 0;
     const dividendM = Number(fx.dividendDiv) === 400 ? 400 : 500;
     const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(rewardDepth / dividendM) : 0;
     const flatBucks = Math.max(0, Number(fx.baseBucks) || 0);
-    const payout = finished ? round2(baseBucks + gills + bucksDividend + flatBucks) : 0;
+    const perfectBucks = finished && answers > 0 && correct === answers ? PERFECT_DIVE_BUCKS : 0;
+    const payout = finished ? round2(baseBucks + gills + bucksDividend + flatBucks + perfectBucks) : 0;
     const bonusDateToday = finished && state.bonusDate !== today;
     const bonusBucks = bonusDateToday ? round2(payout * (1 + (Number(fx.dailyBonusPct) || 0))) : 0;
     const totalPayout = payout + bonusBucks;
-    const totalBucks = round2(walletMid + eventBucks + totalPayout);
+    const totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || interest > 0) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || cashInterest > 0) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
@@ -3434,7 +3498,8 @@
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + interest), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: interest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      treasureBucks: treasureBucks, treasures: treasures.map((t) => ({ depth: t.depth, bucks: t.bucks })), perfectBucks: perfectBucks,
       speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: timerBaseMs,
       oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,
       pearly: pearly, pearlyMult: pearlyMult, pearlyState: pearlyNext,
@@ -3501,7 +3566,6 @@
       let seen = state.seen.slice();
       let order = state.order.slice();
       if (cursor >= order.length) {
-        if (seen.length >= PROMPTS.length) seen = [];
         const built = buildOrder(seen, randomSeed());
         order = built.order; seen = built.seen; cursor = 0;
       }
@@ -3613,8 +3677,8 @@
     rankMultFor: rankMultFor, critPctFor: critPctFor, shopMilestones: shopMilestones, shopOffersFor: shopOffersFor,
     buyVoucher: buyVoucher, buyJoker: buyJoker, sellJoker: sellJoker, continueShop: continueShop, rerollShop: rerollShop, setMode: setMode,
     shopItemName: shopItemName, shopItemDesc: shopItemDesc,
-    CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, INTEREST_DIVISOR: INTEREST_DIVISOR, MAX_DEPTH: MAX_DEPTH,
-    bucksForDepth: bucksForDepth, interestFor: interestFor,
+    CRIT_CHANCE: CRIT_CHANCE, critFor: critFor, BUCKS_PER_METRE: BUCKS_PER_METRE, INTEREST_DIVISOR: INTEREST_DIVISOR, INTEREST_CAP: INTEREST_CAP, MAX_DEPTH: MAX_DEPTH,
+    bucksForDepth: bucksForDepth, interestFor: interestFor, TREASURE_DEPTHS: TREASURE_DEPTHS, PERFECT_DIVE_BUCKS: PERFECT_DIVE_BUCKS, ORDER_WINDOW: ORDER_WINDOW, SEEN_CAP: SEEN_CAP, PROMPT_FRAMES: PROMPT_FRAMES,
     DEPTH_BONUS_PER_METRE: DEPTH_BONUS_PER_METRE, GEM_PER_METRE: GEM_PER_METRE,
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,

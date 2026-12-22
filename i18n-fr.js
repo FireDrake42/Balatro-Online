@@ -5684,4 +5684,11 @@
   "uiC.chanceKrill.eventNote": "Tirage : 1 sur 22 à chaque question éligible, espacement de 3.",
   "uiC.chanceKrill.setsTitle": "Bonus de set",
   "uiC.chanceKrill.shopTitle": "Chances de rareté des jokers",
+  "uiC.jokerSort.button": "Trier les jokers",
+  "uiC.jokerSort.sorted": "Triés par catégorie",
+  "uiC.jokerSort.utility": "Utilitaire",
+  "uiC.jokerSort.economy": "Économie",
+  "uiC.jokerSort.chips": "Sources de jetons",
+  "uiC.jokerSort.mult": "Sources de multiplicateur",
+  "uiC.jokerSort.xmult": "Xmult",
 };});

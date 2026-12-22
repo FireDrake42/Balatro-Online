@@ -5684,4 +5684,11 @@
   "uiC.chanceKrill.eventNote": "Roll: 1 in 22 at each eligible prompt, spacing 3.",
   "uiC.chanceKrill.setsTitle": "Set bonuses",
   "uiC.chanceKrill.shopTitle": "Joker rarity odds",
+  "uiC.jokerSort.button": "Sort Jokers",
+  "uiC.jokerSort.sorted": "Sorted by category",
+  "uiC.jokerSort.utility": "Utility",
+  "uiC.jokerSort.economy": "Economy",
+  "uiC.jokerSort.chips": "Chip sources",
+  "uiC.jokerSort.mult": "Mult sources",
+  "uiC.jokerSort.xmult": "Xmult",
 };});

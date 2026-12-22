@@ -31,7 +31,8 @@
       }
       return 1;
     };
-    const SINK_MS_PER_100M = 3300;
+    /* v19-53: every dive takes exactly 5 s, regardless of depth or speed. */
+    const SINK_MS = 5000;
     const VERDICT_MS = 1400;
     const COUNTDOWN_START = 3;
     const HUD_PREF_KEY = 'bo-krillion-hud';
@@ -123,7 +124,8 @@
         ballastNote: 'Krillibucks ballast: −{n}% depth',
         exchange: 'Exchange', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Max',
         exchangeNoRun: 'Start a run to keep your coins', exchangeNotEnough: 'Not enough Krillibucks',
-        bucksEarned: 'Krilli Bucks', bucksBase: 'Depth bucks', bucksInterest: 'Dive interest', bucksBalance: 'Krilli Bucks',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Depth bucks', bucksInterest: 'Cashout interest', bucksBalance: 'Krilli Bucks',
+        blub: 'Blub!', treasureLine: 'Ancient treasure +{n} Krilli Bucks', perfectLine: 'Perfect dive +{n} Krilli Bucks',
         none: 'None', noAccessory: 'No accessory', noTrail: 'No trail',
         dived: 'dived', of: 'of', locked: 'missed', noHost: 'The dive is resting. Reload the page and try again.',
         writeFail: 'The sea would not take that answer. Try again.',
@@ -146,7 +148,7 @@
         clockStart: 'CLOCK START', clockHint: 'Start the clock when you are ready.',
         clockStarting: 'CLOCK STARTING IN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'THE CLASSIC DIVE',
         beginDescent: '▼ BEGIN DESCENT ▼', bestLine: 'BEST: {n} m', shopBtn: 'SHOP', hud: 'HUD', hudShow: 'Show HUD', hudHide: 'Hide HUD',
-        interestSink: '+{n} Krilli Bucks · dive interest', sinkPts: '+{n} pts', sinkLine: 'sink {n} m',
+        interestSink: '+{n} Krilli Bucks · cashout interest', sinkPts: '+{n} pts', sinkLine: 'sink {n} m',
         tabClassic: 'CLASSIC', tabEndless: 'ENDLESS',
         pass: 'PASS', diveSubmit: 'DIVE', inputPlaceholder: 'Type one answer…',
         hint: '▼ rarer answers sink deeper ▼',
@@ -244,7 +246,8 @@
         ballastNote: 'Lastre de Krillibucks: −{n} % de profundidad',
         exchange: 'Cambiar', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Máx.',
         exchangeNoRun: 'Empieza una partida para guardar tus monedas', exchangeNotEnough: 'No tienes suficientes Krillibucks',
-        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks por profundidad', bucksInterest: 'Interés de inmersión', bucksBalance: 'Krilli Bucks',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks por profundidad', bucksInterest: 'Interés al cobrar', bucksBalance: 'Krilli Bucks',
+        blub: '¡Blub!', treasureLine: 'Tesoro antiguo +{n} Krilli Bucks', perfectLine: 'Inmersión perfecta +{n} Krilli Bucks',
         none: 'Ninguno', noAccessory: 'Sin accesorio', noTrail: 'Sin estela',
         dived: 'inmersiones', of: 'de', locked: 'fallada', noHost: 'La inmersión está descansando. Recarga la página e inténtalo otra vez.',
         writeFail: 'El mar no aceptó esa respuesta. Inténtalo otra vez.',
@@ -267,7 +270,7 @@
         clockStart: 'INICIAR RELOJ', clockHint: 'Inicia el reloj cuando quieras.',
         clockStarting: 'RELOJ EMPIEZA EN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA INMERSIÓN CLÁSICA',
         beginDescent: '▼ EMPEZAR DESCENSO ▼', bestLine: 'MEJOR: {n} m', shopBtn: 'TIENDA', hud: 'HUD', hudShow: 'Mostrar HUD', hudHide: 'Ocultar HUD',
-        interestSink: '+{n} Krilli Bucks · interés', sinkPts: '+{n} pts', sinkLine: 'hunde {n} m',
+        interestSink: '+{n} Krilli Bucks · interés al cobrar', sinkPts: '+{n} pts', sinkLine: 'hunde {n} m',
         tabClassic: 'CLÁSICO', tabEndless: 'SIN FIN',
         pass: 'PASAR', diveSubmit: 'BUCEAR', inputPlaceholder: 'Escribe una respuesta…',
         hint: '▼ las respuestas más raras bajan más hondo ▼',
@@ -365,7 +368,8 @@
         ballastNote: 'Lest de Krillibucks : −{n} % de profondeur',
         exchange: 'Échanger', exchangeRate: '100 Krillibucks = {b}', exchangeBtn: '{a} → {b}', exchangeMax: 'Max',
         exchangeNoRun: 'Commence une partie pour garder tes pièces', exchangeNotEnough: 'Pas assez de Krillibucks',
-        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks de profondeur', bucksInterest: 'Intérêts de plongée', bucksBalance: 'Krilli Bucks',
+        bucksEarned: 'Krilli Bucks', bucksBase: 'Bucks de profondeur', bucksInterest: 'Intérêts au retrait', bucksBalance: 'Krilli Bucks',
+        blub: 'Blub !', treasureLine: 'Trésor ancien +{n} Krilli Bucks', perfectLine: 'Plongée parfaite +{n} Krilli Bucks',
         none: 'Aucun', noAccessory: 'Sans accessoire', noTrail: 'Sans traînée',
         dived: 'plongées', of: 'sur', locked: 'ratée', noHost: 'La plongée se repose. Recharge la page et réessaie.',
         writeFail: 'La mer n’a pas pris cette réponse. Réessaie.',
@@ -388,7 +392,7 @@
         clockStart: 'DÉMARRER LE CHRONO', clockHint: 'Lance le chrono quand tu veux.',
         clockStarting: 'CHRONO DANS {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA PLONGÉE CLASSIQUE',
         beginDescent: '▼ COMMENCER LA DESCENTE ▼', bestLine: 'MEILLEUR : {n} m', shopBtn: 'BOUTIQUE', hud: 'HUD', hudShow: 'Afficher le HUD', hudHide: 'Masquer le HUD',
-        interestSink: '+{n} Krilli Bucks · intérêts', sinkPts: '+{n} pts', sinkLine: 'plonge {n} m',
+        interestSink: '+{n} Krilli Bucks · intérêts au retrait', sinkPts: '+{n} pts', sinkLine: 'plonge {n} m',
         tabClassic: 'CLASSIQUE', tabEndless: 'SANS FIN',
         pass: 'PASSER', diveSubmit: 'PLONGER', inputPlaceholder: 'Écris une réponse…',
         hint: '▼ plus la réponse est rare, plus tu descends ▼',
@@ -531,8 +535,7 @@
     };
     const sinkDuration = (from, to) => {
       const delta = Math.abs((Number(to) || 0) - (Number(from) || 0));
-      if (delta <= 0) return 0;
-      return (delta / 100) * SINK_MS_PER_100M;
+      return delta > 0 ? SINK_MS : 0;
     };
     const readHudPref = () => {
       try { return window.localStorage.getItem(HUD_PREF_KEY) === '1'; } catch (_) { return false; }
@@ -593,13 +596,13 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
     let currentDepth = 0;
     let sceneLevelPrev = null, sceneLevelPopTimer = null;
-    let asleepNow = false, interestTimer = null, wakeTimer = null, lastInputAt = 0;
+    let asleepNow = false, interestTimer = null, wakeTimer = null, lastInputAt = 0, blubTimer = null, blubAt = 0;
     let gateToastEl = null, gateToastTimer = null;
 
     const el = (tag, cls, text) => {
@@ -776,11 +779,43 @@
       }
       paint();
     }
+    function blubKrill() {
+      if (!overlay || !ocean || !ocean.krill) return false;
+      const now = Date.now();
+      if (now - blubAt < 90) return false;
+      blubAt = now;
+      const kr = ocean.krill;
+      const root = kr.root;
+      if (!root) return false;
+      root.dataset.blub = String((Number(root.dataset.blub) || 0) + 1);
+      root.classList.remove('ko-blubbing');
+      void root.offsetWidth;
+      root.classList.add('ko-blubbing');
+      if (kr.speech) {
+        kr.speech.textContent = t('blub');
+        kr.speech.hidden = false;
+      }
+      if (Array.isArray(kr.blubBubbles)) {
+        for (const b of kr.blubBubbles) b.hidden = false;
+      }
+      if (blubTimer !== null) clearTimeout(blubTimer);
+      blubTimer = setTimeout(() => {
+        blubTimer = null;
+        if (!ocean || !ocean.krill) return;
+        const k = ocean.krill;
+        if (k.root) k.root.classList.remove('ko-blubbing');
+        if (k.speech) k.speech.hidden = true;
+        if (Array.isArray(k.blubBubbles)) for (const b of k.blubBubbles) b.hidden = true;
+      }, 950);
+      playDiveCue('blub', { ratio: depthRatio(currentDepth) });
+      return true;
+    }
     function onKrillTap(e) {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
+      if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (!overlay) return;
-      if (!asleepNow) return;
-      wakeKrill();
+      if (asleepNow) wakeKrill();
+      blubKrill();
     }
     function onAnyInput(e) {
       if (!overlay || free || asleepNow) return;
@@ -1925,6 +1960,158 @@
       return c;
     }
 
+    /* v19-53 layered ocean: three pixel canvases drawn once and moved by
+       paintSea at different parallax rates, so the sea visibly passes in
+       layers as the Krillion sinks. */
+    function oceanLayerCanvas(kind) {
+      const w = 360, h = 1700;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.className = 'ko-ocean-layer ko-layer-' + kind;
+      c.dataset.ko = 'ocean-layer';
+      c.dataset.layer = kind;
+      c.setAttribute('aria-hidden', 'true');
+      const ctx = c.getContext && c.getContext('2d');
+      if (!ctx) return c;
+      ctx.imageSmoothingEnabled = false;
+      let s = kind === 'far' ? 91021 : kind === 'mid' ? 48211 : 7733;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      if (kind === 'far') {
+        const cols = ['#081c28', '#0b2432', '#0f2d3d', '#14394c', '#1b4a60', '#0a1a24'];
+        for (let y = 0; y < h; y += 1) {
+          const left = 44 + Math.round(18 * Math.sin(y / 95) + 9 * Math.sin(y / 37 + 1.3) + rnd() * 7);
+          const right = 40 + Math.round(16 * Math.sin(y / 83 + 2) + 8 * Math.sin(y / 31) + rnd() * 7);
+          for (let x = 0; x < left; x += 1) {
+            let col = cols[Math.min(4, Math.floor((x / Math.max(1, left)) * 5 + rnd() * 0.8))];
+            if (rnd() < 0.03) col = '#24566a';
+            ctx.fillStyle = col; ctx.fillRect(x, y, 1, 1);
+          }
+          for (let x = 0; x < right; x += 1) {
+            let col = cols[Math.min(4, Math.floor((x / Math.max(1, right)) * 5 + rnd() * 0.8))];
+            if (rnd() < 0.03) col = '#24566a';
+            ctx.fillStyle = col; ctx.fillRect(w - 1 - x, y, 1, 1);
+          }
+          if (y % 90 < 2) { ctx.fillStyle = '#1f4d60'; ctx.fillRect(0, y, left, 1); ctx.fillRect(w - right, y, right, 1); }
+        }
+        /* A few far ruined towers on canyon ledges. */
+        for (let i = 0; i < 9; i += 1) {
+          const rx = 54 + Math.floor(rnd() * 30), ry = 180 + i * 170 + Math.floor(rnd() * 60), rw = 12 + Math.floor(rnd() * 16), rh = 30 + Math.floor(rnd() * 50);
+          ctx.fillStyle = '#0c2634'; ctx.fillRect(rx, ry, rw, rh);
+          ctx.fillStyle = '#153d50'; ctx.fillRect(rx + 2, ry + 3, 2, rh - 6); ctx.fillRect(rx + rw - 5, ry + 3, 2, rh - 6);
+          ctx.fillStyle = '#07141c'; ctx.fillRect(rx + Math.floor(rw / 2) - 2, ry + rh - 12, 4, 12);
+        }
+      } else if (kind === 'mid') {
+        const greens = ['#0b3f3c', '#10524a', '#176858', '#1f7e68', '#0a3434'];
+        for (let i = 0; i < 26; i += 1) {
+          const bx = 10 + Math.floor(rnd() * (w - 20));
+          const top = Math.floor(rnd() * h * 0.75), len = 150 + Math.floor(rnd() * 360);
+          const amp = 5 + rnd() * 9, ph = rnd() * 6.28;
+          for (let y = 0; y < len; y += 1) {
+            const yy = top + y;
+            if (yy >= h) break;
+            const xx = Math.round(bx + Math.sin(y / 30 + ph) * amp + Math.sin(y / 11 + ph) * 2);
+            ctx.fillStyle = greens[Math.floor(rnd() * greens.length)];
+            ctx.fillRect(xx, yy, 2, 2);
+            if (y % 18 === 0) { ctx.fillStyle = greens[(i + 1) % greens.length]; ctx.fillRect(xx + 2, yy + 1, 7, 2); ctx.fillRect(xx - 6, yy + 9, 6, 2); }
+          }
+        }
+        for (let i = 0; i < 8; i += 1) {
+          const rx = rnd() < 0.5 ? 8 + Math.floor(rnd() * 26) : w - 38 + Math.floor(rnd() * 26), ry = 80 + i * 190 + Math.floor(rnd() * 80);
+          const rw = 16 + Math.floor(rnd() * 20), rh = 46 + Math.floor(rnd() * 80);
+          ctx.fillStyle = '#0c2733'; ctx.fillRect(rx, ry, rw, rh);
+          ctx.fillStyle = '#1a4557'; ctx.fillRect(rx + 2, ry + 4, 2, rh - 8);
+          ctx.fillStyle = '#2a6174'; ctx.fillRect(rx + 2, ry + 4, 1, 6);
+        }
+        for (let i = 0; i < 34; i += 1) {
+          const bx = Math.floor(rnd() * w), by = Math.floor(rnd() * h), r = 1 + Math.floor(rnd() * 2);
+          ctx.fillStyle = 'rgba(180,235,250,.30)'; ctx.fillRect(bx, by, r + 1, r + 1);
+          ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(bx, by, 1, 1);
+        }
+      } else {
+        const cols = ['#05131c', '#081c28', '#0b2432', '#102f3e'];
+        for (let y = 0; y < h; y += 1) {
+          const left = 16 + Math.round(12 * Math.sin(y / 140 + 0.5) + 8 * Math.sin(y / 53) + rnd() * 6);
+          const right = 18 + Math.round(12 * Math.sin(y / 121 + 2.2) + 7 * Math.sin(y / 47) + rnd() * 6);
+          for (let x = 0; x < left; x += 1) { ctx.fillStyle = cols[Math.min(3, Math.floor((x / Math.max(1, left)) * 4 + rnd() * 0.7))]; ctx.fillRect(x, y, 1, 1); }
+          for (let x = 0; x < right; x += 1) { ctx.fillStyle = cols[Math.min(3, Math.floor((x / Math.max(1, right)) * 4 + rnd() * 0.7))]; ctx.fillRect(w - 1 - x, y, 1, 1); }
+        }
+        /* Near ancient structures: broken columns and lintels along the edges. */
+        for (let i = 0; i < 10; i += 1) {
+          const side = i % 2 === 0;
+          const rx = side ? 8 + Math.floor(rnd() * 22) : w - 42 + Math.floor(rnd() * 22);
+          const ry = 100 + i * 158 + Math.floor(rnd() * 50);
+          const rh = 54 + Math.floor(rnd() * 70);
+          ctx.fillStyle = '#071821'; ctx.fillRect(rx, ry, 18, rh);
+          ctx.fillStyle = '#0f2b39'; ctx.fillRect(rx + 3, ry + 4, 3, rh - 8); ctx.fillRect(rx + 12, ry + 4, 3, rh - 8);
+          ctx.fillStyle = '#174456'; ctx.fillRect(rx - 3, ry, 24, 5); ctx.fillRect(rx - 3, ry + rh - 5, 24, 5);
+          ctx.fillStyle = '#1d5a4a'; ctx.fillRect(rx + 5, ry + 8, 2, 4); ctx.fillRect(rx + 13, ry + 20, 2, 3);
+        }
+      }
+      return c;
+    }
+
+    function ruinCanvas(kind, seed) {
+      const w = 72, h = 88;
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      c.className = 'ko-ruin ko-ruin-' + kind;
+      c.setAttribute('aria-hidden', 'true');
+      const ctx = c.getContext && c.getContext('2d');
+      if (!ctx) return c;
+      ctx.imageSmoothingEnabled = false;
+      const stone = '#1d3543', dark = '#0b1e29', light = '#3a6579', hi = '#5d93a8', moss = '#1f5a4b', rune = '#7fe3d4';
+      const px = (x, y, ww, hh, col) => { ctx.fillStyle = col; ctx.fillRect(x, y, ww, hh); };
+      let s = (seed || 1) >>> 0;
+      const rnd = () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
+      /* Shared stepped plinth with moss and barnacles. */
+      px(6, 78, 60, 6, dark); px(10, 74, 52, 5, stone); px(14, 71, 44, 4, dark);
+      for (let i = 0; i < 14; i += 1) { const x = 8 + Math.floor(rnd() * 56), y = 72 + Math.floor(rnd() * 10); px(x, y, 2, 2, rnd() < 0.5 ? moss : light); }
+      if (kind === 'temple') {
+        px(16, 26, 40, 45, stone); px(20, 22, 32, 5, dark); px(12, 18, 48, 5, light);
+        px(18, 14, 36, 5, dark); px(24, 9, 24, 5, light); px(30, 5, 12, 4, stone);
+        for (let i = 0; i < 4; i += 1) { px(19 + i * 10, 28, 5, 43, dark); px(20 + i * 10, 29, 2, 41, light); }
+        px(31, 48, 10, 23, dark); px(34, 52, 4, 19, '#06131b');
+        px(32, 40, 8, 3, rune); px(35, 42, 2, 4, rune);
+      } else if (kind === 'arch') {
+        px(14, 30, 12, 42, stone); px(46, 30, 12, 42, stone);
+        px(14, 30, 4, 42, light); px(46, 30, 4, 42, light);
+        px(14, 20, 44, 12, dark); px(18, 16, 36, 6, stone);
+        px(24, 36, 24, 36, '#06131b'); px(28, 28, 16, 6, dark); px(30, 24, 12, 5, light);
+        px(34, 18, 4, 4, rune); px(26, 42, 3, 3, rune); px(43, 42, 3, 3, rune);
+      } else if (kind === 'columns') {
+        for (let i = 0; i < 3; i += 1) {
+          const x = 14 + i * 17, top = 24 + (i === 1 ? 10 : 0);
+          px(x, top, 9, 74 - top, stone); px(x + 1, top + 2, 2, 70 - top, light);
+          px(x - 2, top, 13, 4, dark); px(x - 2, 70, 13, 4, dark);
+          if (i === 1) px(x - 4, 16, 17, 8, dark);
+          for (let k = 0; k < 4; k += 1) px(x + 3, top + 12 + k * 13, 2, 3, moss);
+        }
+        px(8, 32, 12, 4, dark); px(52, 22, 12, 4, dark);
+      } else if (kind === 'obelisk') {
+        px(28, 10, 16, 64, stone); px(30, 8, 12, 3, light); px(32, 4, 8, 4, dark);
+        px(32, 16, 3, 54, light); px(40, 16, 2, 54, dark);
+        for (let i = 0; i < 7; i += 1) { px(34, 20 + i * 7, 5, 2, i % 2 ? moss : rune); px(37, 23 + i * 7, 2, 2, dark); }
+        px(22, 72, 28, 5, dark); px(18, 77, 36, 4, stone);
+      } else if (kind === 'statue') {
+        px(24, 18, 24, 28, stone); px(28, 12, 16, 8, light); px(30, 8, 12, 5, dark);
+        px(30, 22, 4, 6, dark); px(38, 22, 4, 6, dark); px(31, 23, 2, 3, rune); px(39, 23, 2, 3, rune);
+        px(32, 34, 8, 3, dark); px(26, 46, 20, 26, stone); px(30, 50, 12, 22, dark);
+        px(16, 56, 10, 22, stone); px(46, 56, 10, 22, stone);
+        px(34, 38, 4, 8, moss); px(28, 64, 3, 3, rune); px(41, 64, 3, 3, rune);
+      } else {
+        px(10, 24, 52, 50, stone); px(14, 20, 44, 6, light); px(18, 14, 36, 7, dark);
+        px(26, 40, 20, 34, '#06131b'); px(30, 34, 12, 7, dark);
+        px(22, 28, 4, 4, rune); px(46, 28, 4, 4, rune); px(34, 18, 4, 5, rune);
+        px(34, 46, 4, 20, rune); px(30, 60, 12, 3, rune);
+        px(8, 70, 56, 5, dark);
+      }
+      for (let i = 0; i < 22; i += 1) {
+        const x = 10 + Math.floor(rnd() * 52), y = 10 + Math.floor(rnd() * 66);
+        px(x, y, 1 + Math.floor(rnd() * 2), 1, rnd() < 0.55 ? light : dark);
+      }
+      return c;
+    }
+
     function tileData(kind) {
       const c = document.createElement('canvas');
       c.width = 16; c.height = 16;
@@ -2013,6 +2200,18 @@
       surface.appendChild(waterline);
       world.appendChild(surface);
 
+      /* v19-53: three parallax ocean layers (far canyon, mid kelp, near
+         ruins) live inside the world so they scroll with the descent while
+         each layer moves at its own speed (see paintSea). */
+      const oceanLayers = {
+        far: oceanLayerCanvas('far'),
+        mid: oceanLayerCanvas('mid'),
+        near: oceanLayerCanvas('near')
+      };
+      world.appendChild(oceanLayers.far);
+      world.appendChild(oceanLayers.mid);
+      world.appendChild(oceanLayers.near);
+
       const rockL = rockCanvas(11);
       rockL.classList.add('ko-rock-l');
       const rockR = rockCanvas(29);
@@ -2077,6 +2276,35 @@
       detailCritter(SPR.squid, PAL.squid, 'ko-detail-5', 4500, '62%', 5);
       world.appendChild(life);
 
+      /* v19-53: ancient structures deep down. Each ruin is pinned to a real
+         depth in the world, so it passes the Krillion as that depth is
+         reached; shallow dives never show them. */
+      const ruinsBox = el('div', 'ko-ruins');
+      ruinsBox.dataset.ko = 'ancient-ruins';
+      ruinsBox.setAttribute('aria-hidden', 'true');
+      const ruinSpecs = [
+        { depth: 1800, left: '8%', kind: 'arch', seed: 101 },
+        { depth: 2800, left: '62%', kind: 'temple', seed: 211 },
+        { depth: 3800, left: '14%', kind: 'columns', seed: 307 },
+        { depth: 4800, left: '68%', kind: 'obelisk', seed: 401 },
+        { depth: 5800, left: '6%', kind: 'statue', seed: 503 },
+        { depth: 6500, left: '60%', kind: 'gate', seed: 601 }
+      ];
+      const ruins = [];
+      for (const spec of ruinSpecs) {
+        const rc = ruinCanvas(spec.kind, spec.seed);
+        rc.dataset.ko = 'ancient-structure';
+        rc.dataset.depth = String(spec.depth);
+        rc.dataset.kind = spec.kind;
+        rc.dataset.visible = 'false';
+        rc.style.top = depthTop(spec.depth);
+        rc.style.left = spec.left;
+        rc.style.opacity = '0';
+        ruinsBox.appendChild(rc);
+        ruins.push(rc);
+      }
+      world.appendChild(ruinsBox);
+
       const pills = el('div', 'ko-pills');
       pills.dataset.ko = 'pills';
       overlay.appendChild(world);
@@ -2120,6 +2348,23 @@
       sceneKrill.appendChild(sceneTrail);
       sceneKrill.appendChild(sceneBob);
       sceneKrill.appendChild(sceneMouth);
+      const sceneSpeech = el('div', 'ko-krill-speech');
+      sceneSpeech.dataset.ko = 'krill-speech';
+      sceneSpeech.hidden = true;
+      sceneSpeech.textContent = t('blub');
+      sceneKrill.appendChild(sceneSpeech);
+      const blubBubbles = [];
+      const blubDx = [-34, -20, -8, 12, 28], blubDy = [-38, -54, -46, -58, -42];
+      for (let i = 0; i < 5; i += 1) {
+        const b = el('i', 'ko-blub-bubble');
+        b.dataset.ko = 'blub-bubble';
+        b.style.setProperty('--i', String(i));
+        b.style.setProperty('--dx', blubDx[i] + 'px');
+        b.style.setProperty('--dy', blubDy[i] + 'px');
+        b.hidden = true;
+        sceneKrill.appendChild(b);
+        blubBubbles.push(b);
+      }
       const sceneHit = el('div', 'ko-krill-hit');
       sceneHit.dataset.ko = 'krill-hit';
       sceneHit.setAttribute('aria-hidden', 'true');
@@ -2244,8 +2489,8 @@
       narr.hidden = true;
       overlay.appendChild(narr);
 
-      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, turtleFloat, rockL, rockR, life, lively, details, pills, narr, vig, eyes, rays, snow, bubbles, glow, sonar, waterDrain, friendsBox, friends, friendFx, sceneEvent: { root: sceneEvent, art: sceneEventArt },
-        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest } };
+      ocean = { sea, bands, dither, world, sky, surface, island, boat, buoy, turtleFloat, layers: oceanLayers, ruins, rockL, rockR, life, lively, details, pills, narr, vig, eyes, rays, snow, bubbles, glow, sonar, waterDrain, friendsBox, friends, friendFx, sceneEvent: { root: sceneEvent, art: sceneEventArt },
+        krill: { root: sceneKrill, trail: sceneTrail, bob: sceneBob, sprite: sceneSprite, accBack: sceneAccBack, acc: sceneAcc, mouth: sceneMouth, hit: sceneHit, zzz: sceneZzz, lv: sceneLv, lvText: sceneLvText, lvBar: sceneKpBar, lvFill: sceneKpFill, interest: sceneInterest, speech: sceneSpeech, blubBubbles } };
     }
 
     function buildTopbar() {
@@ -2754,7 +2999,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -2851,6 +3096,25 @@
           diveAudioStats.nodes += 1;
         } catch (_) { diveAudioFailed = true; return; }
       }
+    }
+    function playDiveBlub(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime;
+        const osc = ctx.createOscillator();
+        osc.type = 'triangle';
+        const base = 210 * (1 - 0.32 * clamp(Number(ratio) || 0, 0, 1));
+        osc.frequency.setValueAtTime(base, t);
+        osc.frequency.exponentialRampToValueAtTime(base * 0.48, t + 0.16);
+        const g = ctx.createGain();
+        g.gain.setValueAtTime(0.0001, t);
+        g.gain.exponentialRampToValueAtTime(0.16, t + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + 0.2);
+        osc.connect(g); g.connect(diveAudioMaster);
+        osc.start(t); osc.stop(t + 0.23);
+        diveAudioStats.nodes += 1;
+      } catch (_) { diveAudioFailed = true; return; }
+      diveAudioBubbles(ctx, 0.02, 5, ratio);
     }
     function playDiveSplash(ctx, ratio) {
       if (!diveAudioMaster) return;
@@ -3091,6 +3355,10 @@
           playDiveOceanic(ctx, ratio);
           diveAudioStats.oceanic += 1;
           diveAudioStats.lastCue = 'oceanic';
+        } else if (kind === 'blub') {
+          playDiveBlub(ctx, ratio);
+          diveAudioStats.blub += 1;
+          diveAudioStats.lastCue = 'blub';
         } else if (kind === 'bed') {
           startDiveAudioBed(ratio);
           diveAudioStats.lastCue = 'bed';
@@ -3214,6 +3482,7 @@
     function paintSea(depth, st) {
       if (!ocean) return;
       const ratio = depthRatio(depth);
+      const d = clamp(Number(depth) || 0, 0, MAX_DEPTH);
       const bands = seaMix(ratio);
       ocean.bands.forEach((band, i) => {
         const col = 'rgb(' + bands[i].join(',') + ')';
@@ -3223,6 +3492,27 @@
       });
       const worldT = 'translateY(' + (-ratio * CAMERA_VH).toFixed(2) + 'vh)';
       if (seaCache.world !== worldT) { seaCache.world = worldT; ocean.world.style.transform = worldT; }
+      /* v19-53: far/mid/near ocean layers scroll at different parallax
+         rates inside the world, so the sea visibly passes in layers. */
+      setSeaVar('--ko-far-shift', (ratio * 55).toFixed(2) + 'vh');
+      setSeaVar('--ko-mid-shift', (ratio * 85).toFixed(2) + 'vh');
+      setSeaVar('--ko-near-shift', (ratio * 125).toFixed(2) + 'vh');
+      setSeaVar('--ko-layer-far', (0.52 + 0.22 * ratio).toFixed(3));
+      setSeaVar('--ko-layer-mid', (0.6 + 0.18 * ratio).toFixed(3));
+      setSeaVar('--ko-layer-near', clamp((d - 900) / 900, 0, 1).toFixed(3));
+      if (overlay.dataset.oceanLayers !== '3') overlay.dataset.oceanLayers = '3';
+      if (ocean && Array.isArray(ocean.ruins)) {
+        let ruinVisible = 0;
+        for (const rc of ocean.ruins) {
+          const rd = Number(rc.dataset.depth) || 0;
+          const vis = clamp(1 - Math.abs(clamp(Number(depth) || 0, 0, MAX_DEPTH) - rd) / 520, 0, 1);
+          const on = vis > 0.01;
+          rc.style.opacity = vis.toFixed(3);
+          if (rc.dataset.visible !== (on ? 'true' : 'false')) rc.dataset.visible = on ? 'true' : 'false';
+          if (on) ruinVisible += 1;
+        }
+        if (overlay.dataset.ancientStructures !== String(ruinVisible)) overlay.dataset.ancientStructures = String(ruinVisible);
+      }
       const topVh = krillTopVh(depth);
       currentKrillTopVh = topVh;
       if (ocean.krill && ocean.krill.root) {
@@ -3236,7 +3526,6 @@
         if (ocean.krill.root.dataset.depthRatio !== dr) ocean.krill.root.dataset.depthRatio = dr;
       }
       updateDiveAudioBed(ratio);
-      const d = clamp(Number(depth) || 0, 0, MAX_DEPTH);
       const fadeIn = (a, b) => clamp((d - a) / (b - a), 0, 1);
       const fadeOut = (a, b) => 1 - fadeIn(a, b);
       /* Photic 0-200 m: rays and fish. Twilight 200-1000 m: fish thin out
@@ -4120,6 +4409,20 @@
           intEl.dataset.interest = String(interest);
           wrap.appendChild(intEl);
         }
+        const treasureBucks = Number(v.treasureBucks || (v.result && v.result.treasureBucks)) || 0;
+        if (treasureBucks > 0) {
+          const trEl = el('div', 'ko-verdict-interest ko-verdict-treasure', tf('treasureLine', { n: fmtBucks(treasureBucks) }));
+          trEl.dataset.ko = 'verdict-treasure';
+          trEl.dataset.bucks = String(treasureBucks);
+          wrap.appendChild(trEl);
+        }
+        const perfectBucks = Number(v.perfectBucks || (v.result && v.result.perfectBucks)) || 0;
+        if (perfectBucks > 0) {
+          const pfEl = el('div', 'ko-verdict-interest ko-verdict-perfect', tf('perfectLine', { n: fmtBucks(perfectBucks) }));
+          pfEl.dataset.ko = 'verdict-perfect';
+          pfEl.dataset.bucks = String(perfectBucks);
+          wrap.appendChild(pfEl);
+        }
         if (v.promptText) wrap.appendChild(el('p', 'ko-soft ko-verdict-prompt', v.promptText));
         const vLevel = levelNote || levelNoteFor(v.result);
         if (vLevel) {
@@ -4188,8 +4491,11 @@
         rewards.appendChild(el('span', 'ko-reward', '+' + num(kp) + ' ' + t('kp')));
         rewards.appendChild(el('span', 'ko-reward', '+' + num(c.gems || 0) + ' ' + t('gems')));
         rewards.appendChild(el('span', 'ko-reward ko-reward-bucks', '+' + fmtBucks(c.bucks || 0) + ' ' + t('bucks')));
-        if ((c.bucksBase || 0) > 0 || (c.bucksInterest || 0) > 0) {
-          rewards.appendChild(el('span', 'ko-reward-note', t('bucksBase') + ': ' + fmtBucks(c.bucksBase || 0) + ' · ' + t('bucksInterest') + ': ' + fmtBucks(c.bucksInterest || 0)));
+        if ((c.bucksBase || 0) > 0 || (c.bucksInterest || 0) > 0 || (c.treasureBucks || 0) > 0 || (c.perfectBucks || 0) > 0) {
+          let note = t('bucksBase') + ': ' + fmtBucks(c.bucksBase || 0) + ' · ' + t('bucksInterest') + ': ' + fmtBucks(c.bucksInterest || 0);
+          if ((c.treasureBucks || 0) > 0) note += ' · ' + tf('treasureLine', { n: fmtBucks(c.treasureBucks || 0) });
+          if ((c.perfectBucks || 0) > 0) note += ' · ' + tf('perfectLine', { n: fmtBucks(c.perfectBucks || 0) });
+          rewards.appendChild(el('span', 'ko-reward-note', note));
         }
       }
       wrap.appendChild(rewards);
@@ -5454,7 +5760,7 @@
         weird: r.weird === true, weirdScore: Number(r.weirdScore) || 0, weirdBand: r.weirdBand || null,
         crit: r.crit === true, ballast: typeof r.ballast === 'number' ? r.ballast : 1,
         xp: Number(r.xp) || 0, kp: Number(r.kp) || 0, gems: Number(r.gems) || 0, bonus: Number(r.bonus) || 0,
-        bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0, interest: Number(r.interest) || 0,
+        bucks: Number(r.bucks) || 0, bucksBase: Number(r.bucksBase) || 0, bucksInterest: Number(r.bucksInterest) || 0, interest: Number(r.interest) || 0, cashInterest: Number(r.cashInterest) || 0, treasureBucks: Number(r.treasureBucks) || 0, treasures: Array.isArray(r.treasures) ? r.treasures.slice() : [], perfectBucks: Number(r.perfectBucks) || 0,
         speedBucks: Number(r.speedBucks) || 0, speedLeftMs: Number(r.speedLeftMs) || 0, speedMult: Number(r.speedMult) || 1,
         oceanic: r.oceanic === true, oceanicMult: Number(r.oceanicMult) || 1, pearly: r.pearly === true, pearlyMult: Number(r.pearlyMult) || 1,
         upDown: r.upDown === true, upDownDepth: Number(r.upDownDepth) || 0, upDownXp: Number(r.upDownXp) || 0,
@@ -5609,8 +5915,7 @@
       mode = 'sink';
       const fromDepth = currentDepth;
       const targetDepth = free ? freeDepth : Math.max(runDepth, (statusNow() || {}).depth || 0);
-      const speed = oceanSpeedInfo().value;
-      const duration = motionOK() ? sinkDuration(fromDepth, targetDepth) / (speed > 0 ? speed : 1) : 0;
+      const duration = motionOK() ? sinkDuration(fromDepth, targetDepth) : 0;
       sink = { result: r, answer: ans, fromDepth: fromDepth, targetDepth: targetDepth, startTime: Date.now(), duration: duration, promptText: KO.label(ans.prompt || current, short()) };
       playDiveCue('descent', { ratio: depthRatio(sink.targetDepth) });
       current = null;
@@ -5648,7 +5953,9 @@
         verdict = {
           correct: true, result: r, answer: s.answer, tier: r.rarity || (s.answer && s.answer.rarity) || 'common',
           depth: Number(r.depth) || 0, pts: Math.round((Number(r.depth) || 0) / 10),
-          interest: Number(r.interest) || 0, finished: r.finished === true, promptText: s.promptText || ''
+          interest: Number(r.interest) || 0, cashInterest: Number(r.cashInterest) || 0,
+          treasureBucks: Number(r.treasureBucks) || 0, treasures: Array.isArray(r.treasures) ? r.treasures.slice() : [],
+          perfectBucks: Number(r.perfectBucks) || 0, finished: r.finished === true, promptText: s.promptText || ''
         };
         mode = 'verdict'; current = null; clockStarted = false;
         paint();
@@ -5969,7 +6276,7 @@
           duplicate: duplicateMsg ? String(duplicateMsg) : null,
           duplicateSeen: duplicateSeen,
           refused: refusedMsg ? String(refusedMsg) : null,
-          verdict: verdict ? { timedOut: verdict.timedOut === true, correct: verdict.correct === true, tier: verdict.tier || null, depth: verdict.depth || 0, pts: verdict.pts || 0, interest: verdict.interest || 0, finished: verdict.finished === true, airDrop: verdict.airDrop || 0 } : null,
+          verdict: verdict ? { timedOut: verdict.timedOut === true, correct: verdict.correct === true, tier: verdict.tier || null, depth: verdict.depth || 0, pts: verdict.pts || 0, interest: verdict.interest || 0, cashInterest: verdict.cashInterest || 0, treasureBucks: verdict.treasureBucks || 0, perfectBucks: verdict.perfectBucks || 0, finished: verdict.finished === true, airDrop: verdict.airDrop || 0 } : null,
           sinking: mode === 'sink' && !!sink,
           sinkFrom: sink ? sink.fromDepth : null,
           sinkTarget: sink ? sink.targetDepth : null,
@@ -5999,8 +6306,8 @@
           detailedOcean: !!(st && Array.isArray(st.jokers) && st.jokers.includes('detailed-ocean')),
           detailCritters: overlay ? Number(overlay.dataset.detailCritters || 0) : 0,
           faucetCornerShown: !!(faucetCornerEl && !faucetCornerEl.hidden),
-          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, ballast: a.ballast, airGain: a.airGain || 0 })),
-          closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, bucksBalance: closing.bucksBalance || 0, bucksGills: closing.bucksGills || 0, treaoceanBucks: closing.treaoceanBucks || 0, seepingCoins: closing.seepingCoins || 0, coins: closing.coins || 0, once: closing.once === true, onceXp: closing.onceXp || 0, onceGems: closing.onceGems || 0, onceBucks: closing.onceBucks || 0, onceCoins: closing.onceCoins || 0, faucetCutMs: closing.faucetCutMs || 0, critChancePct: closing.critChancePct || 0, gemsDepth: closing.gemsDepth || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
+          answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, ballast: a.ballast, airGain: a.airGain || 0, interest: a.interest || 0, cashInterest: a.cashInterest || 0, treasureBucks: a.treasureBucks || 0, treasures: Array.isArray(a.treasures) ? a.treasures.slice() : [], perfectBucks: a.perfectBucks || 0 })),
+          closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, cashInterest: closing.cashInterest || 0, treasureBucks: closing.treasureBucks || 0, treasures: Array.isArray(closing.treasures) ? closing.treasures.slice() : [], perfectBucks: closing.perfectBucks || 0, bucksBalance: closing.bucksBalance || 0, bucksGills: closing.bucksGills || 0, treaoceanBucks: closing.treaoceanBucks || 0, seepingCoins: closing.seepingCoins || 0, coins: closing.coins || 0, once: closing.once === true, onceXp: closing.onceXp || 0, onceGems: closing.onceGems || 0, onceBucks: closing.onceBucks || 0, onceCoins: closing.onceCoins || 0, faucetCutMs: closing.faucetCutMs || 0, critChancePct: closing.critChancePct || 0, gemsDepth: closing.gemsDepth || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
           levelNote: levelNote || null,
           ballastNote: ballastNote || null,
           drawerOpen: drawerOpen === true,
@@ -6023,6 +6330,7 @@
             supercrit: diveAudioStats.supercrit,
             oceanic: diveAudioStats.oceanic,
             bubbles: diveAudioStats.bubbles,
+            blub: diveAudioStats.blub,
             blocked: diveAudioStats.blocked,
             nodes: diveAudioStats.nodes,
             lastCue: diveAudioStats.lastCue,
@@ -6042,8 +6350,17 @@
             topVh: Number(currentKrillTopVh.toFixed(2)),
             depthRatio: Number(depthRatio(currentDepth).toFixed(4)),
             bubbles: ocean.krill.mouth ? ocean.krill.mouth.children.length : 0,
-            aria: ocean.krill.root.getAttribute('aria-label') || ''
+            aria: ocean.krill.root.getAttribute('aria-label') || '',
+            blub: Number(ocean.krill.root.dataset.blub) || 0,
+            speech: ocean.krill.speech ? { hidden: ocean.krill.speech.hidden === true, text: ocean.krill.speech.textContent || '' } : null,
+            blubBubbles: Array.isArray(ocean.krill.blubBubbles) ? ocean.krill.blubBubbles.filter((b) => b.hidden !== true).length : 0
           } : { present: false },
+          oceanLayers: (ocean && ocean.layers) ? {
+            count: 3,
+            far: !!ocean.layers.far, mid: !!ocean.layers.mid, near: !!ocean.layers.near,
+            shifts: { far: overlay ? overlay.style.getPropertyValue('--ko-far-shift') : '', mid: overlay ? overlay.style.getPropertyValue('--ko-mid-shift') : '', near: overlay ? overlay.style.getPropertyValue('--ko-near-shift') : '' }
+          } : { count: 0 },
+          ancientStructures: (ocean && Array.isArray(ocean.ruins)) ? ocean.ruins.map((r) => ({ depth: Number(r.dataset.depth) || 0, kind: r.dataset.kind || '', visible: r.dataset.visible === 'true', opacity: Number(r.style.opacity) || 0 })) : [],
           hudBottom: hudBottomPx, topbarBottom: topbarBottomPx,
           hudAboveDive: HUD_ABOVE_DIVE,
           pills: runAnswers.filter((a) => !a.timedOut && a.depth > 0).length,
@@ -6095,6 +6412,16 @@
       '.ko-waterline{position:absolute;left:0;right:0;top:18vh;height:2vh;background-size:64px 32px;background-repeat:repeat-x;opacity:.9}',
       '.ko-rock{position:absolute;top:0;height:100%;width:auto;z-index:1;pointer-events:none}',
       '.ko-rock-l{left:0}.ko-rock-r{right:0;transform:scaleX(-1)}',
+      /* v19-53: layered ocean parallax + deep ancient ruins */
+      '.ko-ocean-layer{position:absolute;left:0;right:0;top:-40vh;width:100%;height:340vh;z-index:0;pointer-events:none;image-rendering:pixelated;will-change:transform;transition:transform calc(.7s * var(--ko-dur,1)) cubic-bezier(.2,.7,.2,1)}',
+      '.ko-layer-far{transform:translateY(var(--ko-far-shift,0vh));opacity:var(--ko-layer-far,.6)}',
+      '.ko-layer-mid{transform:translateY(var(--ko-mid-shift,0vh));opacity:var(--ko-layer-mid,.7)}',
+      '.ko-layer-near{transform:translateY(var(--ko-near-shift,0vh));opacity:var(--ko-layer-near,0)}',
+      '.ko-ruins{position:absolute;inset:0;z-index:1;pointer-events:none}',
+      '.ko-ruin{position:absolute;width:clamp(84px,13vw,150px);height:auto;image-rendering:pixelated;opacity:0;transition:opacity .35s linear;filter:drop-shadow(0 0 8px rgba(79,214,255,.2))}',
+      '.ko-ruin[data-visible="false"]{visibility:hidden}',
+      'body.reduced-motion .ko-ocean-layer,body.motion-off .ko-ocean-layer{transition:none}',
+      '@media (prefers-reduced-motion: reduce){.ko-ocean-layer{transition:none}}',
       '.ko-life{position:absolute;inset:0;pointer-events:none;overflow:hidden}',
       '.ko-crit{position:absolute;image-rendering:pixelated;height:auto;transform-origin:center}',
       '.ko-fish{width:clamp(56px,8vw,92px);opacity:var(--ko-fish,0);animation:ko-swim calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}',
@@ -6401,6 +6728,18 @@
       '.ko-scene-accessory{position:absolute;inset:0;z-index:2}',
       '.ko-krill-mouth{position:absolute;right:11%;top:44%;width:1px;height:1px;z-index:3}',
       '.ko-mouth-bubble{position:absolute;left:0;top:0;width:4px;height:4px;background:#d9f7ff;box-shadow:0 0 0 1px rgba(7,20,28,.35);opacity:.6}',
+      /* v19-53: clicking the Krillion says Blub! and shoots five bubbles */
+      '.ko-krill-speech{position:absolute;left:50%;bottom:calc(100% + 28px);transform:translateX(-50%);z-index:7;padding:3px 8px;border:2px solid #d9f7ff;background:#04121f;color:#d9f7ff;font-weight:800;font-size:13px;line-height:16px;letter-spacing:.5px;white-space:nowrap;text-shadow:1px 1px 0 #001018;box-shadow:2px 2px 0 #001018;pointer-events:none;image-rendering:pixelated}',
+      '.ko-krill-speech[hidden]{display:none!important}',
+      '.ko-blub-bubble{position:absolute;left:50%;top:44%;width:7px;height:7px;border-radius:50%;background:#d9f7ff;box-shadow:0 0 0 1px #2b6f8a;z-index:6;pointer-events:none;opacity:0}',
+      '.ko-blub-bubble[hidden]{display:none!important}',
+      '@keyframes ko-blub-shoot{0%{opacity:.95;transform:translate(0,0) scale(.65)}35%{opacity:1}100%{opacity:0;transform:translate(var(--dx,-20px),var(--dy,-46px)) scale(1.3)}}',
+      '@keyframes ko-blub-pop{0%{opacity:0;transform:translateX(-50%) translateY(4px) scale(.8)}40%{opacity:1;transform:translateX(-50%) translateY(-2px) scale(1.08)}100%{opacity:1;transform:translateX(-50%) translateY(0) scale(1)}}',
+      '.ko-scene-krill.ko-blubbing .ko-krill-speech{animation:ko-blub-pop .22s steps(4) both}',
+      '.ko-scene-krill.ko-blubbing .ko-blub-bubble{animation:ko-blub-shoot .85s steps(8) both;animation-delay:calc(var(--i,0) * 45ms)}',
+      'body.reduced-motion .ko-scene-krill.ko-blubbing .ko-blub-bubble,body.motion-off .ko-scene-krill.ko-blubbing .ko-blub-bubble,body.ko-effects-off .ko-scene-krill.ko-blubbing .ko-blub-bubble{animation:none!important;opacity:.9}',
+      'body.reduced-motion .ko-scene-krill.ko-blubbing .ko-krill-speech,body.motion-off .ko-scene-krill.ko-blubbing .ko-krill-speech,body.ko-effects-off .ko-scene-krill.ko-blubbing .ko-krill-speech{animation:none!important}',
+      '@media (prefers-reduced-motion: reduce){.ko-scene-krill.ko-blubbing .ko-blub-bubble,.ko-scene-krill.ko-blubbing .ko-krill-speech{animation:none!important}}',
       /* the Krillion's own level nameplate: attached above the sprite, with a
          mini KP progress bar in the same colours as the topbar KP bar */
       '.ko-krill-lv{position:absolute;left:50%;bottom:calc(100% + 4px);transform:translateX(-50%);z-index:4;display:flex;flex-direction:column;align-items:center;gap:2px;padding:2px 5px 3px;border:2px solid #164a6b;background:#061a2bee;color:#ffe89a;font-size:8px;line-height:10px;font-weight:700;letter-spacing:.5px;white-space:nowrap;pointer-events:none;image-rendering:pixelated;box-shadow:2px 2px 0 #001018}',
