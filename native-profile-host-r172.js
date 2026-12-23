@@ -67,8 +67,17 @@
    if(tier<11&&r?.deckId!=='colourful'){check(!w,'unexpected rank start on ineligible PROFILE');return;}
    check(w&&tier===w.rank&&level===w.level&&w.deck===r.deckId&&w.stake===r.stake&&w.seed===r.seed&&w.mode===(r.runMode?.id??'classic')&&action===(w.mode==='classic'?'confirm-new':'confirm-boss-rush'),'only the exact confirmed fresh constructor can grant rank starting rewards');
    check(tier>=11?M.BO.startingHandKeys(level).includes(w.hand):w.hand===null,'the confirmed native hand choice is missing or not available');
+   let startHandLevels=0;
+   if(own(source,'bankrollSkillTree')){
+    const st=bankrollModel()?.SkillTree;
+    check(st&&typeof st.fxFor==='function','skill tree model missing for rank starting rewards');
+    let fx=null;
+    try{fx=st.fxFor(source.bankrollSkillTree);}catch(_){check(false,'invalid skill tree for rank starting rewards');}
+    check(fx&&Number.isSafeInteger(fx.startHandLevels)&&fx.startHandLevels>=0,'skill tree starting hand levels missing');
+    startHandLevels=fx.startHandLevels;
+   }
    const base=w.deck==='scholar'?(level>=45?3:2):1,keys=Object.keys(M.BO.hands);
-   check(r.levels&&Object.keys(r.levels).length===keys.length&&keys.every(k=>r.levels[k]===base+(w.hand===k?3:0))&&r.progressEvents?.length===0,'rank start differs from the native hand levels');
+   check(r.levels&&Object.keys(r.levels).length===keys.length&&keys.every(k=>r.levels[k]===base+(w.hand===k?3:0)+startHandLevels)&&r.progressEvents?.length===0,'rank start differs from the native hand levels');
   }
   let authorityRegistration=null;
  function create(options){const authorityModule=globalThis.BOFaucetChatAuthority;if(authorityModule&&!authorityRegistration)authorityRegistration=authorityModule.claimHost();const authorityRegistrationForHost=authorityModule?authorityRegistration:null;const yanmaNativeHost=yanmaHostRegistration.create(options,()=>({profileRaw:options.storage.getItem(PROFILE),runRaw:options.storage.getItem(RUN)}));
