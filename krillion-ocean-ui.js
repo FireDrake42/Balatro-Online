@@ -132,7 +132,7 @@
         newDay: 'A new day has risen. Today\u2019s sea is on the shelf.',
         timer: 'Time left', krillion: 'One in a Krillion answers',
         rarity: { common: 'Plankton', uncommon: 'Too Clever', schoolar: 'Schooler', rare: 'Rare', legendary: 'Deep Cut', krillion: 'One in a Krillion' },
-        levelTag: 'Krillion Lv {n}', levelBadge: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'Krill Dive unlocks at Player Level 50', interestLine: 'Interest: +0.01 % KP/s', interestPaused: 'Sleeping · interest paused', sleeping: 'Sleeping — tap the Krillion to wake',
+        levelTag: 'Krillion Lv {n}', levelBadge: 'Krillion Lv {n}', levelLabel: 'Level', levelShort: 'Lv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'Krill Dive unlocks at Player Level 50', interestLine: 'Interest: +{rate} % KP · every {interval} s', interestPaused: 'Sleeping · interest paused', sleeping: 'Sleeping — tap the Krillion to wake',
         progress: '{a} / {b} KP to Lv {n}', maxLevel: 'Max level', kpTotal: '{n} KP',
         buffs: 'Active buffs',
         buffRate: '+{p}% XP · +{p}% Gems', buffClock: '{n} s clock', buffDepth: 'Depth bonus ×2',
@@ -254,7 +254,7 @@
         newDay: 'Ha amanecido un día nuevo. El mar de hoy está en el estante.',
         timer: 'Tiempo restante', krillion: 'Respuestas One in a Krillion',
         rarity: { common: 'Plankton', uncommon: 'Too Clever', schoolar: 'Schooler', rare: 'Rare', legendary: 'Deep Cut', krillion: 'One in a Krillion' },
-        levelTag: 'Krillion Nv {n}', levelBadge: 'Krillón Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La inmersión de krill se desbloquea en el nivel 50 de jugador', interestLine: 'Interés: +0,01 % KP/s', interestPaused: 'Durmiendo · interés en pausa', sleeping: 'Durmiendo — toca al Krillón para despertarlo',
+        levelTag: 'Krillion Nv {n}', levelBadge: 'Krillón Nv {n}', levelLabel: 'Nivel', levelShort: 'Nv', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La inmersión de krill se desbloquea en el nivel 50 de jugador', interestLine: 'Interés: +{rate} % KP · cada {interval} s', interestPaused: 'Durmiendo · interés en pausa', sleeping: 'Durmiendo — toca al Krillón para despertarlo',
         progress: '{a} / {b} KP para Nv {n}', maxLevel: 'Nivel máximo', kpTotal: '{n} KP',
         buffs: 'Ventajas activas',
         buffRate: '+{p}% XP · +{p}% Gemas', buffClock: '{n} s de reloj', buffDepth: 'Bonus de profundidad ×2',
@@ -376,7 +376,7 @@
         newDay: 'Un nouveau jour s’est levé. La mer du jour est sur l’étagère.',
         timer: 'Temps restant', krillion: 'Réponses One in a Krillion',
         rarity: { common: 'Plankton', uncommon: 'Too Clever', schoolar: 'Schooler', rare: 'Rare', legendary: 'Deep Cut', krillion: 'One in a Krillion' },
-        levelTag: 'Krillion Niv. {n}', levelBadge: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La plongée de krill se débloque au niveau 50 de joueur', interestLine: 'Intérêts : +0,01 % KP/s', interestPaused: 'Endormi · intérêts en pause', sleeping: 'Endormi — touche le Krillion pour le réveiller',
+        levelTag: 'Krillion Niv. {n}', levelBadge: 'Krillion Niv. {n}', levelLabel: 'Niveau', levelShort: 'Niv.', kp: 'KP', kpGain: '+{n} KP', levelGate: 'La plongée de krill se débloque au niveau 50 de joueur', interestLine: 'Intérêts : +{rate} % KP · toutes les {interval} s', interestPaused: 'Endormi · intérêts en pause', sleeping: 'Endormi — touche le Krillion pour le réveiller',
         progress: '{a} / {b} KP jusqu’au Niv. {n}', maxLevel: 'Niveau max', kpTotal: '{n} KP',
         buffs: 'Bonus actifs',
         buffRate: '+{p}% XP · +{p}% Gemmes', buffClock: '{n} s de chrono', buffDepth: 'Bonus de profondeur ×2',
@@ -577,6 +577,20 @@
       const value = Math.round((Number(v) || 0) * 100) / 100;
       try { return new Intl.NumberFormat(tag, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value); } catch (_) { return value.toFixed(2); }
     };
+    const fmtInterestRate = (units) => {
+      const tag = lang() === 'es' ? 'es-ES' : lang() === 'fr' ? 'fr-FR' : 'en-GB';
+      const value = (Number(units) || 0) / 1e12;
+      try { return new Intl.NumberFormat(tag, { maximumFractionDigits: 12 }).format(value); } catch (_) { return String(value); }
+    };
+    const fmtInterestInterval = (ms) => {
+      const tag = lang() === 'es' ? 'es-ES' : lang() === 'fr' ? 'fr-FR' : 'en-GB';
+      const value = (Number(ms) || 0) / 1000;
+      try { return new Intl.NumberFormat(tag, { maximumFractionDigits: 4 }).format(value); } catch (_) { return String(value); }
+    };
+    const interestLineText = (st) => tf('interestLine', {
+      rate: fmtInterestRate(st && st.interestRateUnits),
+      interval: fmtInterestInterval(st && st.interestIntervalMs)
+    });
     const fmtMoney = (v) => '$' + fmtCoins(v);
     const sinkNarrative = (depth) => {
       const d = Math.max(0, Number(depth) || 0);
@@ -677,7 +691,7 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
@@ -969,6 +983,7 @@
     function queueKpGainFx(beforeSt, r) {
       const gain = Math.max(0, Math.floor(Number(r && r.kp) || 0));
       if (!(gain > 0)) return;
+      playDiveCue('kp', { ratio: depthRatio(currentDepth) });
       kpFxCleanup(true);
       const afterSt = statusNow();
       const from = kpFractionOf(beforeSt);
@@ -1721,9 +1736,9 @@
       }
       if (kr.zzz) kr.zzz.hidden = !asleep;
       if (kr.interest) {
-        const interestOn = state.interestUnlocked === true;
+        const interestOn = state.interestUnlocked === true && state.interestActive === true;
         kr.interest.hidden = !interestOn;
-        kr.interest.textContent = interestOn ? (asleep ? t('interestPaused') : t('interestLine')) : '';
+        kr.interest.textContent = interestOn ? (asleep ? t('interestPaused') : interestLineText(state)) : '';
       }
       const kp = Math.max(0, Number(state.kp) || 0);
       const nextInfo = state.next;
@@ -3098,7 +3113,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -3333,6 +3348,22 @@
         diveAudioBubbles(ctx, 0.08, 4, ratio);
       } catch (_) { diveAudioFailed = true; }
     }
+    function playDiveKp(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime, notes = [1318.5, 1760];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator(); osc.type = 'triangle';
+          const at = t + i * 0.06;
+          osc.frequency.setValueAtTime(notes[i], at);
+          osc.frequency.exponentialRampToValueAtTime(notes[i] * 1.04, at + 0.08);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at); g.gain.exponentialRampToValueAtTime(0.085, at + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, at + 0.18);
+          osc.connect(g); g.connect(diveAudioMaster); osc.start(at); osc.stop(at + 0.2);
+          diveAudioStats.nodes += 1;
+        }
+      } catch (_) { diveAudioFailed = true; }
+    }
     function startDiveAudioBed(ratio) {
       const p = diveAudioParams(ratio);
       diveAudioStats.lastRatio = p.ratio;
@@ -3454,6 +3485,10 @@
           playDiveOceanic(ctx, ratio);
           diveAudioStats.oceanic += 1;
           diveAudioStats.lastCue = 'oceanic';
+        } else if (kind === 'kp') {
+          playDiveKp(ctx, ratio);
+          diveAudioStats.kp += 1;
+          diveAudioStats.lastCue = 'kp';
         } else if (kind === 'blub') {
           playDiveBlub(ctx, ratio);
           diveAudioStats.blub += 1;
@@ -4964,8 +4999,8 @@
       }
       const buffList = activeBuffs(st);
       if (buffList.length) lv.appendChild(el('span', 'ko-buffs', t('buffs') + ': ' + buffList.join(' · ')));
-      if (st.interestUnlocked) {
-        const il = el('span', 'ko-interest-line', st.asleep === true ? t('interestPaused') : t('interestLine'));
+      if (st.interestUnlocked && st.interestActive === true) {
+        const il = el('span', 'ko-interest-line', st.asleep === true ? t('interestPaused') : interestLineText(st));
         il.dataset.ko = 'interest-line';
         lv.appendChild(il);
       }
@@ -6732,6 +6767,8 @@
           divesToday: st ? (st.divesToday || 0) : 0,
           divePrompts: divePrompts.map((p) => p.id),
           level: st ? st.level : 1, kp: st ? st.kp : 0,
+          interestLine: st && st.interestUnlocked && st.interestActive === true ? (st.asleep === true ? t('interestPaused') : interestLineText(st)) : '',
+          interestRateUnits: st ? (st.interestRateUnits || 0) : 0, interestIntervalMs: st ? (st.interestIntervalMs || 0) : 0,
           dayPrompts: st ? st.dayPrompts : KO.DAY_PROMPTS, timerMs: st ? st.timerMs : KO.TIMER_MS,
           depthMurk: overlay ? Number(overlay.dataset.murk || 0) : 0,
           depthShown: Math.round(currentDepth),
@@ -6797,6 +6834,7 @@
             oceanic: diveAudioStats.oceanic,
             bubbles: diveAudioStats.bubbles,
             blub: diveAudioStats.blub,
+            kp: diveAudioStats.kp,
             blocked: diveAudioStats.blocked,
             nodes: diveAudioStats.nodes,
             lastCue: diveAudioStats.lastCue,

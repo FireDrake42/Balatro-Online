@@ -173,12 +173,12 @@
    {name:{en:'Cluster Lore',es:'Saber de racimos',fr:'Savoir des grappes'},effect:'clusterDropPct',base:0.0015},
    {name:{en:'Prospect',es:'Prospección',fr:'Prospection'},effect:'gemDropPct',base:0.02}
   ]},
-  {id:'rankFarming',name:{en:'Rank Farming',es:'Cultivo de rango',fr:'Culture de rang'},desc:{en:'Turn scored cards into faster Rank progress. Rank Mastery VII costs 5,000 Gems and 20,000 Stones.',es:'Convierte cartas puntuadas en un progreso de rango más rápido. Maestría de rango VII cuesta 5.000 gemas y 20.000 piedras.',fr:'Transformez les cartes marquées en progression de rang plus rapide. Maîtrise du rang VII coûte 5 000 gemmes et 20 000 pierres.'},cols:[
+  {id:'rankFarming',name:{en:'Rank Farming',es:'Cultivo de rango',fr:'Culture de rang'},desc:{en:'Turn scored cards into faster Rank progress. Rank Mastery VII costs 100 Gems and 1,000 Stones.',es:'Convierte cartas puntuadas en un progreso de rango más rápido. Maestría de rango VII cuesta 100 gemas y 1.000 piedras.',fr:'Transformez les cartes marquées en progression de rang plus rapide. Maîtrise du rang VII coûte 100 gemmes et 1 000 pierres.'},cols:[
    {name:{en:'Rank Focus',es:'Enfoque de rango',fr:'Concentration de rang'},effect:'rankPct',base:0.25},
    {name:{en:'Face Value',es:'Valor facial',fr:'Valeur des figures'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFaceBonus',value:1,maxLevel:1},7:{effect:'rankFaceBonus',value:1,maxLevel:1}}},
    {name:{en:'Boss Rank',es:'Rango de jefe',fr:'Rang de boss'},effect:'rankPct',base:0.25,special:{2:{effect:'rankBossBonus',value:1,maxLevel:1},5:{effect:'rankBossBonus',value:1,maxLevel:1}}},
    {name:{en:'Ace Rank',es:'Rango de as',fr:'Rang d’as'},effect:'rankPct',base:0.25,special:{3:{effect:'rankAceBonus',value:1,maxLevel:1},6:{effect:'rankAceBonus',value:1,maxLevel:1}}},
-   {name:{en:'Rank Mastery',es:'Maestría de rango',fr:'Maîtrise du rang'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFlatBonus',value:1,maxLevel:1},7:{effect:'rankRetrigger',value:1,maxLevel:1,cost:{gems:5000,stones:20000}}}}
+   {name:{en:'Rank Mastery',es:'Maestría de rango',fr:'Maîtrise du rang'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFlatBonus',value:1,maxLevel:1},7:{effect:'rankRetrigger',value:1,maxLevel:1,cost:{gems:100,stones:1000}}}}
   ]}
  ];
  const stPlain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));

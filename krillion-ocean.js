@@ -39,8 +39,6 @@
   /* Cumulative lifetime KP needed to REACH level 2..50 (level 1 is 0 KP). */
   const KP_THRESHOLDS = Object.freeze([20, 50, 90, 140, 200, 270, 350, 440, 540, 650, 770, 900, 1040, 1200, 1380, 1580, 1800, 2040, 2300, 2600, 2940, 3320, 3750, 4240, 4790, 5410, 6110, 6900, 7800, 8810, 9960, 11250, 12710, 14360, 16230, 18340, 20720, 23410, 26450, 29890, 33780, 38170, 43130, 48740, 55080, 62240, 70330, 79470, 89800]);
   const KP_INTEREST_UNLOCK_LEVEL = 20;
-  const KP_INTEREST_RATE = 0.0001;
-  const KP_INTEREST_INTERVAL_MS = 1000;
   const AFK_SLEEP_MS = 5 * 60 * 1000;
 
   /* Depth in metres, the XP and the KP each rarity of ANSWER pays, and the
@@ -2275,7 +2273,8 @@
       for (const k of ['xp', 'gems', 'earned', 'dives', 'best', 'kp']) if (count(life[k])) out.lifetime[k] = life[k];
       if (typeof life.kpFrac === 'number' && Number.isFinite(life.kpFrac) && life.kpFrac >= 0 && life.kpFrac < 1) out.lifetime.kpFrac = life.kpFrac;
       if (count(life.lastActivity)) out.lifetime.lastActivity = life.lastActivity;
-      if (count(life.interestAt)) out.lifetime.interestAt = life.interestAt;
+      if (typeof life.interestAt === 'number' && Number.isFinite(life.interestAt) && life.interestAt >= 0 && life.interestAt <= Number.MAX_SAFE_INTEGER) out.lifetime.interestAt = life.interestAt;
+      if (Number.isInteger(life.interestRng) && life.interestRng >= 1 && life.interestRng <= 0xffffffff) out.lifetime.interestRng = life.interestRng;
       if (count(life.correct)) out.lifetime.correct = life.correct;
       if (count(life.bosses)) out.lifetime.bosses = life.bosses;
     }
@@ -2355,7 +2354,8 @@
       const life = raw.lifetime;
       if (life.kpFrac !== undefined && !(typeof life.kpFrac === 'number' && Number.isFinite(life.kpFrac) && life.kpFrac >= 0 && life.kpFrac < 1)) return false;
       if (life.lastActivity !== undefined && !count(life.lastActivity)) return false;
-      if (life.interestAt !== undefined && !count(life.interestAt)) return false;
+      if (life.interestAt !== undefined && !(typeof life.interestAt === 'number' && Number.isFinite(life.interestAt) && life.interestAt >= 0 && life.interestAt <= Number.MAX_SAFE_INTEGER)) return false;
+      if (life.interestRng !== undefined && !(Number.isInteger(life.interestRng) && life.interestRng >= 1 && life.interestRng <= 0xffffffff)) return false;
       if (life.correct !== undefined && !count(life.correct)) return false;
       if (life.bosses !== undefined && !count(life.bosses)) return false;
     }
@@ -2525,7 +2525,7 @@
       const fixed = {};
       for (const k of ['xp', 'gems', 'earned', 'dives', 'best']) if (Object.prototype.hasOwnProperty.call(life, k)) fixed[k] = life[k];
       fixed.kp = 0;
-      for (const k of ['lastActivity', 'interestAt', 'correct', 'bosses']) if (Object.prototype.hasOwnProperty.call(life, k)) fixed[k] = life[k];
+      for (const k of ['lastActivity', 'interestAt', 'interestRng', 'correct', 'bosses']) if (Object.prototype.hasOwnProperty.call(life, k)) fixed[k] = life[k];
       for (const k of Object.keys(life)) if (!Object.prototype.hasOwnProperty.call(fixed, k)) fixed[k] = life[k];
       current = Object.assign({}, current, { lifetime: fixed });
     }
@@ -3318,20 +3318,64 @@
     const last = Number(state.lifetime.lastActivity);
     return Number.isFinite(last) && last >= 0 && at - last >= AFK_SLEEP_MS;
   };
-  /* Passive Krillion XP interest.  Unlocked at level 20: every full second
-     awake pays 0.01% of the banked KP, compounded.  KP stays an integer and
-     the remainder lives in lifetime.kpFrac.  After five minutes without user
-     input the Krillion sleeps and no interest accrues.  Offline/reload
+  /* Live Compound Interest settings supplied by the host from the player's
+     own status/policy.  No rate, interval or crit chance is hard-coded here. */
+  const interestConfig = (opts) => {
+    const src = opts && opts.interest && typeof opts.interest === 'object' ? opts.interest : (opts || {});
+    const rateUnits = Math.max(0, Math.floor(Number(src.rateUnits) || 0));
+    const intervalRaw = Number(src.intervalMs);
+    const intervalMs = Number.isFinite(intervalRaw) && intervalRaw > 0 ? intervalRaw : 0;
+    const critChance = Math.max(0, Math.min(1, Number(src.critChance) || 0));
+    const critFactorRaw = Number(src.critFactor);
+    const critFactor = Number.isFinite(critFactorRaw) && critFactorRaw > 0 ? critFactorRaw : 1;
+    const superCritRate = Math.max(0, Math.floor(Number(src.superCritRate) || 0));
+    const oceanicRate = Math.max(0, Math.floor(Number(src.oceanicRate) || 0));
+    return { rateUnits: rateUnits, intervalMs: intervalMs, critChance: critChance, critFactor: critFactor, superCritRate: superCritRate, oceanicRate: oceanicRate };
+  };
+  const interestDraw = (seed) => {
+    let n = seed >>> 0;
+    n ^= n << 13; n ^= n >>> 17; n ^= n << 5;
+    return n >>> 0;
+  };
+  const interestSeed = (life) => {
+    let h = (0x9e3779b9 ^ Math.floor(Number(life.lastActivity) || 0) ^ Math.floor(Number(life.interestAt) || 0) ^ Math.floor(Number(life.kp) || 0)) >>> 0;
+    h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+    h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+    h = (h ^ (h >>> 16)) >>> 0;
+    return h || 0x9e3779b9;
+  };
+  const interestFork = (rng, salt, rate) => {
+    if (!(rate > 0)) return false;
+    let x = (rng ^ salt) >>> 0;
+    for (;;) {
+      x = (x + 0x9e3779b9) >>> 0;
+      let h = Math.imul(x ^ (x >>> 16), 0x85ebca6b);
+      h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+      h = (h ^ (h >>> 16)) >>> 0;
+      if (h < 4294967000) return h % rate === 0;
+    }
+  };
+  /* Passive Krillion XP interest.  Unlocked at level 20.  It mirrors the
+     player's live Compound Interest: same rate per payment, same cadence,
+     same critical / supercritical / Oceanic rules, applied to Krillion's own
+     KP bank.  KP stays an integer and the remainder lives in lifetime.kpFrac.
+     The critical cursor is persisted in lifetime.interestRng so a reload or
+     refresh never re-rolls an already-paid tick.  After five minutes without
+     user input the Krillion sleeps and no interest accrues.  Offline/reload
      catch-up is capped at lastActivity + AFK_SLEEP_MS. */
-  const accrueInterest = (rawState, now) => {
+  const accrueInterest = (rawState, now, opts) => {
     const state = normalize(rawState);
     const at = nowMsOf(now);
+    const cfg = interestConfig(opts);
     const unlocked = interestUnlockedFor(state);
     const base = {
       ok: true, state: state, patch: state, changed: false, accrued: 0, ticks: 0,
       asleep: asleepAt(state, at), unlocked: unlocked, kpFrac: Number(state.lifetime.kpFrac) || 0,
       lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
-      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt
+      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt,
+      rateUnits: cfg.rateUnits, intervalMs: cfg.intervalMs, critChance: cfg.critChance, critFactor: cfg.critFactor,
+      superCritRate: cfg.superCritRate, oceanicRate: cfg.oceanicRate,
+      critical: false, criticals: 0, superCriticals: 0, oceanics: 0
     };
     if (!unlocked) {
       if (state.lifetime.lastActivity === undefined) {
@@ -3352,17 +3396,43 @@
     const asleep = at - last >= AFK_SLEEP_MS;
     const capEnd = Math.min(at, last + AFK_SLEEP_MS);
     let ticks = 0;
-    if (capEnd > interestAt) ticks = Math.floor((capEnd - interestAt) / 1000);
+    if (cfg.intervalMs > 0 && capEnd > interestAt) ticks = Math.floor((capEnd - interestAt) / cfg.intervalMs);
+    const rateFraction = cfg.rateUnits / 1e14;
     let total = state.lifetime.kp + (Number(state.lifetime.kpFrac) || 0);
-    if (ticks > 0) total *= Math.pow(1 + KP_INTEREST_RATE, ticks);
+    const oldRng = state.lifetime.interestRng;
+    let rng = Number.isInteger(oldRng) && oldRng >= 1 && oldRng <= 0xffffffff ? oldRng : interestSeed(state.lifetime);
+    let rngChanged = false;
+    let critCount = 0, superCount = 0, oceanicCount = 0;
+    if (ticks > 0 && cfg.rateUnits > 0) {
+      for (let i = 0; i < ticks; i += 1) {
+        let mult = 1;
+        let critical = false, superCritical = false, oceanic = false;
+        if (cfg.critChance > 0) {
+          rng = interestDraw(rng);
+          rngChanged = true;
+          critical = rng / 4294967296 < cfg.critChance;
+        }
+        if (critical) {
+          mult *= cfg.critFactor;
+          if (cfg.superCritRate > 0 && interestFork(rng, 0x7f4a7c15, cfg.superCritRate)) { superCritical = true; mult *= 10; }
+        } else if (cfg.oceanicRate > 0 && interestFork(rng, 0x5bd1e995, cfg.oceanicRate)) {
+          oceanic = true; mult *= 3;
+        }
+        total *= 1 + rateFraction * mult;
+        if (critical) critCount += 1;
+        if (superCritical) superCount += 1;
+        if (oceanic) oceanicCount += 1;
+      }
+    }
     let newKp = Math.floor(total);
     let newFrac = Number((total - newKp).toFixed(12));
     if (newFrac >= 1) { newKp += 1; newFrac = 0; }
     if (newFrac < 0) newFrac = 0;
-    const nextInterestAt = ticks > 0 ? interestAt + ticks * KP_INTEREST_INTERVAL_MS : interestAt;
+    const nextInterestAt = ticks > 0 ? interestAt + ticks * cfg.intervalMs : interestAt;
     const life = Object.assign({}, state.lifetime, {
       kp: newKp, kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt
     });
+    if (rngChanged || (Number.isInteger(oldRng) && oldRng >= 1 && oldRng <= 0xffffffff)) life.interestRng = rng >>> 0 || 1;
     let next = normalize(Object.assign({}, state, { lifetime: life }));
     const newlyAch = withAchievements(state, next);
     if (newlyAch.length) next = normalize(next);
@@ -3370,7 +3440,10 @@
     return {
       ok: true, state: next, patch: next, changed: changed,
       accrued: newKp - state.lifetime.kp, ticks: ticks, asleep: asleep, unlocked: true,
-      kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt, achievements: newlyAch
+      kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt, achievements: newlyAch,
+      rateUnits: cfg.rateUnits, intervalMs: cfg.intervalMs, critChance: cfg.critChance, critFactor: cfg.critFactor,
+      superCritRate: cfg.superCritRate, oceanicRate: cfg.oceanicRate,
+      critical: critCount > 0, criticals: critCount, superCriticals: superCount, oceanics: oceanicCount
     };
   };
   /* Register user activity.  While awake any input restarts the five-minute
@@ -3478,6 +3551,7 @@
     const atMs = nowMsOf(now);
     const asleep = asleepAt(state, atMs);
     const interestUnlocked = level >= KP_INTEREST_UNLOCK_LEVEL;
+    const interestCfg = interestConfig(options);
     const kpFrac = Number(state.lifetime.kpFrac) || 0;
     const next = nextLevel === null ? null : Object.freeze({
       level: nextLevel, kp: KP_THRESHOLDS[nextLevel - 2],
@@ -3518,7 +3592,11 @@
       pearly: state.pearly ? Object.freeze({ at: state.pearly.at, mult: state.pearly.mult, current: pearlyMultAt(state.pearly, atMs) }) : null,
       lavaSinks: Number.isSafeInteger(state.lavaSinks) ? state.lavaSinks : 0,
       speedMax: SPEED_MAX, speedVoucher: vouchers.includes('speed-tide'), speedJokers: Object.freeze(jokers.filter((id) => id === 'quick-fin' || id === 'snap-jaw')),
-      asleep: asleep, interestUnlocked: interestUnlocked, interestRate: KP_INTEREST_RATE,
+      asleep: asleep, interestUnlocked: interestUnlocked, interestRate: interestCfg.rateUnits / 1e14,
+      interestRateUnits: interestCfg.rateUnits, interestIntervalMs: interestCfg.intervalMs,
+      interestCritChance: interestCfg.critChance, interestCritFactor: interestCfg.critFactor,
+      interestSuperCritRate: interestCfg.superCritRate, interestOceanicRate: interestCfg.oceanicRate,
+      interestActive: interestUnlocked && interestCfg.rateUnits > 0 && interestCfg.intervalMs > 0,
       kpFrac: kpFrac,
       lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
       interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt,
@@ -4161,7 +4239,7 @@
     MAX_LEVEL: MAX_LEVEL, KP_THRESHOLDS: KP_THRESHOLDS, KP_BY_RARITY: KP_BY_RARITY, LEVELS: LEVELS,
     levelFor: levelFor, kpFloorFor: kpFloorFor, buffsFor: buffsFor, dayShelf: dayShelf,
     accrueInterest: accrueInterest, activity: activity,
-    KP_INTEREST_UNLOCK_LEVEL: KP_INTEREST_UNLOCK_LEVEL, KP_INTEREST_RATE: KP_INTEREST_RATE, AFK_SLEEP_MS: AFK_SLEEP_MS,
+    KP_INTEREST_UNLOCK_LEVEL: KP_INTEREST_UNLOCK_LEVEL, AFK_SLEEP_MS: AFK_SLEEP_MS,
     DEEP_EVENTS: DEEP_EVENTS, DEEP_EVENT_TYPES: DEEP_EVENT_TYPES, deepEventSchedule: deepEventSchedule, deepEventFor: deepEventFor,
     BOSSES: BOSSES, bossFor: bossFor,
     FRIENDS: FRIENDS, friendsFor: friendsFor, friendProgressFor: friendProgressFor, friendBuffsFor: friendBuffsFor,
