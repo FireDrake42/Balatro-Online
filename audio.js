@@ -48,10 +48,10 @@
   const PENTATONIC = [0, 2, 4, 7, 9, 12, 14];
   const GAME_AUDIO = root.BOGameAudioData;
   const SFX_NAMES = new Set(['select', 'deselect', 'deal', 'discard', 'play', 'chip',
-    'mult', 'xmult', 'joker', 'coin', 'purchase', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain',
+    'mult', 'xmult', 'joker', 'coin', 'purchase', 'perk', 'pack', 'win', 'lose', 'error', 'click', 'xp', 'money_gain',
     'poker_select', 'poker_unselect', 'poker_level_up', 'crit', 'super_crit', 'interest_critical', 'interest_oceanic', 'slots_lock_left', 'slots_lock_middle', 'slots_lock_right', 'faucet_tick', 'build', 'negative', ...Object.keys(GAME_AUDIO?.sounds || {})]);
   const COALESCE = { deal: 0.018, chip: 0.027, mult: 0.035, xmult: 0.075,
-    joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, xp: 0.4, money_gain: 0.1,
+    joker: 0.05, win: 0.25, lose: 0.25, pack: 0.12, purchase: 0.08, perk: 0.06, xp: 0.4, money_gain: 0.1,
     poker_select: 0.045, poker_unselect: 0.045, poker_level_up: 0.55, crit: 0.12, super_crit: 0.22, interest_critical: 0.16, interest_oceanic: 0.18,
     slots_lock_left: 0.028, slots_lock_middle: 0.028, slots_lock_right: 0.028, build: 0.2, negative: 0.5 };
   const clamp = (n, lo, hi) => Math.max(lo, Math.min(hi, n));
@@ -571,6 +571,13 @@
       [62, 65, 69].forEach((m, i) => bell(i * 0.035, m, 0.15, 0.38));
     } else if (n === 'coin') { bell(0, 67, 0.18, 0.24); bell(0.037, 71, 0.13, 0.3); }
     else if (n === 'purchase') { tap(0, 55, 0.15); [64, 67, 72].forEach((m, i) => bell(0.035 + i * 0.045, m, 0.14, 0.32)); }
+    else if (n === 'perk') {
+      // Dedicated perk-level cue: the pentatonic pitch step lifts the whole
+      // figure so level 1, 2 and 3 are clearly rising steps.
+      const base = 64 + step;
+      tap(0, 52 + step, 0.15, 0.16);
+      [0, 3, 7, 12].forEach((semi, i) => bell(0.03 + i * 0.038, base + semi, 0.14, 0.36));
+    }
     else if (n === 'pack') {
       paper(0, 0.23, 0.24, 1750); paper(0.07, 0.17, 0.15, 900);
       [60, 64, 69, 72].forEach((m, i) => bell(0.11 + i * 0.048, m, 0.13, 0.55));

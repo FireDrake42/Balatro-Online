@@ -449,6 +449,7 @@
       skillsZoomIn: 'Zoom in', skillsZoomOut: 'Zoom out', skillsZoomReset: 'Reset view',
       skillsFullscreen: 'Fullscreen', skillsExitFullscreen: 'Close fullscreen', skillsBackToPanel: 'Back to panel',
       skillsTreeControls: 'Tree view controls', skillsPoints: 'pts',
+      skillsBuy: 'Buy', skillsSelectHint: 'Tap a node to read its effect and cost.', skillsTier: 'Tier',
       codexBtn: 'Pattern Codex', codexTitle: 'Pattern Codex', codexClose: 'Close codex',
       codexFeatured: 'Featured today: {name}', codexTell: 'Tell', codexBonus: 'Featured pattern: +15% depth and +1 KP.',
       codexLocked: 'Reach 1,500 m to activate pattern bonuses.', codexZones: 'Depth zones', codexZoneLocked: 'Locked until {n} m',
@@ -474,6 +475,7 @@
       skillsZoomIn: 'Acercar', skillsZoomOut: 'Alejar', skillsZoomReset: 'Restablecer vista',
       skillsFullscreen: 'Pantalla completa', skillsExitFullscreen: 'Cerrar pantalla completa', skillsBackToPanel: 'Volver al panel',
       skillsTreeControls: 'Controles del árbol', skillsPoints: 'pts',
+      skillsBuy: 'Comprar', skillsSelectHint: 'Toca un nodo para ver su efecto y su coste.', skillsTier: 'Tramo',
       codexBtn: 'Códice de patrones', codexTitle: 'Códice de patrones', codexClose: 'Cerrar códice',
       codexFeatured: 'Destacado hoy: {name}', codexTell: 'Señal', codexBonus: 'Patrón destacado: +15 % de profundidad y +1 KP.',
       codexLocked: 'Llega a 1500 m para activar los bonos de patrón.', codexZones: 'Zonas de profundidad', codexZoneLocked: 'Bloqueada hasta {n} m',
@@ -499,6 +501,7 @@
       skillsZoomIn: 'Zoom avant', skillsZoomOut: 'Zoom arrière', skillsZoomReset: 'Réinitialiser la vue',
       skillsFullscreen: 'Plein écran', skillsExitFullscreen: 'Quitter le plein écran', skillsBackToPanel: 'Retour au panneau',
       skillsTreeControls: 'Contrôles de l’arbre', skillsPoints: 'pts',
+      skillsBuy: 'Acheter', skillsSelectHint: 'Touchez un nœud pour voir son effet et son coût.', skillsTier: 'Palier',
       codexBtn: 'Codex des motifs', codexTitle: 'Codex des motifs', codexClose: 'Fermer le codex',
       codexFeatured: 'À la une aujourd’hui : {name}', codexTell: 'Indice', codexBonus: 'Motif à la une : +15 % de profondeur et +1 KP.',
       codexLocked: 'Atteins 1500 m pour activer les bonus de motif.', codexZones: 'Zones de profondeur', codexZoneLocked: 'Verrouillée jusqu’à {n} m',
@@ -653,7 +656,7 @@
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
-    let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
+    let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillSelected = '', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
     let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '';
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
@@ -4236,7 +4239,7 @@
         row.appendChild(button(t('beginDescent'), 'begin-descent', 'ko-primary ko-begin', () => startDay()));
       }
       row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
-      row.appendChild(button(t('skillsBtn'), 'open-skills', '', () => { skillsOpen = true; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = true; paint(); }));
+      row.appendChild(button(t('skillsBtn'), 'open-skills', '', () => { skillsOpen = true; skillSelected = ''; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = true; paint(); }));
       row.appendChild(button(t('codexBtn'), 'open-codex', '', () => { codexOpen = true; paint(); }));
       row.appendChild(button(t('scenesBtn'), 'open-scenes', '', () => { scenesOpen = true; sceneMsg = ''; paint(); }));
       wrap.appendChild(row);
@@ -6275,13 +6278,23 @@
       art.className = 'ko-event-art ko-event-art-' + ev.type;
       art.setAttribute('aria-label', tf('eventArt', { name: locName(info) || ev.type }));
     }
+    function skillPurchaseSound(level) {
+      const a = audio(); if (!a || typeof a.sfx !== 'function') return;
+      const opts = { pitch: Math.max(0, Math.min(6, (Number(level) || 1) - 1)), intensity: .9 };
+      const play = () => { try { return a.sfx('perk', opts); } catch (_) { return false; } };
+      if (play() === false && typeof a.unlock === 'function') {
+        try { const pending = a.unlock(); if (pending && typeof pending.then === 'function') pending.then((ok) => { if (ok) play(); }).catch(() => {}); } catch (_) {}
+      }
+    }
     function actSkill(nodeId) {
       const h = host();
       if (!h || typeof h.buySkill !== 'function') { skillMsg = t('skillsErr'); paint(); return; }
+      try { const a = audio(); if (a && typeof a.unlock === 'function') a.unlock(); } catch (_) {}
       const r = h.buySkill(nodeId);
       if (r && r.ok === true) {
         const node = KO.SKILL_NODE_BY_ID && KO.SKILL_NODE_BY_ID[nodeId];
         skillMsg = tf('skillsBought', { name: locName(node), n: r.level });
+        skillPurchaseSound(r.level);
       } else skillMsg = (r && r.reason === 'not enough KP') ? t('skillsNoKp') : t('skillsErr');
       paint();
     }
@@ -6291,10 +6304,10 @@
     function focusKrillBranch(rootEl, branchId) {
       const view = skillViewApi();
       if (!rootEl || !view) return;
-      const branch = rootEl.querySelector('.stv-branch[data-branch="' + branchId + '"]');
+      const branch = rootEl.querySelector('.stv-branch-head[data-branch="' + branchId + '"]');
       if (!branch) return;
       const z = Number(rootEl.dataset.stvZoom) || skillZoom;
-      const x = 18 - (branch.offsetLeft || 0) * z;
+      const x = 18 - (Number(branch.dataset.stvX) || branch.offsetLeft || 0) * z;
       view.setView(rootEl, { zoom: z, panX: x, panY: 18 });
       skillZoom = z; skillPanX = x; skillPanY = 18;
     }
@@ -6322,6 +6335,7 @@
         if (!h || typeof h.respecSkills !== 'function') { skillMsg = t('skillsErr'); paint(); return; }
         const r = h.respecSkills();
         skillMsg = (r && r.ok === true) ? tf('skillsRespecDone', { n: num(Number(r.refunded) || 0) }) : t('skillsErr');
+        skillSelected = '';
         paint();
       });
       respec.dataset.ko = 'skills-respec';
@@ -6334,7 +6348,7 @@
       }
       const tabs = el('div', 'ko-entry-tabs ko-skill-tabs');
       for (const b of (KO.SKILL_BRANCHES || [])) {
-        const tab = button(locName(b), 'skill-branch', 'ko-tab' + (skillBranch === b.id ? ' ko-tab-on' : ''), () => { skillBranch = b.id; skillFocusPending = true; paint(); });
+        const tab = button(locName(b), 'skill-branch', 'ko-tab' + (skillBranch === b.id ? ' ko-tab-on' : ''), () => { skillBranch = b.id; skillSelected = ''; skillFocusPending = true; paint(); });
         tab.dataset.branch = b.id;
         tab.setAttribute('aria-pressed', skillBranch === b.id ? 'true' : 'false');
         tabs.appendChild(tab);
@@ -6364,11 +6378,18 @@
             const state = max ? 'max' : lv > 0 ? 'owned' : (prereq && avail >= cost ? 'available' : 'locked');
             const actionText = max ? t('skillsMax') : tf('skillsCost', { n: num(cost) });
             const title = state === 'locked' && !prereq ? t('skillsPrereq') : (locName(node) + ' — ' + locDesc(node) + ' · ' + actionText);
+            const short = !max && prereq && avail < cost;
+            let detailStatus, buyLabel, buyDisabled;
+            if (max) { detailStatus = t('skillsMax'); buyLabel = t('skillsMax'); buyDisabled = true; }
+            else if (!prereq) { detailStatus = t('skillsPrereq'); buyLabel = t('skillsLocked'); buyDisabled = true; }
+            else if (short) { detailStatus = t('skillsNoKp') + ' · ' + tf('skillsCost', { n: num(Math.max(0, cost - avail)) }); buyLabel = t('skillsBuy') + ' · ' + actionText; buyDisabled = false; }
+            else { detailStatus = actionText; buyLabel = t('skillsBuy') + ' · ' + actionText; buyDisabled = false; }
             nodes.push({
-              id: node.id, tier: node.tier, col: node.col, name: locName(node), desc: locDesc(node),
+              id: node.id, tier: node.tier, col: node.col, prereq: node.tier > 1 ? (node.branch + '-t' + (node.tier - 1) + '-c' + node.col) : null, name: locName(node), desc: locDesc(node),
               level: lv, maxLevel: node.maxLevel, state: state === 'max' ? 'maxed' : state, stateAttr: state,
               extraClass: 'ko-skill-node ko-skill-' + state, glyph: glyphs[b.id] || '◆',
-              actionText, title, dataKo: 'skill-node', dataset: { id: node.id, cost: String(cost) }
+              actionText, title, detailStatus, detailLevel: tf('skillsLevel', { n: lv, max: node.maxLevel }), buyLabel, buyDisabled,
+              dataKo: 'skill-node', dataset: { id: node.id, cost: String(cost) }
             });
           }
         }
@@ -6379,12 +6400,13 @@
         };
       });
       const html = view.render({
-        id: 'krill-skill', actionPrefix: '', nodeAction: '', branches, cols: 5, rows: 6,
+        id: 'krill-skill', actionPrefix: '', nodeAction: '', selected: skillSelected, branches, cols: 5, rows: 6,
         zoom: skillZoom, pan: { x: skillPanX, y: skillPanY }, fullscreen: skillsFullscreen,
         ui: {
           zoomIn: t('skillsZoomIn'), zoomOut: t('skillsZoomOut'), zoomReset: t('skillsZoomReset'),
           fullscreen: t('skillsFullscreen'), exitFullscreen: t('skillsExitFullscreen'),
-          backToPanel: t('skillsBackToPanel'), points: t('skillsPoints')
+          backToPanel: t('skillsBackToPanel'), points: t('skillsPoints'),
+          emptyHint: t('skillsSelectHint'), tier: t('skillsTier'), level: 'Lv'
         },
         toolbarLabel: t('skillsTreeControls'),
         headerHtml: '<div class="stv-head stv-head-slim"></div>',
@@ -6394,8 +6416,13 @@
       skillsEl.appendChild(body);
       const rootEl = body.querySelector('[data-skill-tree]');
       if (!rootEl) return;
-      view.enhance(rootEl, { onViewChange: (change) => { skillZoom = change.zoom; skillPanX = change.panX; skillPanY = change.panY; } });
+      view.enhance(rootEl, { onViewChange: (change) => { skillZoom = change.zoom; skillPanX = change.panX; skillPanY = change.panY; }, onSelect: (id) => { skillSelected = id; } });
       rootEl.addEventListener('click', (ev) => {
+        const buyBtn = ev.target && ev.target.closest ? ev.target.closest('[data-stv-buy]') : null;
+        if (buyBtn) {
+          if (!buyBtn.disabled && buyBtn.dataset.stvBuy) actSkill(buyBtn.dataset.stvBuy);
+          return;
+        }
         const actionBtn = ev.target && ev.target.closest ? ev.target.closest('[data-stv-action]') : null;
         if (actionBtn) {
           const action = actionBtn.dataset.stvAction;
@@ -6404,8 +6431,6 @@
           else view.action(rootEl, action);
           return;
         }
-        const nodeBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ko="skill-node"]') : null;
-        if (nodeBtn && nodeBtn.dataset.id) actSkill(nodeBtn.dataset.id);
       });
       if (skillFocusPending) {
         skillFocusPending = false;
@@ -6617,7 +6642,7 @@
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
-      skillsOpen = false; skillBranch = 'depth'; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
+      skillsOpen = false; skillBranch = 'depth'; skillSelected = ''; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-hud-shown');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
@@ -6948,7 +6973,7 @@
       'body.reduced-motion .ko-ruler-marker,body.motion-off .ko-ruler-marker{transition:none}',
       /* center prompt card */
       '.ko-center{position:absolute;left:max(54px,env(safe-area-inset-left));right:78px;top:var(--ko-ruler-top,120px);bottom:max(10px,env(safe-area-inset-bottom));z-index:4;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden;overflow:clip}',
-      '.ko-card{pointer-events:auto;width:min(620px,100%);max-height:calc(100dvh - var(--ko-ruler-top,120px) - max(12px,env(safe-area-inset-bottom)));overflow:auto;padding:12px 14px;border:3px solid #1b4a63;border-radius:6px;background:#04121fee;color:#eaf7ff;box-shadow:4px 4px 0 #001018;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:opacity .22s ease,transform .22s ease}',
+      '.ko-card{pointer-events:auto;width:min(620px,100%);max-height:calc(100dvh - var(--ko-ruler-top,120px) - max(12px,env(safe-area-inset-bottom)));overflow:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:12px 14px;border:3px solid #1b4a63;border-radius:6px;background:#04121fee;color:#eaf7ff;box-shadow:4px 4px 0 #001018;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;transition:opacity .22s ease,transform .22s ease}',
       '.ko-card.ko-leaving{opacity:0;transform:translateY(10px);pointer-events:none}',
       '.ko-tight .ko-card{padding:7px 10px}',
       '.ko-tight .ko-prompt{font-size:clamp(15px,2.4vh,21px);line-height:1.15;margin-bottom:3px}',
@@ -7100,7 +7125,7 @@
       '.ko-slot-state{color:#8ff0d8}',
       '.ko-chip{display:inline-block;font-style:normal;font-size:8px;line-height:11px;padding:0 3px;border:1px solid #2f6ea8;border-radius:2px;background:#061a2b;color:#bfe6f7;white-space:nowrap}',
       '.ko-shop{margin:5px 0}',
-      '.ko-shop-panel{width:min(760px,100%);max-height:calc(100dvh - 150px)}',
+      '.ko-shop-panel{width:min(760px,100%);max-height:calc(100dvh - var(--ko-ruler-top,120px) - max(12px,env(safe-area-inset-bottom)));min-height:0;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}',
       '.ko-shop-head .ko-title{margin:0 0 3px}',
       '.ko-shop-head .ko-sub{margin:0 0 6px}',
       '.ko-shop-wallet{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;margin:4px 0 6px;font-size:11px}',

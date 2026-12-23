@@ -276,6 +276,31 @@
  const stvEsc=value=>String(value??'').replace(/[&<>"']/g,ch=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
  const stvClamp=z=>Math.max(0.25,Math.min(2.2,z));
  const STV_DEFAULT_ZOOM=0.6;
+ const STV_GRAPH=Object.freeze({nodeW:112,nodeH:98,nodeR:26,circleCy:28,colPitch:112,rowPitch:132,bandW:640,branchGap:96,marginX:80,topMargin:170,bottomMargin:60});
+ const STV_COLORS=Object.freeze({fortune:'#7fd8a4',wealth:'#ffd76a',craft:'#c9a7ff',insight:'#7cc7ff',rankFarming:'#ff9d6b',depth:'#7fe7ff',instinct:'#ff9d6b',charm:'#ff8fd6'});
+ function stvColor(key){
+  const raw=String(key||'');if(/^#[0-9a-f]{3,8}$/i.test(raw))return raw;
+  return STV_COLORS[raw]||'#a9a0ff';
+ }
+ function stvNodePrereqs(node,byId,branchId){
+  let raw;
+  if(Array.isArray(node.prereqs))raw=node.prereqs;
+  else if(Array.isArray(node.prereq))raw=node.prereq;
+  else if(typeof node.prereq==='string')raw=node.prereq?[node.prereq]:[];
+  else if(node.prereq===null)raw=[];
+  else{
+   const t=Number(node.tier)||1,c=Number(node.col)||1;
+   const guess=t>1?String(branchId)+'-t'+(t-1)+'-c'+c:null;
+   raw=guess&&byId.has(guess)?[guess]:[];
+  }
+  return raw.map(String).filter(id=>byId.has(id));
+ }
+ function stvOrtho(x1,y1,x2,y2){
+  const r=v=>Math.round(v*100)/100;
+  if(Math.abs(x2-x1)<0.01)return `M ${r(x1)} ${r(y1)} V ${r(y2)}`;
+  if(y2>=y1+16){const mid=r(y1+(y2-y1)/2);return `M ${r(x1)} ${r(y1)} V ${mid} H ${r(x2)} V ${r(y2)}`;}
+  const low=r(Math.max(y1,y2)+30);return `M ${r(x1)} ${r(y1)} V ${low} H ${r(x2)} V ${r(y2)}`;
+ }
  function stvRender(cfg){
   cfg=cfg||{};
   const esc=stvEsc,branches=Array.isArray(cfg.branches)?cfg.branches:[];
@@ -285,62 +310,135 @@
   const action=cfg.actionPrefix?(name=>` data-action="${esc(cfg.actionPrefix+name)}"`):(()=>'');
   const ui=Object.assign({zoomIn:'Zoom in',zoomOut:'Zoom out',zoomReset:'Reset view',fullscreen:'Fullscreen',exitFullscreen:'Close fullscreen',backToPanel:'Back to panel',points:'pts'},cfg.ui||{});
   const nodeAction=cfg.nodeAction===undefined?'skill-buy':cfg.nodeAction;
-  const cols=Number(cfg.cols)||5,cellW=110,cellH=112;
-  let branchHtml='';
-  for(const b of branches){
+  const cols=Math.max(1,Number(cfg.cols)||5);
+  const maxTier=Math.max(1,...branches.flatMap(b=>Array.isArray(b.nodes)?b.nodes:[]).map(n=>Number(n.tier)||1));
+  const rows=Math.max(1,Number(cfg.rows)||maxTier);
+  const G=STV_GRAPH,bandW=Math.max(G.bandW,cols*G.colPitch+80),nB=branches.length;
+  const canvasW=G.marginX*2+nB*bandW+Math.max(0,nB-1)*G.branchGap;
+  const canvasH=G.topMargin+(rows-1)*G.rowPitch+G.nodeH+G.bottomMargin;
+  const all=[],byId=new Map(),branchMeta=[];
+  branches.forEach((b,bi)=>{
    const nodes=Array.isArray(b.nodes)?b.nodes:[];
+   const bandX=G.marginX+bi*(bandW+G.branchGap);
+   const color=stvColor(b.color||b.id);
    const maxLevels=Number.isFinite(b.totalMax)?b.totalMax:nodes.reduce((sum,n)=>sum+(Number(n.maxLevel)||0),0);
    const owned=Number.isFinite(b.totalOwned)?b.totalOwned:nodes.reduce((sum,n)=>sum+(Number(n.level)||0),0);
-   const rows=Number(cfg.rows)||Math.max(1,...nodes.map(n=>Number(n.tier)||1));
-   const width=cols*cellW,height=rows*cellH,byPos={};
-   for(const n of nodes)byPos[(Number(n.tier)||1)+':'+(Number(n.col)||1)]=n;
-   let lines='';
-   for(let c=1;c<=cols;c++){
-    const x=(c-0.5)*cellW;
-    for(let t=1;t<=rows;t++){
-     const cur=byPos[t+':'+c];if(!cur)continue;
-     const y=(t-0.5)*cellH;
-     if(t===1)lines+=`<line class="stv-link stv-link-stem${cur.level>0?' stv-link-on':''}" x1="${x}" y1="0" x2="${x}" y2="${y}"/>`;
-     const nxt=byPos[(t+1)+':'+c];
-     if(nxt){const y2=((t+1)-0.5)*cellH,on=(Number(nxt.level)||0)>0;lines+=`<line class="stv-link${on?' stv-link-on':''}" x1="${x}" y1="${y}" x2="${x}" y2="${y2}" data-stv-link="${esc(cur.id)}&gt;${esc(nxt.id)}"/>`;}
-    }
+   branchMeta.push({b,bi,nodes,bandX,color,maxLevels,owned});
+   for(const n of nodes){
+    const tier=Math.max(1,Number(n.tier)||1),col=Math.max(1,Number(n.col)||1);
+    const fan=0.86+0.045*(Math.min(tier,rows)-1);
+    const cx=bandX+bandW/2+(col-(cols+1)/2)*G.colPitch*fan;
+    const left=Math.round((cx-G.nodeW/2)*100)/100;
+    const top=G.topMargin+(tier-1)*G.rowPitch;
+    const item={n,b,bi,tier,col,left,top,cx:left+G.nodeW/2,cy:top+G.circleCy,color};
+    all.push(item);byId.set(String(n.id),item);
    }
-   for(let t=1;t<=rows;t++){
-    const y=(t-0.5)*cellH,present=[];
-    for(let c=1;c<=cols;c++)if(byPos[t+':'+c])present.push(c);
-    if(present.length>1)lines+=`<line class="stv-link stv-link-tier" x1="${(present[0]-0.5)*cellW}" y1="${y}" x2="${(present[present.length-1]-0.5)*cellW}" y2="${y}"/>`;
-   }
-   let slots='';
-   for(let t=1;t<=rows;t++){
-    for(let c=1;c<=cols;c++){
-     const n=byPos[t+':'+c];
-     if(!n){slots+='<div class="stv-slot stv-empty" aria-hidden="true"></div>';continue;}
-     const lv=Number(n.level)||0,max=Number(n.maxLevel)||1;
-     const state=n.state||(lv>=max?'maxed':lv>0?'owned':n.available?'available':'locked');
-     const stateAttr=n.stateAttr||state;
-     const cls=['skill-node','stv-node',state].concat(n.extraClass?String(n.extraClass).split(/\s+/):[]).join(' ');
-     const pips=[];for(let i=1;i<=Math.min(max,5);i++)pips.push(`<i class="stv-pip${i<=lv?' on':''}"></i>`);
-     const attrs=[`class="${cls}"`,`data-node="${esc(n.id)}"`,`data-branch="${esc(b.id)}"`,`data-tier="${t}"`,`data-col="${c}"`,`data-state="${esc(stateAttr)}"`,`data-level="${lv}"`,`data-max="${max}"`];
-     if(n.dataAction)attrs.push(`data-action="${esc(n.dataAction)}"`);else if(nodeAction)attrs.push(`data-action="${esc(nodeAction)}"`);
-     if(n.dataKo)attrs.push(`data-ko="${esc(n.dataKo)}"`);
-     if(n.dataset)for(const k of Object.keys(n.dataset))attrs.push(`data-${esc(k)}="${esc(n.dataset[k])}"`);
-     if(n.disabled)attrs.push('disabled');
-     if(n.title)attrs.push(`title="${esc(n.title)}"`);
-     attrs.push(`aria-label="${esc((n.name||n.id)+' '+(lv+'/'+max)+(n.actionText?' — '+n.actionText:''))}"`);
-     slots+=`<div class="stv-slot"><button type="button" ${attrs.join(' ')}><span class="stv-node-circle"><span class="stv-node-glyph">${esc(n.glyph||'◆')}</span></span><span class="skill-node-top stv-node-top"><strong>${esc(n.name||n.id)}</strong><em>${lv}/${max}</em></span><span class="stv-pips" aria-label="${lv}/${max}">${pips.join('')}</span><span class="skill-node-desc stv-node-desc">${esc(n.desc||'')}</span><span class="skill-node-action stv-node-action">${esc(n.actionText||'')}</span></button></div>`;
-    }
-   }
-   branchHtml+=`<section class="stv-branch" data-stv-branch="${esc(b.id)}" data-branch="${esc(b.id)}" data-color="${esc(b.color||b.id)}"><header class="stv-branch-head"><div class="stv-branch-title"><h4>${esc(b.name||b.id)}</h4><span class="stv-branch-points" data-stv-points="${owned}/${maxLevels}">${owned}/${maxLevels} ${esc(ui.points)}</span></div><p class="stv-branch-desc">${esc(b.desc||'')}</p></header><div class="stv-branch-body" style="width:${width}px;height:${height}px"><svg class="stv-lines" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" aria-hidden="true">${lines}</svg><div class="stv-grid" style="grid-template-columns:repeat(${cols},${cellW}px);grid-auto-rows:${cellH}px">${slots}</div></div></section>`;
+  });
+  const prereqById=new Map();
+  for(const item of all)prereqById.set(String(item.n.id),stvNodePrereqs(item.n,byId,item.b.id));
+  let heads='';
+  for(const m of branchMeta){
+   heads+=`<div class="stv-branch-head" data-stv-branch="${esc(m.b.id)}" data-branch="${esc(m.b.id)}" data-color="${esc(m.b.color||m.b.id)}" data-stv-x="${m.bandX}" data-stv-center="${m.bandX+bandW/2}" style="left:${m.bandX}px;width:${bandW}px;--stv-c:${m.color}"><div class="stv-branch-title"><span class="stv-branch-dot" aria-hidden="true"></span><h4>${esc(m.b.name||m.b.id)}</h4><span class="stv-branch-points" data-stv-points="${m.owned}/${m.maxLevels}">${m.owned}/${m.maxLevels} ${esc(ui.points)}</span></div><p class="stv-branch-desc">${esc(m.b.desc||'')}</p></div>`;
   }
+  let rowLines='';
+  for(let t=1;t<=rows;t++){const y=G.topMargin+(t-1)*G.rowPitch+G.circleCy;rowLines+=`<line class="stv-row-guide" x1="${G.marginX}" y1="${y}" x2="${Math.max(G.marginX+1,canvasW-G.marginX)}" y2="${y}"/>`;}
+  let links='';
+  for(const item of all){
+   const pre=prereqById.get(String(item.n.id))||[];
+   for(const pid of pre){
+    const parent=byId.get(pid);if(!parent)continue;
+    const y1=parent.cy+G.nodeR,y2=item.cy-G.nodeR;
+    const d=stvOrtho(parent.cx,y1,item.cx,y2);
+    const on=(Number(item.n.level)||0)>0;
+    const cross=parent.b.id!==item.b.id;
+    links+=`<path class="stv-link${on?' stv-link-on':''}${cross?' stv-link-cross':''}" d="${d}" data-stv-link="${esc(pid)}&gt;${esc(item.n.id)}" data-from="${esc(pid)}" data-to="${esc(item.n.id)}" data-from-branch="${esc(parent.b.id)}" data-to-branch="${esc(item.b.id)}" data-cross-branch="${cross?'1':'0'}" style="--stv-c:${item.color}"/>`;
+   }
+  }
+  let nodesHtml='';
+  for(const item of all){
+   const n=item.n,lv=Number(n.level)||0,max=Number(n.maxLevel)||1;
+   const state=n.state||(lv>=max?'maxed':lv>0?'owned':n.available?'available':'locked');
+   const stateAttr=n.stateAttr||state;
+   const cls=['skill-node','stv-node',state].concat(n.extraClass?String(n.extraClass).split(/\s+/):[]).join(' ');
+   const buyDisabled=n.buyDisabled!==undefined?!!n.buyDisabled:(state==='locked'||state==='maxed');
+   const detailStatus=n.detailStatus!==undefined?String(n.detailStatus):String(n.actionText||'');
+   const buyLabel=n.buyLabel!==undefined?String(n.buyLabel):String(n.actionText||'');
+   const detailLevel=n.detailLevel!==undefined?String(n.detailLevel):'';
+   const pips=[];for(let i=1;i<=Math.min(max,5);i++)pips.push(`<i class="stv-pip${i<=lv?' on':''}"></i>`);
+   const pre=prereqById.get(String(n.id))||[];
+   const attrs=[`class="${cls}"`,`data-node="${esc(n.id)}"`,`data-stv-node="1"`,`data-branch="${esc(item.b.id)}"`,`data-tier="${item.tier}"`,`data-col="${item.col}"`,`data-state="${esc(stateAttr)}"`,`data-level="${lv}"`,`data-max="${max}"`,`data-x="${item.left}"`,`data-y="${item.top}"`,`data-prereq="${esc(pre.join(' '))}"`,`data-detail-status="${esc(detailStatus)}"`,`data-buy-label="${esc(buyLabel)}"`,`data-buy-disabled="${buyDisabled?'1':'0'}"`,`data-detail-level="${esc(detailLevel)}"`];
+   if(n.dataAction)attrs.push(`data-action="${esc(n.dataAction)}"`);else if(nodeAction)attrs.push(`data-action="${esc(nodeAction)}"`);
+   if(n.dataKo)attrs.push(`data-ko="${esc(n.dataKo)}"`);
+   if(n.dataset)for(const k of Object.keys(n.dataset))attrs.push(`data-${esc(k)}="${esc(n.dataset[k])}"`);
+   if(n.disabled)attrs.push('disabled');
+   if(state==='locked'||state==='maxed')attrs.push('aria-disabled="true"');
+   attrs.push('aria-pressed="false"');
+   const label=n.name||n.id;
+   const tip=n.title||`${label}${n.desc?' — '+n.desc:''}${n.actionText?' · '+n.actionText:''}`;
+   attrs.push(`title="${esc(tip)}"`);
+   attrs.push(`aria-label="${esc(label+' '+lv+'/'+max+(n.actionText?' — '+n.actionText:''))}"`);
+   nodesHtml+=`<button type="button" ${attrs.join(' ')} style="left:${item.left}px;top:${item.top}px;--stv-c:${item.color};--stv-tier:${item.tier}"><span class="stv-node-circle"><span class="stv-node-glyph">${esc(n.glyph||'◆')}</span></span><span class="stv-pips" aria-label="${lv}/${max}">${pips.join('')}</span><span class="skill-node-top stv-node-top"><strong title="${esc(label)}">${esc(label)}</strong><em>${lv}/${max}</em></span><span class="skill-node-desc stv-node-desc">${esc(n.desc||'')}</span><span class="skill-node-action stv-node-action">${esc(n.actionText||'')}</span></button>`;
+  }
+  const canvasHtml=nB
+   ?`<div class="stv-canvas" data-stv-canvas data-stv-layout="graph" data-stv-w="${canvasW}" data-stv-h="${canvasH}" style="width:${canvasW}px;height:${canvasH}px">${heads}<svg class="stv-lines" width="${canvasW}" height="${canvasH}" viewBox="0 0 ${canvasW} ${canvasH}" aria-hidden="true">${rowLines}${links}</svg>${nodesHtml}</div>`
+   :'<p class="stv-empty-msg">No nodes.</p>';
   const fsBtn=fullscreen
    ?`<button type="button" class="stv-btn stv-x" data-stv-action="fullscreen-close"${action('fullscreen-close')} aria-label="${esc(ui.exitFullscreen)}">×</button><button type="button" class="stv-btn stv-back" data-stv-action="fullscreen-close"${action('fullscreen-close')}>${esc(ui.backToPanel)}</button>`
    :`<button type="button" class="stv-btn stv-full" data-stv-action="fullscreen"${action('fullscreen')} aria-label="${esc(ui.fullscreen)}">⛶</button>`;
   const toolbar=`<div class="stv-toolbar" role="group" aria-label="${esc(cfg.toolbarLabel||'Tree view controls')}"><button type="button" class="stv-btn" data-stv-action="zoom-out"${action('zoom-out')} aria-label="${esc(ui.zoomOut)}">−</button><span class="stv-zoom-label" data-stv-zoom-label>${Math.round(zoom*100)}%</span><button type="button" class="stv-btn" data-stv-action="zoom-in"${action('zoom-in')} aria-label="${esc(ui.zoomIn)}">+</button><button type="button" class="stv-btn" data-stv-action="zoom-reset"${action('zoom-reset')}>${esc(ui.zoomReset)}</button>${fsBtn}</div>`;
   const header=cfg.headerHtml||`<div class="stv-head"><div class="stv-head-copy"><h3>${esc(cfg.title||'')}</h3>${cfg.subtitle?`<p>${esc(cfg.subtitle)}</p>`:''}</div>${cfg.materialsHtml||''}</div>`;
-  const body=`<div class="stv-viewport" data-stv-viewport tabindex="0"><div class="stv-world" data-stv-world style="transform:translate(${pan.x}px,${pan.y}px) scale(${zoom});transform-origin:0 0"><div class="stv-branches">${branchHtml||'<p class="stv-empty-msg">No nodes.</p>'}</div></div></div>`;
-  return `<div class="skill-tree stv${fullscreen?' stv-fullscreen':''}" data-skill-tree data-stv-id="${esc(id)}" data-stv-zoom="${zoom}" data-stv-pan-x="${pan.x}" data-stv-pan-y="${pan.y}" data-stv-fullscreen="${fullscreen?'1':'0'}"${cfg.rootAttrs?' '+cfg.rootAttrs:''}><div class="stv-shell">${header}<div class="stv-controls">${toolbar}</div>${cfg.noticeHtml||''}${body}${cfg.footerHtml||''}</div></div>`;
+  const emptyHint=ui.emptyHint||'Tap a node to see its effect and cost.';
+  const selected=cfg.selected?String(cfg.selected):'';
+  const detail=`<section class="stv-detail" data-stv-detail role="region" aria-live="polite"><div class="stv-detail-body" data-stv-detail-body><p class="stv-detail-empty">${esc(emptyHint)}</p></div></section>`;
+  const body=`<div class="stv-viewport" data-stv-viewport tabindex="0"><div class="stv-world" data-stv-world style="transform:translate(${pan.x}px,${pan.y}px) scale(${zoom});transform-origin:0 0">${canvasHtml}</div></div>`;
+  return `<div class="skill-tree stv${fullscreen?' stv-fullscreen':''}" data-skill-tree data-stv-id="${esc(id)}" data-stv-layout="graph" data-stv-node-count="${all.length}" data-stv-zoom="${zoom}" data-stv-pan-x="${pan.x}" data-stv-pan-y="${pan.y}" data-stv-fullscreen="${fullscreen?'1':'0'}" data-stv-selected="${esc(selected)}" data-stv-empty="${esc(emptyHint)}" data-stv-tier-label="${esc(ui.tier||'Tier')}" data-stv-level-label="${esc(ui.level||'Level')}"${cfg.rootAttrs?' '+cfg.rootAttrs:''}><div class="stv-shell">${header}<div class="stv-controls">${toolbar}</div>${cfg.noticeHtml||''}${detail}${body}${cfg.footerHtml||''}</div></div>`;
+}
+const stvStates=new WeakMap();
+ function stvFindNode(root,id){
+  if(!root||!id)return null;
+  const nodes=root.querySelectorAll('.stv-node');
+  for(const n of nodes)if(n.dataset.node===String(id))return n;
+  return null;
  }
- const stvStates=new WeakMap();
+ function stvDetailHtml(root,id){
+  const esc=stvEsc,node=stvFindNode(root,id);
+  if(!node)return `<p class="stv-detail-empty">${esc(root&&root.dataset.stvEmpty||'')}</p>`;
+  const branch=node.dataset.branch||'';
+  let head=null;
+  if(root)for(const h of root.querySelectorAll('.stv-branch-head')){if(h.dataset.branch===branch){head=h;break;}}
+  const branchName=head&&head.querySelector('h4')?head.querySelector('h4').textContent:branch;
+  const nameEl=node.querySelector('.stv-node-top strong');
+  const descEl=node.querySelector('.stv-node-desc');
+  const name=nameEl?nameEl.textContent:(node.dataset.node||'');
+  const desc=descEl?descEl.textContent:'';
+  const color=node.style.getPropertyValue('--stv-c')||'#a9a0ff';
+  const tier=node.dataset.tier||'1';
+  const tierLabel=root&&root.dataset.stvTierLabel||'Tier';
+  const lv=node.dataset.level||'0',max=node.dataset.max||'1';
+  const level=node.dataset.detailLevel||((root&&root.dataset.stvLevelLabel||'Level')+' '+lv+'/'+max);
+  const status=node.dataset.detailStatus||'';
+  const buyLabel=node.dataset.buyLabel||'';
+  const buyDisabled=node.dataset.buyDisabled==='1';
+  return `<div class="stv-detail-head"><span class="stv-detail-dot" style="background:${esc(color)}" aria-hidden="true"></span><strong class="stv-detail-name">${esc(name)}</strong><span class="stv-detail-meta">${esc(branchName)} · ${esc(tierLabel)} ${esc(tier)}</span><span class="stv-detail-level">${esc(level)}</span></div><p class="stv-detail-desc">${esc(desc)}</p><div class="stv-detail-foot"><span class="stv-detail-status">${esc(status)}</span><button type="button" class="stv-btn stv-detail-buy" data-stv-buy="${esc(id)}"${buyDisabled?' disabled':''}>${esc(buyLabel)}</button></div>`;
+ }
+ function stvSelect(root,id,emit){
+  if(!root)return false;
+  const wanted=id?String(id):'';
+  const nodes=root.querySelectorAll('.stv-node');
+  let target=null;
+  for(const n of nodes){
+   const on=!!wanted&&n.dataset.node===wanted;
+   n.classList.toggle('is-selected',on);
+   n.setAttribute('aria-pressed',on?'true':'false');
+   if(on)target=n;
+  }
+  const sel=target?wanted:'';
+  root.dataset.stvSelected=sel;
+  const body=root.querySelector('[data-stv-detail-body]');
+  if(body)body.innerHTML=stvDetailHtml(root,sel);
+  if(emit&&typeof root.__stvOnSelect==='function')root.__stvOnSelect(sel);
+  return !!target;
+ }
  function stvApply(root,state){
   const world=root.querySelector('[data-stv-world]');if(!world)return;
   world.style.transform=`translate(${state.x}px,${state.y}px) scale(${state.zoom})`;
@@ -349,8 +447,19 @@
  }
  function stvEmit(root){const s=stvStates.get(root);if(s&&typeof root.__stvChange==='function')root.__stvChange({zoom:s.zoom,panX:s.x,panY:s.y});}
  function stvEnhance(root,opts){
-  if(!root||root.__stvBound){if(root&&opts&&typeof opts.onViewChange==='function')root.__stvChange=opts.onViewChange;return;}
-  root.__stvBound=true;root.__stvChange=opts&&opts.onViewChange;
+  if(!root)return;
+  if(root.__stvBound){
+   if(opts&&typeof opts.onViewChange==='function')root.__stvChange=opts.onViewChange;
+   if(opts&&typeof opts.onSelect==='function')root.__stvOnSelect=opts.onSelect;
+   stvSelect(root,root.dataset.stvSelected||'',false);
+   return;
+  }
+  root.__stvBound=true;root.__stvChange=opts&&opts.onViewChange;root.__stvOnSelect=opts&&opts.onSelect;
+  root.addEventListener('click',event=>{
+   const node=event.target&&event.target.closest?event.target.closest('.stv-node'):null;
+   if(node&&root.contains(node))stvSelect(root,node.dataset.node,true);
+  });
+  stvSelect(root,root.dataset.stvSelected||'',false);
   const initial={zoom:Number(root.dataset.stvZoom)||STV_DEFAULT_ZOOM,x:Number(root.dataset.stvPanX)||0,y:Number(root.dataset.stvPanY)||0};
   stvStates.set(root,initial);
   const vp=root.querySelector('[data-stv-viewport]');if(!vp){stvApply(root,initial);return;}
@@ -413,7 +522,7 @@
   if(view&&Number.isFinite(view.panY))s.y=view.panY;
   stvStates.set(root,s);stvApply(root,s);stvEmit(root);return true;
  }
- const STV=Object.freeze({VERSION:1,DEFAULT_ZOOM:STV_DEFAULT_ZOOM,render:stvRender,enhance:stvEnhance,action:stvAction,setView:stvSetView,clamp:stvClamp});
+ const STV=Object.freeze({VERSION:1,LAYOUT:'graph',DEFAULT_ZOOM:STV_DEFAULT_ZOOM,render:stvRender,enhance:stvEnhance,action:stvAction,setView:stvSetView,clamp:stvClamp});
 
  return Object.freeze({KEY,MIN_LEVEL,MAX_LEVEL,projects,durationMs,read,preserves,command,observeClock,view,transition,SkillTree:ST,SkillTreeView:STV});
 });
