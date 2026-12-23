@@ -111,28 +111,32 @@ const BLACK_FRIDAY=Object.freeze({
 
  // ---- Earning rolls -------------------------------------------------------
  // `kind` is one of normal|steel|gold|stone; the caller owns the card rules.
- function earnMaterials(kind,levels,random){
+ function earnMaterials(kind,levels,random,boost){
   check(typeof random==='function','an injected random source is required');
   check(kind==='normal'||kind==='steel'||kind==='gold'||kind==='stone','unknown card kind');
   const lv=levels&&own(levels,'gems')?levels.gems:0;
   check(nat(lv)&&lv<=MAX_LEVEL,'invalid gems level');
   const out={gems:0,stones:0,clusters:0};
+  const add=k=>{const n=Number(boost&&boost[k]);return Number.isFinite(n)&&n>0?Math.min(PERCENT,n):0;};
+  const gemBoost=add('gemDropPct'),stoneBoost=add('stoneDropPct'),clusterBoost=add('clusterDropPct');
   const roll=()=>{const r=random();check(typeof r==='number'&&r>=0&&r<1,'random source must return [0,1)');return r*PERCENT;};
   // Stones: project 8 tier bonuses replace the flat 20% once built.
   if(kind==='stone'){
    const tier=STONES_IN_CARDS.tiers[lv]||STONES_IN_CARDS.tiers[1];
    let hit=false;
    for(const chance of tier.bonus){if(roll()<chance){hit=true;break;}}
+   if(!hit&&stoneBoost>0&&roll()<stoneBoost)hit=true;
    if(hit||EARN.stoneAlways===1)out.stones+=1;
   }else{
-   if(roll()<EARN.stones.percent)out.stones+=1;
+   if(roll()<Math.min(PERCENT,EARN.stones.percent+stoneBoost))out.stones+=1;
   }
   // Gems: base chance per card kind, raised by project 9.
   const table=GEMS_IN_DECK.perLevel[lv||1];
   const gemChance=lv?table[kind==='steel'?'steel':kind==='gold'?'gold':'normal']:EARN.gems.percent;
-  if(roll()<gemChance){
+  if(roll()<Math.min(PERCENT,gemChance+gemBoost)){
    out.gems+=1;
-   if(lv>=3&&table.cluster>0&&roll()<table.cluster){
+   const clusterChance=Math.min(PERCENT,(lv>=3?table.cluster:0)+clusterBoost);
+   if(clusterChance>0&&roll()<clusterChance){
     out.clusters+=1;
     out.gems+=CLUSTER_VALUE.gems;
     out.stones+=CLUSTER_VALUE.stones;

@@ -208,3 +208,40 @@ button.btn.bankroll-real-discount[data-action]{
 .resource.materials .mat-gems{color:#c9a7ff}
 .resource.materials .mat-stones{color:#cfd6dd}
 .resource.materials .mat-clusters{color:#ff9ed2}
+
+/* Main-game Bankroll Skill Tree (v19-64). */
+.skill-tree-entry{margin:8px 0 4px}
+.skill-tree-open{width:100%;border:1px solid #ffffff2b;border-radius:10px;background:linear-gradient(180deg,#2b2142,#1c1730);color:#f5edff;padding:8px 10px;font:inherit;font-weight:700;cursor:pointer}
+.skill-tree-open:hover{filter:brightness(1.15)}
+.skill-tree{display:flex;flex-direction:column;gap:10px}
+.skill-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.skill-head p{margin:0;max-width:56ch;opacity:.85}
+.skill-materials{text-align:right;white-space:nowrap}
+.skill-materials strong{display:block;font-size:1.05em}
+.skill-materials .mat-gems{color:#c9a7ff}.skill-materials .mat-stones{color:#cfd6dd}
+.skill-branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.skill-branch{display:flex;flex-direction:column;gap:2px;align-items:center;border:1px solid #ffffff24;border-radius:9px;background:#1b1727;color:#eee8f7;padding:7px 4px;font:inherit;cursor:pointer}
+.skill-branch span{font-size:.78em;opacity:.72}
+.skill-branch.active{border-color:#ffd76a;background:#3a2d1c;color:#fff3c4}
+.skill-branch-desc{margin:0;font-size:.9em;opacity:.85}
+.skill-grid{display:flex;flex-direction:column;gap:6px}
+.skill-tier{display:flex;gap:6px;align-items:stretch}
+.skill-tier-label{flex:0 0 24px;display:flex;align-items:center;justify-content:center;font-weight:800;color:#ffd76a;font-size:.8em}
+.skill-row{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;flex:1;min-width:0}
+.skill-node{display:flex;flex-direction:column;gap:3px;text-align:left;border:1px solid #ffffff22;border-radius:8px;background:#1d1929;color:#eee8f7;padding:6px;font:inherit;font-size:.78em;line-height:1.2;cursor:pointer;min-height:92px}
+.skill-node:hover:not(:disabled){filter:brightness(1.18)}
+.skill-node:disabled{cursor:default;opacity:.62}
+.skill-node-top{display:flex;justify-content:space-between;gap:4px;align-items:baseline}
+.skill-node-top strong{font-size:1em}
+.skill-node-top em{font-style:normal;opacity:.72;white-space:nowrap}
+.skill-node-desc{flex:1;opacity:.85}
+.skill-node-action{font-weight:700;color:#c9a7ff}
+.skill-node.owned{border-color:#7fd8a4;background:#1a2b23}
+.skill-node.maxed{border-color:#ffd76a;background:#332a16}
+.skill-node.maxed .skill-node-action{color:#ffd76a}
+.skill-node.locked{background:#17141f}
+.skill-node.short{border-color:#e99a9a}
+.skill-node.short .skill-node-action{color:#ffb3b3}
+.skill-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85em}
+.skill-notice{margin:0;padding:6px 8px;border-radius:8px;background:#332a16;color:#fff3c4;font-size:.88em}
+@media (max-width:640px){.skill-row{grid-template-columns:repeat(2,minmax(0,1fr))}.skill-tier-label{flex-basis:18px}.skill-branches{grid-template-columns:repeat(2,minmax(0,1fr))}.skill-node{min-height:0}}

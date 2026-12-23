@@ -1936,8 +1936,277 @@
     });
   };
 
+  /* ------------------------------------------ v19-63 Krill Dive 2.0 -- */
+  /* Everything below is additive: old saves omit these fields, validate as
+     legacy records, and read them as defaults on the next write. */
+  const SKILL_TIER_COSTS = Object.freeze([20, 32, 48, 72, 100, 128]);
+  const SKILL_BRANCHES = Object.freeze([
+    Object.freeze({ id: 'depth', name: Object.freeze({ en: 'Depth', es: 'Profundidad', fr: 'Profondeur' }) }),
+    Object.freeze({ id: 'fortune', name: Object.freeze({ en: 'Fortune', es: 'Fortuna', fr: 'Fortune' }) }),
+    Object.freeze({ id: 'instinct', name: Object.freeze({ en: 'Instinct', es: 'Instinto', fr: 'Instinct' }) }),
+    Object.freeze({ id: 'charm', name: Object.freeze({ en: 'Charm', es: 'Encanto', fr: 'Charme' }) })
+  ]);
+  const SKILL_TIERS = Object.freeze([
+    Object.freeze({ tier: 1, cost: SKILL_TIER_COSTS[0], name: Object.freeze({ en: 'Shallows', es: 'Bajíos', fr: 'Hauts-fonds' }) }),
+    Object.freeze({ tier: 2, cost: SKILL_TIER_COSTS[1], name: Object.freeze({ en: 'Currents', es: 'Corrientes', fr: 'Courants' }) }),
+    Object.freeze({ tier: 3, cost: SKILL_TIER_COSTS[2], name: Object.freeze({ en: 'Twilight', es: 'Crepúsculo', fr: 'Crépuscule' }) }),
+    Object.freeze({ tier: 4, cost: SKILL_TIER_COSTS[3], name: Object.freeze({ en: 'Trench', es: 'Fosa', fr: 'Fosse' }) }),
+    Object.freeze({ tier: 5, cost: SKILL_TIER_COSTS[4], name: Object.freeze({ en: 'Abyss', es: 'Abismo', fr: 'Abîme' }) }),
+    Object.freeze({ tier: 6, cost: SKILL_TIER_COSTS[5], name: Object.freeze({ en: 'Starfall', es: 'Lluvia Estelar', fr: 'Pluie d’étoiles' }) })
+  ]);
+  const SKILL_COLUMNS = Object.freeze([
+    Object.freeze({ branch: 'depth', col: 1, key: 'timerMs', kind: 'ms', theme: Object.freeze({ en: 'Breath', es: 'Aliento', fr: 'Souffle' }), what: Object.freeze({ en: 'timer', es: 'al reloj', fr: 'au chrono' }), values: Object.freeze([250, 500, 750, 1000, 1500, 2000]) }),
+    Object.freeze({ branch: 'depth', col: 2, key: 'depthPct', kind: 'pct', theme: Object.freeze({ en: 'Pressure', es: 'Presión', fr: 'Pression' }), what: Object.freeze({ en: 'depth', es: 'de profundidad', fr: 'de profondeur' }), values: Object.freeze([0.01, 0.02, 0.03, 0.04, 0.06, 0.08]) }),
+    Object.freeze({ branch: 'depth', col: 3, key: 'bossPct', kind: 'pct', theme: Object.freeze({ en: 'Challenge', es: 'Desafío', fr: 'Défi' }), what: Object.freeze({ en: 'depth on boss prompts', es: 'de profundidad en jefes', fr: 'de profondeur sur les boss' }), values: Object.freeze([0.05, 0.10, 0.15, 0.20, 0.30, 0.40]) }),
+    Object.freeze({ branch: 'depth', col: 4, key: 'abyssDepthPct', kind: 'pct', theme: Object.freeze({ en: 'Trench', es: 'Fosa', fr: 'Fosse' }), what: Object.freeze({ en: 'depth on deep answers (600 m+)', es: 'de profundidad en respuestas profundas (600 m+)', fr: 'de profondeur sur les réponses profondes (600 m+)' }), values: Object.freeze([0.02, 0.04, 0.06, 0.08, 0.12, 0.16]) }),
+    Object.freeze({ branch: 'depth', col: 5, key: 'commonFlat', kind: 'flat', theme: Object.freeze({ en: 'Plankton', es: 'Plancton', fr: 'Plancton' }), what: Object.freeze({ en: 'metres on Plankton answers', es: 'metros en respuestas Plancton', fr: 'mètres sur les réponses Plancton' }), values: Object.freeze([10, 20, 30, 40, 60, 80]) }),
+    Object.freeze({ branch: 'fortune', col: 1, key: 'gemPct', kind: 'pct', theme: Object.freeze({ en: 'Pearls', es: 'Perlas', fr: 'Perles' }), what: Object.freeze({ en: 'gems', es: 'de gemas', fr: 'de gemmes' }), values: Object.freeze([0.02, 0.04, 0.06, 0.08, 0.12, 0.16]) }),
+    Object.freeze({ branch: 'fortune', col: 2, key: 'baseBucks', kind: 'flat', theme: Object.freeze({ en: 'Tips', es: 'Propinas', fr: 'Pourboires' }), what: Object.freeze({ en: 'Krilli Bucks at dive end', es: 'Krillibucks al final de la inmersión', fr: 'Krillibucks à la fin de la plongée' }), values: Object.freeze([0.1, 0.2, 0.3, 0.5, 0.75, 1]) }),
+    Object.freeze({ branch: 'fortune', col: 3, key: 'chestBucks', kind: 'flat', theme: Object.freeze({ en: 'Chests', es: 'Cofres', fr: 'Coffres' }), what: Object.freeze({ en: 'Bucks from chest events', es: 'Krillibucks de los cofres', fr: 'Krillibucks des coffres' }), values: Object.freeze([1, 2, 3, 4, 5, 6]) }),
+    Object.freeze({ branch: 'fortune', col: 4, key: 'coinDrop', kind: 'flat', theme: Object.freeze({ en: 'Coins', es: 'Monedas', fr: 'Pièces' }), what: Object.freeze({ en: 'coins at dive end', es: 'monedas al final de la inmersión', fr: 'pièces à la fin de la plongée' }), values: Object.freeze([1, 2, 3, 4, 5, 6]) }),
+    Object.freeze({ branch: 'fortune', col: 5, key: 'dailyBonusPct', kind: 'pct', theme: Object.freeze({ en: 'Bonus', es: 'Bono', fr: 'Bonus' }), what: Object.freeze({ en: 'daily bonus', es: 'de bono diario', fr: 'de bonus quotidien' }), values: Object.freeze([0.05, 0.10, 0.15, 0.20, 0.30, 0.40]) }),
+    Object.freeze({ branch: 'instinct', col: 1, key: 'critPct', kind: 'flat', theme: Object.freeze({ en: 'Focus', es: 'Enfoque', fr: 'Concentration' }), what: Object.freeze({ en: 'crit chance', es: 'de probabilidad de crítico', fr: 'de chances de critique' }), values: Object.freeze([1, 2, 3, 4, 5, 6]) }),
+    Object.freeze({ branch: 'instinct', col: 2, key: 'critMultAdd', kind: 'flat', theme: Object.freeze({ en: 'Edge', es: 'Filo', fr: 'Tranchant' }), what: Object.freeze({ en: 'to the crit multiplier', es: 'al multiplicador crítico', fr: 'au multiplicateur critique' }), values: Object.freeze([0.05, 0.1, 0.15, 0.2, 0.3, 0.4]) }),
+    Object.freeze({ branch: 'instinct', col: 3, key: 'rarePct', kind: 'pct', theme: Object.freeze({ en: 'Rare', es: 'Raro', fr: 'Rare' }), what: Object.freeze({ en: 'depth on rare or better answers', es: 'de profundidad en respuestas raras o mejores', fr: 'de profondeur sur les réponses rares ou mieux' }), values: Object.freeze([0.02, 0.04, 0.06, 0.08, 0.12, 0.16]) }),
+    Object.freeze({ branch: 'instinct', col: 4, key: 'krillionPct', kind: 'pct', theme: Object.freeze({ en: 'Krillion', es: 'Krillion', fr: 'Krillion' }), what: Object.freeze({ en: 'depth on Krillion answers', es: 'de profundidad en respuestas Krillion', fr: 'de profondeur sur les réponses Krillion' }), values: Object.freeze([0.03, 0.06, 0.09, 0.12, 0.18, 0.24]) }),
+    Object.freeze({ branch: 'instinct', col: 5, key: 'streakPct', kind: 'pct', theme: Object.freeze({ en: 'Combo', es: 'Combo', fr: 'Combo' }), what: Object.freeze({ en: 'depth while a streak is active', es: 'de profundidad con racha activa', fr: 'de profondeur avec une série active' }), values: Object.freeze([0.01, 0.02, 0.03, 0.04, 0.06, 0.08]) }),
+    Object.freeze({ branch: 'charm', col: 1, key: 'xpPct', kind: 'pct', theme: Object.freeze({ en: 'Study', es: 'Estudio', fr: 'Étude' }), what: Object.freeze({ en: 'answer XP', es: 'de XP por respuesta', fr: 'd’XP par réponse' }), values: Object.freeze([0.02, 0.04, 0.06, 0.08, 0.12, 0.16]) }),
+    Object.freeze({ branch: 'charm', col: 2, key: 'kpFlat', kind: 'flat', theme: Object.freeze({ en: 'Insight', es: 'Intuición', fr: 'Intuition' }), what: Object.freeze({ en: 'KP on every correct answer', es: 'KP por respuesta correcta', fr: 'KP par réponse correcte' }), values: Object.freeze([1, 1, 2, 2, 3, 4]) }),
+    Object.freeze({ branch: 'charm', col: 3, key: 'friendPct', kind: 'pct', theme: Object.freeze({ en: 'Friendship', es: 'Amistad', fr: 'Amitié' }), what: Object.freeze({ en: 'friend bonuses', es: 'de bonos de amigos', fr: 'de bonus d’amis' }), values: Object.freeze([0.05, 0.10, 0.15, 0.20, 0.30, 0.40]) }),
+    Object.freeze({ branch: 'charm', col: 4, key: 'weirdPct', kind: 'pct', theme: Object.freeze({ en: 'Weird', es: 'Raro', fr: 'Bizarre' }), what: Object.freeze({ en: 'depth on weird answers', es: 'de profundidad en respuestas raras', fr: 'de profondeur sur les réponses bizarres' }), values: Object.freeze([0.02, 0.04, 0.06, 0.08, 0.12, 0.16]) }),
+    Object.freeze({ branch: 'charm', col: 5, key: 'speedPct', kind: 'pct', theme: Object.freeze({ en: 'Speed', es: 'Velocidad', fr: 'Vitesse' }), what: Object.freeze({ en: 'speed Krilli Bucks', es: 'de Krillibucks por velocidad', fr: 'de Krillibucks de vitesse' }), values: Object.freeze([0.05, 0.10, 0.15, 0.20, 0.30, 0.40]) })
+  ]);
+  const fmtSkillValue = (kind, value, locale) => {
+    const loc = LOCALES.includes(locale) ? locale : 'en';
+    const num = (v) => {
+      const s = String(Math.round(v * 100) / 100);
+      return loc === 'en' ? s : s.replace('.', ',');
+    };
+    if (kind === 'pct') return num(value * 100) + (loc === 'en' ? '%' : ' %');
+    if (kind === 'ms') return num(value) + ' ms';
+    return num(value);
+  };
+  const skillDesc = (col, value) => {
+    const en = '+' + fmtSkillValue(col.kind, value, 'en') + (col.kind === 'ms' ? ' ' : ' ') + col.what.en + '.';
+    const es = '+' + fmtSkillValue(col.kind, value, 'es') + ' ' + col.what.es + '.';
+    const fr = '+' + fmtSkillValue(col.kind, value, 'fr') + ' ' + col.what.fr + '.';
+    return Object.freeze({ en: en, es: es, fr: fr });
+  };
+  const SKILL_NODES = Object.freeze((() => {
+    const out = [];
+    for (const branch of SKILL_BRANCHES) {
+      for (const tier of SKILL_TIERS) {
+        for (const col of SKILL_COLUMNS) {
+          if (col.branch !== branch.id) continue;
+          const id = branch.id + '-t' + tier.tier + '-c' + col.col;
+          const value = col.values[tier.tier - 1];
+          out.push(Object.freeze({
+            id: id, branch: branch.id, tier: tier.tier, col: col.col, key: col.key, kind: col.kind,
+            values: col.values, baseCost: tier.cost, maxLevel: 3,
+            name: Object.freeze({
+              en: branch.name.en + ' · ' + tier.name.en + ' ' + col.theme.en,
+              es: branch.name.es + ' · ' + tier.name.es + ' ' + col.theme.es,
+              fr: branch.name.fr + ' · ' + tier.name.fr + ' ' + col.theme.fr
+            }),
+            desc: skillDesc(col, value)
+          }));
+        }
+      }
+    }
+    return out;
+  })());
+  const SKILL_NODE_BY_ID = {};
+  for (const node of SKILL_NODES) SKILL_NODE_BY_ID[node.id] = node;
+  const skillCost = (nodeId, targetLevel) => {
+    const node = SKILL_NODE_BY_ID[nodeId];
+    const lv = Number(targetLevel);
+    if (!node || !Number.isSafeInteger(lv) || lv < 1 || lv > node.maxLevel) return 0;
+    return node.baseCost * (lv === 1 ? 1 : lv === 2 ? 2 : 4);
+  };
+  const SKILL_MAX_COST = SKILL_NODES.reduce((sum, node) => sum + skillCost(node.id, 1) + skillCost(node.id, 2) + skillCost(node.id, 3), 0);
+  const readSkillLevels = (rawSkills) => {
+    const levels = {};
+    if (!rawSkills || typeof rawSkills !== 'object' || Array.isArray(rawSkills)) return levels;
+    if (!rawSkills.levels || typeof rawSkills.levels !== 'object' || Array.isArray(rawSkills.levels)) return levels;
+    for (const node of SKILL_NODES) {
+      const n = rawSkills.levels[node.id];
+      if (Number.isSafeInteger(n) && n >= 1 && n <= node.maxLevel) levels[node.id] = n;
+    }
+    return levels;
+  };
+  const skillSpentFor = (levels) => {
+    let total = 0;
+    for (const node of SKILL_NODES) {
+      const lv = levels[node.id];
+      if (!lv) continue;
+      for (let i = 1; i <= lv; i += 1) total += skillCost(node.id, i);
+    }
+    return total;
+  };
+  const skillPrereqMet = (node, levels) => {
+    if (node.tier <= 1) return true;
+    const prevId = node.branch + '-t' + (node.tier - 1) + '-c' + node.col;
+    return (levels[prevId] || 0) >= 1;
+  };
+  const skillAvailable = (state) => {
+    const kp = Math.max(0, Number(state && state.lifetime && state.lifetime.kp) || 0);
+    const spent = Math.max(0, Number(state && state.skills && state.skills.spent) || 0);
+    return Math.max(0, kp - spent);
+  };
+  const skillFxFor = (state) => {
+    const out = {};
+    const levels = state && state.skills && state.skills.levels ? state.skills.levels : {};
+    for (const node of SKILL_NODES) {
+      const lv = levels[node.id];
+      if (!Number.isSafeInteger(lv) || lv < 1) continue;
+      const value = node.values[node.tier - 1] * lv;
+      out[node.key] = (out[node.key] || 0) + value;
+    }
+    return out;
+  };
+  /* Memorizable prompt patterns: classified from the English wording, so the
+     tell is visible in every locale; the featured pattern is seeded by date. */
+  const PATTERNS = Object.freeze([
+    Object.freeze({ id: 'plain', name: Object.freeze({ en: 'Plain Tell', es: 'Señal simple', fr: 'Indice simple' }), tell: Object.freeze({ en: 'Starts with “Name a” or “Name an”', es: 'Empieza por «Name a» o «Name an»', fr: 'Commence par « Name a » ou « Name an »' }), desc: Object.freeze({ en: 'No extra tell: the plain name prompt.', es: 'Sin señal extra: la pregunta simple de nombrar.', fr: 'Aucun indice en plus : la question simple pour nommer.' }) }),
+    Object.freeze({ id: 'clause', name: Object.freeze({ en: 'Clause Tell', es: 'Señal de cláusula', fr: 'Indice de proposition' }), tell: Object.freeze({ en: 'Contains “that” or “which”', es: 'Contiene «that» o «which»', fr: 'Contient « that » ou « which »' }), desc: Object.freeze({ en: 'A clause narrows the answer.', es: 'Una cláusula estrecha la respuesta.', fr: 'Une proposition précise la réponse.' }) }),
+    Object.freeze({ id: 'with', name: Object.freeze({ en: 'With Tell', es: 'Señal con', fr: 'Indice avec' }), tell: Object.freeze({ en: 'Contains “with”', es: 'Contiene «with»', fr: 'Contient « with »' }), desc: Object.freeze({ en: 'Look for the thing something has.', es: 'Busca lo que algo tiene.', fr: 'Cherche ce que quelque chose possède.' }) }),
+    Object.freeze({ id: 'personal', name: Object.freeze({ en: 'Personal Tell', es: 'Señal personal', fr: 'Indice personnel' }), tell: Object.freeze({ en: 'Contains “you”', es: 'Contiene «you»', fr: 'Contient « you »' }), desc: Object.freeze({ en: 'Your own experience is the clue.', es: 'Tu propia experiencia es la pista.', fr: 'Ta propre expérience est l’indice.' }) }),
+    Object.freeze({ id: 'origin', name: Object.freeze({ en: 'Origin Tell', es: 'Señal de origen', fr: 'Indice d’origine' }), tell: Object.freeze({ en: 'Contains “from”', es: 'Contiene «from»', fr: 'Contient « from »' }), desc: Object.freeze({ en: 'The answer comes from somewhere.', es: 'La respuesta viene de algún sitio.', fr: 'La réponse vient de quelque part.' }) }),
+    Object.freeze({ id: 'hidden', name: Object.freeze({ en: 'Hidden Tell', es: 'Señal oculta', fr: 'Indice caché' }), tell: Object.freeze({ en: 'Contains “never”, “rarely” or “most people”', es: 'Contiene «never», «rarely» o «most people»', fr: 'Contient « never », « rarely » ou « most people »' }), desc: Object.freeze({ en: 'Think of the answer most people miss.', es: 'Piensa en lo que casi nadie ve.', fr: 'Pense à ce que presque personne ne voit.' }) }),
+    Object.freeze({ id: 'question', name: Object.freeze({ en: 'Question Tell', es: 'Señal de pregunta', fr: 'Indice de question' }), tell: Object.freeze({ en: 'Ends with “?”', es: 'Termina en «?»', fr: 'Se termine par « ? »' }), desc: Object.freeze({ en: 'A direct question is asked.', es: 'Se hace una pregunta directa.', fr: 'Une question directe est posée.' }) }),
+    Object.freeze({ id: 'wild', name: Object.freeze({ en: 'Wild Tell', es: 'Señal salvaje', fr: 'Indice sauvage' }), tell: Object.freeze({ en: 'Any other wording', es: 'Cualquier otra forma', fr: 'Toute autre formulation' }), desc: Object.freeze({ en: 'The catch-all tell.', es: 'La señal comodín.', fr: 'L’indice fourre-tout.' }) })
+  ]);
+  const PATTERN_BY_ID = {};
+  for (const pat of PATTERNS) PATTERN_BY_ID[pat.id] = pat;
+  const PATTERN_UNLOCK_DEPTH = 1500;
+  const PATTERN_BONUS_DEPTH_PCT = 0.15;
+  const PATTERN_BONUS_KP = 1;
+  const patternFor = (prompt) => {
+    const text = String(prompt && prompt.en || '').toLowerCase();
+    let id = 'wild';
+    if (text.includes('?')) id = 'question';
+    else if (/\b(never|rarely|most people|almost no one|nobody)\b/.test(text)) id = 'hidden';
+    else if (/\bfrom\b/.test(text)) id = 'origin';
+    else if (/\byou\b/.test(text)) id = 'personal';
+    else if (/\bwith\b/.test(text)) id = 'with';
+    else if (/\b(that|which)\b/.test(text)) id = 'clause';
+    else if (/\bname a\b|\bname an\b/.test(text)) id = 'plain';
+    return PATTERN_BY_ID[id];
+  };
+  const patternOfDay = (day) => PATTERNS[hashDate('krill-pattern|' + String(day || '')) % PATTERNS.length].id;
+  const patternUnlocked = (state) => (Number(state && state.lifetime && state.lifetime.best) || 0) >= PATTERN_UNLOCK_DEPTH;
+  /* Depth zones: 5 bands, each with a scene, hazard, reward and prompt set. */
+  const HAZARDS = Object.freeze([
+    Object.freeze({ id: 'ink-cloud', name: Object.freeze({ en: 'Ink Cloud', es: 'Nube de tinta', fr: 'Nuage d’encre' }), desc: Object.freeze({ en: 'Depth −10% in this zone.', es: 'Profundidad −10 % en esta zona.', fr: 'Profondeur −10 % dans cette zone.' }), effect: 'depthPct', value: -0.10 }),
+    Object.freeze({ id: 'cold-snap', name: Object.freeze({ en: 'Cold Snap', es: 'Frío súbito', fr: 'Froid glacial' }), desc: Object.freeze({ en: 'Timer −1.5 s in this zone.', es: 'Reloj −1,5 s en esta zona.', fr: 'Chrono −1,5 s dans cette zone.' }), effect: 'timerMs', value: -1500 }),
+    Object.freeze({ id: 'current-shear', name: Object.freeze({ en: 'Current Shear', es: 'Cizalla de corriente', fr: 'Cisaillement' }), desc: Object.freeze({ en: 'Streak multiplier −0.1 in this zone.', es: 'Multiplicador de racha −0,1 en esta zona.', fr: 'Multiplicateur de série −0,1 dans cette zone.' }), effect: 'streakAdd', value: -0.10 }),
+    Object.freeze({ id: 'pressure-bloom', name: Object.freeze({ en: 'Pressure Bloom', es: 'Flor de presión', fr: 'Flor de pression' }), desc: Object.freeze({ en: 'Gems −15% in this zone.', es: 'Gemas −15 % en esta zona.', fr: 'Gemmes −15 % dans cette zone.' }), effect: 'gemPct', value: -0.15 })
+  ]);
+  const HAZARD_BY_ID = {};
+  for (const h of HAZARDS) HAZARD_BY_ID[h.id] = h;
+  const ZONES = Object.freeze([
+    Object.freeze({ id: 'sunlit', min: 0, max: 1499, scene: 'reef', hazard: null, pattern: 'plain', reward: Object.freeze({}), prompts: Object.freeze(['ocean-animal', 'big-fish', 'name-a-game']), promptBonus: false,
+      name: Object.freeze({ en: 'Sunlit Reef', es: 'Arrecife Soleado', fr: 'Récif ensoleillé' }), desc: Object.freeze({ en: 'Calm water, no hazard, gentle rewards.', es: 'Agua tranquila, sin peligro, recompensas suaves.', fr: 'Eau calme, aucun danger, récompenses douces.' }) }),
+    Object.freeze({ id: 'kelp', min: 1500, max: 2999, scene: 'kelp', hazard: 'ink-cloud', pattern: 'clause', reward: Object.freeze({ gemPct: 0.10 }), prompts: Object.freeze(['fast-fish', 'weird-fish', 'card-game-thinking']), promptBonus: true,
+      name: Object.freeze({ en: 'Kelp Meridian', es: 'Meridiano de Kelp', fr: 'Méridien des algues' }), desc: Object.freeze({ en: 'Gems +10%, but ink clouds cut depth by 10%.', es: 'Gemas +10 %, pero la tinta recorta la profundidad un 10 %.', fr: 'Gemmes +10 %, mais l’encre coupe la profondeur de 10 %.' }) }),
+    Object.freeze({ id: 'ember', min: 3000, max: 4499, scene: 'ember', hazard: 'cold-snap', pattern: 'personal', reward: Object.freeze({ xpPct: 0.10 }), prompts: Object.freeze(['ocean-animal-rare', 'magnet-machine', 'science-living']), promptBonus: true,
+      name: Object.freeze({ en: 'Ember Vent', es: 'Chimenea de Brasas', fr: 'Cheminée de braises' }), desc: Object.freeze({ en: 'XP +10%, but the cold cuts 1.5 s off the timer.', es: 'XP +10 %, pero el frío quita 1,5 s al reloj.', fr: 'XP +10 %, mais le froid retire 1,5 s au chrono.' }) }),
+    Object.freeze({ id: 'glass', min: 4500, max: 5999, scene: 'glass', hazard: 'current-shear', pattern: 'hidden', reward: Object.freeze({ kpFlat: 1 }), prompts: Object.freeze(['ocean-animal-legend', 'famous-fish', 'title-from-history']), promptBonus: true,
+      name: Object.freeze({ en: 'Glass Trench', es: 'Fosa de Cristal', fr: 'Fosse de verre' }), desc: Object.freeze({ en: 'KP +1 per correct answer, but streaks lose 0.1×.', es: 'KP +1 por acierto, pero las rachas pierden 0,1×.', fr: 'KP +1 par bonne réponse, mais les séries perdent 0,1×.' }) }),
+    Object.freeze({ id: 'starfall', min: 6000, max: 7000, scene: 'starfall', hazard: 'pressure-bloom', pattern: 'question', reward: Object.freeze({ depthPct: 0.10 }), prompts: Object.freeze(['ocean-animal-deep', 'game-controller-button', 'science-space-mind']), promptBonus: true,
+      name: Object.freeze({ en: 'Starfall Abyss', es: 'Abismo Estelar', fr: 'Abîme étoilé' }), desc: Object.freeze({ en: 'Depth +10%, but pressure cuts gems by 15%.', es: 'Profundidad +10 %, pero la presión recorta las gemas un 15 %.', fr: 'Profondeur +10 %, mais la pression coupe les gemmes de 15 %.' }) })
+  ]);
+  const ZONE_BY_ID = {};
+  for (const z of ZONES) ZONE_BY_ID[z.id] = z;
+  const zoneFor = (depth) => {
+    const d = Math.max(0, Math.min(MAX_DEPTH, Number(depth) || 0));
+    for (const z of ZONES) if (d >= z.min && d <= z.max) return z;
+    return ZONES[ZONES.length - 1];
+  };
+  const zoneUnlocked = (state, zone) => zone.id === 'sunlit' || (Number(state && state.lifetime && state.lifetime.best) || 0) >= zone.min;
+  const zoneActiveFor = (state, depth) => {
+    const zone = zoneFor(depth);
+    return zoneUnlocked(state, zone) ? zone : ZONE_BY_ID.sunlit;
+  };
+  const zonePromptFor = (zoneId, day) => {
+    const z = ZONE_BY_ID[zoneId] || ZONE_BY_ID.sunlit;
+    const ids = z.prompts.filter((id) => PROMPT_BY_ID[id]);
+    if (!ids.length) return null;
+    return ids[hashDate('krill-zone|' + z.id + '|' + String(day || '')) % ids.length];
+  };
+  /* Scenes: four unlocked by depth and two by skill tree nodes. */
+  const SCENES = Object.freeze([
+    Object.freeze({ id: 'reef', name: Object.freeze({ en: 'Sunlit Reef', es: 'Arrecife Soleado', fr: 'Récif ensoleillé' }), desc: Object.freeze({ en: 'Warm coral water.', es: 'Agua cálida de coral.', fr: 'Eau chaude de corail.' }), unlock: Object.freeze({ kind: 'depth', depth: 0 }) }),
+    Object.freeze({ id: 'kelp', name: Object.freeze({ en: 'Kelp Forest', es: 'Bosque de Kelp', fr: 'Forêt d’algues' }), desc: Object.freeze({ en: 'Green light through swaying kelp.', es: 'Luz verde entre algas que se mecen.', fr: 'Lumière verte à travers les algues.' }), unlock: Object.freeze({ kind: 'depth', depth: 1500 }) }),
+    Object.freeze({ id: 'ember', name: Object.freeze({ en: 'Ember Vent', es: 'Chimenea de Brasas', fr: 'Cheminée de braises' }), desc: Object.freeze({ en: 'Red glow from a hydrothermal vent.', es: 'Resplandor rojo de una fuente hidrotermal.', fr: 'Lueur rouge d’une source hydrothermale.' }), unlock: Object.freeze({ kind: 'depth', depth: 3000 }) }),
+    Object.freeze({ id: 'glass', name: Object.freeze({ en: 'Glass Trench', es: 'Fosa de Cristal', fr: 'Fosse de verre' }), desc: Object.freeze({ en: 'Blue glass walls and silver fish.', es: 'Paredes de cristal azul y peces plateados.', fr: 'Parois de verre bleu et poissons d’argent.' }), unlock: Object.freeze({ kind: 'depth', depth: 4500 }) }),
+    Object.freeze({ id: 'starfall', name: Object.freeze({ en: 'Starfall Abyss', es: 'Abismo Estelar', fr: 'Abîme étoilé' }), desc: Object.freeze({ en: 'Falling stars in the deepest dark.', es: 'Estrellas fugaces en la oscuridad más profunda.', fr: 'Étoiles filantes dans l’obscurité profonde.' }), unlock: Object.freeze({ kind: 'depth', depth: 6000 }) }),
+    Object.freeze({ id: 'aurora', name: Object.freeze({ en: 'Aurora Veil', es: 'Velo de Aurora', fr: 'Voile d’aurore' }), desc: Object.freeze({ en: 'A skill-tree veil of green and violet light.', es: 'Un velo de luz verde y violeta del árbol de habilidades.', fr: 'Un voile de lumière verte et violette de l’arbre.' }), unlock: Object.freeze({ kind: 'skill', node: 'charm-t6-c5' }) }),
+    Object.freeze({ id: 'void-bloom', name: Object.freeze({ en: 'Void Bloom', es: 'Flor del Vacío', fr: 'Fleur du vide' }), desc: Object.freeze({ en: 'A skill-tree garden blooming in the dark.', es: 'Un jardín del árbol de habilidades que florece en la oscuridad.', fr: 'Un jardin de l’arbre qui fleurit dans le noir.' }), unlock: Object.freeze({ kind: 'skill', node: 'depth-t6-c4' }) })
+  ]);
+  const SCENE_BY_ID = {};
+  for (const sc of SCENES) SCENE_BY_ID[sc.id] = sc;
+  const sceneUnlocked = (state, id) => {
+    const sc = SCENE_BY_ID[id];
+    if (!sc) return false;
+    if (sc.unlock.kind === 'depth') return (Number(state && state.lifetime && state.lifetime.best) || 0) >= sc.unlock.depth;
+    const levels = state && state.skills && state.skills.levels ? state.skills.levels : {};
+    return (levels[sc.unlock.node] || 0) >= 1;
+  };
+  const sceneResolved = (state) => {
+    const selected = state && typeof state.scene === 'string' ? state.scene : 'auto';
+    if (selected !== 'auto' && sceneUnlocked(state, selected)) return selected;
+    return zoneActiveFor(state, Number(state && state.depth) || 0).scene;
+  };
+  /* Daily streak: one count per completed dive day; rewards are claimed by
+     hand so existing dive payouts stay byte-for-byte unchanged. */
+  const DAILY_REWARDS = Object.freeze([
+    Object.freeze({ day: 1, kp: 1, gems: 0, bucks: 0 }),
+    Object.freeze({ day: 2, kp: 2, gems: 0, bucks: 0 }),
+    Object.freeze({ day: 3, kp: 3, gems: 1, bucks: 0 }),
+    Object.freeze({ day: 5, kp: 5, gems: 2, bucks: 1 }),
+    Object.freeze({ day: 7, kp: 8, gems: 3, bucks: 3 }),
+    Object.freeze({ day: 14, kp: 15, gems: 8, bucks: 10 }),
+    Object.freeze({ day: 21, kp: 22, gems: 12, bucks: 15 }),
+    Object.freeze({ day: 30, kp: 30, gems: 20, bucks: 25 })
+  ]);
+  const dailyRewardForDay = (day) => {
+    const d = Math.max(1, Math.floor(Number(day) || 1));
+    const fixed = DAILY_REWARDS.find((r) => r.day === d);
+    if (fixed) return fixed;
+    if (d % 30 === 0 && d > 30) {
+      const cycles = Math.floor(d / 30);
+      return { day: d, kp: 30 + cycles * 5, gems: 20 + cycles * 5, bucks: 25 + cycles * 5 };
+    }
+    return null;
+  };
+  const dailyNextReward = (count) => {
+    const n = Math.max(0, Math.floor(Number(count) || 0));
+    let nextDay = 0;
+    const fixed = DAILY_REWARDS.find((r) => r.day > n);
+    if (fixed) nextDay = fixed.day;
+    else nextDay = (Math.floor(n / 30) + 1) * 30;
+    const row = dailyRewardForDay(nextDay);
+    return Object.freeze({ day: row.day, inDays: Math.max(0, row.day - n), kp: row.kp, gems: row.gems, bucks: row.bucks });
+  };
+  const dailyClaimable = (daily) => {
+    const count = Math.max(0, Number(daily && daily.count) || 0);
+    const claimed = Array.isArray(daily && daily.claimed) ? daily.claimed : [];
+    for (const r of DAILY_REWARDS) if (r.day <= count && !claimed.includes(r.day)) return r;
+    if (count >= 60) {
+      for (let d = 60; d <= count; d += 30) if (!claimed.includes(d)) return dailyRewardForDay(d);
+    }
+    return null;
+  };
+  const dayBefore = (dateStr) => {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(String(dateStr || ''))) return '';
+    const d = new Date(String(dateStr) + 'T00:00:00Z');
+    if (!Number.isFinite(d.getTime())) return '';
+    d.setUTCDate(d.getUTCDate() - 1);
+    return d.toISOString().slice(0, 10);
+  };
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0 });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto' });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -2057,6 +2326,23 @@
       }
       if (Object.keys(lv).length) out.jokerLevels = lv;
     }
+    /* v19-63 optional fields.  Old saves omit them and keep their defaults. */
+    if (raw.skills && typeof raw.skills === 'object' && !Array.isArray(raw.skills)) {
+      const levels = readSkillLevels(raw.skills);
+      out.skills = { version: 1, levels: levels, spent: skillSpentFor(levels) };
+    }
+    if (raw.daily && typeof raw.daily === 'object' && !Array.isArray(raw.daily)) {
+      const count = Number.isSafeInteger(raw.daily.count) && raw.daily.count >= 0 && raw.daily.count <= 100000 ? raw.daily.count : 0;
+      const best = Number.isSafeInteger(raw.daily.best) && raw.daily.best >= 0 && raw.daily.best <= 100000 ? raw.daily.best : 0;
+      const lastDay = typeof raw.daily.lastDay === 'string' && (raw.daily.lastDay === '' || /^\d{4}-\d{2}-\d{2}$/.test(raw.daily.lastDay)) ? raw.daily.lastDay : '';
+      const claimed = [];
+      if (Array.isArray(raw.daily.claimed)) {
+        for (const d of raw.daily.claimed) if (Number.isSafeInteger(d) && d >= 1 && !claimed.includes(d)) claimed.push(d);
+        claimed.sort((a, b) => a - b);
+      }
+      out.daily = { version: 1, count: count, lastDay: lastDay, best: best, claimed: claimed };
+    }
+    if (typeof raw.scene === 'string' && (raw.scene === 'auto' || (SCENE_BY_ID[raw.scene] && sceneUnlocked(out, raw.scene)))) out.scene = raw.scene;
     return out;
   };
   const validate = (raw) => {
@@ -2153,6 +2439,42 @@
         if (!(Number.isSafeInteger(n) && n >= 1 && n <= 5)) return false;
       }
     }
+    /* v19-63 additive fields: optional for old saves, strict when present. */
+    if (raw.skills !== undefined) {
+      const sk = raw.skills;
+      if (!sk || typeof sk !== 'object' || Array.isArray(sk)) return false;
+      if (Object.keys(sk).length !== 3 || sk.version !== 1 || !sk.levels || typeof sk.levels !== 'object' || Array.isArray(sk.levels) || !count(sk.spent)) return false;
+      let spentCheck = 0;
+      for (const id of Object.keys(sk.levels)) {
+        const node = SKILL_NODE_BY_ID[id];
+        const lv = sk.levels[id];
+        if (!node || !Number.isSafeInteger(lv) || lv < 1 || lv > node.maxLevel) return false;
+        if (!skillPrereqMet(node, sk.levels)) return false;
+        for (let i = 1; i <= lv; i += 1) spentCheck += skillCost(id, i);
+      }
+      if (spentCheck !== sk.spent) return false;
+      const kpHave = raw.lifetime && typeof raw.lifetime === 'object' ? Number(raw.lifetime.kp) || 0 : 0;
+      if (sk.spent > kpHave) return false;
+    }
+    if (raw.daily !== undefined) {
+      const dl = raw.daily;
+      if (!dl || typeof dl !== 'object' || Array.isArray(dl)) return false;
+      if (Object.keys(dl).length !== 5 || dl.version !== 1) return false;
+      if (!(Number.isSafeInteger(dl.count) && dl.count >= 0 && dl.count <= 100000)) return false;
+      if (!(Number.isSafeInteger(dl.best) && dl.best >= 0 && dl.best <= 100000 && dl.best >= dl.count)) return false;
+      if (typeof dl.lastDay !== 'string' || (dl.lastDay !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(dl.lastDay))) return false;
+      if (!Array.isArray(dl.claimed)) return false;
+      let prev = 0;
+      for (const d of dl.claimed) {
+        const valid = (d <= 30 && DAILY_REWARDS.some((r) => r.day === d)) || (d > 30 && d % 30 === 0);
+        if (!valid || d > dl.count || d <= prev) return false;
+        prev = d;
+      }
+    }
+    if (raw.scene !== undefined) {
+      if (typeof raw.scene !== 'string') return false;
+      if (raw.scene !== 'auto' && !(SCENE_BY_ID[raw.scene] && sceneUnlocked(raw, raw.scene))) return false;
+    }
     /* A record written before the Krillion levels (v19-27·h) has no
        lifetime.kp: it reads as 0 KP and the next write stores the field.
        Nothing else about that record is different, so it validates as it
@@ -2172,6 +2494,9 @@
     /* A record written before persistent random prompt order (v19-36) has no
        seen/order lists: they read as empty and the next write stores them. */
     const legacyOrder = raw.seen === undefined || raw.order === undefined;
+    const legacySkills = raw.skills === undefined;
+    const legacyDaily = raw.daily === undefined;
+    const legacyScene = raw.scene === undefined;
     /* A record written before the v19-30 prompt bank can still carry answers
        for prompts that no longer exist in PROMPT_BY_ID.  Those old ids are no
        longer part of the bank: drop them, re-derive today's counters from the
@@ -2208,6 +2533,9 @@
     if (legacyDive) current = Object.assign({}, current, { dive: 1, cursor: 0 });
     if (legacyShop) current = Object.assign({}, current, { vouchers: [], jokers: [], shopSeen: [] });
     if (legacyOrder) current = Object.assign({}, current, { seen: current.seen === undefined ? [] : current.seen, order: current.order === undefined ? [] : current.order });
+    if (legacySkills) current = Object.assign({}, current, { skills: { version: 1, levels: {}, spent: 0 } });
+    if (legacyDaily) current = Object.assign({}, current, { daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] } });
+    if (legacyScene) current = Object.assign({}, current, { scene: 'auto' });
     if (legacyPrompts) {
       const kept = {};
       for (const id of Object.keys(current.answered)) if (PROMPT_BY_ID[id]) kept[id] = current.answered[id];
@@ -2222,7 +2550,7 @@
        appends at the end.  Put those fields in canonical order before the
        exact-shape comparison so an old dive still validates; any extra field
        stays at the end and still fails the comparison. */
-    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder) {
+    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene) {
       const ordered = {};
       const base = EMPTY();
       for (const k of Object.keys(base)) if (Object.prototype.hasOwnProperty.call(current, k)) ordered[k] = current[k];
@@ -2309,7 +2637,14 @@
     { id: 'float-shark', price: 105, name: { en: 'Shark Float', es: 'Flotador de tiburón', fr: 'Bouée requin' } },
     { id: 'float-mouse', price: 64, name: { en: 'Mouse Float', es: 'Flotador de ratón', fr: 'Bouée souris' } },
     { id: 'float-dragon', price: 115, name: { en: 'Dragon Float', es: 'Flotador de dragón', fr: 'Bouée dragon' } },
-    { id: 'float-toucan', price: 40, name: { en: 'Toucan Float', es: 'Flotador de tucán', fr: 'Bouée toucan' } }
+    { id: 'float-toucan', price: 40, name: { en: 'Toucan Float', es: 'Flotador de tucán', fr: 'Bouée toucan' } },
+    { id: 'top-hat', price: 28, name: { en: 'Top Hat', es: 'Chistera', fr: 'Haut-de-forme' }, desc: { en: 'A tall hat for a deep dive.', es: 'Un sombrero alto para bucear.', fr: 'Un haut chapeau pour plonger.' } },
+    { id: 'cozy-scarf', price: 32, name: { en: 'Cozy Scarf', es: 'Bufanda', fr: 'Écharpe' }, desc: { en: 'Warm wool for cold currents.', es: 'Lana caliente para corrientes frías.', fr: 'De la laine chaude pour les courants froids.' } },
+    { id: 'monocle', price: 38, name: { en: 'Monocle', es: 'Monóculo', fr: 'Monocle' }, desc: { en: 'A sharp eye on every answer.', es: 'Un ojo atento a cada respuesta.', fr: 'Un œil attentif à chaque réponse.' } },
+    { id: 'headphones', price: 36, name: { en: 'Dive Headphones', es: 'Auriculares de buceo', fr: 'Casque de plongée' }, desc: { en: 'Deep-sea sound for the descent.', es: 'Sonido abisal para el descenso.', fr: 'Un son des abysses pour la descente.' } },
+    { id: 'lantern', price: 42, name: { en: 'Deep Lantern', es: 'Linterna abisal', fr: 'Lanterne des abysses' }, desc: { en: 'A light for the darkest trench.', es: 'Una luz para la fosa más oscura.', fr: 'Une lumière pour la fosse la plus sombre.' } },
+    { id: 'crown', price: 45, name: { en: 'Tiny Crown', es: 'Corona diminuta', fr: 'Petite couronne' }, desc: { en: 'A tiny crown for the Krill ruler.', es: 'Una corona diminuta para el rey Krill.', fr: 'Une petite couronne pour le roi Krill.' } },
+    { id: 'hero-cape', price: 55, name: { en: 'Hero Cape', es: 'Capa de héroe', fr: 'Cape de héros' }, desc: { en: 'A cape for the bravest dive.', es: 'Una capa para la inmersión más valiente.', fr: 'Une cape pour la plongée la plus courageuse.' } }
   ]);
   const TRAILS = Object.freeze([
     { id: 'icy', price: 35, name: { en: 'Icy', es: 'Helada', fr: 'Glacée' } },
@@ -2324,7 +2659,12 @@
     { id: 'lightning', price: 72, name: { en: 'Lightning', es: 'Rayo', fr: 'Éclair' } },
     { id: 'petals', price: 95, name: { en: 'Petals', es: 'Pétalos', fr: 'Pétales' } },
     { id: 'ink', price: 125, name: { en: 'Ink', es: 'Tinta', fr: 'Encre' } },
-    { id: 'aurora', price: 160, name: { en: 'Aurora', es: 'Aurora', fr: 'Aurore' } }
+    { id: 'aurora', price: 160, name: { en: 'Aurora', es: 'Aurora', fr: 'Aurore' } },
+    { id: 'comet', price: 68, name: { en: 'Comet', es: 'Cometa', fr: 'Comète' }, desc: { en: 'A trail of falling starlight.', es: 'Una estela de luz de estrella.', fr: 'Une traînée de lumière d’étoile.' } },
+    { id: 'seafoam', price: 52, name: { en: 'Seafoam', es: 'Espuma de mar', fr: 'Écume de mer' }, desc: { en: 'Bubbles that follow the Krill.', es: 'Burbujas que siguen al Krill.', fr: 'Des bulles qui suivent le Krill.' } },
+    { id: 'lava', price: 78, name: { en: 'Lava', es: 'Lava', fr: 'Lave' }, desc: { en: 'A glowing trail from the vent.', es: 'Una estela brillante de la chimenea.', fr: 'Une traînée luisante de la cheminée.' } },
+    { id: 'prism', price: 92, name: { en: 'Prism', es: 'Prisma', fr: 'Prisme' }, desc: { en: 'A rainbow trail through glass.', es: 'Una estela arcoíris a través del cristal.', fr: 'Une traînée arc-en-ciel à travers le verre.' } },
+    { id: 'stardust', price: 120, name: { en: 'Stardust', es: 'Polvo de estrellas', fr: 'Poussière d’étoiles' }, desc: { en: 'A sparkling trail for starfall.', es: 'Una estela brillante para el abismo estelar.', fr: 'Une traînée scintillante pour l’abîme étoilé.' } }
   ]);
   const ACCESSORY_BY_ID = {};
   for (const a of ACCESSORIES) ACCESSORY_BY_ID[a.id] = a;
@@ -2550,6 +2890,18 @@
       desc: { en: '+1 gem per 1000 m of best depth.', es: '+1 gema por cada 1000 m de mejor profundidad.', fr: '+1 gemme par 1000 m de meilleure profondeur.' } },
     { id: 'coin-drop', price: 10, fx: { coinDrop: 1 }, name: { en: 'Coin Drop', es: 'Coin Drop', fr: 'Coin Drop' },
       desc: { en: '+1 main-game coins at dive end.', es: '+1 monedas del juego principal al final de la inmersión.', fr: '+1 pièces du jeu principal à la fin de la plongée.' } },
+    { id: 'abyss-compass', price: 16, fx: { abyssDepthPct: 0.08 }, name: { en: 'Abyss Compass', es: 'Brújula abisal', fr: 'Boussole des abysses' },
+      desc: { en: 'Answers from 600 m go +8% deeper.', es: 'Las respuestas desde 600 m van +8 % más profundo.', fr: 'Les réponses depuis 600 m descendent +8 % plus profond.' } },
+    { id: 'streak-anchor', price: 16, fx: { streakPct: 0.08 }, name: { en: 'Streak Anchor', es: 'Ancla de racha', fr: 'Ancre de série' },
+      desc: { en: 'Streak depth +8%.', es: 'Profundidad de racha +8 %.', fr: 'Profondeur de série +8 %.' } },
+    { id: 'friend-school', price: 14, fx: { friendPct: 0.15 }, name: { en: 'Friend School', es: 'Banco de amigos', fr: 'Banc d’amis' },
+      desc: { en: 'Friend bonuses +15%.', es: 'Bonificaciones de amigos +15 %.', fr: 'Bonus d’amis +15 %.' } },
+    { id: 'weird-lens', price: 12, fx: { weirdPct: 0.12 }, name: { en: 'Weird Lens', es: 'Lente rara', fr: 'Lentille bizarre' },
+      desc: { en: 'Unlisted answers +12% depth.', es: 'Respuestas no listadas +12 % de profundidad.', fr: 'Réponses non listées +12 % de profondeur.' } },
+    { id: 'boss-tide', price: 18, fx: { bossPct: 0.2, bossKp: 1 }, name: { en: 'Boss Tide', es: 'Marea de jefes', fr: 'Marée des boss' },
+      desc: { en: 'Boss answers +20% deeper and +1 KP.', es: 'Respuestas de jefe +20 % más profundo y +1 KP.', fr: 'Réponses de boss +20 % plus profond et +1 KP.' } },
+    { id: 'plankton-bloom', price: 10, fx: { commonFlat: 60 }, name: { en: 'Plankton Bloom', es: 'Floración de plancton', fr: 'Floraison de plancton' },
+      desc: { en: 'Plankton answers +60 m depth.', es: 'Respuestas Plancton +60 m de profundidad.', fr: 'Réponses Plancton +60 m de profondeur.' } },
   ]);
   const JOKERS = Object.freeze([
     { id: 'seeping-coins', price: SHOP_PRICE, name: { en: 'Seeping Coins', es: 'Seeping Coins', fr: 'Seeping Coins' },
@@ -2755,6 +3107,8 @@
     const out = voucherFxFor(state);
     const j = jokerFxFor(state);
     for (const k of Object.keys(j)) out[k] = (out[k] || 0) + j[k];
+    const sk = skillFxFor(state);
+    for (const k of Object.keys(sk)) out[k] = (out[k] || 0) + sk[k];
     return out;
   };
   const rarityOrder = (seed, ids) => {
@@ -3061,7 +3415,6 @@
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
     const playerLevel = Math.max(0, Math.floor(Number(options.playerLevel) || 0));
     const rankMult = rankMultFor(rankTier);
-    const critChancePct = critPctFor(playerLevel);
     const shopUnlocked = rankTier >= SHOP_RANK_TIER && modeOf(state) !== 'classic';
     const vouchers = (fresh || state.mode === 'classic') ? [] : state.vouchers.slice();
     const jokers = (fresh || state.mode === 'classic') ? [] : state.jokers.slice();
@@ -3072,6 +3425,7 @@
     const shopPending = shopMilestone > 0;
     const shopOffers = shopPending ? shopOffersFor(state, today, shopMilestone, options) : [];
     const fx = fresh ? {} : fxFor(state);
+    const critChancePct = Math.min(100, critPctFor(playerLevel) + (Number(fx.critPct) || 0));
     const respirationMs = RESPIRATION_IDS.filter((id) => vouchers.includes(id)).length * 5000;
     const quickBreathMs = vouchers.includes('quick-breath') ? 3000 : 0;
     const fxTimerMs = Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(level / 10));
@@ -3093,8 +3447,26 @@
     const lastAnsweredRec = lastAnsweredPrompt ? answered[lastAnsweredPrompt.id] : null;
     const pendingUrchin = !fresh && !closed && answeredCount > 0 && lastAnsweredRec && lastAnsweredRec.event && lastAnsweredRec.event.type === 'urchin';
     const timerPenaltyMs = pendingUrchin ? 3000 : 0;
-    const effectiveTimerMs = Math.max(1000, timerMs + effectiveFriendBuff.timerMs - timerPenaltyMs);
+    const zone = fresh ? ZONE_BY_ID.sunlit : zoneActiveFor(state, depth);
+    const zoneHazard = zone.hazard ? HAZARD_BY_ID[zone.hazard] : null;
+    const zoneTimerCutMs = zoneHazard && zoneHazard.effect === 'timerMs' ? Math.abs(zoneHazard.value) : 0;
+    const effectiveTimerMs = Math.max(1000, timerMs + effectiveFriendBuff.timerMs - timerPenaltyMs - zoneTimerCutMs);
     const streak = state.streak || 0;
+    const patternFeatured = patternOfDay(today);
+    const patternActive = patternUnlocked(state);
+    const zonePromptId = zonePromptFor(zone.id, today);
+    const dailyState = state.daily || { version: 1, count: 0, lastDay: '', best: 0, claimed: [] };
+    const dailyNext = dailyNextReward(dailyState.count);
+    const dailyClaimWindow = dailyState.lastDay === today || dailyState.lastDay === dayBefore(today);
+    const dailyClaim = dailyClaimWindow ? dailyClaimable(dailyState) : null;
+    const skillSummary = Object.freeze({ levels: Object.freeze(Object.assign({}, state.skills.levels)), spent: state.skills.spent, available: skillAvailable(state), totalNodes: SKILL_NODES.length, maxCost: SKILL_MAX_COST });
+    const sceneList = Object.freeze(SCENES.map((sc) => Object.freeze({ id: sc.id, name: sc.name, desc: sc.desc, unlock: sc.unlock, unlocked: sceneUnlocked(state, sc.id), selected: state.scene === sc.id, resolved: sceneResolved(state) === sc.id })));
+    const zoneView = Object.freeze({
+      id: zone.id, name: zone.name, desc: zone.desc, min: zone.min, max: zone.max,
+      active: zoneUnlocked(state, zone), scene: zone.scene, pattern: zone.pattern,
+      hazard: zoneHazard ? Object.freeze({ id: zoneHazard.id, name: zoneHazard.name, desc: zoneHazard.desc, effect: zoneHazard.effect, value: zoneHazard.value }) : null,
+      reward: zone.reward, promptId: zonePromptId, promptBonus: zone.promptBonus
+    });
     const bossPromptNo = 7;
     const bossActive = !fresh && !closed && answeredCount + 1 === bossPromptNo;
     const faucetReady = options.faucetReady === true;
@@ -3149,7 +3521,17 @@
       asleep: asleep, interestUnlocked: interestUnlocked, interestRate: KP_INTEREST_RATE,
       kpFrac: kpFrac,
       lastActivity: state.lifetime.lastActivity === undefined ? null : state.lifetime.lastActivity,
-      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt
+      interestAt: state.lifetime.interestAt === undefined ? null : state.lifetime.interestAt,
+      skills: skillSummary,
+      zone: zoneView,
+      scene: sceneResolved(state), sceneSelected: state.scene, scenes: sceneList,
+      patternOfDay: patternFeatured, patternBonusActive: patternActive, patterns: PATTERNS,
+      daily: Object.freeze({
+        count: dailyState.count, best: dailyState.best, lastDay: dailyState.lastDay,
+        claimed: Object.freeze(dailyState.claimed.slice()),
+        nextRewardIn: dailyNext.inDays, nextReward: dailyNext,
+        claimable: dailyClaim ? Object.freeze({ day: dailyClaim.day, kp: dailyClaim.kp, gems: dailyClaim.gems, bucks: dailyClaim.bucks }) : null
+      })
     });
   };
   /* Decide one answer.  Nothing is written here: the caller applies the patch
@@ -3233,7 +3615,15 @@
     const baseDepth = paidRarity === null ? 0 : (oldmapActive ? Math.max(RARITIES[paidRarity].m, RARITIES.legendary.m) : (found ? RARITIES[found].m : weird.depth));
     const streakBefore = state.streak || 0;
     const streakAfter = isCorrect ? streakBefore + 1 : 0;
-    const streakMult = streakMultFor(streakAfter);
+    const zone = zoneActiveFor(state, state.depth);
+    const zoneHazard = zone.hazard ? HAZARD_BY_ID[zone.hazard] : null;
+    const pattern = patternFor(prompt);
+    const patternFeatured = patternOfDay(today);
+    const patternBonus = isCorrect && patternUnlocked(state) && pattern.id === patternFeatured;
+    const zonePromptId = zonePromptFor(zone.id, today);
+    const zonePromptBonus = isCorrect && zone.promptBonus && zonePromptId === promptId;
+    let streakMult = streakMultFor(streakAfter);
+    if (zoneHazard && zoneHazard.effect === 'streakAdd') streakMult = Math.max(1, streakMult + zoneHazard.value);
     const vouchers = state.mode === 'classic' ? [] : state.vouchers;
     const jokers = state.mode === 'classic' ? [] : state.jokers;
     const fx = fxFor(state);
@@ -3280,6 +3670,11 @@
       upDownXp = upDownDepth;
       depth += upDownDepth;
     }
+    /* v19-63 zone hazard/reward, pattern bonus and zone prompt bonus. */
+    if (depth > 0 && zoneHazard && zoneHazard.effect === 'depthPct') depth = Math.round(depth * (1 + zoneHazard.value));
+    if (depth > 0 && zone.reward.depthPct) depth = Math.round(depth * (1 + Number(zone.reward.depthPct)));
+    if (depth > 0 && patternBonus) depth = Math.round(depth * (1 + PATTERN_BONUS_DEPTH_PCT));
+    if (depth > 0 && zonePromptBonus) depth = Math.round(depth * 1.05);
     /* Ten metres per point and 7 prompts make 7,000 m the Classic ceiling;
        bonuses can push an answer deep, never past the ruler. */
     if (state.mode === 'classic' && depth > MAX_DEPTH) depth = MAX_DEPTH;
@@ -3295,7 +3690,10 @@
     let xpMult = 1 + buffs.xpPct / 100 + (friendBuffs.xpPct / 100) * (1 + friendPct) + (Number(fx.xpPct) || 0);
     if (setId === 'reefs-are-good') xpMult += Number(fx.reefXpPct) || 0;
     if (fx.xpBankPct) xpMult += Math.min(0.25, Number(fx.xpBankPct) * Math.floor((Number(state.lifetime.xp) || 0) / 1000));
-    const gemMult = 1 + buffs.gemsPct / 100 + (friendBuffs.gemsPct / 100) * (1 + friendPct) + (Number(fx.gemPct) || 0);
+    if (zone.reward.xpPct) xpMult += Number(zone.reward.xpPct) || 0;
+    let gemMult = 1 + buffs.gemsPct / 100 + (friendBuffs.gemsPct / 100) * (1 + friendPct) + (Number(fx.gemPct) || 0);
+    if (zone.reward.gemPct) gemMult += Number(zone.reward.gemPct) || 0;
+    if (zoneHazard && zoneHazard.effect === 'gemPct') gemMult = Math.max(0, gemMult + zoneHazard.value);
     const knowledgeMult = vouchers.includes('rarities-knowledge') && rewardRarity ? RARITIES[rewardRarity].order : 1;
     const once = jokers.includes('once-in-a-lifetime') && paidRarity === 'krillion';
     const onceXp = once ? 10000 : 0;
@@ -3323,11 +3721,15 @@
     if (boss) kpEarn *= 2;
     if (paidRarity !== null && fx.kpFlat) kpEarn += Math.floor(Number(fx.kpFlat));
     if (boss && paidRarity !== null && fx.bossKp) kpEarn += Math.floor(Number(fx.bossKp));
+    if (paidRarity !== null && zone.reward.kpFlat) kpEarn += Math.floor(Number(zone.reward.kpFlat) || 0);
+    if (patternBonus) kpEarn += PATTERN_BONUS_KP;
+    if (zonePromptBonus) kpEarn += 1;
     kpEarn += zapKp;
     /* Speed Krillibucks: only a correct answer with a reported clock remaining
        earns them.  The model clamps leftMs to the prompt's base timer; missing
        leftMs (old callers, timeouts, wrong answers) pays 0. */
-    const timerBaseMs = buffs.timerMs + Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(levelBefore / 10));
+    let timerBaseMs = buffs.timerMs + Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(levelBefore / 10));
+    if (zoneHazard && zoneHazard.effect === 'timerMs') timerBaseMs = Math.max(1000, timerBaseMs + zoneHazard.value);
     const leftKnown = options.leftMs !== undefined && options.leftMs !== null && Number.isFinite(Number(options.leftMs));
     const leftMs = leftKnown ? Math.max(0, Math.min(timerBaseMs, Number(options.leftMs))) : 0;
     let speedMult = 1 + (Number(fx.speedPct) || 0);
@@ -3409,6 +3811,20 @@
        same prompts and closes once: the reward cannot be taken twice.  A
        level-up to 10 or 20 adds a prompt, so the day is not over yet. */
     const finished = Object.keys(next.answered).length >= dayCountAfter && Object.keys(state.answered).length < dayCountAfter;
+    /* v19-63 daily streak: count one completed dive day; rewards are claimed
+       separately so the classic dive payout numbers stay unchanged. */
+    const dailyBefore = state.daily || { version: 1, count: 0, lastDay: '', best: 0, claimed: [] };
+    let dailyAfter = dailyBefore;
+    if (finished && dailyBefore.lastDay !== today) {
+      const consecutive = dailyBefore.lastDay === dayBefore(today);
+      const countAfter = consecutive ? Math.min(100000, (dailyBefore.count || 0) + 1) : 1;
+      dailyAfter = {
+        version: 1, count: countAfter, lastDay: today,
+        best: Math.max(Number(dailyBefore.best) || 0, countAfter),
+        /* A missed day starts a fresh streak and a fresh reward track. */
+        claimed: consecutive && Array.isArray(dailyBefore.claimed) ? dailyBefore.claimed.slice() : []
+      };
+    }
     /* v19-53 cashout interest: 1 per 10 Krillibucks held (max 5), paid only
        when this answer opens a shop milestone (prompt 5/10/15...).  The
        wallet includes this answer's immediate bucks, before depth payout. */
@@ -3429,6 +3845,7 @@
     });
     patch.lifetime.kp = kpAfter;
     patch.streak = streakAfter;
+    if (dailyAfter !== dailyBefore) patch.daily = dailyAfter;
     if (setId === 'reefs-are-good' && reefPassed > 0) patch.reefJellies = reefJellies;
     if (pearlyNext) patch.pearly = pearlyNext;
     if (abyssCut > 0) patch.abyssCutDive = state.dive;
@@ -3514,6 +3931,12 @@
       kp: kpEarn, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
       boss: boss, bossMult: boss ? 2 : 1, streak: streakAfter, streakBefore: streakBefore, streakMult: streakMult,
+      combo: streakAfter, comboMult: streakMult, comboBroken: isCorrect === false && streakBefore >= 3,
+      perfect: finished && Object.keys(next.answered).length > 0 && Object.keys(next.answered).every((id) => next.answered[id].correct === true),
+      pattern: Object.freeze({ id: pattern.id, name: pattern.name, featured: pattern.id === patternFeatured, bonus: patternBonus }),
+      zone: Object.freeze({ id: zone.id, name: zone.name, hazard: zoneHazard ? zoneHazard.id : null, reward: zone.reward, promptBonus: zonePromptBonus }),
+      dailyStreak: dailyAfter.count, dailyNextIn: dailyNextReward(dailyAfter.count).inDays,
+      scene: sceneResolved(patch),
       event: event ? { type: event.type, name: DEEP_EVENTS[event.type].name, desc: DEEP_EVENTS[event.type].desc } : null,
       eventBucks: eventBucks, eventKp: eventKp, eventTimerCutMs: eventTimerCutMs, oldmap: oldmapActive,
       achievements: newlyAch, friends: friendsFor(levelBefore), friendBuffs: friendBuffs,
@@ -3661,6 +4084,61 @@
     return { ok: true, patch: patch, coins: coins, bucks: amount };
   };
 
+  /* v19-63 skill tree actions.  KP is only spent, never removed from the
+     lifetime bank; respec refunds by clearing spent and levels in one patch. */
+  const buySkill = (rawState, nodeId, times) => {
+    const state = normalize(rawState);
+    const node = SKILL_NODE_BY_ID[nodeId];
+    if (!node) return { ok: false, reason: 'no such skill' };
+    const count = times === undefined ? 1 : times;
+    if (!Number.isSafeInteger(count) || count < 1 || count > node.maxLevel) return { ok: false, reason: 'invalid skill purchase' };
+    const levels = Object.assign({}, state.skills.levels);
+    let lv = levels[nodeId] || 0;
+    let cost = 0;
+    for (let i = 0; i < count; i += 1) {
+      if (lv >= node.maxLevel) return { ok: false, reason: 'skill is already at maximum level' };
+      if (!skillPrereqMet(node, levels)) return { ok: false, reason: 'previous tier in this branch is required' };
+      lv += 1;
+      cost += skillCost(nodeId, lv);
+      levels[nodeId] = lv;
+    }
+    if (cost > skillAvailable(state)) return { ok: false, reason: 'not enough KP' };
+    const patch = normalize(Object.assign({}, state, { skills: { version: 1, levels: levels, spent: state.skills.spent + cost } }));
+    return { ok: true, nodeId: nodeId, level: lv, cost: cost, spent: patch.skills.spent, available: skillAvailable(patch), patch: patch };
+  };
+  const respecSkills = (rawState) => {
+    const state = normalize(rawState);
+    const refunded = state.skills.spent;
+    const patch = normalize(Object.assign({}, state, { skills: { version: 1, levels: {}, spent: 0 }, scene: 'auto' }));
+    return { ok: true, refunded: refunded, available: skillAvailable(patch), patch: patch };
+  };
+  const selectScene = (rawState, sceneId) => {
+    const state = normalize(rawState);
+    if (sceneId !== 'auto' && !SCENE_BY_ID[sceneId]) return { ok: false, reason: 'no such scene' };
+    if (sceneId !== 'auto' && !sceneUnlocked(state, sceneId)) return { ok: false, reason: 'scene is locked' };
+    const patch = normalize(Object.assign({}, state, { scene: sceneId }));
+    return { ok: true, scene: patch.scene, selected: sceneId, patch: patch };
+  };
+  const claimDailyStreak = (rawState, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (state.daily.lastDay !== today && state.daily.lastDay !== dayBefore(today)) return { ok: false, reason: 'finish a dive today to claim' };
+    const reward = dailyClaimable(state.daily);
+    if (!reward) return { ok: false, reason: 'no daily reward to claim' };
+    const claimed = state.daily.claimed.concat([reward.day]).sort((a, b) => a - b);
+    const nextLifetime = Object.assign({}, state.lifetime, {
+      kp: (Number(state.lifetime.kp) || 0) + reward.kp,
+      gems: (Number(state.lifetime.gems) || 0) + reward.gems
+    });
+    const patch = normalize(Object.assign({}, state, {
+      gems: state.gems + reward.gems,
+      bucks: round2(state.bucks + reward.bucks),
+      lifetime: nextLifetime,
+      daily: { version: 1, count: state.daily.count, lastDay: state.daily.lastDay, best: state.daily.best, claimed: claimed }
+    }));
+    return { ok: true, day: reward.day, reward: Object.freeze({ day: reward.day, kp: reward.kp, gems: reward.gems, bucks: reward.bucks }), patch: patch };
+  };
+
   return Object.freeze({
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
     RARITIES: RARITIES, RARITY_KEYS: RARITY_KEYS, PROMPTS: PROMPTS, POOLS: POOLS, SKINS: SKINS, SPRITE: SPRITE,
@@ -3696,6 +4174,12 @@
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, nextDive: nextDive, buy: buy, equip: equip,
     buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
     exchange: exchange,
+    SKILL_BRANCHES: SKILL_BRANCHES, SKILL_TIERS: SKILL_TIERS, SKILL_TIER_COSTS: SKILL_TIER_COSTS, SKILL_NODES: SKILL_NODES, SKILL_NODE_BY_ID: SKILL_NODE_BY_ID, SKILL_MAX_COST: SKILL_MAX_COST,
+    skillCost: skillCost, skillPrereqMet: skillPrereqMet, skillAvailable: skillAvailable, skillFxFor: skillFxFor, buySkill: buySkill, respecSkills: respecSkills,
+    PATTERNS: PATTERNS, PATTERN_BY_ID: PATTERN_BY_ID, patternFor: patternFor, patternOfDay: patternOfDay, PATTERN_UNLOCK_DEPTH: PATTERN_UNLOCK_DEPTH, PATTERN_BONUS_DEPTH_PCT: PATTERN_BONUS_DEPTH_PCT, PATTERN_BONUS_KP: PATTERN_BONUS_KP,
+    HAZARDS: HAZARDS, HAZARD_BY_ID: HAZARD_BY_ID, ZONES: ZONES, ZONE_BY_ID: ZONE_BY_ID, zoneFor: zoneFor, zoneActiveFor: zoneActiveFor, zonePromptFor: zonePromptFor,
+    SCENES: SCENES, SCENE_BY_ID: SCENE_BY_ID, sceneUnlocked: sceneUnlocked, sceneResolved: sceneResolved, selectScene: selectScene,
+    DAILY_REWARDS: DAILY_REWARDS, dailyRewardForDay: dailyRewardForDay, dailyNextReward: dailyNextReward, dailyClaimable: dailyClaimable, claimDailyStreak: claimDailyStreak,
     empty: EMPTY, label: label, LOCALES: LOCALES
   });
 });

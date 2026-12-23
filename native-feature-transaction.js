@@ -99,7 +99,7 @@
    const after=boundedBanks(Object.fromEntries(KEYS.map(key=>[key,decodeBankDelta(before[key],delta[key])])));
    return {...j,before,after};
   }
-    const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']},rank:{version:7,keys:RANK_IMAGE_KEYS,evidence:['rankGrant']}});
+    const compactKinds=Object.freeze({pair:{version:1,keys:KEYS,evidence:[]},source:{version:2,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources']},build:{version:3,keys:BUILD_IMAGE_KEYS,evidence:['command','at']},rank:{version:7,keys:RANK_IMAGE_KEYS,evidence:['rankGrant']},coreSource:{version:9,keys:AUX_IMAGE_KEYS,evidence:['sourceKeys','sources','coreSource']}});
    function compactShape(kind){check(typeof kind==='string'&&Object.hasOwn(compactKinds,kind),'unsupported compact recovery kind.');return compactKinds[kind];}
    function compactBanks(image,keys){const out=fields(image,keys);let units=0;for(const k of keys){check(out[k]===null||typeof out[k]==='string','raw compact banks must be strings or null.');units+=out[k]?.length??0;}check(units<=V4_MAX_UNITS,'compact recovery image exceeds its size limit.');return out;}
     function decodeCompact(raw,parsed,state){
@@ -174,7 +174,7 @@
     function parseMarker(raw){
      check(raw.length<=MARKER_MAX_UNITS,'commit marker exceeds its size limit.');
      const m=fields(JSON.parse(raw),['version','kind','id','context','frame','after']);
-     check(m.version===6&&['pair','source','rank'].includes(m.kind)&&typeof m.id==='string'&&TX_ID.test(m.id)&&typeof m.context==='string'&&m.context.length>0&&(m.kind!=='rank'||HEX256.test(m.context))&&typeof m.frame==='string'&&HEX256.test(m.frame)&&typeof m.after==='string'&&HEX256.test(m.after)&&JSON.stringify(m)===raw,'invalid or noncanonical commit marker.');
+     check(m.version===6&&['pair','source','coreSource','rank'].includes(m.kind)&&typeof m.id==='string'&&TX_ID.test(m.id)&&typeof m.context==='string'&&m.context.length>0&&(m.kind!=='rank'||HEX256.test(m.context))&&typeof m.frame==='string'&&HEX256.test(m.frame)&&typeof m.after==='string'&&HEX256.test(m.after)&&JSON.stringify(m)===raw,'invalid or noncanonical commit marker.');
      return m;
     }
     // v8 keeps only a digest pair per key, never a second copy of a bank. The
@@ -184,7 +184,7 @@
     function compactWires(kind,id,context,before,after,evidence={},read){
      const shape=compactShape(kind),keys=shape.keys;
      compactBanks(before,keys);compactBanks(after,keys);
-     const slim=kind==='pair'||kind==='source';
+     const slim=kind==='pair'||kind==='source'||kind==='coreSource';
      // Keep paid-build v5 and the existing valid bloat-context fallback. No
      // v5 'prepared' frame is ever paired with an external commit decision.
      const v6=!slim&&kind!=='build'&&UTF8&&(kind==='rank'||JSON.stringify(context).length<MARKER_MAX_UNITS-512);
@@ -212,6 +212,7 @@
   return source;
  });}
  function auxiliary(value){const keys=sourceKeys(value.sourceKeys),sources=sourceInputs(value.sources,keys),all=[...KEYS,...AUX_KEYS],before=fields(value.before,all),after=fields(value.after,all);for(const image of [before,after])for(const key of all)check(image[key]===null||typeof image[key]==='string','raw native source banks must be strings or null.');check(before[KEYS[2]]===after[KEYS[2]],'a native source transaction cannot change settings.');for(const key of AUX_KEYS)if(!keys.includes(key))check(before[key]===after[key],'an unproduced native daily witness cannot change.');return {sourceKeys:keys,sources,keys:all,before,after};}
+ function coreSourceInput(value){const keys=sourceKeys(value.sourceKeys),sources=sourceInputs(value.sources,keys),all=AUX_IMAGE_KEYS,before=fields(value.before,all),after=fields(value.after,all);check(keys.length===1&&keys[0]===AUX_KEYS[1],'a core daily source must bind exactly the canonical Daily Tasks bank.');check(sources[0].kind==='daily-task','a core daily source must carry Daily Tasks observations.');for(const image of [before,after])for(const key of all)check(image[key]===null||typeof image[key]==='string','raw native core source banks must be strings or null.');check(before[KEYS[2]]===after[KEYS[2]],'a native core source transaction cannot change settings.');check(before[AUX_KEYS[0]]===after[AUX_KEYS[0]],'a native core source transaction cannot change Daily Streak.');const cs=fields(value.coreSource,['kind','id','at'],'core source identity');check(['balatro','survey','emerald-poker','emerald-strict-poker'].includes(cs.kind),'unsupported core source kind.');check(typeof cs.id==='string'&&cs.id.length>0&&cs.id.length<=256&&!/[\u0000-\u001f]/.test(cs.id),'invalid core source identity.');check(Number.isSafeInteger(cs.at)&&cs.at>=0&&cs.at<=8640000000000000&&cs.at===sources[0].at,'invalid core source time.');return {sourceKeys:keys,sources,coreSource:cs,keys:all,before,after};}
  function create(options){
   const {storage,assertOwner,assertContext,validateBank,token,onPause}=options;
   check(storage&&typeof storage.getItem==='function'&&typeof storage.setItem==='function'&&typeof storage.removeItem==='function','native Storage required.');
@@ -299,6 +300,24 @@
     return Object.freeze({committed:true,id});
    }catch(error){return failure(error,attempted);}
   }
+   function coreSourceValidate(a,context){
+    check(typeof options.validateCoreSourceTransition==='function','this reader cannot validate a coreSource journal. Keep it for a matching main-game recovery.');
+    for(const image of [a.before,a.after]){for(const key of a.keys)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);}
+    options.validateCoreSourceTransition({context,sourceKeys:a.sourceKeys,sources:a.sources,coreSource:a.coreSource,before:a.before,after:a.after});
+   }
+   function commitCoreSource(request){
+    let attempted=false;
+    try{
+     const input=fields(request,['context','before','after','sourceKeys','sources','coreSource']),a=coreSourceInput(input),context=input.context;
+     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');coreSourceValidate(a,context);const current={...a.before};auxExact(a,current,null,context,'commit');
+     const id=token();check(typeof id==='string'&&TX_ID.test(id),'invalid transaction identity.');
+     const wires=compactWires('coreSource',id,context,a.before,a.after,{sourceKeys:a.sourceKeys,sources:a.sources,coreSource:a.coreSource},readable),{prepared}=wires;
+     auxExact(a,current,null,context,'commit');attempted=true;storage.setItem(JOURNAL_KEY,prepared);auxExact(a,current,prepared,context,'commit');
+     for(const key of a.keys){auxExact(a,current,prepared,context,'commit');if(a.after[key]!==current[key]){a.after[key]===null?storage.removeItem(key):storage.setItem(key,a.after[key]);current[key]=a.after[key];auxExact(a,current,prepared,context,'commit');}}
+     auxExact(a,a.after,prepared,context,'commit');publishCommit((raw,marker)=>auxExact(a,a.after,raw,context,'commit',marker),wires);
+     return Object.freeze({committed:true,id});
+    }catch(error){return failure(error,attempted);}
+   }
    function recoverAux(raw,parsed,markAttempt,marker=null){
    const j=fields(parsed,['version','id','state','context','before','after','sourceKeys','sources']);
    check(j.version===2&&typeof j.id==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(j.id)&&['prepared','committed'].includes(j.state),'unsupported source recovery journal.');check(typeof j.context==='string'&&j.context.length>0,'missing source recovery slot binding.');
@@ -369,7 +388,7 @@
      check(markerContext(m.kind,context)===m.context,'orphan marker does not bind this exact selected-slot context.');
      const image=compactBanks(Object.fromEntries(keys.map(k=>[k,readable(k)])),keys);
      check(afterDigest(m.kind,m.id,context,m.frame,image)===m.after,'orphan marker does not bind the exact current banks; no banks were changed.');
-     for(const key of keys){if(key===RANK_KEY){check(typeof options.validateRankBank==='function','a matching Rank Unlock Coin reader is required.');options.validateRankBank(image[key]);}else validateBank(key,image[key]);}if(typeof options.validateImage==='function')options.validateImage(image);
+     for(const key of keys){if(key===RANK_KEY){check(typeof options.validateRankBank==='function','a matching Rank Unlock Coin reader is required.');options.validateRankBank(image[key]);}else validateBank(key,image[key]);}if(typeof options.validateImage==='function')options.validateImage(image);if(m.kind==='coreSource'){check(typeof options.validateCoreSourceImage==='function','this reader cannot validate a coreSource journal. Keep it for a matching main-game recovery.');options.validateCoreSourceImage(image);}
      function fence(value){for(let pass=0;pass<2;pass++){guard(context);journalMatches(null,value);for(const key of keys)check(readable(key)===image[key],'orphan marker banks changed.');guard(context);journalMatches(null,value);}}
     fence(marker);attempt();storage.removeItem(MARKER_KEY);fence(null);
     return Object.freeze({recovered:true,direction:'marker-only',id:m.id});
@@ -410,6 +429,16 @@
     for(const key of keys){validateBank(key,plan.after[key]);if(plan.canRollback)validateBank(key,plan.before[key]);}
     const direction=recoveryDirection(plan,keys),target=direction==='forward'?plan.after:plan.before;
     if(typeof options.validateImage==='function')options.validateImage(target);
+    if(wire.kind==='coreSource'){
+     const evidence=plan.evidence||plan,allBefore=keys.every(key=>plan.phases[key]==='before');
+     if(plan.canRollback||allBefore){
+      check(typeof options.validateCoreSourceTransition==='function','this reader cannot validate a coreSource journal. Keep it for a matching main-game recovery.');
+      options.validateCoreSourceTransition({context:plan.context,sourceKeys:evidence.sourceKeys,sources:evidence.sources,coreSource:evidence.coreSource,before:plan.before,after:plan.after});
+     }else{
+      check(typeof options.validateCoreSourceTarget==='function','this reader cannot validate a coreSource journal. Keep it for a matching main-game recovery.');
+      options.validateCoreSourceTarget({context:plan.context,sourceKeys:evidence.sourceKeys,sources:evidence.sources,coreSource:evidence.coreSource,after:plan.after});
+     }
+    }
     const needed=keys.filter(key=>readable(key)!==target[key]);
     // removeItem never needs headroom, and on a full origin even a
     // size-neutral setItem is refused: free the frame BEFORE the first write.
@@ -434,6 +463,19 @@
     return Object.freeze({recovered:true,direction,writes,freed:writes>0,id:wire.id});
    }
    function recover(){const result=runRecover();lastRecovery=result;return result;}
+   function discardInvalidCoreSourceJournal(){
+    if(paused)return null;
+    let raw,marker;try{raw=readable(JOURNAL_KEY);marker=readable(MARKER_KEY);}catch(_){return null;}
+    if(raw===null&&marker===null)return null;
+    let wire=null,parsedMarker=null;try{if(raw!==null)wire=JSON.parse(raw);}catch(_){wire=null;}try{if(marker!==null)parsedMarker=parseMarker(marker);}catch(_){try{parsedMarker=marker===null?null:JSON.parse(marker);}catch(_){parsedMarker=null;}}
+    const looksCore=(raw!==null&&(wire?.kind==='coreSource'||/"kind"\s*:\s*"coreSource"/.test(raw)||/"coreSource"\s*:/.test(raw)))||parsedMarker?.kind==='coreSource'||(marker!==null&&/"kind"\s*:\s*"coreSource"/.test(marker));
+    if(!looksCore)return null;
+    let context=null;try{const c=typeof wire?.context==='string'?wire.context:typeof parsedMarker?.context==='string'?parsedMarker.context:null;context=c;}catch(_){}
+    try{assertOwner();if(context!==null)assertContext(context);}catch(_){return null;}
+    const image={};try{for(const key of AUX_IMAGE_KEYS)image[key]=readable(key);for(const key of AUX_IMAGE_KEYS)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);if(typeof options.validateCoreSourceImage==='function')options.validateCoreSourceImage(image);else return null;}catch(_){return null;}
+    storage.removeItem(JOURNAL_KEY);if(marker!==null)storage.removeItem(MARKER_KEY);
+    return Object.freeze({recovered:true,direction:'discarded',writes:0,freed:false,id:typeof wire?.id==='string'?wire.id:typeof parsedMarker?.id==='string'?parsedMarker.id:null,warning:'The rejected core daily source recovery frame was discarded; the readable whole save was kept unchanged.'});
+   }
    function runRecover(){
    let attempted=false;
    try{
@@ -441,7 +483,7 @@
      const raw=readable(JOURNAL_KEY),marker=readable(MARKER_KEY);if(raw===null)return marker===null?Object.freeze({recovered:false}):recoverOrphan(marker,()=>{attempted=true;});
       const wire=JSON.parse(raw),v6=wire?.version===6,slim=wire?.version===8;
       check(marker===null||v6||slim,'a commit marker cannot belong to this version of recovery frame.');
-      if(slim){check(wire.kind==='pair'||wire.kind==='source','unsupported slim recovery frame.');return recoverPlan(raw,wire,marker,decodeSlim(raw,wire,marker===null?'prepared':'committed',readable));}
+      if(slim){check(wire.kind==='pair'||wire.kind==='source'||wire.kind==='coreSource','unsupported slim recovery frame.');return recoverPlan(raw,wire,marker,decodeSlim(raw,wire,marker===null?'prepared':'committed',readable));}
       const parsed=wire?.version===5||v6?decodeCompact(raw,wire,marker===null?'prepared':'committed'):wire;
        if((wire?.version===5||v6)&&(wire.kind==='pair'||wire.kind==='source'))return recoverPlan(raw,wire,marker,planFromCompact(parsed,wire.kind));
        if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&m.context===markerContext(m.kind,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
@@ -461,9 +503,12 @@
      exact(target,raw,j.context,marker);attempted=true;
      clearCommitted((next,m)=>exact(target,next,j.context,m),marker);
     return Object.freeze({recovered:true,direction:j.state==='committed'?'forward':'rollback',id:j.id});
-   }catch(error){return failure(error,attempted,true);}
+   }catch(error){
+    if(!(error&&error.storageFull===true)){const discarded=discardInvalidCoreSourceJournal();if(discarded)return discarded;}
+    return failure(error,attempted,true);
+   }
   }
-    return Object.freeze({commit,commitCompact,commitAux,commitBuild,commitRank,recover,status:()=>Object.freeze({writable:!paused,paused,reason,recovery:lastRecovery})});
+    return Object.freeze({commit,commitCompact,commitAux,commitCoreSource,commitBuild,commitRank,recover,status:()=>Object.freeze({writable:!paused,paused,reason,recovery:lastRecovery})});
  }
    return Object.freeze({JOURNAL_KEY,MARKER_KEY,KEYS,AUX_KEYS,BUILD_KEYS,RANK_KEY,digest,parseSources:(keys,inputs)=>{const selected=sourceKeys(keys);return {sourceKeys:selected,sources:sourceInputs(inputs,selected)};},create});
 });

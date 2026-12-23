@@ -140,6 +140,15 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
    assertCurrent();if(!response?.committed||!response.result?.ok||!published)throw tagged('source-publication','The complete task save could not be confirmed. Reload before retrying.');publish();
    if(response.result.awardedHalf)try{api.notify?.('Daily Tasks complete · +'+number(response.result.awardedHalf/2)+' Medals automatically banked.')}catch(error){/* The whole source receipt is already confirmed. */}return response.result;
   }
+  function sameTaskObservation(a,b){if(!a||!b||a.runId!==b.runId||a.at!==b.at)return false;const same=part=>!!part&&!!b[part]&&Object.keys(part).length===Object.keys(b[part]).length&&Object.keys(part).every(key=>part[key]===b[part][key]);return same(a.before)&&same(a.after);}
+  function acceptCommitted(result){
+   if(!result||result.committed!==true||result.dailyTask?.ok!==true||!result.dailyTask.state||!Array.isArray(result.sources)||!Array.isArray(result.sources[0]?.observations))return false;
+   const batch=result.sources[0].observations;queue=queue.filter(item=>!batch.some(observation=>sameTaskObservation(item,observation)));
+   warning=result.dailyTask.expired?'Old pending Daily Tasks actions expired after 90 calendar days and were discarded without rewards. All banked Medals are safe; new actions still count.':'';
+   errorCode='';accept(result.dailyTask.state,{coupled:true});lastDay=info()?.day??null;publish();
+   if(result.dailyTask.awardedHalf)try{api.notify?.('Daily Tasks complete · +'+number(result.dailyTask.awardedHalf/2)+' Medals automatically banked.')}catch(error){/* The whole source receipt is already confirmed. */}
+   return true;
+  }
   function retry(){
    if(pending)return inflight;if(!queue.length)return Promise.resolve({ok:true,code:'idle',state:copy(committed),newlyCompleted:[],awardedHalf:0});
    const coupled=['commitSource','captureSource'].some(key=>typeof api[key]==='function');let owner;
@@ -170,7 +179,7 @@ function _auxTaskLabel(task,attribute=false){const key=task.id==='hand-score'?'a
   function heartbeat(){if(!document.hidden&&model&&dayAt(clock())!==lastDay)refresh()}
   document.addEventListener('click',onClick,{capture:true});root.addEventListener('storage',onStorage);root.addEventListener('focus',onVisible);document.addEventListener('visibilitychange',onVisible);
   const timer=root.setInterval(heartbeat,1000);refresh();recover();
-  return {capture,stage,assertStage,prepareStage,publishStage,enqueue,prepare,recover,ensureCapacity,retry,refresh,info,status,viewBusy:()=>pending||queue.length>0||blocked()||!committed,render,reset,getState:()=>copy(committed),heartbeat,destroy:()=>{epoch++;root.clearInterval(timer);document.removeEventListener('click',onClick,{capture:true});root.removeEventListener('storage',onStorage);root.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}};
+  return {capture,stage,assertStage,prepareStage,publishStage,enqueue,prepare,recover,ensureCapacity,acceptCommitted,retry,refresh,info,status,viewBusy:()=>pending||queue.length>0||blocked()||!committed,render,reset,getState:()=>copy(committed),heartbeat,destroy:()=>{epoch++;root.clearInterval(timer);document.removeEventListener('click',onClick,{capture:true});root.removeEventListener('storage',onStorage);root.removeEventListener('focus',onVisible);document.removeEventListener('visibilitychange',onVisible)}};
  }
  root.BODailyTasksUI={STORAGE_KEY,MAX_PENDING,mount,createController:mount};
 })(window);

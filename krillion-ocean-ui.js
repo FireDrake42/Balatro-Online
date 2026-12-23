@@ -439,6 +439,72 @@
         reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gelé !'
       }
     };
+    Object.assign(T['en-US'], {
+      skillsBtn: 'Skill Tree', skillsTitle: 'Krill Skill Tree', skillsClose: 'Close skill tree',
+      skillsAvailable: '{n} KP available', skillsSpent: '{n} KP spent', skillsRespec: 'Respec · refund {n} KP',
+      skillsRespecDone: 'Skills reset · {n} KP refunded', skillsBought: '{name} · level {n}',
+      skillsLocked: 'Locked', skillsAvailableState: 'Available', skillsOwned: 'Owned', skillsMax: 'Max',
+      skillsCost: '{n} KP', skillsLevel: 'Lv {n}/{max}', skillsPrereq: 'Unlock the previous tier in this branch first',
+      skillsNoKp: 'Not enough KP', skillsErr: 'That skill cannot be bought yet.',
+      codexBtn: 'Pattern Codex', codexTitle: 'Pattern Codex', codexClose: 'Close codex',
+      codexFeatured: 'Featured today: {name}', codexTell: 'Tell', codexBonus: 'Featured pattern: +15% depth and +1 KP.',
+      codexLocked: 'Reach 1,500 m to activate pattern bonuses.', codexZones: 'Depth zones', codexZoneLocked: 'Locked until {n} m',
+      codexHazard: 'Hazard', codexReward: 'Reward', codexPrompt: 'Zone prompt', codexNone: 'None',
+      scenesBtn: 'Scenes', scenesTitle: 'Dive Scenes', scenesClose: 'Close scenes', scenesAuto: 'Auto · zone scene',
+      scenesUse: 'Use', scenesSelected: 'Selected', scenesLockedDepth: 'Unlocks at {n} m', scenesLockedSkill: 'Unlocks from the skill tree',
+      dailyTitle: 'Daily Streak', dailyCount: 'Day {n} · best {b}', dailyNext: 'Next reward in {n} day(s)',
+      dailyClaim: 'Claim +{kp} KP · +{gems} gems · +{bucks} bucks', dailyClaimed: 'Reward claimed', dailyNone: 'No reward ready yet',
+      dailyClaimOk: 'Daily reward: +{kp} KP · +{gems} gems · +{bucks} Krillibucks', dailyClaimWait: 'Finish today’s dive to claim.',
+      dailyClaimErr: 'That reward cannot be claimed yet.',
+      comboBroken: 'Combo broken!', perfectDive: 'Perfect dive!', zoneNow: 'Zone: {name}', hazardNow: 'Hazard: {name}',
+      patternNow: 'Pattern: {name}', patternFeaturedNow: 'Featured pattern: {name}',
+      zonePromptBonus: 'Zone prompt! +1 KP and +5% depth', patternBonusHit: 'Pattern bonus! +15% depth and +1 KP',
+      sceneLabel: 'Scene: {name}', dailyStreakShort: 'Daily streak {n}', zoneRewardLine: 'Reward: {desc}', zoneLockedLine: 'Locked'
+    });
+    Object.assign(T.es, {
+      skillsBtn: 'Árbol de habilidades', skillsTitle: 'Árbol de habilidades Krill', skillsClose: 'Cerrar árbol de habilidades',
+      skillsAvailable: '{n} KP disponibles', skillsSpent: '{n} KP gastados', skillsRespec: 'Reiniciar · devolver {n} KP',
+      skillsRespecDone: 'Habilidades reiniciadas · {n} KP devueltos', skillsBought: '{name} · nivel {n}',
+      skillsLocked: 'Bloqueada', skillsAvailableState: 'Disponible', skillsOwned: 'Comprada', skillsMax: 'Máximo',
+      skillsCost: '{n} KP', skillsLevel: 'Nv {n}/{max}', skillsPrereq: 'Desbloquea antes el nivel anterior de esta rama',
+      skillsNoKp: 'No hay KP suficientes', skillsErr: 'Esa habilidad aún no se puede comprar.',
+      codexBtn: 'Códice de patrones', codexTitle: 'Códice de patrones', codexClose: 'Cerrar códice',
+      codexFeatured: 'Destacado hoy: {name}', codexTell: 'Señal', codexBonus: 'Patrón destacado: +15 % de profundidad y +1 KP.',
+      codexLocked: 'Llega a 1500 m para activar los bonos de patrón.', codexZones: 'Zonas de profundidad', codexZoneLocked: 'Bloqueada hasta {n} m',
+      codexHazard: 'Peligro', codexReward: 'Recompensa', codexPrompt: 'Pregunta de zona', codexNone: 'Ninguno',
+      scenesBtn: 'Escenas', scenesTitle: 'Escenas de inmersión', scenesClose: 'Cerrar escenas', scenesAuto: 'Automática · escena de zona',
+      scenesUse: 'Usar', scenesSelected: 'Seleccionada', scenesLockedDepth: 'Se desbloquea a {n} m', scenesLockedSkill: 'Se desbloquea en el árbol de habilidades',
+      dailyTitle: 'Racha diaria', dailyCount: 'Día {n} · mejor {b}', dailyNext: 'Próxima recompensa en {n} día(s)',
+      dailyClaim: 'Reclamar +{kp} KP · +{gems} gemas · +{bucks} Krillibucks', dailyClaimed: 'Recompensa reclamada', dailyNone: 'Aún no hay recompensa',
+      dailyClaimOk: 'Recompensa diaria: +{kp} KP · +{gems} gemas · +{bucks} Krillibucks', dailyClaimWait: 'Termina la inmersión de hoy para reclamar.',
+      dailyClaimErr: 'Esa recompensa aún no se puede reclamar.',
+      comboBroken: '¡Combo roto!', perfectDive: '¡Inmersión perfecta!', zoneNow: 'Zona: {name}', hazardNow: 'Peligro: {name}',
+      patternNow: 'Patrón: {name}', patternFeaturedNow: 'Patrón destacado: {name}',
+      zonePromptBonus: '¡Pregunta de zona! +1 KP y +5 % de profundidad', patternBonusHit: '¡Bono de patrón! +15 % de profundidad y +1 KP',
+      sceneLabel: 'Escena: {name}', dailyStreakShort: 'Racha diaria {n}', zoneRewardLine: 'Recompensa: {desc}', zoneLockedLine: 'Bloqueada'
+    });
+    Object.assign(T.fr, {
+      skillsBtn: 'Arbre de compétences', skillsTitle: 'Arbre de compétences Krill', skillsClose: 'Fermer l’arbre de compétences',
+      skillsAvailable: '{n} KP disponibles', skillsSpent: '{n} KP dépensés', skillsRespec: 'Réinitialiser · rembourser {n} KP',
+      skillsRespecDone: 'Compétences réinitialisées · {n} KP remboursés', skillsBought: '{name} · niveau {n}',
+      skillsLocked: 'Verrouillée', skillsAvailableState: 'Disponible', skillsOwned: 'Achetée', skillsMax: 'Maximum',
+      skillsCost: '{n} KP', skillsLevel: 'Nv {n}/{max}', skillsPrereq: 'Débloque d’abord le niveau précédent de cette branche',
+      skillsNoKp: 'Pas assez de KP', skillsErr: 'Cette compétence ne peut pas encore être achetée.',
+      codexBtn: 'Codex des motifs', codexTitle: 'Codex des motifs', codexClose: 'Fermer le codex',
+      codexFeatured: 'À la une aujourd’hui : {name}', codexTell: 'Indice', codexBonus: 'Motif à la une : +15 % de profondeur et +1 KP.',
+      codexLocked: 'Atteins 1500 m pour activer les bonus de motif.', codexZones: 'Zones de profondeur', codexZoneLocked: 'Verrouillée jusqu’à {n} m',
+      codexHazard: 'Danger', codexReward: 'Récompense', codexPrompt: 'Question de zone', codexNone: 'Aucun',
+      scenesBtn: 'Scènes', scenesTitle: 'Scènes de plongée', scenesClose: 'Fermer les scènes', scenesAuto: 'Auto · scène de zone',
+      scenesUse: 'Utiliser', scenesSelected: 'Sélectionnée', scenesLockedDepth: 'Se débloque à {n} m', scenesLockedSkill: 'Se débloque dans l’arbre de compétences',
+      dailyTitle: 'Série quotidienne', dailyCount: 'Jour {n} · record {b}', dailyNext: 'Prochaine récompense dans {n} jour(s)',
+      dailyClaim: 'Réclamer +{kp} KP · +{gems} gemmes · +{bucks} Krillibucks', dailyClaimed: 'Récompense réclamée', dailyNone: 'Aucune récompense prête',
+      dailyClaimOk: 'Récompense quotidienne : +{kp} KP · +{gems} gemmes · +{bucks} Krillibucks', dailyClaimWait: 'Termine la plongée du jour pour réclamer.',
+      dailyClaimErr: 'Cette récompense ne peut pas encore être réclamée.',
+      comboBroken: 'Combo brisé !', perfectDive: 'Plongée parfaite !', zoneNow: 'Zone : {name}', hazardNow: 'Danger : {name}',
+      patternNow: 'Motif : {name}', patternFeaturedNow: 'Motif à la une : {name}',
+      zonePromptBonus: 'Question de zone ! +1 KP et +5 % de profondeur', patternBonusHit: 'Bonus de motif ! +15 % de profondeur et +1 KP',
+      sceneLabel: 'Scène : {name}', dailyStreakShort: 'Série quotidienne {n}', zoneRewardLine: 'Récompense : {desc}', zoneLockedLine: 'Verrouillée'
+    });
     const lang = () => {
       const app = root.BOApp;
       const raw = (app && app.language && app.language.current && app.language.current()) || 'en-US';
@@ -578,6 +644,8 @@
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
+    let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillMsg = '';
+    let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '';
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
     let timer = null, ticker = null, freezeTimer = null, freezeFlashTimer = null, sinkTimer = null, sinkAnimTimer = null, countdownTimer = null, clockCountdown = 0, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
@@ -586,6 +654,7 @@
     let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
     let divePrompts = [], diveAnswered = {};
     let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [], freeze: null, frost: null, flakes: null }, clockTick = 0, clockFreezeCount = 0, clockPromptPos = 0, clockFreezeUntil = 0;
+    let comboBreakTimer = null, lastCombo = 0;
     let accepted = new Set(), runAnswers = [], runDepth = 0, freeDepth = 0, freeCount = 0;
     let sink = null, drawerOpen = false;
     let hudShown = HUD_ABOVE_DIVE;
@@ -2699,6 +2768,24 @@
       collectionEl.setAttribute('aria-label', t('collectionTitle'));
       collectionEl.hidden = true;
       panel.appendChild(collectionEl);
+      skillsEl = el('div', 'ko-collection ko-skills');
+      skillsEl.dataset.ko = 'skills-page';
+      skillsEl.setAttribute('role', 'dialog');
+      skillsEl.setAttribute('aria-label', t('skillsTitle'));
+      skillsEl.hidden = true;
+      panel.appendChild(skillsEl);
+      codexEl = el('div', 'ko-collection ko-codex');
+      codexEl.dataset.ko = 'codex-page';
+      codexEl.setAttribute('role', 'dialog');
+      codexEl.setAttribute('aria-label', t('codexTitle'));
+      codexEl.hidden = true;
+      panel.appendChild(codexEl);
+      scenesEl = el('div', 'ko-collection ko-scenes');
+      scenesEl.dataset.ko = 'scenes-page';
+      scenesEl.setAttribute('role', 'dialog');
+      scenesEl.setAttribute('aria-label', t('scenesTitle'));
+      scenesEl.hidden = true;
+      panel.appendChild(scenesEl);
       overlay.appendChild(panel);
     }
 
@@ -4036,6 +4123,53 @@
         sline.dataset.mult = multText;
         wrap.appendChild(sline);
       }
+      const daily = st.daily || { count: 0, best: 0, lastDay: '', claimed: [], nextRewardIn: 0, nextReward: { day: 1, kp: 1, gems: 0, bucks: 0 }, claimable: null };
+      const dailyBox = el('div', 'ko-daily-box');
+      dailyBox.dataset.ko = 'daily-streak';
+      dailyBox.dataset.count = String(Number(daily.count) || 0);
+      const dhead = el('div', 'ko-daily-head');
+      dhead.appendChild(el('b', 'ko-daily-title', t('dailyTitle')));
+      dhead.appendChild(el('span', 'ko-daily-count', tf('dailyCount', { n: num(Number(daily.count) || 0), b: num(Number(daily.best) || 0) })));
+      dailyBox.appendChild(dhead);
+      const bar = el('div', 'ko-daily-bar');
+      const fill = el('i', 'ko-daily-fill');
+      const nextIn = Math.max(0, Number(daily.nextRewardIn) || 0);
+      const totalDays = Math.max(1, (Number(daily.count) || 0) + nextIn);
+      fill.style.width = Math.max(0, Math.min(100, Math.round(((Number(daily.count) || 0) / totalDays) * 100))) + '%';
+      bar.appendChild(fill);
+      dailyBox.appendChild(bar);
+      dailyBox.appendChild(el('span', 'ko-daily-next', tf('dailyNext', { n: num(nextIn) })));
+      if (daily.claimable) {
+        const claimBtn = button(tf('dailyClaim', { kp: num(daily.claimable.kp), gems: num(daily.claimable.gems), bucks: num(daily.claimable.bucks) }), 'daily-claim', 'ko-btn ko-daily-claim', () => {
+          const h = host();
+          if (!h || typeof h.claimDailyStreak !== 'function') { dailyMsg = t('dailyClaimErr'); paint(); return; }
+          const r = h.claimDailyStreak();
+          if (r && r.ok === true && r.reward) dailyMsg = tf('dailyClaimOk', { kp: num(r.reward.kp), gems: num(r.reward.gems), bucks: num(r.reward.bucks) });
+          else dailyMsg = (r && r.reason === 'finish a dive today to claim') ? t('dailyClaimWait') : t('dailyClaimErr');
+          paint();
+        });
+        claimBtn.dataset.ko = 'daily-claim';
+        dailyBox.appendChild(claimBtn);
+      }
+      if (dailyMsg) {
+        const dm = el('p', 'ko-soft ko-daily-msg', dailyMsg);
+        dm.dataset.ko = 'daily-msg';
+        dailyBox.appendChild(dm);
+      }
+      wrap.appendChild(dailyBox);
+      const zoneNow = st.zone;
+      if (zoneNow) {
+        const zl = el('div', 'ko-zone-line');
+        zl.dataset.ko = 'zone-line';
+        zl.dataset.zone = zoneNow.id || 'sunlit';
+        zl.appendChild(el('span', 'ko-zone-chip', tf('zoneNow', { name: locName(zoneNow) })));
+        if (zoneNow.hazard) zl.appendChild(el('span', 'ko-hazard-chip', tf('hazardNow', { name: locName(zoneNow.hazard) })));
+        const pat = (KO.PATTERN_BY_ID || {})[st.patternOfDay];
+        if (pat) zl.appendChild(el('span', 'ko-pattern-chip', tf(st.patternBonusActive ? 'patternFeaturedNow' : 'patternNow', { name: locName(pat) })));
+        const sc = (KO.SCENE_BY_ID || {})[st.scene];
+        if (sc) zl.appendChild(el('span', 'ko-scene-chip', tf('sceneLabel', { name: locName(sc) })));
+        wrap.appendChild(zl);
+      }
       const stats = el('div', 'ko-stats');
       const stat = (label, value) => {
         const d = el('div', 'ko-stat');
@@ -4093,6 +4227,9 @@
         row.appendChild(button(t('beginDescent'), 'begin-descent', 'ko-primary ko-begin', () => startDay()));
       }
       row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
+      row.appendChild(button(t('skillsBtn'), 'open-skills', '', () => { skillsOpen = true; skillMsg = ''; paint(); }));
+      row.appendChild(button(t('codexBtn'), 'open-codex', '', () => { codexOpen = true; paint(); }));
+      row.appendChild(button(t('scenesBtn'), 'open-scenes', '', () => { scenesOpen = true; sceneMsg = ''; paint(); }));
       wrap.appendChild(row);
       return wrap;
     }
@@ -4396,6 +4533,28 @@
         const ptsEl = el('div', 'ko-verdict-pts', tf('sinkPts', { n: num(pts) }));
         ptsEl.dataset.ko = 'verdict-pts';
         wrap.appendChild(ptsEl);
+        if (Number(v.comboMult) > 1 || Number(v.combo) >= 2) {
+          const cm = el('div', 'ko-verdict-combo', 'COMBO ×' + num(Number(v.comboMult) || 1));
+          cm.dataset.ko = 'verdict-combo';
+          cm.dataset.combo = String(Number(v.combo) || 0);
+          cm.dataset.mult = String(Number(v.comboMult) || 1);
+          wrap.appendChild(cm);
+        }
+        if (v.perfect === true) {
+          const pf = el('div', 'ko-verdict-perfect-badge', t('perfectDive'));
+          pf.dataset.ko = 'verdict-perfect-badge';
+          wrap.appendChild(pf);
+        }
+        if (v.pattern && v.pattern.bonus === true) {
+          const pb = el('div', 'ko-verdict-pattern', t('patternBonusHit'));
+          pb.dataset.ko = 'verdict-pattern';
+          wrap.appendChild(pb);
+        }
+        if (v.zone && v.zone.promptBonus === true) {
+          const zb = el('div', 'ko-verdict-zonebonus', t('zonePromptBonus'));
+          zb.dataset.ko = 'verdict-zonebonus';
+          wrap.appendChild(zb);
+        }
         const sinkEl = el('div', 'ko-verdict-sink');
         sinkEl.dataset.ko = 'verdict-sink';
         const coin = el('span', 'ko-buck-icon', '✦');
@@ -4523,6 +4682,17 @@
         wrap.appendChild(bn);
       }
       if (c.crit || runAnswers.some((a) => a.crit)) wrap.appendChild(el('p', 'ko-crit-note', t('crit') + ' · ' + t('critNote')));
+      const bestCombo = runAnswers.reduce((m, a) => Math.max(m, Number(a.combo) || 0), 0);
+      if (bestCombo >= 2) {
+        const ce = el('p', 'ko-combo-note', 'COMBO ×' + num(Math.min(1.5, 1 + 0.1 * (bestCombo - 1))) + ' · ' + num(bestCombo));
+        ce.dataset.ko = 'end-combo';
+        wrap.appendChild(ce);
+      }
+      if (Number(st.daily && st.daily.count) > 0) {
+        const de = el('p', 'ko-daily-end', t('dailyTitle') + ': ' + num(st.daily.count));
+        de.dataset.ko = 'end-daily';
+        wrap.appendChild(de);
+      }
       const endNotes = [];
       for (const ans of runAnswers) {
         if (Number(ans.speedBucks) > 0) endNotes.push(tf('speedFast', { n: fmtBucks(ans.speedBucks) }));
@@ -5752,6 +5922,20 @@
       lastEvent = null; clearAchievementToast();
       nextFreePrompt();
     }
+    function playComboBreak() {
+      if (!overlay) return;
+      const box = centerEl || overlay;
+      box.classList.remove('ko-combo-break');
+      void box.offsetWidth;
+      box.classList.add('ko-combo-break');
+      showToast(t('comboBroken'));
+      if (comboBreakTimer !== null) clearTimeout(comboBreakTimer);
+      comboBreakTimer = setTimeout(() => {
+        comboBreakTimer = null;
+        if (centerEl) centerEl.classList.remove('ko-combo-break');
+        if (overlay) overlay.classList.remove('ko-combo-break');
+      }, 650);
+    }
     function recordAnswer(r, text, timedOut) {
       const prompt = current;
       const ans = {
@@ -5766,7 +5950,10 @@
         upDown: r.upDown === true, upDownDepth: Number(r.upDownDepth) || 0, upDownXp: Number(r.upDownXp) || 0,
         zap: r.zap === true, zapXp: Number(r.zapXp) || 0, zapKp: Number(r.zapKp) || 0,
         setId: r.setId || null, reefPassed: Number(r.reefPassed) || 0, reefBonusPct: Number(r.reefBonusPct) || 0,
-        abyssCutMs: Number(r.abyssCutMs) || 0, lavaCutMs: Number(r.lavaCutMs) || 0
+        abyssCutMs: Number(r.abyssCutMs) || 0, lavaCutMs: Number(r.lavaCutMs) || 0,
+        combo: Number(r.combo) || 0, comboMult: Number(r.comboMult) || 1, comboBroken: r.comboBroken === true,
+        perfect: r.perfect === true, pattern: r.pattern || null, zone: r.zone || null,
+        dailyStreak: Number(r.dailyStreak) || 0, dailyNextIn: Number(r.dailyNextIn) || 0, scene: r.scene || null
       };
       runAnswers.push(ans);
       if (ans.depth > runDepth) runDepth = ans.depth;
@@ -5827,7 +6014,8 @@
       if (!free && r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
       if (!free && Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       const ans = recordAnswer(r, text, false);
-      playDiveCue('answer', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.comboBroken === true) playComboBreak();
+      playDiveCue('answer', { ratio: Math.min(1, depthRatio(ans.depth > 0 ? ans.depth : currentDepth) + (Number(r.comboMult) > 1 ? 0.04 : 0)) });
       if (!free && r.crit === true) playDiveCue(r.superCrit === true ? 'supercrit' : 'crit', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (!free && r.pearly === true) playDiveCue('pearly', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (!free && r.oceanic === true) { playDiveCue('oceanic', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) }); }
@@ -5876,6 +6064,7 @@
         if (Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       }
       const ans = recordAnswer(r, '', true);
+      if (!free && r.comboBroken === true) playComboBreak();
       playDiveCue('answer', { ratio: depthRatio(currentDepth) });
       if (free) freeCount += 1;
       verdict = { timedOut: true, promptText: promptText, result: r, finished: !!(r && r.finished), airDrop: free ? 1 : 0 };
@@ -5955,7 +6144,9 @@
           depth: Number(r.depth) || 0, pts: Math.round((Number(r.depth) || 0) / 10),
           interest: Number(r.interest) || 0, cashInterest: Number(r.cashInterest) || 0,
           treasureBucks: Number(r.treasureBucks) || 0, treasures: Array.isArray(r.treasures) ? r.treasures.slice() : [],
-          perfectBucks: Number(r.perfectBucks) || 0, finished: r.finished === true, promptText: s.promptText || ''
+          perfectBucks: Number(r.perfectBucks) || 0, finished: r.finished === true, promptText: s.promptText || '',
+          combo: Number(r.combo) || 0, comboMult: Number(r.comboMult) || 1, perfect: r.perfect === true,
+          pattern: r.pattern || null, zone: r.zone || null
         };
         mode = 'verdict'; current = null; clockStarted = false;
         paint();
@@ -6075,6 +6266,188 @@
       art.className = 'ko-event-art ko-event-art-' + ev.type;
       art.setAttribute('aria-label', tf('eventArt', { name: locName(info) || ev.type }));
     }
+    function actSkill(nodeId) {
+      const h = host();
+      if (!h || typeof h.buySkill !== 'function') { skillMsg = t('skillsErr'); paint(); return; }
+      const r = h.buySkill(nodeId);
+      if (r && r.ok === true) {
+        const node = KO.SKILL_NODE_BY_ID && KO.SKILL_NODE_BY_ID[nodeId];
+        skillMsg = tf('skillsBought', { name: locName(node), n: r.level });
+      } else skillMsg = (r && r.reason === 'not enough KP') ? t('skillsNoKp') : t('skillsErr');
+      paint();
+    }
+    function renderSkills(st) {
+      if (!skillsEl) return;
+      if (!skillsOpen) { skillsEl.hidden = true; skillsEl.textContent = ''; return; }
+      const safe = st || {};
+      const sk = safe.skills || { levels: {}, spent: 0, available: 0 };
+      const levels = sk.levels || {};
+      const avail = Number(sk.available) || 0;
+      skillsEl.hidden = false;
+      skillsEl.textContent = '';
+      const head = el('div', 'ko-collection-head');
+      head.appendChild(el('h3', 'ko-title', t('skillsTitle')));
+      const close = button('×', 'skills-close', 'ko-icon-btn', () => { skillsOpen = false; skillMsg = ''; paint(); });
+      close.setAttribute('aria-label', t('skillsClose'));
+      head.appendChild(close);
+      skillsEl.appendChild(head);
+      const summary = el('div', 'ko-skill-summary');
+      summary.appendChild(el('span', 'ko-skill-avail', tf('skillsAvailable', { n: num(avail) })));
+      summary.appendChild(el('span', 'ko-skill-spent', tf('skillsSpent', { n: num(Number(sk.spent) || 0) })));
+      const respec = button(tf('skillsRespec', { n: num(Number(sk.spent) || 0) }), 'skills-respec', 'ko-btn ko-skill-respec', () => {
+        const h = host();
+        if (!h || typeof h.respecSkills !== 'function') { skillMsg = t('skillsErr'); paint(); return; }
+        const r = h.respecSkills();
+        skillMsg = (r && r.ok === true) ? tf('skillsRespecDone', { n: num(Number(r.refunded) || 0) }) : t('skillsErr');
+        paint();
+      });
+      respec.dataset.ko = 'skills-respec';
+      summary.appendChild(respec);
+      skillsEl.appendChild(summary);
+      if (skillMsg) {
+        const msg = el('p', 'ko-skill-msg', skillMsg);
+        msg.dataset.ko = 'skills-msg';
+        skillsEl.appendChild(msg);
+      }
+      const tabs = el('div', 'ko-entry-tabs ko-skill-tabs');
+      for (const b of (KO.SKILL_BRANCHES || [])) {
+        const tab = button(locName(b), 'skill-branch', 'ko-tab' + (skillBranch === b.id ? ' ko-tab-on' : ''), () => { skillBranch = b.id; paint(); });
+        tab.dataset.branch = b.id;
+        tab.setAttribute('aria-pressed', skillBranch === b.id ? 'true' : 'false');
+        tabs.appendChild(tab);
+      }
+      skillsEl.appendChild(tabs);
+      const body = el('div', 'ko-collection-body ko-skills-body');
+      for (let tier = 1; tier <= 6; tier += 1) {
+        const tInfo = (KO.SKILL_TIERS || [])[tier - 1] || { name: { en: 'Tier ' + tier } };
+        const th = el('div', 'ko-skill-tier-head', locName(tInfo) + ' · ' + num((KO.SKILL_TIER_COSTS || [])[tier - 1] || 0) + ' KP');
+        body.appendChild(th);
+        const grid = el('div', 'ko-skill-grid');
+        for (let col = 1; col <= 5; col += 1) {
+          const id = skillBranch + '-t' + tier + '-c' + col;
+          const node = (KO.SKILL_NODE_BY_ID || {})[id];
+          if (!node) continue;
+          const lv = Number(levels[id]) || 0;
+          const prereq = KO.skillPrereqMet(node, levels);
+          const max = lv >= node.maxLevel;
+          const cost = max ? 0 : KO.skillCost(node.id, lv + 1);
+          const state = max ? 'max' : lv > 0 ? 'owned' : (prereq && avail >= cost ? 'available' : 'locked');
+          const b = button('', 'skill-node', 'ko-skill-node ko-skill-' + state, () => actSkill(node.id));
+          b.dataset.ko = 'skill-node';
+          b.dataset.id = node.id;
+          b.dataset.branch = node.branch;
+          b.dataset.tier = String(node.tier);
+          b.dataset.col = String(node.col);
+          b.dataset.state = state;
+          b.dataset.level = String(lv);
+          b.dataset.cost = String(cost);
+          b.appendChild(el('b', 'ko-skill-name', locName(node)));
+          b.appendChild(el('span', 'ko-skill-desc', locDesc(node)));
+          b.appendChild(el('span', 'ko-skill-meta', (lv > 0 ? tf('skillsLevel', { n: lv, max: node.maxLevel }) : '') + (max ? ' · ' + t('skillsMax') : ' · ' + tf('skillsCost', { n: num(cost) }))));
+          b.appendChild(el('span', 'ko-skill-state', t(state === 'max' ? 'skillsMax' : state === 'owned' ? 'skillsOwned' : state === 'available' ? 'skillsAvailableState' : 'skillsLocked')));
+          if (state === 'locked' && !prereq) b.title = t('skillsPrereq');
+          grid.appendChild(b);
+        }
+        body.appendChild(grid);
+      }
+      skillsEl.appendChild(body);
+    }
+    function renderCodex(st) {
+      if (!codexEl) return;
+      if (!codexOpen) { codexEl.hidden = true; codexEl.textContent = ''; return; }
+      const safe = st || {};
+      codexEl.hidden = false;
+      codexEl.textContent = '';
+      const head = el('div', 'ko-collection-head');
+      head.appendChild(el('h3', 'ko-title', t('codexTitle')));
+      const close = button('×', 'codex-close', 'ko-icon-btn', () => { codexOpen = false; paint(); });
+      close.setAttribute('aria-label', t('codexClose'));
+      head.appendChild(close);
+      codexEl.appendChild(head);
+      const body = el('div', 'ko-collection-body ko-codex-body');
+      const featured = (KO.PATTERN_BY_ID || {})[safe.patternOfDay];
+      if (featured) body.appendChild(el('p', 'ko-codex-featured', tf('codexFeatured', { name: locName(featured) })));
+      body.appendChild(el('p', 'ko-soft', t('codexBonus')));
+      if (!safe.patternBonusActive) body.appendChild(el('p', 'ko-soft ko-codex-locked', t('codexLocked')));
+      for (const p of (KO.PATTERNS || [])) {
+        const row = el('div', 'ko-codex-row' + (safe.patternOfDay === p.id ? ' ko-codex-on' : ''));
+        row.dataset.ko = 'pattern-row';
+        row.dataset.id = p.id;
+        row.appendChild(el('b', 'ko-codex-name', locName(p)));
+        row.appendChild(el('span', 'ko-codex-tell', t('codexTell') + ': ' + locPack(p.tell)));
+        row.appendChild(el('span', 'ko-codex-desc', locDesc(p)));
+        body.appendChild(row);
+      }
+      body.appendChild(el('h4', 'ko-codex-h', t('codexZones')));
+      const best = Number(safe.lifetime && safe.lifetime.best) || 0;
+      for (const z of (KO.ZONES || [])) {
+        const locked = best < z.min;
+        const row = el('div', 'ko-codex-row ko-zone-row' + (locked ? ' ko-codex-locked' : '') + (safe.zone && safe.zone.id === z.id ? ' ko-codex-on' : ''));
+        row.dataset.ko = 'zone-row';
+        row.dataset.id = z.id;
+        row.dataset.locked = locked ? 'true' : 'false';
+        row.appendChild(el('b', 'ko-codex-name', locName(z)));
+        row.appendChild(el('span', 'ko-codex-range', num(z.min) + '–' + num(z.max) + ' m'));
+        row.appendChild(el('span', 'ko-codex-desc', locDesc(z)));
+        const hz = z.hazard ? (KO.HAZARD_BY_ID || {})[z.hazard] : null;
+        row.appendChild(el('span', 'ko-codex-hazard', t('codexHazard') + ': ' + (hz ? locName(hz) + ' — ' + locDesc(hz) : t('codexNone'))));
+        const zp = KO.zonePromptFor ? KO.zonePromptFor(z.id, safe.today) : null;
+        const zpObj = zp && KO.promptById ? KO.promptById(zp) : null;
+        row.appendChild(el('span', 'ko-codex-prompt', t('codexPrompt') + ': ' + (zpObj ? KO.label(zpObj, short()) : (zp || '—'))));
+        if (locked) row.appendChild(el('span', 'ko-codex-lockline', tf('codexZoneLocked', { n: num(z.min) })));
+        body.appendChild(row);
+      }
+      codexEl.appendChild(body);
+    }
+    function renderScenes(st) {
+      if (!scenesEl) return;
+      if (!scenesOpen) { scenesEl.hidden = true; scenesEl.textContent = ''; return; }
+      const safe = st || {};
+      scenesEl.hidden = false;
+      scenesEl.textContent = '';
+      const head = el('div', 'ko-collection-head');
+      head.appendChild(el('h3', 'ko-title', t('scenesTitle')));
+      const close = button('×', 'scenes-close', 'ko-icon-btn', () => { scenesOpen = false; sceneMsg = ''; paint(); });
+      close.setAttribute('aria-label', t('scenesClose'));
+      head.appendChild(close);
+      scenesEl.appendChild(head);
+      if (sceneMsg) {
+        const msg = el('p', 'ko-skill-msg', sceneMsg);
+        msg.dataset.ko = 'scenes-msg';
+        scenesEl.appendChild(msg);
+      }
+      const body = el('div', 'ko-collection-body ko-scenes-body');
+      const useScene = (id) => {
+        const h = host();
+        if (!h || typeof h.selectScene !== 'function') { sceneMsg = t('skillsErr'); paint(); return; }
+        const r = h.selectScene(id);
+        sceneMsg = (r && r.ok === true) ? '' : t('scenesLockedSkill');
+        paint();
+      };
+      const autoRow = el('div', 'ko-codex-row' + (safe.sceneSelected === 'auto' ? ' ko-codex-on' : ''));
+      autoRow.dataset.ko = 'scene-row';
+      autoRow.dataset.id = 'auto';
+      autoRow.appendChild(el('b', 'ko-codex-name', t('scenesAuto')));
+      const autoBtn = button(t('scenesUse'), 'scene-use', 'ko-btn ko-scene-use', () => useScene('auto'));
+      autoBtn.dataset.id = 'auto';
+      autoRow.appendChild(autoBtn);
+      body.appendChild(autoRow);
+      for (const sc of (KO.SCENES || [])) {
+        const row = el('div', 'ko-codex-row' + (safe.sceneSelected === sc.id ? ' ko-codex-on' : ''));
+        row.dataset.ko = 'scene-row';
+        row.dataset.id = sc.id;
+        row.appendChild(el('b', 'ko-codex-name', locName(sc)));
+        row.appendChild(el('span', 'ko-codex-desc', locDesc(sc)));
+        const unlocked = safe.scenes && safe.scenes.find ? safe.scenes.find((x) => x.id === sc.id) : null;
+        if (!unlocked || !unlocked.unlocked) row.appendChild(el('span', 'ko-codex-lockline', sc.unlock.kind === 'depth' ? tf('scenesLockedDepth', { n: num(sc.unlock.depth) }) : t('scenesLockedSkill')));
+        const use = button(t('scenesUse'), 'scene-use', 'ko-btn ko-scene-use', () => useScene(sc.id));
+        use.dataset.id = sc.id;
+        use.disabled = !(unlocked && unlocked.unlocked);
+        row.appendChild(use);
+        body.appendChild(row);
+      }
+      scenesEl.appendChild(body);
+    }
     function paint() {
       if (!overlay) return;
       const st = statusNow();
@@ -6106,6 +6479,9 @@
       }
       renderDrawer(st || safe);
       renderCollection(st || safe);
+      renderSkills(st || safe);
+      renderCodex(st || safe);
+      renderScenes(st || safe);
       applyMusic(depth);
       layout();
       paintPills();
@@ -6137,7 +6513,10 @@
     }
     function onKey(e) {
       if (e.key === 'Escape') {
-        if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); }
+        if (skillsOpen) { skillsOpen = false; skillMsg = ''; paint(); }
+        else if (codexOpen) { codexOpen = false; paint(); }
+        else if (scenesOpen) { scenesOpen = false; sceneMsg = ''; paint(); }
+        else if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); }
         else if (drawerOpen) { drawerOpen = false; paint(); }
         else dispose();
       }
@@ -6146,6 +6525,7 @@
       stopClock(); stopSink(); stopVerdict(); stopSpeedWatch(); stopInterestWatch(); clearWakeAnim();
       clearAchievementToast();
       if (toastTimer !== null) { clearTimeout(toastTimer); toastTimer = null; }
+      if (comboBreakTimer !== null) { clearTimeout(comboBreakTimer); comboBreakTimer = null; }
       if (layoutRaf !== null) { const cancel = root.cancelAnimationFrame || clearTimeout; try { cancel(layoutRaf); } catch (_) {} layoutRaf = null; }
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
       if (typeof window !== 'undefined') {
@@ -6161,7 +6541,7 @@
       restoreAudio();
       const had = !!overlay;
       if (overlay) { try { overlay.remove(); } catch (_) {} }
-      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; achToastEl = null; collectionEl = null;
+      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; achToastEl = null; collectionEl = null; skillsEl = null; codexEl = null; scenesEl = null;
       seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
       seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
       rulerLastDepth = null;
@@ -6177,6 +6557,7 @@
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
+      skillsOpen = false; skillBranch = 'depth'; skillMsg = ''; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-hud-shown');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
@@ -7075,6 +7456,62 @@
       ,'.ko-entry .ko-begin{width:100%;min-height:50px;font-size:clamp(15px,2.4vh,19px);letter-spacing:2px;margin-top:4px}'
       ,'.ko-entry .ko-entry-row{flex-direction:column;align-items:stretch}'
       ,'.ko-entry .ko-entry-row .ko-btn:not(.ko-primary){min-height:30px;font-size:10px}'
+      ,'.ko-daily-box{border:1px solid #2f6ea8;background:#041a2b;padding:6px 8px;margin:5px 0;display:flex;flex-direction:column;gap:4px}'
+      ,'.ko-daily-head{display:flex;align-items:center;justify-content:space-between;gap:8px}'
+      ,'.ko-daily-title{color:#7fe7ff;font-size:11px;letter-spacing:1px;text-transform:uppercase}'
+      ,'.ko-daily-count{color:#ff7ae3;font-size:10px}'
+      ,'.ko-daily-bar{height:7px;border:1px solid #2f6ea8;background:#02101a;overflow:hidden}'
+      ,'.ko-daily-fill{display:block;height:100%;background:linear-gradient(90deg,#2f6ea8,#ff7ae3);transition:width .25s ease}'
+      ,'.ko-daily-next{color:#9fc4e0;font-size:10px}'
+      ,'.ko-daily-claim{min-height:28px!important;font-size:10px!important;background:#ff7ae3!important;color:#03121f!important}'
+      ,'.ko-daily-msg{margin:0;color:#ffe14d;font-size:10px}'
+      ,'.ko-zone-line{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}'
+      ,'.ko-zone-chip,.ko-hazard-chip,.ko-pattern-chip,.ko-scene-chip{font-size:9px;padding:2px 5px;border:1px solid #2f6ea8;background:#041a2b;color:#9fc4e0}'
+      ,'.ko-hazard-chip{border-color:#ff7a6b;color:#ffb3a8}'
+      ,'.ko-pattern-chip{border-color:#ff7ae3;color:#ffb7f0}'
+      ,'.ko-scene-chip{border-color:#7fe7ff;color:#bff3ff}'
+      ,'.ko-skill-summary{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:0 0 6px;font-size:11px;color:#9fc4e0}'
+      ,'.ko-skill-avail{color:#7fe7ff;font-weight:700}'
+      ,'.ko-skill-spent{color:#ffb7f0}'
+      ,'.ko-skill-respec{margin-left:auto;min-height:28px!important;font-size:10px!important}'
+      ,'.ko-skill-msg{margin:0 0 5px;color:#ffe14d;font-size:10px}'
+      ,'.ko-skills-body{gap:3px!important}'
+      ,'.ko-skill-tier-head{font-size:10px;letter-spacing:1px;color:#7fe7ff;border-bottom:1px solid #173c5c;padding:3px 0 1px;text-transform:uppercase}'
+      ,'.ko-skill-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:3px;margin-bottom:4px}'
+      ,'.ko-skill-node{display:flex;flex-direction:column;gap:2px;text-align:left;min-height:74px;padding:4px 5px;border:1px solid #2f6ea8;background:#041a2b;color:#d9f7ff;font:inherit;cursor:pointer}'
+      ,'.ko-skill-node.ko-skill-locked{opacity:.55;border-style:dashed}'
+      ,'.ko-skill-node.ko-skill-available{border-color:#7fe7ff;box-shadow:0 0 0 1px #7fe7ff33}'
+      ,'.ko-skill-node.ko-skill-owned{border-color:#5fd18b;background:#06251c}'
+      ,'.ko-skill-node.ko-skill-max{border-color:#ff7ae3;background:#2a0f2b}'
+      ,'.ko-skill-name{font-size:9px;line-height:1.15;color:#e8fbff}'
+      ,'.ko-skill-desc{font-size:8px;line-height:1.15;color:#9fc4e0}'
+      ,'.ko-skill-meta{font-size:8px;color:#ffe14d}'
+      ,'.ko-skill-state{font-size:8px;letter-spacing:.5px;text-transform:uppercase;color:#7fe7ff}'
+      ,'.ko-skill-owned .ko-skill-state{color:#5fd18b}'
+      ,'.ko-skill-max .ko-skill-state{color:#ff7ae3}'
+      ,'.ko-codex-body,.ko-scenes-body{gap:5px!important}'
+      ,'.ko-codex-featured{color:#ff7ae3;font-size:12px;margin:0}'
+      ,'.ko-codex-h{color:#7fe7ff;font-size:11px;letter-spacing:1px;margin:8px 0 2px;text-transform:uppercase}'
+      ,'.ko-codex-row{display:flex;flex-direction:column;gap:2px;border:1px solid #2f6ea8;background:#041a2b;padding:5px 7px}'
+      ,'.ko-codex-row.ko-codex-on{border-color:#ff7ae3;background:#1b0b20}'
+      ,'.ko-codex-row.ko-codex-locked{opacity:.6;border-style:dashed}'
+      ,'.ko-codex-name{color:#e8fbff;font-size:11px}'
+      ,'.ko-codex-tell{color:#7fe7ff;font-size:10px}'
+      ,'.ko-codex-desc{color:#9fc4e0;font-size:10px}'
+      ,'.ko-codex-range{color:#ff7ae3;font-size:10px}'
+      ,'.ko-codex-hazard{color:#ffb3a8;font-size:10px}'
+      ,'.ko-codex-prompt{color:#bff3ff;font-size:10px}'
+      ,'.ko-codex-lockline{color:#ffe14d;font-size:9px}'
+      ,'.ko-scene-use{align-self:flex-start;min-height:26px!important;font-size:10px!important}'
+      ,'.ko-scene-use:disabled{opacity:.45;cursor:not-allowed}'
+      ,'.ko-verdict-combo,.ko-verdict-perfect-badge,.ko-verdict-pattern,.ko-verdict-zonebonus{font-size:11px;letter-spacing:1px;color:#ffe14d;margin:2px 0;font-weight:700}'
+      ,'.ko-verdict-combo{color:#ff7ae3}'
+      ,'.ko-verdict-pattern{color:#ffb7f0}'
+      ,'.ko-verdict-zonebonus{color:#bff3ff}'
+      ,'.ko-combo-note,.ko-daily-end{color:#ff7ae3;font-size:10px;margin:2px 0}'
+      ,'.ko-combo-break{animation:ko-combo-break .6s ease}'
+      ,'@keyframes ko-combo-break{0%,100%{transform:translate(0,0);filter:none}15%{transform:translate(-7px,3px) rotate(-1.5deg);filter:hue-rotate(-40deg) saturate(1.6)}35%{transform:translate(6px,-4px) rotate(1.5deg)}55%{transform:translate(-4px,2px)}75%{transform:translate(3px,-2px)}}'
+      ,'@media (max-width: 620px){.ko-skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-skill-node{min-height:60px}}'
     ].join('\n');
     document.head.appendChild(style);
   }
