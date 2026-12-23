@@ -219,7 +219,7 @@ button.btn.bankroll-real-discount[data-action]{
 .skill-materials{text-align:right;white-space:nowrap}
 .skill-materials strong{display:block;font-size:1.05em}
 .skill-materials .mat-gems{color:#c9a7ff}.skill-materials .mat-stones{color:#cfd6dd}
-.skill-branches{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.skill-branches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
 .skill-branch{display:flex;flex-direction:column;gap:2px;align-items:center;border:1px solid #ffffff24;border-radius:9px;background:#1b1727;color:#eee8f7;padding:7px 4px;font:inherit;cursor:pointer}
 .skill-branch span{font-size:.78em;opacity:.72}
 .skill-branch.active{border-color:#ffd76a;background:#3a2d1c;color:#fff3c4}
@@ -245,3 +245,82 @@ button.btn.bankroll-real-discount[data-action]{
 .skill-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:.85em}
 .skill-notice{margin:0;padding:6px 8px;border-radius:8px;background:#332a16;color:#fff3c4;font-size:.88em}
 @media (max-width:640px){.skill-row{grid-template-columns:repeat(2,minmax(0,1fr))}.skill-tier-label{flex-basis:18px}.skill-branches{grid-template-columns:repeat(2,minmax(0,1fr))}.skill-node{min-height:0}}
+/* v19-66 shared visual skill tree (main game + Krill Dive) */
+.skill-tree.stv{gap:8px;min-height:0}
+.stv-shell{display:flex;flex-direction:column;gap:8px;min-height:0;position:relative}
+.stv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap}
+.stv-head h3{margin:0 0 4px;font-size:1.05em}
+.stv-head p{margin:0;opacity:.85;max-width:60ch}
+.stv-controls{display:flex;justify-content:flex-end;align-items:center;gap:8px;flex-wrap:wrap}
+.stv-toolbar{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.stv-btn{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-width:32px;height:32px;padding:0 10px;border:1px solid #ffffff2e;border-radius:9px;background:#241d38;color:#f4ecff;font:inherit;font-size:.82em;font-weight:700;cursor:pointer}
+.stv-btn:hover{filter:brightness(1.2)}
+.stv-btn:focus-visible{outline:2px solid #ffd76a;outline-offset:2px}
+.stv-zoom-label{min-width:44px;text-align:center;font-size:.8em;opacity:.85;font-variant-numeric:tabular-nums}
+.stv-full{font-size:1.05em}
+.stv-x{position:absolute;top:2px;right:2px;z-index:6;width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;font-size:1.45em;line-height:1;background:#3a2540;border-color:#ff9d9d66}
+.stv-back{background:#2d2445}
+.stv-viewport{position:relative;flex:1;min-height:340px;max-height:62vh;overflow:hidden;border:1px solid #ffffff1f;border-radius:12px;background:radial-gradient(120% 100% at 50% 0%,#241c3a 0%,#120f1d 72%);cursor:grab;touch-action:none;outline:none;overscroll-behavior:contain}
+.stv-viewport:focus-visible{border-color:#ffd76a99}
+.stv-viewport.stv-dragging{cursor:grabbing}
+.stv-world{position:absolute;top:0;left:0;will-change:transform}
+.stv-branches{display:flex;align-items:flex-start;gap:24px;padding:14px;position:relative}
+.stv-branch{flex:0 0 auto;border:1px solid #ffffff1c;border-radius:14px;background:linear-gradient(180deg,#211a34cc,#151222cc);padding:10px 10px 12px;position:relative;box-shadow:0 8px 24px #00000033}
+.stv-branch[data-color="fortune"]{border-top:3px solid #7fd8a4}
+.stv-branch[data-color="wealth"]{border-top:3px solid #ffd76a}
+.stv-branch[data-color="craft"]{border-top:3px solid #c9a7ff}
+.stv-branch[data-color="insight"]{border-top:3px solid #7cc7ff}
+.stv-branch[data-color="rankFarming"]{border-top:3px solid #ff9d6b}
+.stv-branch-head{width:550px;min-height:58px}
+.stv-branch-title{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.stv-branch-title h4{margin:0;font-size:.98em;letter-spacing:.01em}
+.stv-branch-points{font-size:.74em;font-weight:700;color:#ffd76a;white-space:nowrap;font-variant-numeric:tabular-nums}
+.stv-branch-desc{margin:4px 0 0;font-size:.72em;line-height:1.3;opacity:.72;min-height:2.6em}
+.stv-branch-body{position:relative;margin-top:6px}
+.stv-lines{position:absolute;inset:0;pointer-events:none;overflow:visible}
+.stv-link{stroke:#ffffff26;stroke-width:3;stroke-linecap:round}
+.stv-link-on{stroke:#ffd76a;stroke-width:4;filter:drop-shadow(0 0 3px #ffd76a55)}
+.stv-link-tier{stroke:#ffffff10;stroke-width:1.5;stroke-dasharray:4 6}
+.stv-link-stem{stroke:#ffffff18}
+.stv-grid{display:grid;position:relative;z-index:1}
+.stv-slot{display:flex;align-items:center;justify-content:center;position:relative;min-width:0}
+.stv .skill-node.stv-node{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;width:100%;height:100%;min-height:0;padding:4px 2px;border:0;border-radius:12px;background:transparent;color:#f3ecff;font:inherit;font-size:10px;line-height:1.15;text-align:center;cursor:pointer;opacity:1}
+.stv .skill-node.stv-node:hover:not(:disabled) .stv-node-circle{transform:scale(1.07);filter:brightness(1.18)}
+.stv .skill-node.stv-node:focus-visible{outline:2px solid #ffd76a;outline-offset:-2px}
+.stv .skill-node.stv-node:disabled{cursor:default;opacity:1}
+.stv-node-circle{width:58px;height:58px;flex:0 0 58px;border-radius:50%;display:flex;align-items:center;justify-content:center;border:3px solid #4a4560;background:radial-gradient(circle at 35% 30%,#3b3554,#1d1930 75%);box-shadow:0 3px 10px #00000055,inset 0 0 0 2px #ffffff0a;transition:transform .12s ease,filter .12s ease;position:relative}
+.stv-node-glyph{font-size:21px;line-height:1;font-weight:800;color:#cfc6e8;text-shadow:0 1px 3px #00000088}
+.stv-node.available .stv-node-circle{border-color:#8a7cff;background:radial-gradient(circle at 35% 30%,#3a3470,#1b1838 75%);box-shadow:0 0 0 3px #8a7cff26,0 3px 12px #00000066}
+.stv-node.available .stv-node-glyph{color:#e6deff}
+.stv-node.owned .stv-node-circle{border-color:#7fd8a4;background:radial-gradient(circle at 35% 30%,#285044,#152b26 75%);box-shadow:0 0 0 3px #7fd8a426,0 3px 12px #00000066}
+.stv-node.owned .stv-node-glyph{color:#d9ffe8}
+.stv-node.maxed .stv-node-circle{border-color:#ffd76a;background:radial-gradient(circle at 35% 30%,#5a4520,#2d2212 75%);box-shadow:0 0 0 3px #ffd76a33,0 0 14px #ffd76a55,0 3px 12px #00000066}
+.stv-node.maxed .stv-node-glyph{color:#fff2c8}
+.stv-node.locked .stv-node-circle{border-color:#3b3850;background:radial-gradient(circle at 35% 30%,#252236,#14121f 75%);box-shadow:inset 0 0 0 2px #ffffff05}
+.stv-node.locked .stv-node-glyph{color:#6c6783}
+.stv-node.short .stv-node-circle{border-color:#e99a9a;background:radial-gradient(circle at 35% 30%,#4a2838,#24151f 75%);box-shadow:0 0 0 3px #e99a9a22}
+.stv-node.short .stv-node-glyph{color:#ffd3d3}
+.stv-node-top{order:3;display:flex!important;flex-direction:column;align-items:center;gap:0;max-width:100%;pointer-events:none}
+.stv-node-top strong{display:block;max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:9px;font-weight:600;line-height:1.15;opacity:.86}
+.stv-node-top em{display:none}
+.stv-pips{order:2;display:flex;align-items:center;justify-content:center;gap:3px;height:9px;margin-top:1px}
+.stv-pip{display:inline-block;width:8px;height:8px;border-radius:50%;background:#ffffff1c;border:1px solid #ffffff33;box-sizing:border-box}
+.stv-pip.on{background:#ffd76a;border-color:#ffe9a8;box-shadow:0 0 5px #ffd76a88}
+.stv-node.owned .stv-pip.on{background:#7fd8a4;border-color:#c4ffe0;box-shadow:0 0 5px #7fd8a488}
+.stv-node.maxed .stv-pip.on{background:#ffd76a;border-color:#fff2c8}
+.stv-node-desc,.stv-node-action{display:none!important}
+.stv-empty-msg{margin:0;padding:16px;opacity:.7}
+.stv-fullscreen{position:fixed;inset:0;z-index:10050;display:flex;flex-direction:column;padding:10px;background:radial-gradient(120% 100% at 50% 0%,#211936 0%,#0d0b15 78%);overflow:hidden}
+.stv-fullscreen .stv-shell{height:100%;min-height:0}
+.stv-fullscreen .stv-viewport{max-height:none;min-height:0;height:100%;border-color:#ffd76a44}
+.stv-fullscreen .stv-head{flex:0 0 auto}
+.stv-fullscreen .skill-head{flex:0 0 auto}
+@media (max-width:640px){
+ .stv-branches{gap:14px;padding:8px}
+ .stv-branch{padding:8px 8px 10px}
+ .stv-branch-head{width:550px}
+ .stv-viewport{min-height:280px;max-height:56vh}
+ .stv-fullscreen{padding:4px}
+ .stv-fullscreen .stv-viewport{max-height:none;height:100%}
+ .stv-node-top strong{max-width:82px}
+}
