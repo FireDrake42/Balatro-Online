@@ -2203,8 +2203,140 @@
     d.setUTCDate(d.getUTCDate() - 1);
     return d.toISOString().slice(0, 10);
   };
+  /* ------------------------------------------------------- v19-73 addict -- */
+  /* Every rule in the addiction pack is a pure function of the save, the day
+     and the prompt id.  No runtime dice: two devices replaying the same day
+     get the same milestones, drops, missions and comeback. */
+  const ADDICT_VERSION = 1;
+  const MILESTONE_STEP = 500;
+  const MILESTONE_DEPTHS = Object.freeze([500, 1000, 1500, 2000, 2500, 3000, 3500, 4000, 4500, 5000, 5500, 6000, 6500, 7000]);
+  const MILESTONE_BUCKS = 1;
+  const MILESTONE_BONUS_DEPTHS = Object.freeze([1500, 3000, 4500, 6000]);
+  const MILESTONE_BONUS_BUCKS = 1;
+  const MILESTONE_BONUS_KP = 1;
+  const QUICK_LEFT_PCT = 0.5;
+  const QUICK_KP = 1;
+  const QUICK_MAX_PER_DIVE = 2;
+  const LOOT_DEEP_POS = 5;
+  const LOOT_DEEP_DEPTH = 1500;
+  const LOOT_RATE = 37;
+  const JACKPOT_RATE = 1000;
+  const LOOT_CHEST_BUCKS = 4;
+  const LOOT_GEMS = 4;
+  const JACKPOT_BUCKS = 25;
+  const JACKPOT_GEMS = 10;
+  const JACKPOT_KP = 5;
+  const RECORD_BOOST_MS = 600000;
+  const RECORD_BOOST_PCT = 0.1;
+  const MISSIONS = Object.freeze([
+    Object.freeze({
+      id: 'dive3', goal: 3, kp: 3, bucks: 3,
+      name: Object.freeze({ en: 'Three Dives', es: 'Tres inmersiones', fr: 'Trois plongées' }),
+      desc: Object.freeze({ en: 'Complete 3 dives today', es: 'Completa 3 inmersiones hoy', fr: 'Termine 3 plongées aujourd’hui' })
+    }),
+    Object.freeze({
+      id: 'depth2000', goal: 2000, kp: 3, bucks: 4,
+      name: Object.freeze({ en: 'Reach 2,000 m', es: 'Llega a 2,000 m', fr: 'Atteins 2 000 m' }),
+      desc: Object.freeze({ en: 'Reach 2,000 m in a dive today', es: 'Llega a 2,000 m en una inmersión hoy', fr: 'Atteins 2 000 m en une plongée aujourd’hui' })
+    }),
+    Object.freeze({
+      id: 'streak6', goal: 6, kp: 2, bucks: 5,
+      name: Object.freeze({ en: 'Hit a ×1.5 streak', es: 'Logra una racha ×1.5', fr: 'Atteins une série ×1.5' }),
+      desc: Object.freeze({ en: 'Reach a ×1.5 combo today', es: 'Alcanza un combo ×1.5 hoy', fr: 'Atteins un combo ×1.5 aujourd’hui' })
+    })
+  ]);
+  const MISSION_BY_ID = {};
+  for (const m of MISSIONS) MISSION_BY_ID[m.id] = m;
+  const ADDICT_DATE_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const ADDICT_DIVE_RE = /^\d{4}-\d{2}-\d{2}:\d+$/;
+  const ADDICT_INT_MAX = 1000000000;
+  const addictInt = (v, max) => Number.isSafeInteger(v) && v >= 0 && v <= (max === undefined ? ADDICT_INT_MAX : max);
+  const emptyAddict = () => ({
+    version: ADDICT_VERSION,
+    today: { date: '', depth: 0, bestStreak: 0, correct: 0, quick: 0 },
+    recordDive: '',
+    milestones: { date: '', dive: 0, paid: [] },
+    missions: { date: '', claimed: [] },
+    quick: { date: '', dive: 0, count: 0 },
+    comeback: { until: 0, pct: 0, dive: 0 },
+    drops: 0,
+    jackpots: 0
+  });
+  /* Old dives have no addict block.  Everything here has a zero default, so
+     reading an old record never grants a reward it did not earn. */
+  const normalizeAddict = (raw) => {
+    const out = emptyAddict();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== ADDICT_VERSION) return out;
+    if (raw.today && typeof raw.today === 'object' && !Array.isArray(raw.today)) {
+      const t = raw.today;
+      if (typeof t.date === 'string' && ADDICT_DATE_RE.test(t.date)) out.today.date = t.date;
+      if (addictInt(t.depth)) out.today.depth = t.depth;
+      if (addictInt(t.bestStreak)) out.today.bestStreak = t.bestStreak;
+      if (addictInt(t.correct)) out.today.correct = t.correct;
+      if (addictInt(t.quick)) out.today.quick = t.quick;
+    }
+    if (typeof raw.recordDive === 'string' && ADDICT_DIVE_RE.test(raw.recordDive)) out.recordDive = raw.recordDive;
+    if (raw.milestones && typeof raw.milestones === 'object' && !Array.isArray(raw.milestones)) {
+      const m = raw.milestones;
+      if (typeof m.date === 'string' && ADDICT_DATE_RE.test(m.date)) out.milestones.date = m.date;
+      if (addictInt(m.dive)) out.milestones.dive = m.dive;
+      if (Array.isArray(m.paid)) out.milestones.paid = MILESTONE_DEPTHS.filter((d) => m.paid.includes(d));
+    }
+    if (raw.missions && typeof raw.missions === 'object' && !Array.isArray(raw.missions)) {
+      const m = raw.missions;
+      if (typeof m.date === 'string' && ADDICT_DATE_RE.test(m.date)) out.missions.date = m.date;
+      if (Array.isArray(m.claimed)) out.missions.claimed = MISSIONS.map((x) => x.id).filter((id) => m.claimed.includes(id));
+    }
+    if (raw.quick && typeof raw.quick === 'object' && !Array.isArray(raw.quick)) {
+      const q = raw.quick;
+      if (typeof q.date === 'string' && ADDICT_DATE_RE.test(q.date)) out.quick.date = q.date;
+      if (addictInt(q.dive)) out.quick.dive = q.dive;
+      if (addictInt(q.count, 1000)) out.quick.count = q.count;
+    }
+    if (raw.comeback && typeof raw.comeback === 'object' && !Array.isArray(raw.comeback)) {
+      const c = raw.comeback;
+      if (addictInt(c.until, Number.MAX_SAFE_INTEGER)) out.comeback.until = c.until;
+      if (typeof c.pct === 'number' && Number.isFinite(c.pct) && c.pct >= 0 && c.pct <= 1) out.comeback.pct = Math.round(c.pct * 1000) / 1000;
+      if (addictInt(c.dive)) out.comeback.dive = c.dive;
+    }
+    if (addictInt(raw.drops)) out.drops = raw.drops;
+    if (addictInt(raw.jackpots)) out.jackpots = raw.jackpots;
+    return out;
+  };
+  /* Loot rolls only on a correct deep answer (position 5+, or already 1,500 m
+     deep).  The day and the prompt id pick the result, never the run RNG. */
+  const lootFor = (day, promptId, promptPos, depth) => {
+    const pos = Math.max(0, Math.floor(Number(promptPos) || 0));
+    const dep = Math.max(0, Number(depth) || 0);
+    if (pos < LOOT_DEEP_POS && dep < LOOT_DEEP_DEPTH) return null;
+    const key = String(day || '') + '|' + String(promptId || '');
+    if ((hashDate('jackpot|' + key) % JACKPOT_RATE) === 0) {
+      return Object.freeze({ type: 'jackpot', bucks: JACKPOT_BUCKS, gems: JACKPOT_GEMS, kp: JACKPOT_KP });
+    }
+    if ((hashDate('loot|' + key) % LOOT_RATE) === 0) {
+      if ((hashDate('lootkind|' + key) % 2) === 0) return Object.freeze({ type: 'chest', bucks: LOOT_CHEST_BUCKS, gems: 0, kp: 0 });
+      return Object.freeze({ type: 'gems', bucks: 0, gems: LOOT_GEMS, kp: 0 });
+    }
+    return null;
+  };
+  const missionProgressFor = (state, today, fresh, closed) => {
+    const base = state.addict.today.date === today ? state.addict.today : null;
+    const depth = fresh ? 0 : Math.max(Number(state.depth) || 0, base ? base.depth : 0);
+    const streak = fresh ? 0 : Math.max(Number(state.streak) || 0, base ? base.bestStreak : 0);
+    const dives = fresh ? 0 : Math.max(0, (Number(state.dive) || 1) - 1 + (closed ? 1 : 0));
+    const claimed = state.addict.missions.date === today ? state.addict.missions.claimed : [];
+    return MISSIONS.map((m) => {
+      const raw = m.id === 'dive3' ? dives : m.id === 'depth2000' ? depth : streak;
+      const progress = Math.min(m.goal, raw);
+      return Object.freeze({
+        id: m.id, goal: m.goal, progress: progress, done: raw >= m.goal,
+        claimed: claimed.includes(m.id), reward: Object.freeze({ kp: m.kp, bucks: m.bucks }),
+        name: m.name, desc: m.desc
+      });
+    });
+  };
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto' });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto', addict: emptyAddict() });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -2342,6 +2474,7 @@
       out.daily = { version: 1, count: count, lastDay: lastDay, best: best, claimed: claimed };
     }
     if (typeof raw.scene === 'string' && (raw.scene === 'auto' || (SCENE_BY_ID[raw.scene] && sceneUnlocked(out, raw.scene)))) out.scene = raw.scene;
+    out.addict = normalizeAddict(raw.addict);
     return out;
   };
   const validate = (raw) => {
@@ -2475,6 +2608,7 @@
       if (typeof raw.scene !== 'string') return false;
       if (raw.scene !== 'auto' && !(SCENE_BY_ID[raw.scene] && sceneUnlocked(raw, raw.scene))) return false;
     }
+    if (raw.addict !== undefined && (!raw.addict || typeof raw.addict !== 'object' || Array.isArray(raw.addict))) return false;
     /* A record written before the Krillion levels (v19-27·h) has no
        lifetime.kp: it reads as 0 KP and the next write stores the field.
        Nothing else about that record is different, so it validates as it
@@ -2497,6 +2631,7 @@
     const legacySkills = raw.skills === undefined;
     const legacyDaily = raw.daily === undefined;
     const legacyScene = raw.scene === undefined;
+    const legacyAddict = raw.addict === undefined;
     /* A record written before the v19-30 prompt bank can still carry answers
        for prompts that no longer exist in PROMPT_BY_ID.  Those old ids are no
        longer part of the bank: drop them, re-derive today's counters from the
@@ -2536,6 +2671,7 @@
     if (legacySkills) current = Object.assign({}, current, { skills: { version: 1, levels: {}, spent: 0 } });
     if (legacyDaily) current = Object.assign({}, current, { daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] } });
     if (legacyScene) current = Object.assign({}, current, { scene: 'auto' });
+    if (legacyAddict) current = Object.assign({}, current, { addict: emptyAddict() });
     if (legacyPrompts) {
       const kept = {};
       for (const id of Object.keys(current.answered)) if (PROMPT_BY_ID[id]) kept[id] = current.answered[id];
@@ -2550,7 +2686,7 @@
        appends at the end.  Put those fields in canonical order before the
        exact-shape comparison so an old dive still validates; any extra field
        stays at the end and still fails the comparison. */
-    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene) {
+    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene || legacyAddict) {
       const ordered = {};
       const base = EMPTY();
       for (const k of Object.keys(base)) if (Object.prototype.hasOwnProperty.call(current, k)) ordered[k] = current[k];
@@ -3550,6 +3686,22 @@
     const nextLevel = level >= MAX_LEVEL ? null : level + 1;
     const atMs = nowMsOf(now);
     const asleep = asleepAt(state, atMs);
+    const todayBase = state.addict.today.date === today ? state.addict.today : { depth: 0, bestStreak: 0, correct: 0, quick: 0 };
+    const todayDepth = Math.max(todayBase.depth, depth);
+    const todayStreak = Math.max(todayBase.bestStreak, fresh ? 0 : streak);
+    const todayCorrect = Math.max(todayBase.correct, fresh ? 0 : (Number(state.correct) || 0));
+    const recordBest = Number(state.lifetime.best) || 0;
+    const milestonePaidRaw = state.addict.milestones.date === today && state.addict.milestones.dive === dive ? state.addict.milestones.paid : [];
+    const milestonePaid = MILESTONE_DEPTHS.filter((d) => milestonePaidRaw.includes(d));
+    const milestoneNext = MILESTONE_DEPTHS.find((d) => d > depth) || null;
+    const milestonePrev = MILESTONE_DEPTHS.filter((d) => d <= depth).pop() || 0;
+    const milestonePct = milestoneNext ? Math.max(0, Math.min(100, Math.round(100 * (depth - milestonePrev) / (milestoneNext - milestonePrev)))) : 100;
+    const milestoneBonus = milestoneNext ? MILESTONE_BONUS_DEPTHS.includes(milestoneNext) : false;
+    const comebackRaw = state.addict.comeback;
+    const comebackActive = !fresh && comebackRaw.pct > 0 && comebackRaw.until >= atMs && comebackRaw.dive === dive;
+    const quickRaw = state.addict.quick;
+    const quickUsed = !fresh && quickRaw.date === today && quickRaw.dive === dive ? quickRaw.count : 0;
+    const missionRows = missionProgressFor(state, today, fresh, closed);
     const interestUnlocked = level >= KP_INTEREST_UNLOCK_LEVEL;
     const interestCfg = interestConfig(options);
     const kpFrac = Number(state.lifetime.kpFrac) || 0;
@@ -3609,7 +3761,23 @@
         claimed: Object.freeze(dailyState.claimed.slice()),
         nextRewardIn: dailyNext.inDays, nextReward: dailyNext,
         claimable: dailyClaim ? Object.freeze({ day: dailyClaim.day, kp: dailyClaim.kp, gems: dailyClaim.gems, bucks: dailyClaim.bucks }) : null
-      })
+      }),
+      record: Object.freeze({ best: recordBest, today: todayDepth, gap: Math.max(0, recordBest - todayDepth) }),
+      today: Object.freeze({ depth: todayDepth, bestStreak: todayStreak, correct: todayCorrect, quick: todayBase.quick || 0 }),
+      milestone: Object.freeze({
+        step: MILESTONE_STEP, paid: Object.freeze(milestonePaid), next: milestoneNext, prev: milestonePrev, pct: milestonePct,
+        nextBucks: milestoneNext ? MILESTONE_BUCKS + (milestoneBonus ? MILESTONE_BONUS_BUCKS : 0) : 0,
+        nextKp: milestoneNext && milestoneBonus ? MILESTONE_BONUS_KP : 0
+      }),
+      missions: Object.freeze(missionRows),
+      quick: Object.freeze({ used: quickUsed, max: QUICK_MAX_PER_DIVE, kp: QUICK_KP }),
+      comeback: Object.freeze({
+        active: comebackActive, pct: comebackActive ? comebackRaw.pct : 0,
+        until: comebackActive ? comebackRaw.until : 0,
+        remainingMs: comebackActive ? Math.max(0, comebackRaw.until - atMs) : 0,
+        dive: comebackRaw.dive
+      }),
+      addict: Object.freeze({ drops: state.addict.drops, jackpots: state.addict.jackpots })
     });
   };
   /* Decide one answer.  Nothing is written here: the caller applies the patch
@@ -3619,6 +3787,7 @@
     const unlimited = options.unlimited === true;
     const state = normalize(rawState);
     const today = dayKey(now);
+    const nowMs = nowMsOf(now);
     const prompt = PROMPT_BY_ID[promptId];
     if (!prompt) return { ok: false, reason: 'unknown prompt' };
     const typed = String(text == null ? '' : text).trim();
@@ -3644,6 +3813,8 @@
       };
     }
     const staleDay = state.date !== today;
+    const comebackBefore = state.addict.comeback;
+    const comebackActive = !staleDay && comebackBefore.pct > 0 && comebackBefore.until >= nowMs && comebackBefore.dive === state.dive;
     const hadOrder = validPromptList(state.order, true);
     if (staleDay) {
       /* A save from another day: today's dive starts clean, the shelf carries. */
@@ -3736,6 +3907,7 @@
     if (fx.bossPct && boss) depthMult *= 1 + Number(fx.bossPct);
     if (fx.abyssDepthPct && baseDepth >= 600) depthMult *= 1 + Number(fx.abyssDepthPct);
     if (fx.streakPct && streakAfter > 0) depthMult *= 1 + Number(fx.streakPct);
+    if (comebackActive) depthMult *= 1 + comebackBefore.pct;
     const critMult = (vouchers.includes('critical-current') ? 1.6 : 1.4) + (Number(fx.critMultAdd) || 0);
     /* Krilli Bucks are ballast: every buck on hand lightens the Krillion by
        0.2% of the depth an answer would reach, floored at half depth.  The
@@ -3789,7 +3961,6 @@
     let faucetCutMs = (vouchers.includes('faucet-tishark') && paidRarity ? (FAUCET_CUT_MS[paidRarity] || 0) : 0) + (once ? 2000 : 0) + (paidRarity !== null && fx.faucetCutMs ? Number(fx.faucetCutMs) : 0);
     const voucherXpMult = vouchers.includes('deep-knowledge') ? 1.15 : 1;
     const xpBase = paidRarity === null ? 0 : Math.floor(payFor(rewardRarity) * xpMult * knowledgeMult * voucherXpMult);
-    const nowMs = nowMsOf(now);
     const playerLevel = Math.max(0, Math.floor(Number(options.playerLevel) || 0));
     const oceanUnlocked = playerLevel >= OCEANIC_LEVEL;
     const oceanic = paidRarity !== null && oceanUnlocked && (hashDate('oceanic|' + today + '|' + promptId + '|' + typed) % OCEANIC_RATE) === 0;
@@ -3829,6 +4000,15 @@
       if (jokers.includes('snap-jaw') && leftMs >= timerBaseMs / 2) speedBucks += SPEED_SNAP_BONUS;
       speedBucks = round2(Math.max(0, speedBucks));
     }
+    /* v19-73 Quick: a correct answer in the first half of the clock pays
+       +1 KP, at most twice per dive.  The existing speed Krillibucks are
+       unchanged and remain the only money paid for speed. */
+    const quickBefore = state.addict.quick;
+    const quickUsedBefore = quickBefore.date === today && quickBefore.dive === state.dive ? quickBefore.count : 0;
+    const quick = paidRarity !== null && leftKnown && leftMs >= timerBaseMs * QUICK_LEFT_PCT && quickUsedBefore < QUICK_MAX_PER_DIVE;
+    const quickKp = quick ? QUICK_KP : 0;
+    kpEarn += quickKp;
+    const quickUsedAfter = quickUsedBefore + (quick ? 1 : 0);
     const eventBucks = event && event.type === 'chest' ? 3 + Math.floor(Number(fx.chestBucks) || 0) : 0;
     const petBossBucks = boss && paidRarity !== null && petFx && Number(petFx.bossBucks) > 0 ? Number(petFx.bossBucks) : 0;
     const petCorrectBucks = isCorrect && paidRarity !== null && petFx && Number(petFx.bucksPerCorrect) > 0 ? Number(petFx.bucksPerCorrect) : 0;
@@ -3865,6 +4045,44 @@
     const prevBestDepth = Number(state.depth) || 0;
     const treasures = TREASURE_DEPTHS.filter((t) => prevBestDepth < t.depth && best >= t.depth);
     const treasureBucks = treasures.reduce((a, t) => a + t.bucks, 0);
+    /* v19-73 depth milestones: every 500 m pays +1 Krillibuck once per dive;
+       1,500 / 3,000 / 4,500 / 6,000 m pay one extra buck and +1 KP. */
+    const milestoneBefore = state.addict.milestones;
+    const milestonePaidBefore = milestoneBefore.date === today && milestoneBefore.dive === state.dive ? milestoneBefore.paid : [];
+    const newMilestones = paidRarity === null ? [] : MILESTONE_DEPTHS.filter((d) => prevBestDepth < d && best >= d && !milestonePaidBefore.includes(d));
+    const milestoneRowsOut = newMilestones.map((d) => {
+      const bonus = MILESTONE_BONUS_DEPTHS.includes(d);
+      return { depth: d, bucks: MILESTONE_BUCKS + (bonus ? MILESTONE_BONUS_BUCKS : 0), kp: bonus ? MILESTONE_BONUS_KP : 0 };
+    });
+    const milestoneBucks = milestoneRowsOut.reduce((a, m) => a + m.bucks, 0);
+    const milestoneKp = milestoneRowsOut.reduce((a, m) => a + m.kp, 0);
+    kpEarn += milestoneKp;
+    const milestonePaidAfter = MILESTONE_DEPTHS.filter((d) => milestonePaidBefore.includes(d) || newMilestones.includes(d));
+    /* v19-73 loot: deterministic rare drop on a correct deep answer. */
+    const loot = paidRarity !== null ? lootFor(today, promptId, promptPos, best) : null;
+    const lootBucks = loot ? loot.bucks : 0;
+    const lootGems = loot ? loot.gems : 0;
+    const lootKp = loot ? loot.kp : 0;
+    if (lootKp) kpEarn += lootKp;
+    /* v19-73 records: personal best (lifetime) and today's best. */
+    const recordBefore = Number(state.lifetime.best) || 0;
+    const recordKey = today + ':' + state.dive;
+    const recordBroken = isCorrect && best > recordBefore && state.addict.recordDive !== recordKey;
+    const todayRaw = state.addict.today;
+    const todayBefore = todayRaw.date === today ? todayRaw : {
+      date: today,
+      depth: staleDay ? 0 : prevBestDepth,
+      bestStreak: staleDay ? 0 : streakBefore,
+      correct: staleDay ? 0 : (Number(state.correct) || 0),
+      quick: 0
+    };
+    const todayAfter = {
+      date: today,
+      depth: Math.max(todayBefore.depth, best),
+      bestStreak: Math.max(todayBefore.bestStreak, streakAfter),
+      correct: todayBefore.correct + (isCorrect ? 1 : 0),
+      quick: todayBefore.quick + (quick ? 1 : 0)
+    };
     /* Reefs Are Good: count each distinct jellyfish depth newly passed by
        this dive's best depth, once per critter depth, capped at +100%. */
     let reefPassed = 0;
@@ -3923,7 +4141,7 @@
     const shopMilestoneOpened = shopUnlockedNow
       ? (shopMilestones(dayCountAfter).find((m) => m === answeredCountAfter && !next.shopSeen.includes(m)) || 0)
       : 0;
-    const walletBeforeInterest = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks + eventBucks + treasureBucks);
+    const walletBeforeInterest = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks + eventBucks + treasureBucks + milestoneBucks + lootBucks);
     const petInterestBucks = shopMilestoneOpened > 0 && petFx && Number(petFx.interestBonus) > 0 ? Number(petFx.interestBonus) : 0;
     const petShopBucks = shopMilestoneOpened > 0 && petFx && Number(petFx.shopBonus) > 0 ? Number(petFx.shopBonus) : 0;
     const cashInterest = (shopMilestoneOpened > 0 ? interestFor(walletBeforeInterest) : 0) + petInterestBucks;
@@ -3954,22 +4172,22 @@
     }
     if (finished) {
       patch.lifetime.xp = state.lifetime.xp + totalXp + bonus;
-      patch.lifetime.earned = state.lifetime.earned + onceGems + gems;
-      patch.lifetime.gems = state.gems + onceGems + gems;
+      patch.lifetime.earned = state.lifetime.earned + onceGems + gems + lootGems;
+      patch.lifetime.gems = state.gems + onceGems + gems + lootGems;
       patch.lifetime.dives = state.lifetime.dives + 1;
       patch.lifetime.best = Math.max(state.lifetime.best, best);
       patch.gems = patch.lifetime.gems;
-    } else if (onceGems) {
-      patch.gems = state.gems + onceGems;
-      patch.lifetime.gems = state.gems + onceGems;
-      patch.lifetime.earned = state.lifetime.earned + onceGems;
+    } else if (onceGems || lootGems) {
+      patch.gems = state.gems + onceGems + lootGems;
+      patch.lifetime.gems = state.gems + onceGems + lootGems;
+      patch.lifetime.earned = state.lifetime.earned + onceGems + lootGems;
     }
     /* Depth bucks are paid once, when the daily dive closes: one for every
        full 200 m of the deepest answer.  Dive interest is different: it was
        already paid into the wallet on each accepted sink, so it is added to
        the running balance here but never paid a second time at the end. */
     const baseBucks = bucksForDepth(best);
-    const walletMid = round2(state.bucks + cashInterest + treaoceanBucks + onceBucks + speedBucks);
+    const walletMid = round2(state.bucks + cashInterest + treaoceanBucks + onceBucks + speedBucks + milestoneBucks + lootBucks);
     const gillsDiv = Number(fx.gillsDiv) === 4 ? 4 : 5;
     const gills = finished && vouchers.includes('interesting-gills') ? Math.floor(walletMid / gillsDiv) + Math.floor(Number(fx.gillsFlat) || 0) : 0;
     const dividendM = Number(fx.dividendDiv) === 400 ? 400 : 500;
@@ -3984,10 +4202,33 @@
     const totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout + petBossBucks + petShopBucks + petCorrectBucks);
     const petBucks = round2(petFinishBucks + petInterestBucks + petShopBucks + petBossBucks + petCorrectBucks);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || cashInterest > 0 || petBucks > 0) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || milestoneBucks > 0 || lootBucks > 0 || cashInterest > 0 || petBucks > 0) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
+    /* v19-73 addict state is written on every answer so the HUD, missions,
+       records and the comeback boost all agree with the ledger. */
+    let comebackAfter = comebackBefore;
+    if (finished) {
+      if (best < recordBefore && recordBefore > 0) {
+        comebackAfter = { until: nowMs + RECORD_BOOST_MS, pct: RECORD_BOOST_PCT, dive: state.dive + 1 };
+      } else if (comebackBefore.until || comebackBefore.pct) {
+        comebackAfter = { until: 0, pct: 0, dive: 0 };
+      }
+    }
+    const recordDiveAfter = recordBroken ? recordKey : (state.addict.recordDive === recordKey ? state.addict.recordDive : '');
+    const addictAfter = Object.assign({}, state.addict, {
+      today: todayAfter,
+      recordDive: recordDiveAfter,
+      milestones: { date: today, dive: state.dive, paid: milestonePaidAfter },
+      missions: state.addict.missions.date === today ? state.addict.missions : { date: today, claimed: [] },
+      quick: { date: today, dive: state.dive, count: quickUsedAfter },
+      comeback: comebackAfter,
+      drops: state.addict.drops + (loot ? 1 : 0),
+      jackpots: state.addict.jackpots + (loot && loot.type === 'jackpot' ? 1 : 0)
+    });
+    patch.addict = addictAfter;
+    next.addict = addictAfter;
     const coinDrop = finished ? Math.floor(Number(fx.coinDrop) || 0) : 0;
     const seepingCoins = (finished && jokers.includes('seeping-coins') ? Math.floor(rewardDepth / 1000) : 0) + coinDrop;
     let jokerLevelsOut = null;
@@ -4008,10 +4249,17 @@
       weird: weird !== null, weirdScore: weird ? weird.score : 0,
       weirdBand: weird ? weird.band : null, listed: found !== null,
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
-      gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
+      gems: (finished ? gems : 0) + onceGems + lootGems, gemsToday: gems + onceGems + lootGems, gemsDepth: gems, gemsLoot: lootGems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest + petBossBucks + petShopBucks + petCorrectBucks), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest + petBossBucks + petShopBucks + petCorrectBucks + milestoneBucks + lootBucks), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
       treasureBucks: treasureBucks, treasures: treasures.map((t) => ({ depth: t.depth, bucks: t.bucks })), perfectBucks: perfectBucks,
+      milestoneBucks: milestoneBucks, milestoneKp: milestoneKp, milestones: milestoneRowsOut.map((m) => Object.freeze(m)),
+      loot: loot ? Object.freeze({ type: loot.type, bucks: loot.bucks, gems: loot.gems, kp: loot.kp }) : null,
+      lootBucks: lootBucks, lootGems: lootGems, lootKp: lootKp,
+      quick: quick, quickKp: quickKp, quickUsed: quickUsedAfter, quickMax: QUICK_MAX_PER_DIVE,
+      recordBroken: recordBroken, recordPrev: recordBefore, recordNow: Math.max(recordBefore, best), todayBest: todayAfter.depth, recordGap: Math.max(0, recordBefore - todayAfter.depth),
+      comeback: comebackActive, comebackPct: comebackActive ? comebackBefore.pct : 0,
+      comebackNext: comebackAfter.pct > 0 ? Object.freeze({ pct: comebackAfter.pct, until: comebackAfter.until, dive: comebackAfter.dive }) : null,
       speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: timerBaseMs,
       oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,
       pearly: pearly, pearlyMult: pearlyMult, pearlyState: pearlyNext,
@@ -4233,6 +4481,31 @@
     }));
     return { ok: true, day: reward.day, reward: Object.freeze({ day: reward.day, kp: reward.kp, gems: reward.gems, bucks: reward.bucks }), patch: patch };
   };
+  const claimMission = (rawState, missionId, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    const mission = MISSION_BY_ID[missionId];
+    if (!mission) return { ok: false, reason: 'unknown mission' };
+    const fresh = state.date !== today;
+    const closed = !fresh && Object.keys(state.answered).length >= dayPromptsFor(state, levelFor(state.lifetime.kp));
+    const row = missionProgressFor(state, today, fresh, closed).find((r) => r.id === missionId);
+    if (!row || !row.done) return { ok: false, reason: 'not complete', missionId: missionId };
+    if (row.claimed) return { ok: false, reason: 'already claimed', missionId: missionId };
+    const claimedRaw = state.addict.missions.date === today ? state.addict.missions.claimed : [];
+    const claimed = MISSIONS.map((m) => m.id).filter((id) => id === missionId || claimedRaw.includes(id));
+    const addict = Object.assign({}, state.addict, { missions: { date: today, claimed: claimed } });
+    const nextLifetime = Object.assign({}, state.lifetime, { kp: (Number(state.lifetime.kp) || 0) + mission.kp });
+    const patch = normalize(Object.assign({}, state, {
+      bucks: round2(state.bucks + mission.bucks),
+      lifetime: nextLifetime,
+      addict: addict
+    }));
+    return {
+      ok: true, missionId: missionId,
+      reward: Object.freeze({ kp: mission.kp, bucks: mission.bucks }),
+      patch: patch, state: patch
+    };
+  };
 
   return Object.freeze({
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
@@ -4275,6 +4548,12 @@
     HAZARDS: HAZARDS, HAZARD_BY_ID: HAZARD_BY_ID, ZONES: ZONES, ZONE_BY_ID: ZONE_BY_ID, zoneFor: zoneFor, zoneActiveFor: zoneActiveFor, zonePromptFor: zonePromptFor,
     SCENES: SCENES, SCENE_BY_ID: SCENE_BY_ID, sceneUnlocked: sceneUnlocked, sceneResolved: sceneResolved, selectScene: selectScene,
     DAILY_REWARDS: DAILY_REWARDS, dailyRewardForDay: dailyRewardForDay, dailyNextReward: dailyNextReward, dailyClaimable: dailyClaimable, claimDailyStreak: claimDailyStreak,
+    MISSIONS: MISSIONS, MISSION_BY_ID: MISSION_BY_ID, claimMission: claimMission,
+    MILESTONE_STEP: MILESTONE_STEP, MILESTONE_DEPTHS: MILESTONE_DEPTHS, MILESTONE_BONUS_DEPTHS: MILESTONE_BONUS_DEPTHS,
+    MILESTONE_BUCKS: MILESTONE_BUCKS, MILESTONE_BONUS_BUCKS: MILESTONE_BONUS_BUCKS, MILESTONE_BONUS_KP: MILESTONE_BONUS_KP,
+    QUICK_LEFT_PCT: QUICK_LEFT_PCT, QUICK_KP: QUICK_KP, QUICK_MAX_PER_DIVE: QUICK_MAX_PER_DIVE,
+    LOOT_RATE: LOOT_RATE, JACKPOT_RATE: JACKPOT_RATE, RECORD_BOOST_MS: RECORD_BOOST_MS, RECORD_BOOST_PCT: RECORD_BOOST_PCT,
+    lootFor: lootFor, normalizeAddict: normalizeAddict,
     empty: EMPTY, label: label, LOCALES: LOCALES
   });
 });

@@ -463,7 +463,17 @@
       comboBroken: 'Combo broken!', perfectDive: 'Perfect dive!', zoneNow: 'Zone: {name}', hazardNow: 'Hazard: {name}',
       patternNow: 'Pattern: {name}', patternFeaturedNow: 'Featured pattern: {name}',
       zonePromptBonus: 'Zone prompt! +1 KP and +5% depth', patternBonusHit: 'Pattern bonus! +15% depth and +1 KP',
-      sceneLabel: 'Scene: {name}', dailyStreakShort: 'Daily streak {n}', zoneRewardLine: 'Reward: {desc}', zoneLockedLine: 'Locked'
+      sceneLabel: 'Scene: {name}', dailyStreakShort: 'Daily streak {n}', zoneRewardLine: 'Reward: {desc}', zoneLockedLine: 'Locked',
+      entryToday: 'Today: {today} m · Record: {best} m', recordBrokenLine: 'NEW RECORD! {n} m', recordFlash: 'NEW RECORD!', recordGap: '{n} m from your record',
+      milestoneNext: 'Next milestone: {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'All depth milestones reached',
+      milestoneNote: '{depth} m milestone · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: 'MILESTONE {depth} m!',
+      quickNote: 'Quick! +{kp} KP', quickBadge: 'QUICK!',
+      dropChest: 'Chest! +{bucks} Krillibucks', dropGems: 'Gem drop! +{gems} gems',
+      jackpotLine: 'ONE IN A KRILLION JACKPOT! +{bucks} Krillibucks · +{gems} gems · +{kp} KP', jackpotBadge: 'JACKPOT!',
+      missionsTitle: 'Daily missions', missionProgress: '{a}/{b}', missionClaimBtn: 'Claim +{kp} KP · +{bucks} Krillibucks', missionClaimed: 'Claimed', missionDone: 'Done',
+      missionClaimOk: 'Mission reward: +{kp} KP · +{bucks} Krillibucks', missionClaimErr: 'That mission is not ready to claim.',
+      comebackNow: 'Comeback boost: +{pct}% depth · {mins} min left', comebackLine: 'Next dive: +{pct}% depth for {mins} min', comebackHit: 'Comeback boost! +{pct}% depth',
+      comboPop: 'COMBO ×{mult}!', endLoot: 'Rare drops this dive: {n}', endMilestones: 'Milestones: +{bucks} Krillibucks · +{kp} KP'
     });
     Object.assign(T.es, {
       skillsBtn: 'Árbol de habilidades', skillsTitle: 'Árbol de habilidades Krill', skillsClose: 'Cerrar árbol de habilidades',
@@ -489,7 +499,17 @@
       comboBroken: '¡Combo roto!', perfectDive: '¡Inmersión perfecta!', zoneNow: 'Zona: {name}', hazardNow: 'Peligro: {name}',
       patternNow: 'Patrón: {name}', patternFeaturedNow: 'Patrón destacado: {name}',
       zonePromptBonus: '¡Pregunta de zona! +1 KP y +5 % de profundidad', patternBonusHit: '¡Bono de patrón! +15 % de profundidad y +1 KP',
-      sceneLabel: 'Escena: {name}', dailyStreakShort: 'Racha diaria {n}', zoneRewardLine: 'Recompensa: {desc}', zoneLockedLine: 'Bloqueada'
+      sceneLabel: 'Escena: {name}', dailyStreakShort: 'Racha diaria {n}', zoneRewardLine: 'Recompensa: {desc}', zoneLockedLine: 'Bloqueada',
+      entryToday: 'Hoy: {today} m · Récord: {best} m', recordBrokenLine: '¡NUEVO RÉCORD! {n} m', recordFlash: '¡NUEVO RÉCORD!', recordGap: 'A {n} m de tu récord',
+      milestoneNext: 'Próximo hito: {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'Todos los hitos de profundidad alcanzados',
+      milestoneNote: 'Hito de {depth} m · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: '¡HITO {depth} m!',
+      quickNote: '¡Rápido! +{kp} KP', quickBadge: '¡RÁPIDO!',
+      dropChest: '¡Cofre! +{bucks} Krillibucks', dropGems: '¡Gemas! +{gems} gemas',
+      jackpotLine: '¡JACKPOT ONE IN A KRILLION! +{bucks} Krillibucks · +{gems} gemas · +{kp} KP', jackpotBadge: '¡JACKPOT!',
+      missionsTitle: 'Misiones diarias', missionProgress: '{a}/{b}', missionClaimBtn: 'Reclamar +{kp} KP · +{bucks} Krillibucks', missionClaimed: 'Reclamada', missionDone: 'Hecha',
+      missionClaimOk: 'Recompensa de misión: +{kp} KP · +{bucks} Krillibucks', missionClaimErr: 'Esa misión aún no se puede reclamar.',
+      comebackNow: 'Impulso de remontada: +{pct} % de profundidad · quedan {mins} min', comebackLine: 'Próxima inmersión: +{pct} % de profundidad durante {mins} min', comebackHit: '¡Impulso de remontada! +{pct} % de profundidad',
+      comboPop: '¡COMBO ×{mult}!', endLoot: 'Botines raros en esta inmersión: {n}', endMilestones: 'Hitos: +{bucks} Krillibucks · +{kp} KP'
     });
     Object.assign(T.fr, {
       skillsBtn: 'Arbre de compétences', skillsTitle: 'Arbre de compétences Krill', skillsClose: 'Fermer l’arbre de compétences',
@@ -515,7 +535,17 @@
       comboBroken: 'Combo brisé !', perfectDive: 'Plongée parfaite !', zoneNow: 'Zone : {name}', hazardNow: 'Danger : {name}',
       patternNow: 'Motif : {name}', patternFeaturedNow: 'Motif à la une : {name}',
       zonePromptBonus: 'Question de zone ! +1 KP et +5 % de profondeur', patternBonusHit: 'Bonus de motif ! +15 % de profondeur et +1 KP',
-      sceneLabel: 'Scène : {name}', dailyStreakShort: 'Série quotidienne {n}', zoneRewardLine: 'Récompense : {desc}', zoneLockedLine: 'Verrouillée'
+      sceneLabel: 'Scène : {name}', dailyStreakShort: 'Série quotidienne {n}', zoneRewardLine: 'Récompense : {desc}', zoneLockedLine: 'Verrouillée',
+      entryToday: 'Aujourd’hui : {today} m · Record : {best} m', recordBrokenLine: 'NOUVEAU RECORD ! {n} m', recordFlash: 'NOUVEAU RECORD !', recordGap: 'À {n} m de ton record',
+      milestoneNext: 'Prochain palier : {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'Tous les paliers de profondeur atteints',
+      milestoneNote: 'Palier de {depth} m · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: 'PALIER {depth} m !',
+      quickNote: 'Rapide ! +{kp} KP', quickBadge: 'RAPIDE !',
+      dropChest: 'Coffre ! +{bucks} Krillibucks', dropGems: 'Gemmes ! +{gems} gemmes',
+      jackpotLine: 'JACKPOT ONE IN A KRILLION ! +{bucks} Krillibucks · +{gems} gemmes · +{kp} KP', jackpotBadge: 'JACKPOT !',
+      missionsTitle: 'Missions du jour', missionProgress: '{a}/{b}', missionClaimBtn: 'Réclamer +{kp} KP · +{bucks} Krillibucks', missionClaimed: 'Réclamée', missionDone: 'Faite',
+      missionClaimOk: 'Récompense de mission : +{kp} KP · +{bucks} Krillibucks', missionClaimErr: 'Cette mission n’est pas encore réclamable.',
+      comebackNow: 'Bonus de retour : +{pct} % de profondeur · {mins} min restantes', comebackLine: 'Prochaine plongée : +{pct} % de profondeur pendant {mins} min', comebackHit: 'Bonus de retour ! +{pct} % de profondeur',
+      comboPop: 'COMBO ×{mult} !', endLoot: 'Butins rares de cette plongée : {n}', endMilestones: 'Paliers : +{bucks} Krillibucks · +{kp} KP'
     });
     const lang = () => {
       const app = root.BOApp;
@@ -671,7 +701,7 @@
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null, petRideEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
     let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillSelected = '', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
-    let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '';
+    let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '', missionMsg = '';
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
     let timer = null, ticker = null, freezeTimer = null, freezeFlashTimer = null, sinkTimer = null, sinkAnimTimer = null, countdownTimer = null, clockCountdown = 0, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
@@ -691,7 +721,7 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
@@ -928,7 +958,7 @@
 
     const KP_FX_MS = 950;
     let kpFx = null, kpFxRaf = null, kpFxLayer = null;
-    let topbarLevelPrev = null, topbarLevelPopTimer = null;
+    let topbarLevelPrev = null, topbarLevelPopTimer = null, topbarDepthPrev = null, topbarDepthPopTimer = null, topbarStreakPrev = null, topbarStreakPopTimer = null;
     function kpFractionOf(st) {
       if (!st) return null;
       if (st.next && Number(st.next.span) > 0) return clamp(Number(st.next.have) / Number(st.next.span), 0, 1);
@@ -3117,7 +3147,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -3493,6 +3523,12 @@
           playDiveKp(ctx, ratio);
           diveAudioStats.kp += 1;
           diveAudioStats.lastCue = 'kp';
+        } else if (kind === 'quick' || kind === 'combo' || kind === 'milestone' || kind === 'drop' || kind === 'record' || kind === 'jackpot') {
+          if (kind === 'jackpot') playDiveSuperCrit(ctx, ratio);
+          else if (kind === 'milestone' || kind === 'drop' || kind === 'record') playDiveCrit(ctx, ratio);
+          else playDiveKp(ctx, ratio);
+          diveAudioStats[kind] = (Number(diveAudioStats[kind]) || 0) + 1;
+          diveAudioStats.lastCue = kind;
         } else if (kind === 'blub') {
           playDiveBlub(ctx, ratio);
           diveAudioStats.blub += 1;
@@ -4114,6 +4150,62 @@
       }
       return box;
     }
+    function missionBox(st) {
+      const missions = Array.isArray(st && st.missions) ? st.missions : [];
+      if (!missions.length) return null;
+      const box = el('div', 'ko-missions');
+      box.dataset.ko = 'missions';
+      box.appendChild(el('b', 'ko-missions-title', t('missionsTitle')));
+      for (const m of missions) {
+        const row = el('div', 'ko-mission-row');
+        row.dataset.ko = 'mission-row';
+        row.dataset.id = String(m.id || '');
+        row.dataset.done = m.done ? 'true' : 'false';
+        row.dataset.claimed = m.claimed ? 'true' : 'false';
+        const head = el('div', 'ko-mission-head');
+        head.appendChild(el('span', 'ko-mission-name', locPack(m.name) || String(m.id || '')));
+        head.appendChild(el('span', 'ko-mission-progress', tf('missionProgress', { a: num(Number(m.progress) || 0), b: num(Number(m.goal) || 1) })));
+        row.appendChild(head);
+        row.appendChild(el('span', 'ko-mission-desc', locPack(m.desc)));
+        const bar = el('div', 'ko-mission-bar');
+        const fill = el('i', 'ko-mission-fill');
+        const pct = Math.max(0, Math.min(100, Math.round(((Number(m.progress) || 0) / Math.max(1, Number(m.goal) || 1)) * 100)));
+        fill.style.width = pct + '%';
+        bar.appendChild(fill);
+        row.appendChild(bar);
+        if (m.done && !m.claimed) {
+          const btn = button(tf('missionClaimBtn', { kp: num((m.reward && m.reward.kp) || 0), bucks: num((m.reward && m.reward.bucks) || 0) }), 'mission-claim', 'ko-btn ko-mission-claim', () => {
+            const h = host();
+            if (!h || typeof h.claimMission !== 'function') { missionMsg = t('missionClaimErr'); paint(); return; }
+            let r = null;
+            try { r = h.claimMission(m.id); } catch (_) { r = null; }
+            if (r && r.ok === true && r.reward) missionMsg = tf('missionClaimOk', { kp: num(r.reward.kp || 0), bucks: num(r.reward.bucks || 0) });
+            else missionMsg = (r && r.reason === 'already claimed') ? t('missionClaimed') : t('missionClaimErr');
+            paint();
+          });
+          btn.dataset.mission = String(m.id || '');
+          row.appendChild(btn);
+        } else {
+          row.appendChild(el('span', 'ko-mission-state', m.claimed ? t('missionClaimed') : (m.done ? t('missionDone') : '')));
+        }
+        box.appendChild(row);
+      }
+      if (missionMsg) {
+        const msg = el('p', 'ko-soft ko-mission-msg', missionMsg);
+        msg.dataset.ko = 'mission-msg';
+        box.appendChild(msg);
+      }
+      return box;
+    }
+    function comebackInfo(st) {
+      const cb = (st && st.comeback) || {};
+      const pct = Math.round((Number(cb.pct) || 0) * 100);
+      const mins = Math.max(1, Math.ceil((Number(cb.remainingMs) || 0) / 60000));
+      if (cb.active && pct > 0) return { active: true, text: tf('comebackNow', { pct: num(pct), mins: num(mins) }) };
+      const gap = Number(st && st.record && st.record.gap) || 0;
+      if (gap > 0 && Number(st && st.record && st.record.today) > 0) return { active: false, text: tf('recordGap', { n: num(gap) }) };
+      return null;
+    }
     function entryView(st) {
       const wrap = el('div', 'ko-card ko-entry');
       wrap.dataset.ko = 'entry';
@@ -4145,6 +4237,38 @@
       const bestLine = el('p', 'ko-entry-best', tf('bestLine', { n: bestNow }));
       bestLine.dataset.ko = 'best-line';
       wrap.appendChild(bestLine);
+      const rec = st.record || { best: (st.lifetime && st.lifetime.best) || 0, today: (st.today && st.today.depth) || 0, gap: 0 };
+      const recLine = el('p', 'ko-soft ko-entry-today', tf('entryToday', { today: num(rec.today || 0), best: num(rec.best || 0) }));
+      recLine.dataset.ko = 'entry-record';
+      recLine.dataset.today = String(Number(rec.today) || 0);
+      recLine.dataset.best = String(Number(rec.best) || 0);
+      wrap.appendChild(recLine);
+      const cbInfo = comebackInfo(st);
+      if (cbInfo) {
+        const cbLine = el('p', 'ko-soft ko-comeback-note', cbInfo.text);
+        cbLine.dataset.ko = 'comeback-note';
+        cbLine.dataset.active = cbInfo.active ? 'true' : 'false';
+        wrap.appendChild(cbLine);
+      }
+      const ms = st.milestone || { step: 500, paid: [], next: 500, prev: 0, pct: 0, nextBucks: 1, nextKp: 0 };
+      const mbox = el('div', 'ko-milestone-entry');
+      mbox.dataset.ko = 'milestone-entry';
+      mbox.dataset.next = String(Number(ms.next) || 0);
+      if (ms.next) {
+        let mtext = tf('milestoneNext', { depth: num(ms.next), bucks: num(ms.nextBucks || 1) });
+        if (Number(ms.nextKp) > 0) mtext += tf('milestoneKpNote', { kp: num(ms.nextKp) });
+        mbox.appendChild(el('span', 'ko-milestone-text', mtext));
+        const mbar = el('div', 'ko-milestone-bar');
+        const mfill = el('i', 'ko-milestone-fill');
+        mfill.style.width = Math.max(0, Math.min(100, Number(ms.pct) || 0)) + '%';
+        mbar.appendChild(mfill);
+        mbox.appendChild(mbar);
+      } else {
+        mbox.appendChild(el('span', 'ko-milestone-text', t('milestoneDone')));
+      }
+      wrap.appendChild(mbox);
+      const missions = missionBox(st);
+      if (missions) wrap.appendChild(missions);
       const closedEntry = st.answered >= st.dayPrompts;
       const line = closedEntry
         ? t('summaryTitle') + ' · ' + tf('divesToday', { n: num(st.divesToday || 0) })
@@ -4300,6 +4424,7 @@
       wrap.dataset.boss = bossNow ? 'true' : 'false';
       wrap.dataset.promptNo = String(promptPos);
       if (bossNow) wrap.classList.add('ko-boss');
+      if (bossNow && overlay) overlay.classList.add('ko-boss-pulse');
       const card = el('div', 'ko-prompt-card');
       card.dataset.ko = 'prompt-card';
       const head = el('div', 'ko-ask-head');
@@ -4337,6 +4462,7 @@
       for (const note of resultNotesFor(lastAnswerResult)) {
         const rn = el('p', 'ko-result-note', note.text);
         rn.dataset.ko = note.ko;
+        if (note.dataset) for (const k of Object.keys(note.dataset)) rn.dataset[k] = String(note.dataset[k]);
         if (note.ko === 'oceanic-note') {
           const wave = el('span', 'ko-oceanic-wave');
           wave.setAttribute('aria-hidden', 'true');
@@ -4585,16 +4711,51 @@
         ptsEl.dataset.ko = 'verdict-pts';
         wrap.appendChild(ptsEl);
         if (Number(v.comboMult) > 1 || Number(v.combo) >= 2) {
-          const cm = el('div', 'ko-verdict-combo', 'COMBO ×' + num(Number(v.comboMult) || 1));
+          const cm = el('div', 'ko-verdict-combo ko-combo-pop' + (Number(v.comboMult) >= 1.5 ? ' ko-combo-max' : ''), tf('comboPop', { mult: num(Number(v.comboMult) || 1) }));
           cm.dataset.ko = 'verdict-combo';
           cm.dataset.combo = String(Number(v.combo) || 0);
           cm.dataset.mult = String(Number(v.comboMult) || 1);
           wrap.appendChild(cm);
         }
         if (v.perfect === true) {
-          const pf = el('div', 'ko-verdict-perfect-badge', t('perfectDive'));
+          const pf = el('div', 'ko-verdict-perfect-badge ko-perfect-pop', t('perfectDive'));
           pf.dataset.ko = 'verdict-perfect-badge';
           wrap.appendChild(pf);
+        }
+        if (v.quick === true) {
+          const qb = el('div', 'ko-verdict-quick', t('quickBadge') + ' +' + num(Number(v.quickKp) || 1) + ' KP');
+          qb.dataset.ko = 'verdict-quick';
+          qb.dataset.kp = String(Number(v.quickKp) || 1);
+          wrap.appendChild(qb);
+        }
+        if (Array.isArray(v.milestones) && v.milestones.length) {
+          for (const m of v.milestones) {
+            const mb = el('div', 'ko-verdict-milestone', tf('milestoneBurst', { depth: num(m.depth) }) + ' +' + num(m.bucks || 0) + ' ' + t('bucks') + (Number(m.kp) > 0 ? ' · +' + num(m.kp) + ' ' + t('kp') : ''));
+            mb.dataset.ko = 'verdict-milestone';
+            mb.dataset.depth = String(Number(m.depth) || 0);
+            mb.dataset.bucks = String(Number(m.bucks) || 0);
+            mb.dataset.kp = String(Number(m.kp) || 0);
+            wrap.appendChild(mb);
+          }
+        }
+        if (v.loot && v.loot.type) {
+          const lt = v.loot;
+          const ltxt = lt.type === 'jackpot'
+            ? tf('jackpotLine', { bucks: num(lt.bucks || 0), gems: num(lt.gems || 0), kp: num(lt.kp || 0) })
+            : lt.type === 'chest' ? tf('dropChest', { bucks: num(lt.bucks || 0) }) : tf('dropGems', { gems: num(lt.gems || 0) });
+          const lb = el('div', 'ko-verdict-loot' + (lt.type === 'jackpot' ? ' ko-jackpot' : ''), ltxt);
+          lb.dataset.ko = 'verdict-loot';
+          lb.dataset.type = lt.type;
+          lb.dataset.bucks = String(Number(lt.bucks) || 0);
+          lb.dataset.gems = String(Number(lt.gems) || 0);
+          lb.dataset.kp = String(Number(lt.kp) || 0);
+          wrap.appendChild(lb);
+        }
+        if (v.recordBroken === true) {
+          const rb = el('div', 'ko-verdict-record ko-record-pop', tf('recordBrokenLine', { n: num(v.recordNow || v.depth || 0) }));
+          rb.dataset.ko = 'verdict-record';
+          rb.dataset.depth = String(Number(v.recordNow || v.depth) || 0);
+          wrap.appendChild(rb);
         }
         if (v.pattern && v.pattern.bonus === true) {
           const pb = el('div', 'ko-verdict-pattern', t('patternBonusHit'));
@@ -4709,6 +4870,47 @@
         }
       }
       wrap.appendChild(rewards);
+      if (!free) {
+        const recBroken = c.recordBroken === true;
+        const recordNow = Number(c.recordNow || (st && st.record && st.record.best) || depth) || 0;
+        const recLine = el('p', recBroken ? 'ko-record-line ko-record-pop' : 'ko-soft ko-record-line', recBroken ? tf('recordBrokenLine', { n: num(recordNow) }) : tf('entryToday', { today: num((st && st.record && st.record.today) || depth), best: num((st && st.record && st.record.best) || 0) }));
+        recLine.dataset.ko = 'end-record';
+        recLine.dataset.record = String(recordNow);
+        recLine.dataset.broken = recBroken ? 'true' : 'false';
+        wrap.appendChild(recLine);
+        const msBucks = runAnswers.reduce((a, x) => a + (Number(x.milestoneBucks) || 0), 0);
+        const msKp = runAnswers.reduce((a, x) => a + (Number(x.milestoneKp) || 0), 0);
+        if (msBucks > 0 || msKp > 0) {
+          const mline = el('p', 'ko-soft ko-end-milestones', tf('endMilestones', { bucks: fmtBucks(msBucks), kp: num(msKp) }));
+          mline.dataset.ko = 'end-milestones';
+          mline.dataset.bucks = String(msBucks);
+          mline.dataset.kp = String(msKp);
+          wrap.appendChild(mline);
+        }
+        const dropCount = runAnswers.reduce((a, x) => a + (x.loot ? 1 : 0), 0);
+        if (dropCount > 0) {
+          const dline = el('p', 'ko-soft ko-end-loot', tf('endLoot', { n: num(dropCount) }));
+          dline.dataset.ko = 'end-loot';
+          dline.dataset.count = String(dropCount);
+          wrap.appendChild(dline);
+        }
+        const cbNext = c.comebackNext || null;
+        if (cbNext && Number(cbNext.pct) > 0) {
+          const cbline = el('p', 'ko-comeback-note', tf('comebackLine', { pct: num(Math.round((Number(cbNext.pct) || 0) * 100)), mins: num(Math.max(1, Math.round((Number(cbNext.until || 0) - Date.now()) / 60000))) }));
+          cbline.dataset.ko = 'end-comeback';
+          cbline.dataset.active = 'true';
+          wrap.appendChild(cbline);
+        } else {
+          const gap = Number(st && st.record && st.record.gap) || 0;
+          if (gap > 0) {
+            const gapline = el('p', 'ko-soft ko-comeback-gap', tf('recordGap', { n: num(gap) }));
+            gapline.dataset.ko = 'end-record-gap';
+            wrap.appendChild(gapline);
+          }
+        }
+        const endMissions = missionBox(st);
+        if (endMissions) wrap.appendChild(endMissions);
+      }
       if (!free && (c.dailyBonus || Number(c.bonusBucks) > 0)) {
         const bonus = el('p', 'ko-daily-bonus ko-daily-bonus-end', tf('dailyBonusLine', { n: fmtBucks(c.bonusBucks || 0) }));
         bonus.dataset.ko = 'daily-bonus';
@@ -5731,7 +5933,24 @@
       if (!topbarRefs) return;
       const stSafe = st || { level: 1, kp: 0, next: null, gems: 0 };
       topbarRefs.scoreVal.textContent = num(Math.round(depth)) + 'm';
-      topbarRefs.score.dataset.depth = String(Math.round(depth));
+      const depthNow = Math.round(depth);
+      topbarRefs.score.dataset.depth = String(depthNow);
+      topbarRefs.score.dataset.record = String(Number(stSafe.record && stSafe.record.best) || 0);
+      topbarRefs.score.dataset.today = String(Number(stSafe.record && stSafe.record.today) || 0);
+      if (topbarDepthPrev !== null && depthNow > topbarDepthPrev) {
+        topbarRefs.score.dataset.ticks = String((Number(topbarRefs.score.dataset.ticks) || 0) + 1);
+        if (motionOK()) {
+          topbarRefs.score.classList.remove('ko-depth-tick');
+          void topbarRefs.score.offsetWidth;
+          topbarRefs.score.classList.add('ko-depth-tick');
+          if (topbarDepthPopTimer !== null) clearTimeout(topbarDepthPopTimer);
+          topbarDepthPopTimer = setTimeout(() => {
+            topbarDepthPopTimer = null;
+            if (topbarRefs && topbarRefs.score) topbarRefs.score.classList.remove('ko-depth-tick');
+          }, 360);
+        }
+      }
+      topbarDepthPrev = depthNow;
       if (mode === 'entry') {
         topbarRefs.progress.textContent = stSafe.remaining === 0 ? t('total') : t('today');
       } else if (mode === 'end') {
@@ -5765,6 +5984,20 @@
         const streakMax = streakN >= 6;
         topbarRefs.streak.classList.toggle('ko-streak-max', streakMax);
         topbarRefs.streak.dataset.max = String(streakMax);
+        if (topbarStreakPrev !== null && streakN > topbarStreakPrev) {
+          topbarRefs.streak.dataset.pops = String((Number(topbarRefs.streak.dataset.pops) || 0) + 1);
+          if (motionOK()) {
+            topbarRefs.streak.classList.remove('ko-streak-pop');
+            void topbarRefs.streak.offsetWidth;
+            topbarRefs.streak.classList.add('ko-streak-pop');
+            if (topbarStreakPopTimer !== null) clearTimeout(topbarStreakPopTimer);
+            topbarStreakPopTimer = setTimeout(() => {
+              topbarStreakPopTimer = null;
+              if (topbarRefs && topbarRefs.streak) topbarRefs.streak.classList.remove('ko-streak-pop');
+            }, 420);
+          }
+        }
+        topbarStreakPrev = streakN;
         if (topbarRefs.streakVal) topbarRefs.streakVal.textContent = multText;
         if (topbarRefs.streakPips) {
           const lit = Math.min(6, streakN);
@@ -6042,7 +6275,14 @@
         abyssCutMs: Number(r.abyssCutMs) || 0, lavaCutMs: Number(r.lavaCutMs) || 0,
         combo: Number(r.combo) || 0, comboMult: Number(r.comboMult) || 1, comboBroken: r.comboBroken === true,
         perfect: r.perfect === true, pattern: r.pattern || null, zone: r.zone || null,
-        dailyStreak: Number(r.dailyStreak) || 0, dailyNextIn: Number(r.dailyNextIn) || 0, scene: r.scene || null
+        dailyStreak: Number(r.dailyStreak) || 0, dailyNextIn: Number(r.dailyNextIn) || 0, scene: r.scene || null,
+        quick: r.quick === true, quickKp: Number(r.quickKp) || 0, quickUsed: Number(r.quickUsed) || 0, quickMax: Number(r.quickMax) || 2,
+        milestones: Array.isArray(r.milestones) ? r.milestones.map((x) => ({ depth: Number(x.depth) || 0, bucks: Number(x.bucks) || 0, kp: Number(x.kp) || 0 })) : [],
+        milestoneBucks: Number(r.milestoneBucks) || 0, milestoneKp: Number(r.milestoneKp) || 0,
+        loot: r.loot ? { type: r.loot.type, bucks: Number(r.loot.bucks) || 0, gems: Number(r.loot.gems) || 0, kp: Number(r.loot.kp) || 0 } : null,
+        lootBucks: Number(r.lootBucks) || 0, lootGems: Number(r.lootGems) || 0, lootKp: Number(r.lootKp) || 0,
+        recordBroken: r.recordBroken === true, recordPrev: Number(r.recordPrev) || 0, recordNow: Number(r.recordNow) || 0, recordGap: Number(r.recordGap) || 0,
+        comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null
       };
       runAnswers.push(ans);
       if (ans.depth > runDepth) runDepth = ans.depth;
@@ -6108,6 +6348,11 @@
       if (!free && r.crit === true) playDiveCue(r.superCrit === true ? 'supercrit' : 'crit', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (!free && r.pearly === true) playDiveCue('pearly', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (!free && r.oceanic === true) { playDiveCue('oceanic', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) }); }
+      if (!free && r.quick === true) playDiveCue('quick', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && Number(r.comboMult) > 1) playDiveCue('combo', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && Array.isArray(r.milestones) && r.milestones.length) playDiveCue('milestone', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.loot && r.loot.type) playDiveCue(r.loot.type === 'jackpot' ? 'jackpot' : 'drop', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
+      if (!free && r.recordBroken === true) playDiveCue('record', { ratio: depthRatio(ans.depth > 0 ? ans.depth : currentDepth) });
       if (free) {
         freeCount += 1;
         if (r.rarity === 'krillion' || r.answerRarity === 'krillion') {
@@ -6235,7 +6480,12 @@
           treasureBucks: Number(r.treasureBucks) || 0, treasures: Array.isArray(r.treasures) ? r.treasures.slice() : [],
           perfectBucks: Number(r.perfectBucks) || 0, finished: r.finished === true, promptText: s.promptText || '',
           combo: Number(r.combo) || 0, comboMult: Number(r.comboMult) || 1, perfect: r.perfect === true,
-          pattern: r.pattern || null, zone: r.zone || null
+          pattern: r.pattern || null, zone: r.zone || null,
+          quick: r.quick === true, quickKp: Number(r.quickKp) || 0,
+          milestones: Array.isArray(r.milestones) ? r.milestones.slice() : [], milestoneBucks: Number(r.milestoneBucks) || 0, milestoneKp: Number(r.milestoneKp) || 0,
+          loot: r.loot || null, lootBucks: Number(r.lootBucks) || 0, lootGems: Number(r.lootGems) || 0, lootKp: Number(r.lootKp) || 0,
+          recordBroken: r.recordBroken === true, recordPrev: Number(r.recordPrev) || 0, recordNow: Number(r.recordNow) || 0, recordGap: Number(r.recordGap) || 0,
+          comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null
         };
         mode = 'verdict'; current = null; clockStarted = false;
         paint();
@@ -6275,6 +6525,23 @@
       if (Number(r.reefPassed) > 0) out.push({ ko: 'reef-note', text: tf('reefChip', { p: num(r.reefBonusPct || 0) }) });
       if (Number(r.abyssCutMs) > 0) out.push({ ko: 'abyss-note', text: t('shopFaucetReady') + ' · −' + Math.round(Number(r.abyssCutMs) / 60000) + ' min' });
       if (Number(r.lavaCutMs) > 0) out.push({ ko: 'lava-cut-note', text: t('shopFaucetReady') + ' · −' + Math.round(Number(r.lavaCutMs) / 60000) + ' min' });
+      if (r.quick === true) out.push({ ko: 'quick-note', text: tf('quickNote', { kp: num(Number(r.quickKp) || 1) }), dataset: { kp: String(Number(r.quickKp) || 1) } });
+      if (Array.isArray(r.milestones)) {
+        for (const m of r.milestones) {
+          let mt = tf('milestoneNote', { depth: num(m.depth), bucks: num(m.bucks || 0) });
+          if (Number(m.kp) > 0) mt += tf('milestoneKpLine', { kp: num(m.kp) });
+          out.push({ ko: 'milestone-note', text: mt, dataset: { depth: String(Number(m.depth) || 0), bucks: String(Number(m.bucks) || 0), kp: String(Number(m.kp) || 0) } });
+        }
+      }
+      if (r.loot && r.loot.type) {
+        const lt = r.loot;
+        const ltext = lt.type === 'jackpot'
+          ? tf('jackpotLine', { bucks: num(lt.bucks || 0), gems: num(lt.gems || 0), kp: num(lt.kp || 0) })
+          : lt.type === 'chest' ? tf('dropChest', { bucks: num(lt.bucks || 0) }) : tf('dropGems', { gems: num(lt.gems || 0) });
+        out.push({ ko: 'loot-note', text: ltext, dataset: { type: String(lt.type), bucks: String(Number(lt.bucks) || 0), gems: String(Number(lt.gems) || 0), kp: String(Number(lt.kp) || 0) } });
+      }
+      if (r.recordBroken === true) out.push({ ko: 'record-flash', text: tf('recordBrokenLine', { n: num(Number(r.recordNow) || Number(r.bestDepth) || 0) }), dataset: { record: String(Number(r.recordNow) || 0) } });
+      if (r.comeback === true) out.push({ ko: 'comeback-note', text: tf('comebackHit', { pct: num(Math.round((Number(r.comebackPct) || 0) * 100)) }), dataset: { active: 'true' } });
       return out;
     }
     function finishAnswer(r, timedOut, afterSink) {
@@ -6612,6 +6879,7 @@
     }
     function paint() {
       if (!overlay) return;
+      overlay.classList.remove('ko-boss-pulse');
       const st = statusNow();
       if (!st && mode !== 'entry') { mode = 'entry'; current = null; clockStarted = false; stopClock(); stopSink(); stopVerdict(); verdict = null; }
       const safe = st || { prompts: [], answered: 0, dayPrompts: KO.DAY_PROMPTS, remaining: 0, depth: 0, gems: 0, bucks: 0, xp: 0, level: 1, kp: 0, next: null, levels: KO.LEVELS, buffs: {}, skins: { owned: [], equipped: 'krill' }, accessories: { owned: [], equipped: 'none' }, trails: { owned: [], equipped: 'none' }, timerMs: KO.TIMER_MS, divesToday: 0, dive: 1 };
@@ -6716,11 +6984,14 @@
       kpFxCleanup(false);
       topbarLevelPrev = null;
       if (topbarLevelPopTimer !== null) { clearTimeout(topbarLevelPopTimer); topbarLevelPopTimer = null; }
+      topbarDepthPrev = null; topbarStreakPrev = null;
+      if (topbarDepthPopTimer !== null) { clearTimeout(topbarDepthPopTimer); topbarDepthPopTimer = null; }
+      if (topbarStreakPopTimer !== null) { clearTimeout(topbarStreakPopTimer); topbarStreakPopTimer = null; }
       asleepNow = false; lastInputAt = 0;
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
-      skillsOpen = false; skillBranch = 'depth'; skillSelected = ''; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
+      skillsOpen = false; skillBranch = 'depth'; skillSelected = ''; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = ''; missionMsg = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-hud-shown');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
@@ -6767,6 +7038,10 @@
       kpFxCleanup(false);
       topbarLevelPrev = null;
       if (topbarLevelPopTimer !== null) { clearTimeout(topbarLevelPopTimer); topbarLevelPopTimer = null; }
+      topbarDepthPrev = null; topbarStreakPrev = null;
+      if (topbarDepthPopTimer !== null) { clearTimeout(topbarDepthPopTimer); topbarDepthPopTimer = null; }
+      if (topbarStreakPopTimer !== null) { clearTimeout(topbarStreakPopTimer); topbarStreakPopTimer = null; }
+      missionMsg = '';
       clearWakeAnim();
       asleepNow = false; lastInputAt = Date.now();
       document.addEventListener('keydown', onKey);
@@ -7691,6 +7966,42 @@
       ,'.ko-combo-note,.ko-daily-end{color:#ff7ae3;font-size:10px;margin:2px 0}'
       ,'.ko-combo-break{animation:ko-combo-break .6s ease}'
       ,'@keyframes ko-combo-break{0%,100%{transform:translate(0,0);filter:none}15%{transform:translate(-7px,3px) rotate(-1.5deg);filter:hue-rotate(-40deg) saturate(1.6)}35%{transform:translate(6px,-4px) rotate(1.5deg)}55%{transform:translate(-4px,2px)}75%{transform:translate(3px,-2px)}}'
+      ,'.ko-entry-today,.ko-comeback-note{color:#bff3ff;font-size:10px;margin:2px 0}'
+      ,'.ko-comeback-note[data-active="true"]{color:#ffe14d}'
+      ,'.ko-milestone-entry{display:flex;flex-direction:column;gap:2px;margin:3px 0}'
+      ,'.ko-milestone-text{color:#7fe7ff;font-size:10px}'
+      ,'.ko-milestone-bar,.ko-mission-bar{height:5px;background:#041a2b;border:1px solid #2f6ea8;overflow:hidden}'
+      ,'.ko-milestone-fill{display:block;height:100%;background:linear-gradient(90deg,#7fe7ff,#ffe14d)}'
+      ,'.ko-missions{display:flex;flex-direction:column;gap:3px;margin:4px 0;padding:4px;border:1px solid #2f6ea8;background:#041a2b}'
+      ,'.ko-missions-title{color:#ffe14d;font-size:10px;letter-spacing:1px;text-transform:uppercase}'
+      ,'.ko-mission-row{display:flex;flex-direction:column;gap:1px;border-top:1px solid #173c5c;padding-top:2px}'
+      ,'.ko-mission-head{display:flex;justify-content:space-between;gap:4px}'
+      ,'.ko-mission-name{color:#e8fbff;font-size:10px;font-weight:700}'
+      ,'.ko-mission-progress{color:#7fe7ff;font-size:10px}'
+      ,'.ko-mission-desc{color:#9fc4e0;font-size:9px}'
+      ,'.ko-mission-fill{display:block;height:100%;background:#5fd18b}'
+      ,'.ko-mission-row[data-done="true"] .ko-mission-fill{background:#ffe14d}'
+      ,'.ko-mission-claim{align-self:flex-start;min-height:24px!important;font-size:9px!important;padding:2px 6px!important}'
+      ,'.ko-mission-state{color:#5fd18b;font-size:9px}'
+      ,'.ko-mission-msg{color:#ffe14d;font-size:9px;margin:0}'
+      ,'.ko-depth-tick{animation:ko-depth-tick .35s ease}'
+      ,'@keyframes ko-depth-tick{0%{transform:scale(1)}45%{transform:scale(1.22);color:#ffe14d}100%{transform:scale(1)}}'
+      ,'.ko-streak-pop{animation:ko-streak-pop .42s ease}'
+      ,'.ko-boss-pulse{animation:ko-boss-pulse .55s ease}'
+      ,'@keyframes ko-boss-pulse{0%,100%{box-shadow:inset 0 0 0 0 rgba(255,122,227,0)}50%{box-shadow:inset 0 0 0 5px rgba(255,122,227,.45)}}'
+      ,'.ko-combo-pop{animation:ko-combo-pop .5s ease}'
+      ,'@keyframes ko-combo-pop{0%{transform:scale(.6);opacity:.4}60%{transform:scale(1.25);opacity:1}100%{transform:scale(1)}}'
+      ,'.ko-perfect-pop{animation:ko-perfect-pop .5s ease}'
+      ,'@keyframes ko-perfect-pop{0%{transform:scale(.7) rotate(-4deg)}55%{transform:scale(1.2) rotate(2deg)}100%{transform:scale(1) rotate(0)}}'
+      ,'.ko-record-pop{animation:ko-record-pop .6s ease}'
+      ,'@keyframes ko-record-pop{0%{transform:scale(.7);color:#fff}55%{transform:scale(1.22);color:#ffe14d}100%{transform:scale(1)}}'
+      ,'.ko-verdict-quick,.ko-verdict-milestone,.ko-verdict-loot,.ko-verdict-record{font-size:11px;letter-spacing:.6px;color:#7fe7ff;margin:2px 0;font-weight:700}'
+      ,'.ko-verdict-milestone{color:#ffe14d}'
+      ,'.ko-verdict-loot{color:#bff3ff}'
+      ,'.ko-verdict-loot.ko-jackpot{color:#ffe14d;text-shadow:0 0 8px #ffe14d}'
+      ,'.ko-verdict-record{color:#ff7ae3}'
+      ,'.ko-verdict-quick{color:#5fd18b}'
+      ,'.ko-end-milestones,.ko-end-loot{color:#ffe14d;font-size:10px;margin:2px 0}'
       ,'@media (max-width: 620px){.ko-skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-skill-node{min-height:60px}}'
     ].join('\n');
     document.head.appendChild(style);
