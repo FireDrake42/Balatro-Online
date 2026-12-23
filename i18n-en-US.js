@@ -5342,6 +5342,7 @@
   "uiC.gameSpeed.globalOcean": "Ocean ×{ocean}",
   "uiC.gameSpeed.globalIcy": "Icy Set ×{icy}",
   "uiC.gameSpeed.globalLevel50": "Level 50 ×{level50}",
+  "uiC.gameSpeed.globalInvincible": "Invincible ×{invincible}",
   "uiC.gameSpeed.globalAria": "{title}. {breakdown}.",
   "pet.unit.days": "{n} days",
   "pet.unit.hours": "{n} h",

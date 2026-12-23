@@ -1759,7 +1759,7 @@
       state.date = today; state.answered = {}; state.xp = 0; state.correct = 0; state.krillion = 0;
       state.depth = 0; state.answers = 0; state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
-      delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
+      delete state.shieldUsedDive; delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
       cursor = 0;
       order = [];
     }
@@ -2442,6 +2442,7 @@
     /* Optional v19-48 set fields.  Old saves simply omit them and stay valid. */
     if (Number.isSafeInteger(raw.reefJellies) && raw.reefJellies >= 0 && raw.reefJellies <= REEF_CAP) out.reefJellies = raw.reefJellies;
     if (Number.isSafeInteger(raw.abyssCutDive) && raw.abyssCutDive >= 1) out.abyssCutDive = raw.abyssCutDive;
+    if (Number.isSafeInteger(raw.shieldUsedDive) && raw.shieldUsedDive >= 1) out.shieldUsedDive = raw.shieldUsedDive;
     if (raw.pearly && typeof raw.pearly === 'object' && !Array.isArray(raw.pearly) &&
         count(raw.pearly.at) && [1, 1.5, 2, 2.5, 3].includes(raw.pearly.mult)) out.pearly = { at: raw.pearly.at, mult: raw.pearly.mult };
     if (Number.isSafeInteger(raw.lavaSinks) && raw.lavaSinks >= 0 && raw.lavaSinks <= 1000) out.lavaSinks = raw.lavaSinks;
@@ -2521,6 +2522,7 @@
     }
     if (raw.reefJellies !== undefined && !(Number.isSafeInteger(raw.reefJellies) && raw.reefJellies >= 0 && raw.reefJellies <= REEF_CAP)) return false;
     if (raw.abyssCutDive !== undefined && !(Number.isSafeInteger(raw.abyssCutDive) && raw.abyssCutDive >= 1)) return false;
+    if (raw.shieldUsedDive !== undefined && !(Number.isSafeInteger(raw.shieldUsedDive) && raw.shieldUsedDive >= 1)) return false;
     if (raw.pearly !== undefined) {
       if (!raw.pearly || typeof raw.pearly !== 'object' || Array.isArray(raw.pearly)) return false;
       if (Object.keys(raw.pearly).length !== 2 || !count(raw.pearly.at) || ![1, 1.5, 2, 2.5, 3].includes(raw.pearly.mult)) return false;
@@ -2811,39 +2813,40 @@
   /* A set is the equipped skin + accessory + trail triple.  It is derived
      from the existing cosmetic slots, so no new equip storage is needed. */
   const SETS = Object.freeze([
-    { id: 'icy-set', skin: 'tidepool', accessories: ['float-dragonfly'], trail: 'icy',
+    { id: 'icy-set', skin: 'tidepool', accessories: ['float-dragonfly'], trail: 'icy', aura: '#7fe7ff',
       name: { en: 'The Icy Set', es: 'El Set Helado', fr: 'Le Set Glacé' },
       effect: { en: 'While a prompt timer runs, every 2 s elapsed rolls 20% to freeze the clock for 1 s (never in the last second).', es: 'Mientras corre el tiempo de una pregunta, cada 2 s transcurridos tira un 20 % para congelar el reloj 1 s (nunca en el último segundo).', fr: 'Pendant le chrono d’une question, toutes les 2 s écoulées tentent 20 % de geler le chrono 1 s (jamais à la dernière seconde).' } },
-    { id: 'og-krillion', skin: 'krill', accessories: ['float-dragon'], trail: 'rainbow',
+    { id: 'og-krillion', skin: 'krill', accessories: ['float-dragon'], trail: 'rainbow', aura: '#ff4fd8', rainbow: true,
       name: { en: 'OG Krillion', es: 'OG Krillion', fr: 'OG Krillion' },
       effect: { en: '+20% depth.', es: '+20 % de profundidad.', fr: '+20 % de profondeur.' } },
-    { id: 'second-sun', skin: 'sunfish', accessories: ['float-duck'], trail: 'fire',
+    { id: 'second-sun', skin: 'sunfish', accessories: ['float-duck'], trail: 'fire', aura: '#ff7a00',
       name: { en: 'The Second Sun', es: 'El Segundo Sol', fr: 'Le Deuxième Soleil' },
       effect: { en: '+4% crit chance.', es: '+4 % de probabilidad de crítico.', fr: '+4 % de chances de critique.' } },
-    { id: 'reefs-are-good', skin: 'coralbell', accessories: ['float-flamingo'], trail: 'petals',
+    { id: 'reefs-are-good', skin: 'coralbell', accessories: ['float-flamingo'], trail: 'petals', aura: '#2ee6a6',
       name: { en: 'Reefs Are Good', es: 'Los Arrecifes Están Bien', fr: 'Les Récifs Sont Bien' },
       effect: { en: 'Each jellyfish passed gives +1% Compound Interest speed (cap +100%).', es: 'Cada medusa superada da +1 % de velocidad a Interés Compuesto (tope +100 %).', fr: 'Chaque méduse dépassée donne +1 % de vitesse à Intérêt composé (plafond +100 %).' } },
-    { id: 'abyss-watcher', skin: 'abyss', accessories: ['float-whale', 'float-shark'], trail: 'ink',
+    { id: 'abyss-watcher', skin: 'abyss', accessories: ['float-whale', 'float-shark'], trail: 'ink', aura: '#5b6cff',
       name: { en: 'Abyss Watcher', es: 'Vigía Abisal', fr: 'Veilleur abyssal' },
       effect: { en: 'Reaching 5000 m in a dive cuts Faucet cooldown by 1 min, once per dive.', es: 'Llegar a 5000 m en una inmersión reduce el enfriamiento del Grifo 1 min, una vez por inmersión.', fr: 'Atteindre 5000 m dans une plongée réduit le délai du Robinet de 1 min, une fois par plongée.' } },
-    { id: 'up-down', skin: 'glow', accessories: ['float-turtle'], trail: 'dollar',
+    { id: 'up-down', skin: 'glow', accessories: ['float-turtle'], trail: 'dollar', aura: '#ffd23f',
       name: { en: 'UP-DOWN', es: 'UP-DOWN', fr: 'UP-DOWN' },
       effect: { en: '1 in 20 correct answers go +1–100 m deeper and gain that much XP.', es: '1 de cada 20 respuestas correctas baja +1–100 m más y gana esa misma XP.', fr: '1 bonne réponse sur 20 descend +1–100 m plus bas et gagne autant d’XP.' } },
-    { id: 'eeleckriking', skin: 'storm', accessories: ['float-unicorn'], trail: 'lightning',
+    { id: 'eeleckriking', skin: 'storm', accessories: ['float-unicorn'], trail: 'lightning', aura: '#c6ff00',
       name: { en: 'Eeleckriking', es: 'Eeleckriking', fr: 'Électrikrill' },
       effect: { en: '1 in 5 correct answers zap a critter: +15 XP and +2 KP.', es: '1 de cada 5 respuestas correctas electrocutan a una criatura: +15 XP y +2 KP.', fr: '1 bonne réponse sur 5 foudroie une créature : +15 XP et +2 KP.' } },
-    { id: 'treasurer', skin: 'pearl', accessories: ['float-swan'], trail: 'snowflakes',
+    { id: 'treasurer', skin: 'pearl', accessories: ['float-swan'], trail: 'snowflakes', aura: '#f5f0e6',
       name: { en: 'Treasurer', es: 'Tesorero', fr: 'Trésorier' },
       effect: { en: '1% of XP payments are Pearly (×3 XP), losing 0.5 per hour down to ×1; a new Pearly resets ×3.', es: 'El 1 % de los pagos de XP son Perlados (×3 XP), que bajan 0,5 por hora hasta ×1; un nuevo Perlado vuelve a ×3.', fr: '1 % des paiements d’XP sont Nacrés (×3 XP), perdant 0,5 par heure jusqu’à ×1 ; un nouveau Nacré remet ×3.' } },
-    { id: 'lava-lamp', skin: 'magma', accessories: ['float-dragon'], trail: 'fire',
+    { id: 'lava-lamp', skin: 'magma', accessories: ['float-dragon'], trail: 'fire', aura: '#ff3b30',
       name: { en: 'Lava Lamp', es: 'Lámpara de Lava', fr: 'Lampe à lave' },
       effect: { en: 'Every correct sink drains 0.1% water and sometimes cuts Faucet cooldown. Out of water, Faucet cooldown stays 1 h.', es: 'Cada hundimiento correcto drena un 0,1 % de agua y a veces recorta el enfriamiento del Grifo. Sin agua, el enfriamiento del Grifo se queda en 1 h.', fr: 'Chaque plongée réussie draine 0,1 % d’eau et raccourcit parfois le délai du Robinet. Sans eau, le délai du Robinet reste à 1 h.' } },
-    { id: 'critting-like-crazy', skin: 'krillion', accessories: ['float-duck'], trail: 'rainbow',
+    { id: 'critting-like-crazy', skin: 'krillion', accessories: ['float-duck'], trail: 'rainbow', aura: '#b14cff',
       name: { en: 'Critting like Crazy!!!', es: 'Critting like Crazy!!!', fr: 'Critting like Crazy!!!' },
       effect: { en: 'From :00 to :10 every hour, all crit chances are 10% (Krill Dive and main game).', es: 'De :00 a :10 de cada hora, toda probabilidad de crítico es 10 % (Krill Dive y juego principal).', fr: 'De :00 à :10 chaque heure, toutes les chances de critique sont de 10 % (Krill Dive et jeu principal).' } }
   ]);
   const SET_BY_ID = {};
   for (const st of SETS) SET_BY_ID[st.id] = st;
+  const DEFAULT_AURA = '#5ad1c8';
   const JELLY_DEPTHS = Object.freeze([620, 700, 900, 1500, 3600, 5200]);
   const activeSetFor = (rawState) => {
     const state = normalize(rawState);
@@ -2853,6 +2856,11 @@
       if (st.skin === skin && st.trail === trail && accOk) return st;
     }
     return null;
+  };
+  const auraFor = (rawState) => {
+    const active = activeSetFor(rawState);
+    if (!active) return { setId: 'none', color: DEFAULT_AURA, rainbow: false };
+    return { setId: active.id, color: active.aura || DEFAULT_AURA, rainbow: active.rainbow === true };
   };
   const reefBonusPctFor = (rawState) => {
     const state = normalize(rawState);
@@ -3739,10 +3747,11 @@
       dailyBonusAvailable: state.bonusDate !== today,
       achievements: Object.freeze(Array.isArray(state.achievements) ? state.achievements.slice() : []),
       activeSet: activeSetId,
-      activeSetInfo: activeSet ? Object.freeze({ id: activeSet.id, name: label(activeSet.name, options.locale), effect: label(activeSet.effect, options.locale) }) : null,
+      activeSetInfo: activeSet ? Object.freeze({ id: activeSet.id, name: label(activeSet.name, options.locale), effect: label(activeSet.effect, options.locale), aura: activeSet.aura || DEFAULT_AURA, rainbow: activeSet.rainbow === true }) : null,
       reefJellies: reefJellies, reefBonusPct: reefBonusPct,
       pearly: state.pearly ? Object.freeze({ at: state.pearly.at, mult: state.pearly.mult, current: pearlyMultAt(state.pearly, atMs) }) : null,
       lavaSinks: Number.isSafeInteger(state.lavaSinks) ? state.lavaSinks : 0,
+      shield: fresh ? true : state.shieldUsedDive !== state.dive,
       speedMax: SPEED_MAX, speedVoucher: vouchers.includes('speed-tide'), speedJokers: Object.freeze(jokers.filter((id) => id === 'quick-fin' || id === 'snap-jaw')),
       asleep: asleep, interestUnlocked: interestUnlocked, interestRate: interestCfg.rateUnits / 1e14,
       interestRateUnits: interestCfg.rateUnits, interestIntervalMs: interestCfg.intervalMs,
@@ -3822,7 +3831,7 @@
       state.xp = 0; state.correct = 0; state.krillion = 0; state.depth = 0; state.answers = 0;
       state.dive = 1; state.cursor = 0;
       state.vouchers = []; state.jokers = []; state.shopSeen = [];
-      delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
+      delete state.shieldUsedDive; delete state.abyssCutDive; delete state.lavaSinks; delete state.shopRerolls; delete state.jokerLevels;
       if (state.streak !== undefined) state.streak = 0;
       if (hadOrder) {
         state.order = [];
@@ -4013,13 +4022,15 @@
     const petBossBucks = boss && paidRarity !== null && petFx && Number(petFx.bossBucks) > 0 ? Number(petFx.bossBucks) : 0;
     const petCorrectBucks = isCorrect && paidRarity !== null && petFx && Number(petFx.bucksPerCorrect) > 0 ? Number(petFx.bucksPerCorrect) : 0;
     const eventKp = event && event.type === 'whale' ? 15 + Math.floor(Number(fx.whaleKp) || 0) : 0;
-    const eventTimerCutMs = event && event.type === 'urchin' ? Math.max(0, 3000 - Math.floor(Number(fx.urchinCutMs) || 0)) : 0;
+    const shieldBefore = state.shieldUsedDive !== state.dive;
+    const shieldBlocked = !!(event && event.type === 'urchin' && shieldBefore);
+    const eventTimerCutMs = event && event.type === 'urchin' && !shieldBlocked ? Math.max(0, 3000 - Math.floor(Number(fx.urchinCutMs) || 0)) : 0;
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
     const nextRec = { correct: isCorrect, xp: xp, depth: depth, rarity: paidRarity || prompt.rarity };
     if (crit) nextRec.crit = true;
     nextRec.interest = 0;
     if (typed) nextRec.text = typed.slice(0, 200);
-    if (event) nextRec.event = { type: event.type };
+    if (event && !shieldBlocked) nextRec.event = { type: event.type };
     next.answered[promptId] = nextRec;
     if (validPromptList(next.order, true)) next.seen = markSeenList(next.seen, [promptId]);
     let totalXp = 0, correct = 0, krillion = 0, best = 0, depthSum = 0, answers = 0, diveInterest = 0;
@@ -4159,6 +4170,7 @@
     if (setId === 'reefs-are-good' && reefPassed > 0) patch.reefJellies = reefJellies;
     if (pearlyNext) patch.pearly = pearlyNext;
     if (abyssCut > 0) patch.abyssCutDive = state.dive;
+    if (shieldBlocked) patch.shieldUsedDive = state.dive;
     if (setId === 'lava-lamp' && paidRarity !== null) patch.lavaSinks = lavaSinks;
     faucetCutMs += abyssCut + lavaCut;
     if (state.lifetime.correct !== undefined || isCorrect) patch.lifetime.correct = (state.lifetime.correct || 0) + (isCorrect ? 1 : 0);
@@ -4281,6 +4293,7 @@
       dailyStreak: dailyAfter.count, dailyNextIn: dailyNextReward(dailyAfter.count).inDays,
       scene: sceneResolved(patch),
       event: event ? { type: event.type, name: DEEP_EVENTS[event.type].name, desc: DEEP_EVENTS[event.type].desc } : null,
+      shieldBlocked: shieldBlocked, shield: state.shieldUsedDive !== state.dive && !shieldBlocked,
       eventBucks: eventBucks, eventKp: eventKp, eventTimerCutMs: eventTimerCutMs, oldmap: oldmapActive,
       achievements: newlyAch, friends: friendsFor(levelBefore), friendBuffs: friendBuffs,
       dive: diveDone, divesToday: finished ? diveDone : Math.max(0, diveDone - 1),
@@ -4317,7 +4330,7 @@
         return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
       }
       const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
-      delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
+      delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
     }
@@ -4338,13 +4351,13 @@
       const shelf = orderShelf(order, cursor, count);
       seen = markSeenList(seen, shelf.map((p) => p.id));
       const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order, bucks: round2(state.bucks - diveCost) });
-      delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels; delete patch.jokerLevels;
+      delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: normalize(patch), state: normalize(patch) };
     }
     const cursor = (state.cursor + count) % PROMPTS.length;
     const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], bucks: round2(state.bucks - diveCost) });
-    delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
+    delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
     if (state.streak !== undefined) patch.streak = 0;
     return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: patch, state: normalize(patch) };
   };
@@ -4511,7 +4524,7 @@
     version: VERSION, DAY_PROMPTS: DAY_PROMPTS, TIMER_MS: TIMER_MS,
     RARITIES: RARITIES, RARITY_KEYS: RARITY_KEYS, PROMPTS: PROMPTS, POOLS: POOLS, SKINS: SKINS, SPRITE: SPRITE,
     ACCESSORIES: ACCESSORIES, TRAILS: TRAILS, ACCESSORY_BY_ID: ACCESSORY_BY_ID, TRAIL_BY_ID: TRAIL_BY_ID,
-    SETS: SETS, SET_BY_ID: SET_BY_ID, activeSetFor: activeSetFor, reefBonusPctFor: reefBonusPctFor, pearlyMultAt: pearlyMultAt, icyFreezeFor: icyFreezeFor, critClockActive: critClockActive,
+    SETS: SETS, SET_BY_ID: SET_BY_ID, DEFAULT_AURA: DEFAULT_AURA, activeSetFor: activeSetFor, auraFor: auraFor, reefBonusPctFor: reefBonusPctFor, pearlyMultAt: pearlyMultAt, icyFreezeFor: icyFreezeFor, critClockActive: critClockActive,
     JELLY_DEPTHS: JELLY_DEPTHS, REEF_CAP: REEF_CAP, SPEED_MAX: SPEED_MAX, OCEANIC_LEVEL: OCEANIC_LEVEL, OCEANIC_RATE: OCEANIC_RATE,
     VOUCHERS: VOUCHERS, JOKERS: JOKERS, VOUCHER_BY_ID: VOUCHER_BY_ID, JOKER_BY_ID: JOKER_BY_ID,
     MODES: MODES, modeOf: modeOf, dayPromptsFor: dayPromptsFor, BASE_MAX_JOKERS: BASE_MAX_JOKERS, maxJokersFor: maxJokersFor,
@@ -4531,6 +4544,7 @@
     accrueInterest: accrueInterest, activity: activity,
     KP_INTEREST_UNLOCK_LEVEL: KP_INTEREST_UNLOCK_LEVEL, AFK_SLEEP_MS: AFK_SLEEP_MS,
     DEEP_EVENTS: DEEP_EVENTS, DEEP_EVENT_TYPES: DEEP_EVENT_TYPES, deepEventSchedule: deepEventSchedule, deepEventFor: deepEventFor,
+    shieldActive: (rawState, now) => { const st = normalize(rawState); if (now !== undefined && st.date !== dayKey(now)) return true; return st.shieldUsedDive !== st.dive; },
     BOSSES: BOSSES, bossFor: bossFor,
     FRIENDS: FRIENDS, friendsFor: friendsFor, friendProgressFor: friendProgressFor, friendBuffsFor: friendBuffsFor,
     ACHIEVEMENTS: ACHIEVEMENTS, achievementsFor: achievementsFor, achievementProgress: achievementProgress, newAchievements: newAchievements, streakMultFor: streakMultFor,

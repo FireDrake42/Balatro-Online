@@ -34,6 +34,7 @@
     /* v19-53: every dive takes exactly 5 s, regardless of depth or speed. */
     const SINK_MS = 5000;
     const VERDICT_MS = 1400;
+    const SO_CLOSE_MS = 3600;
     const COUNTDOWN_START = 3;
     const HUD_PREF_KEY = 'bo-krillion-hud';
     const MUSIC_MIN = 0.12;
@@ -464,7 +465,7 @@
       patternNow: 'Pattern: {name}', patternFeaturedNow: 'Featured pattern: {name}',
       zonePromptBonus: 'Zone prompt! +1 KP and +5% depth', patternBonusHit: 'Pattern bonus! +15% depth and +1 KP',
       sceneLabel: 'Scene: {name}', dailyStreakShort: 'Daily streak {n}', zoneRewardLine: 'Reward: {desc}', zoneLockedLine: 'Locked',
-      entryToday: 'Today: {today} m · Record: {best} m', recordBrokenLine: 'NEW RECORD! {n} m', recordFlash: 'NEW RECORD!', recordGap: '{n} m from your record',
+      entryToday: 'Today: {today} m · Record: {best} m', recordBrokenLine: 'NEW RECORD! {n} m', recordFlash: 'NEW RECORD!', recordGap: '{n} m from your record', soCloseTitle: 'So close!', soCloseRecord: '{n} m short of your best', soCloseLetters: 'letters missing: {n} · {pattern}', soCloseNearStreak: '{n} away from your {goal}-streak', soCloseNearMission: '{n} away from “{mission}”', soCloseAgain: 'Re-dive', soCloseHint: 'One more dive?', shieldLabel: 'Shield ×1', shieldDesc: 'Krillion’s shield blocks 1 sea urchin. It returns at the start of every dive.', shieldBlocked: 'Shield blocked the urchin!', mascotAria: 'Krillion, your dive buddy', mascotAura: 'Aura',
       milestoneNext: 'Next milestone: {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'All depth milestones reached',
       milestoneNote: '{depth} m milestone · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: 'MILESTONE {depth} m!',
       quickNote: 'Quick! +{kp} KP', quickBadge: 'QUICK!',
@@ -500,7 +501,7 @@
       patternNow: 'Patrón: {name}', patternFeaturedNow: 'Patrón destacado: {name}',
       zonePromptBonus: '¡Pregunta de zona! +1 KP y +5 % de profundidad', patternBonusHit: '¡Bono de patrón! +15 % de profundidad y +1 KP',
       sceneLabel: 'Escena: {name}', dailyStreakShort: 'Racha diaria {n}', zoneRewardLine: 'Recompensa: {desc}', zoneLockedLine: 'Bloqueada',
-      entryToday: 'Hoy: {today} m · Récord: {best} m', recordBrokenLine: '¡NUEVO RÉCORD! {n} m', recordFlash: '¡NUEVO RÉCORD!', recordGap: 'A {n} m de tu récord',
+      entryToday: 'Hoy: {today} m · Récord: {best} m', recordBrokenLine: '¡NUEVO RÉCORD! {n} m', recordFlash: '¡NUEVO RÉCORD!', recordGap: 'A {n} m de tu récord', soCloseTitle: '¡Casi!', soCloseRecord: 'te faltaron {n} m para tu récord', soCloseLetters: 'letras que faltaban: {n} · {pattern}', soCloseNearStreak: 'a {n} de tu racha de {goal}', soCloseNearMission: 'a {n} de «{mission}»', soCloseAgain: 'Una más', soCloseHint: '¿Otra inmersión?', shieldLabel: 'Escudo ×1', shieldDesc: 'El escudo de Krillion bloquea 1 erizo marino. Vuelve al empezar cada inmersión.', shieldBlocked: '¡El escudo bloqueó el erizo!', mascotAria: 'Krillion, tu compañero de inmersión', mascotAura: 'Aura',
       milestoneNext: 'Próximo hito: {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'Todos los hitos de profundidad alcanzados',
       milestoneNote: 'Hito de {depth} m · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: '¡HITO {depth} m!',
       quickNote: '¡Rápido! +{kp} KP', quickBadge: '¡RÁPIDO!',
@@ -536,7 +537,7 @@
       patternNow: 'Motif : {name}', patternFeaturedNow: 'Motif à la une : {name}',
       zonePromptBonus: 'Question de zone ! +1 KP et +5 % de profondeur', patternBonusHit: 'Bonus de motif ! +15 % de profondeur et +1 KP',
       sceneLabel: 'Scène : {name}', dailyStreakShort: 'Série quotidienne {n}', zoneRewardLine: 'Récompense : {desc}', zoneLockedLine: 'Verrouillée',
-      entryToday: 'Aujourd’hui : {today} m · Record : {best} m', recordBrokenLine: 'NOUVEAU RECORD ! {n} m', recordFlash: 'NOUVEAU RECORD !', recordGap: 'À {n} m de ton record',
+      entryToday: 'Aujourd’hui : {today} m · Record : {best} m', recordBrokenLine: 'NOUVEAU RECORD ! {n} m', recordFlash: 'NOUVEAU RECORD !', recordGap: 'À {n} m de ton record', soCloseTitle: 'Presque !', soCloseRecord: 'il te manquait {n} m pour ton record', soCloseLetters: 'lettres manquantes : {n} · {pattern}', soCloseNearStreak: 'à {n} de ta série de {goal}', soCloseNearMission: 'à {n} de « {mission} »', soCloseAgain: 'Replonger', soCloseHint: 'Encore une plongée ?', shieldLabel: 'Bouclier ×1', shieldDesc: 'Le bouclier de Krillion bloque le prochain oursin. Il revient au début de chaque plongée.', shieldBlocked: 'Le bouclier a bloqué l’oursin !', mascotAria: 'Krillion, ton compagnon de plongée', mascotAura: 'Aura',
       milestoneNext: 'Prochain palier : {depth} m · +{bucks} Krillibucks', milestoneKpNote: ' · +{kp} KP', milestoneDone: 'Tous les paliers de profondeur atteints',
       milestoneNote: 'Palier de {depth} m · +{bucks} Krillibucks', milestoneKpLine: ' · +{kp} KP', milestoneBurst: 'PALIER {depth} m !',
       quickNote: 'Rapide ! +{kp} KP', quickBadge: 'RAPIDE !',
@@ -579,7 +580,8 @@
       art.setAttribute('aria-hidden', 'true');
       art.appendChild(el('i', 'ko-event-px'));
       box.appendChild(art);
-      box.appendChild(el('span', 'ko-event-text', tf('eventLine', { name: locName(info) || ev.type, desc: locDesc(info) || '' })));
+      box.dataset.blocked = ev.blocked === true ? 'true' : 'false';
+      box.appendChild(el('span', 'ko-event-text', ev.blocked === true ? t('shieldBlocked') : tf('eventLine', { name: locName(info) || ev.type, desc: locDesc(info) || '' })));
       return box;
     };
     const friendsLine = (friends) => {
@@ -698,7 +700,7 @@
       return KRILL_TOP_ANCHORS[KRILL_TOP_ANCHORS.length - 1][1];
     };
 
-    let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null, petRideEl = null;
+    let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null, petRideEl = null, mascotEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
     let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillSelected = '', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
     let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '', missionMsg = '';
@@ -721,7 +723,7 @@
     let deepEl = null, deepFadeTimer = null, deepOceanAvailable = true;
     let diveAudioCtx = null, diveAudioMaster = null, diveAudioNoise = null, diveAudioBed = null;
     let diveAudioFailed = false, diveAudioSession = 0;
-    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+    let diveAudioStats = { created: 0, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, almost: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     let currentKrillTopVh = KRILL_TOP_ANCHORS[0][1];
     let hudBottomPx = 0, topbarBottomPx = 0;
     let lastShare = '', lastReport = '';
@@ -1556,6 +1558,54 @@
       }
       box.appendChild(canvas);
       return canvas;
+    }
+
+    function paintMascot(st) {
+      if (!mascotEl) return;
+      const state = st || {};
+      const setInfo = state.activeSetInfo || null;
+      const aura = setInfo
+        ? { setId: setInfo.id, color: setInfo.aura || KO.DEFAULT_AURA || '#5ad1c8', rainbow: setInfo.rainbow === true }
+        : (KO.auraFor ? KO.auraFor(state) : { setId: 'none', color: KO.DEFAULT_AURA || '#5ad1c8', rainbow: false });
+      const setId = setInfo ? setInfo.id : (aura.setId || 'none');
+      const color = (setInfo && setInfo.aura) || aura.color || KO.DEFAULT_AURA || '#5ad1c8';
+      const rainbow = setInfo ? setInfo.rainbow === true : aura.rainbow === true;
+      if (overlay) {
+        overlay.style.setProperty('--ko-aura', color);
+        if (overlay.dataset.aura !== setId) overlay.dataset.aura = setId;
+        overlay.dataset.auraRainbow = rainbow ? 'true' : 'false';
+      }
+      const reduced = !motionOK();
+      const skinId = (state.skins && state.skins.equipped) || 'krill';
+      const accId = (state.accessories && state.accessories.equipped) || 'none';
+      mascotEl.dataset.set = setId;
+      mascotEl.dataset.aura = color;
+      mascotEl.dataset.rainbow = rainbow ? 'true' : 'false';
+      mascotEl.dataset.reducedMotion = reduced ? 'true' : 'false';
+      mascotEl.style.setProperty('--ko-aura', color);
+      mascotEl.classList.toggle('ko-mascot-rainbow', rainbow);
+      mascotEl.classList.toggle('ko-mascot-reduced', reduced);
+      const auraEl = mascotEl.querySelector('[data-ko="mascot-aura"]');
+      if (auraEl) {
+        auraEl.dataset.aura = color;
+        auraEl.dataset.rainbow = rainbow ? 'true' : 'false';
+        auraEl.style.setProperty('--ko-aura', color);
+      }
+      const box = mascotEl.querySelector('[data-ko="mascot-sprite-box"]');
+      if (box && (box.dataset.skin !== skinId || box.dataset.accessory !== accId || !box.firstChild)) {
+        box.textContent = '';
+        const canvas = paintKrill(box, 3, skinId, accId);
+        canvas.classList.add('ko-mascot-sprite');
+        canvas.dataset.ko = 'mascot-sprite';
+        canvas.removeAttribute('role');
+        canvas.setAttribute('aria-hidden', 'true');
+        box.dataset.skin = skinId;
+        box.dataset.accessory = accId;
+      }
+      const setName = setInfo && setInfo.name ? String(setInfo.name) : '';
+      const label = t('mascotAria') + (setName ? ' · ' + t('mascotAura') + ': ' + setName : '');
+      mascotEl.setAttribute('aria-label', label);
+      mascotEl.title = label;
     }
 
     /* The scene Krillion is the same sprite, with its accessory drawn on a
@@ -2648,6 +2698,10 @@
       setChip.dataset.ko = 'active-set';
       setChip.hidden = true;
       left.appendChild(setChip);
+      const shieldChip = el('div', 'ko-chipbox ko-shield-chip');
+      shieldChip.dataset.ko = 'shield';
+      shieldChip.hidden = true;
+      left.appendChild(shieldChip);
       main.appendChild(left);
 
       const center = el('div', 'ko-top-center');
@@ -2723,7 +2777,7 @@
       bar.appendChild(petRideEl);
 
       topbarRefs = {
-        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, progress, right, purseStack, purse, purseVal, bucks, bucksVal,
+        bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, shieldChip, progress, right, purseStack, purse, purseVal, bucks, bucksVal,
         hudBtn, sound, quit, levelRow, lv, barTrack, fill, frac, petRide: petRideEl
       };
       hudBtn.addEventListener('click', () => {
@@ -2847,6 +2901,19 @@
       scenesEl.setAttribute('aria-label', t('scenesTitle'));
       scenesEl.hidden = true;
       panel.appendChild(scenesEl);
+      mascotEl = el('div', 'ko-mascot-dock');
+      mascotEl.dataset.ko = 'mascot';
+      mascotEl.dataset.set = 'none';
+      mascotEl.dataset.aura = KO.DEFAULT_AURA || '#5ad1c8';
+      mascotEl.setAttribute('role', 'img');
+      const mascotAura = el('div', 'ko-mascot-aura');
+      mascotAura.dataset.ko = 'mascot-aura';
+      mascotAura.setAttribute('aria-hidden', 'true');
+      mascotEl.appendChild(mascotAura);
+      const mascotBox = el('div', 'ko-mascot-sprite-box');
+      mascotBox.dataset.ko = 'mascot-sprite-box';
+      mascotEl.appendChild(mascotBox);
+      panel.appendChild(mascotEl);
       overlay.appendChild(panel);
     }
 
@@ -3147,7 +3214,7 @@
       return { ratio: r, pitchHz: Math.round(pitchHz * 100) / 100, cutoffHz: Math.round(cutoffHz * 100) / 100 };
     };
     function resetDiveAudioStats() {
-      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
+      diveAudioStats = { created: diveAudioStats.created, splash: 0, answer: 0, descent: 0, pearly: 0, crit: 0, supercrit: 0, oceanic: 0, bubbles: 0, blub: 0, kp: 0, blocked: 0, nodes: 0, quick: 0, combo: 0, milestone: 0, drop: 0, record: 0, jackpot: 0, almost: 0, lastCue: null, lastRatio: 0, lastPitchHz: 0, lastCutoffHz: 0, bedActive: false, bedPitchHz: 0, bedCutoffHz: 0 };
     }
     function diveAudioPermitted() {
       if (!diveSoundOn) return false;
@@ -3319,6 +3386,27 @@
     }
     function playDiveAnswer(ctx, ratio) {
       diveAudioBubbles(ctx, 0, 5, ratio);
+    }
+    function playDiveAlmost(ctx, ratio) {
+      if (!diveAudioMaster) return;
+      try {
+        const t = ctx.currentTime;
+        const notes = [392, 329.63];
+        for (let i = 0; i < notes.length; i += 1) {
+          const osc = ctx.createOscillator();
+          osc.type = 'triangle';
+          const at = t + i * 0.09;
+          osc.frequency.setValueAtTime(notes[i], at);
+          osc.frequency.exponentialRampToValueAtTime(notes[i] * 0.94, at + 0.16);
+          const g = ctx.createGain();
+          g.gain.setValueAtTime(0.0001, at);
+          g.gain.exponentialRampToValueAtTime(0.085, at + 0.018);
+          g.gain.exponentialRampToValueAtTime(0.0001, at + 0.2);
+          osc.connect(g); g.connect(diveAudioMaster);
+          osc.start(at); osc.stop(at + 0.22);
+          diveAudioStats.nodes += 1;
+        }
+      } catch (_) { diveAudioFailed = true; }
     }
     function playDivePearly(ctx) {
       if (!diveAudioMaster) return;
@@ -3503,6 +3591,11 @@
           playDiveAnswer(ctx, ratio);
           diveAudioStats.answer += 1;
           diveAudioStats.lastCue = 'answer';
+        } else if (kind === 'almost') {
+          updateDiveAudioBed(ratio);
+          playDiveAlmost(ctx, ratio);
+          diveAudioStats.almost += 1;
+          diveAudioStats.lastCue = 'almost';
         } else if (kind === 'pearly') {
           playDivePearly(ctx);
           diveAudioStats.pearly += 1;
@@ -4687,6 +4780,51 @@
       lastReport = text;
       copyText(text, 'reportCopied');
     }
+    function soCloseFor(r, promptId, typed, timedOut, promptText, streakHint) {
+      const st = statusNow() || {};
+      const record = Math.max(0, Number(st.record && st.record.best) || 0);
+      const depth = Math.max(0, Number(free ? freeDepth : (st.depth || 0)) || 0);
+      const shortM = Math.max(0, Math.round(record - depth));
+      let answer = '';
+      try { const rev = KO.reveal ? KO.reveal(promptId, short()) : null; if (rev && rev.text) answer = String(rev.text); } catch (_) {}
+      const typedStr = String(typed == null ? '' : typed).trim();
+      const isLetter = (ch) => /[A-Za-zÀ-ÖØ-öø-ÿ]/.test(ch);
+      let pattern = '', missing = 0, answerLetters = 0, typedLetters = 0, matched = 0;
+      for (let i = 0; i < answer.length; i += 1) {
+        const ch = answer[i];
+        if (isLetter(ch)) {
+          answerLetters += 1;
+          if (i < typedStr.length && typedStr[i].toLowerCase() === ch.toLowerCase()) { pattern += ch.toUpperCase(); matched += 1; }
+          else { pattern += '_'; missing += 1; }
+        } else {
+          pattern += ch === ' ' ? ' ' : ch;
+        }
+      }
+      for (let i = 0; i < typedStr.length; i += 1) if (isLetter(typedStr[i])) typedLetters += 1;
+      const wrong = Math.max(0, typedLetters - matched);
+      let near = null;
+      const streak = Number.isFinite(Number(streakHint)) ? Number(streakHint) : (Number.isFinite(Number(r && r.streakBefore)) ? Number(r.streakBefore) : (Number(st.streak) || 0));
+      const goals = [3, 5, 6, 10, 15, 20, 30, 50, 100];
+      const nextGoal = goals.find((g) => g > streak);
+      if (nextGoal && nextGoal - streak === 1) near = { kind: 'streak', n: 1, goal: nextGoal };
+      if (!near && Array.isArray(st.missions)) {
+        for (const m of st.missions) {
+          if (!m || m.done || m.claimed) continue;
+          const rem = Math.max(0, (Number(m.goal) || 0) - (Number(m.progress) || 0));
+          if (rem === 1) { near = { kind: 'mission', n: 1, goal: Number(m.goal) || 0, id: m.id || '', name: locName(m) || '' }; break; }
+        }
+      }
+      return { record: record, depth: depth, short: shortM, pattern: pattern, missing: missing, wrong: wrong, answerLetters: answerLetters, typedLetters: typedLetters, near: near, timedOut: timedOut === true, typed: typedStr, answerLength: answer.length, promptText: promptText || '' };
+    }
+    function showSoClose(r, promptId, typed, timedOut, promptText, streakHint) {
+      const sc = soCloseFor(r, promptId, typed, timedOut, promptText, streakHint);
+      playDiveCue('almost', { ratio: depthRatio(currentDepth) });
+      verdict = { timedOut: timedOut === true, correct: false, promptId: promptId, typed: String(typed || ''), promptText: promptText || '', result: r, finished: !!(r && r.finished), soClose: sc, airDrop: free && timedOut === true ? 1 : 0 };
+      mode = 'verdict'; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
+      paint();
+      stopVerdict();
+      verdictTimer = setTimeout(() => { verdictTimer = null; advanceVerdict(); }, SO_CLOSE_MS);
+    }
     function verdictView() {
       const wrap = el('div', 'ko-card ko-verdict');
       wrap.dataset.ko = 'verdict';
@@ -4694,6 +4832,7 @@
       const v = verdict || {};
       const correct = v.correct === true;
       wrap.dataset.correct = correct ? 'true' : 'false';
+      wrap.dataset.soClose = 'false';
       if (correct) {
         const tier = v.tier || 'common';
         const depthN = Number(v.depth) || 0;
@@ -4807,13 +4946,67 @@
           bn.dataset.ko = 'ballast-note';
           wrap.appendChild(bn);
         }
+        if (v.result && v.result.shieldBlocked === true) {
+          const sn = el('p', 'ko-verdict-note ko-shield-note', t('shieldBlocked'));
+          sn.dataset.ko = 'shield-note';
+          wrap.appendChild(sn);
+        }
         const evBanner = lastEvent ? eventBanner(lastEvent) : null;
         if (evBanner) wrap.appendChild(evBanner);
         return wrap;
       }
+      const sc = v.soClose || (v.promptId ? soCloseFor(v.result, v.promptId, v.typed || '', v.timedOut === true, v.promptText || '') : null);
+      wrap.dataset.soClose = sc ? 'true' : 'false';
+      if (sc) wrap.classList.add('ko-so-close-card');
       wrap.appendChild(el('div', 'ko-verdict-tag', v.timedOut ? t('timeUp') : t('passed')));
-      wrap.appendChild(el('h3', 'ko-title ko-verdict-title', t('noCatch')));
+      wrap.appendChild(el('h3', 'ko-title ko-verdict-title ko-so-close-pop', sc ? t('soCloseTitle') : t('noCatch')));
       wrap.appendChild(el('p', 'ko-verdict-note', t('noCatchNote')));
+      if (sc) {
+        const box = el('div', 'ko-so-close ko-so-close-pop');
+        box.dataset.ko = 'so-close';
+        box.dataset.short = String(sc.short);
+        box.dataset.record = String(sc.record);
+        box.dataset.depth = String(sc.depth);
+        const rl = el('p', 'ko-so-close-record', tf('soCloseRecord', { n: num(sc.short) }));
+        rl.dataset.ko = 'so-close-record';
+        rl.dataset.short = String(sc.short);
+        rl.dataset.record = String(sc.record);
+        rl.dataset.depth = String(sc.depth);
+        box.appendChild(rl);
+        if (sc.pattern) {
+          const ll = el('p', 'ko-so-close-letters', tf('soCloseLetters', { n: num(sc.missing), pattern: sc.pattern }));
+          ll.dataset.ko = 'so-close-letters';
+          ll.dataset.missing = String(sc.missing);
+          ll.dataset.pattern = sc.pattern;
+          box.appendChild(ll);
+          const pe = el('div', 'ko-so-close-pattern', sc.pattern);
+          pe.dataset.ko = 'so-close-pattern';
+          pe.dataset.pattern = sc.pattern;
+          pe.dataset.missing = String(sc.missing);
+          pe.dataset.wrong = String(sc.wrong || 0);
+          pe.dataset.answerLength = String(sc.answerLength || 0);
+          box.appendChild(pe);
+        }
+        if (sc.near) {
+          const nt = sc.near.kind === 'streak'
+            ? tf('soCloseNearStreak', { n: num(sc.near.n), goal: num(sc.near.goal) })
+            : tf('soCloseNearMission', { n: num(sc.near.n), mission: sc.near.name || '' });
+          const ne = el('p', 'ko-so-close-near', nt);
+          ne.dataset.ko = 'so-close-near';
+          ne.dataset.kind = sc.near.kind;
+          ne.dataset.n = String(sc.near.n);
+          ne.dataset.goal = String(sc.near.goal);
+          if (sc.near.id) ne.dataset.mission = sc.near.id;
+          box.appendChild(ne);
+        }
+        wrap.appendChild(box);
+        const again = button(t('soCloseAgain'), 'so-close-again', 'ko-primary ko-so-close-again', () => { stopVerdict(); advanceVerdict(); });
+        again.dataset.finished = v.finished ? 'true' : 'false';
+        wrap.appendChild(again);
+        const hint = el('p', 'ko-soft ko-so-close-hint', t('soCloseHint'));
+        hint.dataset.ko = 'so-close-hint';
+        wrap.appendChild(hint);
+      }
       if (free) {
         const drop = el('p', 'ko-verdict-air', tf('airDrop', { n: num(air) }));
         drop.dataset.ko = 'verdict-air';
@@ -4828,6 +5021,12 @@
         const bn = el('p', 'ko-verdict-note ko-ballast-note', vBallast);
         bn.dataset.ko = 'ballast-note';
         wrap.appendChild(bn);
+      }
+      if (v.result && v.result.shieldBlocked === true) {
+        const sn = el('p', 'ko-verdict-note ko-shield-note', t('shieldBlocked'));
+        sn.dataset.ko = 'shield-note';
+        sn.dataset.blocked = 'true';
+        wrap.appendChild(sn);
       }
       return wrap;
     }
@@ -5162,6 +5361,16 @@
       rerollCount.dataset.rerolls = String(Number(prices.rerolls) || 0);
       wrap.appendChild(rerollCount);
       return wrap;
+    }
+    function panelShieldChip(st) {
+      const on = free ? true : !!(st && st.shield === true);
+      if (!on) return null;
+      const chip = el('span', 'ko-chipbox ko-shield-chip ko-panel-shield');
+      chip.dataset.ko = 'shield-panel';
+      chip.textContent = t('shieldLabel');
+      chip.title = t('shieldDesc');
+      chip.setAttribute('aria-label', t('shieldLabel') + ' — ' + t('shieldDesc'));
+      return chip;
     }
     function renderDrawer(st) {
       if (!drawerEl) return;
@@ -5535,6 +5744,7 @@
       collectionEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('collectionTitle')));
+      { const sh = panelShieldChip(st); if (sh) head.appendChild(sh); }
       const close = button('×', 'collection-close', 'ko-icon-btn', () => { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); });
       close.setAttribute('aria-label', t('collectionClose'));
       head.appendChild(close);
@@ -6016,6 +6226,14 @@
         topbarRefs.setChip.textContent = setInfo ? tf('setActiveChip', { name: String(setInfo.name || '') }) : '';
         topbarRefs.setChip.title = setInfo ? String(setInfo.effect || '') : '';
       }
+      if (topbarRefs.shieldChip) {
+        const shieldOn = free ? true : stSafe.shield === true;
+        topbarRefs.shieldChip.hidden = !shieldOn;
+        topbarRefs.shieldChip.dataset.shield = shieldOn ? 'true' : 'false';
+        topbarRefs.shieldChip.textContent = shieldOn ? t('shieldLabel') : '';
+        topbarRefs.shieldChip.title = shieldOn ? t('shieldDesc') : '';
+        topbarRefs.shieldChip.setAttribute('aria-label', shieldOn ? t('shieldDesc') : '');
+      }
       paintSound();
       topbarRefs.lv.textContent = t('levelShort') + num(stSafe.level || 1);
       const levelNow = Math.max(1, Math.floor(Number(stSafe.level) || 1));
@@ -6097,6 +6315,9 @@
       clockPrompt = current.id;
       clockPromptPos = promptNo;
       clockTotal = (st && (st.effectiveTimerMs || st.timerMs)) || KO.TIMER_MS;
+      const sp = oceanSpeedInfo();
+      const inv = Number(sp.invincible) > 0 ? Number(sp.invincible) : 1;
+      if (inv > 1) clockTotal = Math.max(1000, Math.round(clockTotal / inv));
       clockEnd = Date.now() + clockTotal;
       clockTick = 0; clockFreezeCount = 0; clockFreezeUntil = 0;
       paintClock();
@@ -6282,7 +6503,8 @@
         loot: r.loot ? { type: r.loot.type, bucks: Number(r.loot.bucks) || 0, gems: Number(r.loot.gems) || 0, kp: Number(r.loot.kp) || 0 } : null,
         lootBucks: Number(r.lootBucks) || 0, lootGems: Number(r.lootGems) || 0, lootKp: Number(r.lootKp) || 0,
         recordBroken: r.recordBroken === true, recordPrev: Number(r.recordPrev) || 0, recordNow: Number(r.recordNow) || 0, recordGap: Number(r.recordGap) || 0,
-        comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null
+        comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null,
+        shieldBlocked: r.shieldBlocked === true, shield: r.shield === true
       };
       runAnswers.push(ans);
       if (ans.depth > runDepth) runDepth = ans.depth;
@@ -6331,6 +6553,12 @@
       if (!r || r.ok === false) {
         if (r && r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; stopClock(); paint(); return; }
         if (auto) { passNow(true); return; }
+        if (r && r.reason === 'not accepted') {
+          const promptText = current ? KO.label(current, short()) : '';
+          const refused = { ok: true, correct: false, depth: 0, timedOut: false, refused: true, streakBefore: beforeKp ? Number(beforeKp.streak) || 0 : undefined };
+          showSoClose(refused, id, text, false, promptText, beforeKp ? beforeKp.streak : undefined);
+          return;
+        }
         showRefused(text);
         focusInput();
         return;
@@ -6340,7 +6568,7 @@
       refusedMsg = null;
       lastAnswerResult = r;
       stopClock();
-      if (!free && r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
+      if (!free && r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id, blocked: r.shieldBlocked === true };
       if (!free && Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       const ans = recordAnswer(r, text, false);
       if (!free && r.comboBroken === true) playComboBreak();
@@ -6365,7 +6593,8 @@
       if (ans.depth > 0) {
         beginSink(r, ans, false);
       } else {
-        finishAnswer(r, false);
+        const promptText = current ? KO.label(current, short()) : '';
+        showSoClose(r, id, text, false, promptText, beforeKp ? beforeKp.streak : undefined);
       }
     }
     function passNow(auto) {
@@ -6394,18 +6623,14 @@
         if (r.staleDay) { showToast(t('newDay')); mode = 'entry'; current = null; clockStarted = false; paint(); return; }
         levelNote = levelNoteFor(r);
         ballastNote = ballastNoteFor(r);
-        if (r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id };
+        if (r.event && r.event.type) lastEvent = { type: r.event.type, promptId: id, blocked: r.shieldBlocked === true };
         if (Array.isArray(r.achievements) && r.achievements.length) queueAchievementToast(r.achievements);
       }
       const ans = recordAnswer(r, '', true);
       if (!free && r.comboBroken === true) playComboBreak();
       playDiveCue('answer', { ratio: depthRatio(currentDepth) });
       if (free) freeCount += 1;
-      verdict = { timedOut: true, promptText: promptText, result: r, finished: !!(r && r.finished), airDrop: free ? 1 : 0 };
-      mode = 'verdict'; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
-      paint();
-      stopVerdict();
-      verdictTimer = setTimeout(() => { verdictTimer = null; advanceVerdict(); }, 1200);
+      showSoClose(r, id, '', true, promptText, r && Number.isFinite(Number(r.streakBefore)) ? Number(r.streakBefore) : undefined);
     }
     function advanceVerdict() {
       stopVerdict();
@@ -6485,7 +6710,8 @@
           milestones: Array.isArray(r.milestones) ? r.milestones.slice() : [], milestoneBucks: Number(r.milestoneBucks) || 0, milestoneKp: Number(r.milestoneKp) || 0,
           loot: r.loot || null, lootBucks: Number(r.lootBucks) || 0, lootGems: Number(r.lootGems) || 0, lootKp: Number(r.lootKp) || 0,
           recordBroken: r.recordBroken === true, recordPrev: Number(r.recordPrev) || 0, recordNow: Number(r.recordNow) || 0, recordGap: Number(r.recordGap) || 0,
-          comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null
+          comeback: r.comeback === true, comebackPct: Number(r.comebackPct) || 0, comebackNext: r.comebackNext || null,
+          shieldBlocked: r.shieldBlocked === true
         };
         mode = 'verdict'; current = null; clockStarted = false;
         paint();
@@ -6542,6 +6768,7 @@
       }
       if (r.recordBroken === true) out.push({ ko: 'record-flash', text: tf('recordBrokenLine', { n: num(Number(r.recordNow) || Number(r.bestDepth) || 0) }), dataset: { record: String(Number(r.recordNow) || 0) } });
       if (r.comeback === true) out.push({ ko: 'comeback-note', text: tf('comebackHit', { pct: num(Math.round((Number(r.comebackPct) || 0) * 100)) }), dataset: { active: 'true' } });
+      if (r.shieldBlocked === true) out.push({ ko: 'shield-note', text: t('shieldBlocked'), dataset: { blocked: 'true' } });
       return out;
     }
     function finishAnswer(r, timedOut, afterSink) {
@@ -6583,10 +6810,10 @@
           const gs = GS.globalSpeed();
           const value = Number(gs.value) > 0 ? Number(gs.value) : 1;
           const scale = Number(gs.durationScale) > 0 ? Number(gs.durationScale) : 1;
-          return { value: value, scale: scale, display: String(gs.display || value) };
+          return { value: value, scale: scale, invincible: Number(gs.invincible) > 0 ? Number(gs.invincible) : 1, display: String(gs.display || value) };
         }
       } catch (_) {}
-      return { value: 1, scale: 1, display: '1' };
+      return { value: 1, scale: 1, invincible: 1, display: '1' };
     }
     function applyOceanSpeed() {
       if (!overlay) return;
@@ -6667,6 +6894,7 @@
       skillsEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('skillsTitle')));
+      { const sh = panelShieldChip(st); if (sh) head.appendChild(sh); }
       const close = button('×', 'skills-close', 'ko-icon-btn', () => { skillsOpen = false; skillsFullscreen = false; skillMsg = ''; paint(); });
       close.setAttribute('aria-label', t('skillsClose'));
       head.appendChild(close);
@@ -6789,6 +7017,7 @@
       codexEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('codexTitle')));
+      { const sh = panelShieldChip(st); if (sh) head.appendChild(sh); }
       const close = button('×', 'codex-close', 'ko-icon-btn', () => { codexOpen = false; paint(); });
       close.setAttribute('aria-label', t('codexClose'));
       head.appendChild(close);
@@ -6836,6 +7065,7 @@
       scenesEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('scenesTitle')));
+      { const sh = panelShieldChip(st); if (sh) head.appendChild(sh); }
       const close = button('×', 'scenes-close', 'ko-icon-btn', () => { scenesOpen = false; sceneMsg = ''; paint(); });
       close.setAttribute('aria-label', t('scenesClose'));
       head.appendChild(close);
@@ -6893,6 +7123,7 @@
       paintTopbar(st || safe, depth);
       paintPetRide();
       paintFaucetCorner(st || safe);
+      paintMascot(st || safe);
       paintRuler(depth);
       paintNarr(depth);
       if (centerEl) {
@@ -6972,7 +7203,7 @@
       restoreAudio();
       const had = !!overlay;
       if (overlay) { try { overlay.remove(); } catch (_) {} }
-      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; petRideEl = null; achToastEl = null; collectionEl = null; skillsEl = null; codexEl = null; scenesEl = null;
+      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; petRideEl = null; mascotEl = null; achToastEl = null; collectionEl = null; skillsEl = null; codexEl = null; scenesEl = null;
       seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
       seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
       rulerLastDepth = null;
@@ -7186,6 +7417,30 @@
           hudBottom: hudBottomPx, topbarBottom: topbarBottomPx,
           hudAboveDive: HUD_ABOVE_DIVE,
           pills: runAnswers.filter((a) => !a.timedOut && a.depth > 0).length,
+          shield: free ? true : (st ? st.shield === true : false),
+          invincible: oceanSpeedInfo().invincible,
+          speed: oceanSpeedInfo(),
+          almostCue: diveAudioStats.almost,
+          lastEvent: lastEvent ? { type: lastEvent.type, blocked: lastEvent.blocked === true } : null,
+          soClose: verdict && verdict.soClose ? {
+            short: verdict.soClose.short, missing: verdict.soClose.missing, wrong: verdict.soClose.wrong,
+            pattern: verdict.soClose.pattern, answerLength: verdict.soClose.answerLength,
+            near: verdict.soClose.near ? Object.assign({}, verdict.soClose.near) : null,
+            timedOut: verdict.soClose.timedOut === true
+          } : null,
+          aura: overlay ? { setId: overlay.dataset.aura || '', color: overlay.style.getPropertyValue('--ko-aura') || '', rainbow: overlay.dataset.auraRainbow === 'true' } : null,
+          mascot: (() => {
+            if (!mascotEl) return null;
+            const r = mascotEl.getBoundingClientRect();
+            const canvas = mascotEl.querySelector('[data-ko="mascot-sprite"]');
+            const cr = canvas ? canvas.getBoundingClientRect() : null;
+            return {
+              present: true, setId: mascotEl.dataset.set || '', aura: mascotEl.dataset.aura || '',
+              rainbow: mascotEl.dataset.rainbow === 'true', reducedMotion: mascotEl.dataset.reducedMotion === 'true',
+              rect: { x: r.x, y: r.y, w: r.width, h: r.height },
+              sprite: cr ? { x: cr.x, y: cr.y, w: cr.width, h: cr.height } : null
+            };
+          })(),
           lastShare: lastShare, lastReport: lastReport
         };
       }
@@ -7229,7 +7484,7 @@
       '.ko-boat{position:absolute;left:42%;bottom:6vh;width:clamp(80px,10vw,130px);height:auto;animation:ko-bob calc(6s * var(--ko-dur,1)) steps(8) infinite alternate}',
       '.ko-buoy{position:absolute;right:20%;bottom:7vh;width:clamp(20px,3vw,34px);height:auto;animation:ko-bob calc(5s * var(--ko-dur,1)) steps(6) infinite alternate}',
       '.ko-turtle-float{position:absolute;right:7vw;bottom:5vh;width:clamp(64px,9vw,112px);height:auto;animation:ko-bob calc(7s * var(--ko-dur,1)) steps(8) infinite alternate}',
-      '.ko-narr{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:max(14px,env(safe-area-inset-bottom));z-index:3;max-width:min(48vw,420px);padding:4px 9px;border-radius:4px;background:#04121fb8;color:#dff6ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(11px,1.5vw,15px);line-height:1.25;text-shadow:2px 2px 0 #001018;pointer-events:none}',
+      '.ko-narr{position:absolute;left:max(12px,env(safe-area-inset-left));bottom:calc(max(14px,env(safe-area-inset-bottom)) + 48px);z-index:3;max-width:min(48vw,420px);padding:4px 9px;border-radius:4px;background:#04121fb8;color:#dff6ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:clamp(11px,1.5vw,15px);line-height:1.25;text-shadow:2px 2px 0 #001018;pointer-events:none}',
       '.ko-narr[hidden]{display:none!important}',
       '.ko-waterline{position:absolute;left:0;right:0;top:18vh;height:2vh;background-size:64px 32px;background-repeat:repeat-x;opacity:.9}',
       '.ko-rock{position:absolute;top:0;height:100%;width:auto;z-index:1;pointer-events:none}',
@@ -8002,6 +8257,38 @@
       ,'.ko-verdict-record{color:#ff7ae3}'
       ,'.ko-verdict-quick{color:#5fd18b}'
       ,'.ko-end-milestones,.ko-end-loot{color:#ffe14d;font-size:10px;margin:2px 0}'
+      ,'.ko-shield-chip{border-color:#7fe7ff;color:#bff3ff;background:#06283a}'
+      ,'.ko-shield-chip[hidden]{display:none}'
+      ,'.ko-so-close-card{border-color:#ffe14d!important;background:#1a1406f2!important}'
+      ,'.ko-so-close-pop{animation:ko-so-close-pop .5s cubic-bezier(.2,1.4,.4,1)}'
+      ,'@keyframes ko-so-close-pop{0%{transform:scale(.65);opacity:.2}60%{transform:scale(1.18)}100%{transform:scale(1)}}'
+      ,'.ko-so-close{display:flex;flex-direction:column;gap:2px;margin:4px 0;padding:6px 8px;border:1px solid #ffe14d55;background:#2a1f05;color:#ffe89a;font-size:11px;line-height:1.35}'
+      ,'.ko-so-close-record{color:#fff;font-weight:700;margin:0}'
+      ,'.ko-so-close-letters{color:#bff3ff;font-size:10px;margin:0}'
+      ,'.ko-so-close-pattern{font-size:18px;letter-spacing:3px;color:#ffe14d;font-weight:700;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;margin:2px 0}'
+      ,'.ko-so-close-near{color:#ffb7f0;font-size:10px;margin:0}'
+      ,'.ko-so-close-again{background:#ffe14d!important;color:#03121f!important;font-weight:700}'
+      ,'.ko-so-close-hint{color:#9fc4e0;font-size:9px;margin:2px 0}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-so-close-pop{animation:none!important}}'
+      ,'.ko-overlay{--ko-aura:#5ad1c8}'
+      ,'.ko-overlay .ko-scene-sprite{filter:drop-shadow(0 0 6px var(--ko-aura,#5ad1c8)) drop-shadow(0 0 16px var(--ko-aura,#5ad1c8))}'
+      ,'.ko-overlay .ko-entry-head .ko-avatar,.ko-overlay .ko-drawer .ko-avatar{filter:drop-shadow(0 0 4px var(--ko-aura,#5ad1c8)) drop-shadow(0 0 12px var(--ko-aura,#5ad1c8))}'
+      ,'.ko-panel-shield{margin-left:auto;margin-right:4px}'
+      ,'.ko-mascot-dock{position:absolute;left:max(50px,calc(env(safe-area-inset-left) + 50px));bottom:max(6px,env(safe-area-inset-bottom));z-index:9;width:104px;height:48px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;overflow:visible}'
+      ,'.ko-mascot-aura{position:absolute;left:50%;top:50%;width:96px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,var(--ko-aura,#7fe7ff) 0%,transparent 72%);opacity:.85;filter:blur(2px);box-shadow:0 0 18px 6px var(--ko-aura,#7fe7ff);z-index:0}'
+      ,'.ko-mascot-dock.ko-mascot-rainbow .ko-mascot-aura{background:conic-gradient(from 0deg,#ff4d4d,#ff9f1c,#ffe14d,#4dff88,#4dd2ff,#7a5cff,#ff4fd8,#ff4d4d);box-shadow:0 0 18px 6px #ff4fd8}'
+      ,'.ko-mascot-sprite-box{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;height:42px;max-width:92px}'
+      ,'.ko-mascot-sprite{display:block;height:42px;width:auto;max-width:88px;image-rendering:pixelated;filter:drop-shadow(0 0 4px var(--ko-aura,#7fe7ff))}'
+      ,'@keyframes ko-mascot-glow{0%,100%{opacity:.72;transform:translate(-50%,-50%) scale(.95)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.06)}}'
+      ,'@keyframes ko-mascot-hue{from{filter:blur(2px) hue-rotate(0deg)}to{filter:blur(2px) hue-rotate(360deg)}}'
+      ,'@media (prefers-reduced-motion: no-preference){body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-mascot-dock:not(.ko-mascot-reduced) .ko-mascot-aura{animation:ko-mascot-glow calc(2.6s * var(--ko-dur,1)) ease-in-out infinite}body:not(.reduced-motion):not(.motion-off):not(.ko-effects-off) .ko-mascot-dock.ko-mascot-rainbow:not(.ko-mascot-reduced) .ko-mascot-aura{animation:ko-mascot-hue calc(4s * var(--ko-dur,1)) linear infinite}}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-mascot-aura,.ko-mascot-sprite{animation:none!important}.ko-mascot-aura{opacity:.85}}'
+      ,'body.reduced-motion .ko-mascot-aura,body.motion-off .ko-mascot-aura,body.ko-effects-off .ko-mascot-aura{animation:none!important;opacity:.85}'
+      ,'.ko-center{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 46px)}'
+      ,'.ko-card{max-height:calc(100dvh - var(--ko-ruler-top,120px) - max(12px,env(safe-area-inset-bottom)) - 46px)}'
+      ,'.ko-collection{bottom:54px}'
+      ,'.ko-drawer{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 48px)}'
+      ,'@media (max-width: 620px){.ko-mascot-dock{left:48px;width:88px}.ko-mascot-sprite-box{max-width:82px}.ko-mascot-sprite{height:38px}.ko-mascot-aura{width:82px;height:40px}}'
       ,'@media (max-width: 620px){.ko-skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-skill-node{min-height:60px}}'
     ].join('\n');
     document.head.appendChild(style);
