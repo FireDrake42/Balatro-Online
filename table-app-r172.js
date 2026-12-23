@@ -2720,7 +2720,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-70';
+const BUILD_STAMP='v19-71';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -4259,6 +4259,33 @@ function petStripHTML(run){
  const items=helpers.map(h=>{const ab=h.pet?P.abilityFor(h.pet.name):null;const abText=ab?viewText('pet.ability.'+ab.id,(ab.text&&ab.text.en)||''):'';const title=abText?h.name+' — '+viewText('pet.shop.ability','Ability: {text}',{text:abText}):h.name;return `<span class="clean-pet" data-pet-strip-item="${esc(h.id)}" data-pet-tone="${esc(h.tone)}"${ab?` data-pet-ability="${esc(ab.id)}"`:''} title="${esc(title)}"><span class="clean-pet-art" aria-hidden="true">${h.pet?P.artFor(h.pet):petHelperIcon(h.id)}</span><span class="clean-pet-name">${esc(h.name)}</span></span>`;}).join('');
  return `<div class="clean-control-group clean-pets-group" role="group" aria-label="${esc(viewText('pet.strip.label','Pets'))}" data-pet-strip-count="${helpers.length}"><span class="clean-control-label">${esc(viewText('pet.strip.label','Pets'))}</span><div class="clean-pets-row">${items}</div></div>`;
 }
+/* v19-71: the rented pet's profile card on the game screen. Same card
+ * vocabulary as the Pet Shop catalogue, but without level, friendship or
+ * XP bars: bubble above portrait, name and ability line only. */
+function petGamePanelView(){
+ const P=petPets();
+ if(!P||!profile||page!=='game'||!run||run.abandoned)return {html:'',sig:''};
+ const snap=petRentalSnapshot(Date.now());
+ if(!snap||snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS)return {html:'',sig:''};
+ const active=snap.active,pet=active?P.petByName(active.pet):null;
+ if(!pet)return {html:'',sig:''};
+ const ab=P.abilityFor(pet.name),abId=ab?ab.id:'';
+ const abText=ab?viewText('pet.ability.'+abId,(ab.text&&ab.text.en)||''):'';
+ const abLine=abText?viewText('pet.shop.ability','Ability: {text}',{text:abText}):'';
+ const speech=pet.personality||viewText('pet.shop.speechFallback','Hello!');
+ const live=viewText('pet.shop.livePhrase','I am glad to be your helper!');
+ const html=`<section class="pet-game-panel" data-game-pet-panel="${esc(pet.name)}" aria-label="${esc(viewText('pet.rent.active','Rented helper: {pet}',{pet:pet.name}))}"><article class="pet-card pet-profile pet-game-card" data-pet-concept="${esc(pet.name)}" data-pet-tone="${esc(pet.tone||'curious')}" data-pet-ability="${esc(abId)}"><div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(pet.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span> <span class="pet-speech-live">${esc(live)}</span></div><div class="pet-art" aria-hidden="true">${P.artFor(pet)}</div><h3>${esc(pet.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(abLine)}</p></article></section>`;
+ const sig=[pet.name,abId,abLine,speech,live,petLocale()].join('\u0001');
+ return {html,sig};
+}
+function petGamePanelSync(){
+ const host=document.querySelector('[data-game-pet-panel-host]');
+ if(!host)return;
+ const view=petGamePanelView();
+ if(host.dataset.petPanelSig===view.sig)return;
+ host.innerHTML=view.html;
+ host.dataset.petPanelSig=view.sig;
+}
 function petBanScreenHTML(){
  const P=petPets();if(!P||!profile)return '';
  const now=Date.now(),c=profile.petConduct||{},until=Number(c.bannedUntil)||0,forever=c.forever===true;
@@ -4349,11 +4376,12 @@ function petTick(){
   }
   if(result.changed||dayChanged){
    if(Date.now()-petClockWriteAt>=1000){petClockWriteAt=Date.now();petClockWrite();}
+   if(page==='game'&&run&&!run.abandoned)petGamePanelSync();
    if(page==='home'&&tab==='pet-shop'){if(dayChanged)render();else petRenderShopLive();}
   }
  }catch(_){}
 }
-function renderGame(){if(E.kartGrid(run))return kartGridHTML();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}${tableControls()}</div></div>`}
+function renderGame(){if(E.kartGrid(run))return kartGridHTML();const petPanel=petGamePanelView();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}<div class="pet-game-panel-host" data-game-pet-panel-host data-pet-panel-sig="${esc(petPanel.sig)}">${petPanel.html}</div>${tableControls()}</div></div>`}
 /* A pack replaces the shop in the same flow, so the page keeps the shop's scroll
  * and the shorter panel is clamped to the top — where the full-width level HUD
  * covers its header (the title and `Skip remaining`) and the fixed rank panel
