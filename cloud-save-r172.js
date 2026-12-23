@@ -31,11 +31,15 @@
    const required=tiers[state.tier-1].required;
    check(required===null?state.cards===0:state.cards<required,'Invalid Player Rank scoring-card progress.');return state;
   }
-  function advance(profile,scored){
+  function advance(profile,scored,options){
    const before=read(profile);
    // The native host still derives this count from its authenticated trigger
    // witness; Dolphin can make a seventh distinct physical scorer possible.
-   check(count(scored)&&scored<=7,'Player Rank requires the unique scoring-card count of one physical hand.');
+   // v19-66 Rank Farming may count scoring retriggers again, so the trusted
+   // native host can pass an explicit bounded maxScored; plain callers keep
+   // the historical seven-card contract (including the fp-25 negative).
+   const max=options&&Number.isSafeInteger(options.maxScored)?options.maxScored:7;
+   check(count(scored)&&count(max)&&max>=7&&max<=10000&&scored<=max,'Player Rank requires the unique scoring-card count of one physical hand.');
    if(!scored||before.tier===tiers.length)return before;
    let tier=before.tier,cards=before.cards+scored;
    while(tier<tiers.length&&cards>=tiers[tier-1].required){cards-=tiers[tier-1].required;tier++;}

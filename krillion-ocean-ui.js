@@ -446,6 +446,9 @@
       skillsLocked: 'Locked', skillsAvailableState: 'Available', skillsOwned: 'Owned', skillsMax: 'Max',
       skillsCost: '{n} KP', skillsLevel: 'Lv {n}/{max}', skillsPrereq: 'Unlock the previous tier in this branch first',
       skillsNoKp: 'Not enough KP', skillsErr: 'That skill cannot be bought yet.',
+      skillsZoomIn: 'Zoom in', skillsZoomOut: 'Zoom out', skillsZoomReset: 'Reset view',
+      skillsFullscreen: 'Fullscreen', skillsExitFullscreen: 'Close fullscreen', skillsBackToPanel: 'Back to panel',
+      skillsTreeControls: 'Tree view controls', skillsPoints: 'pts',
       codexBtn: 'Pattern Codex', codexTitle: 'Pattern Codex', codexClose: 'Close codex',
       codexFeatured: 'Featured today: {name}', codexTell: 'Tell', codexBonus: 'Featured pattern: +15% depth and +1 KP.',
       codexLocked: 'Reach 1,500 m to activate pattern bonuses.', codexZones: 'Depth zones', codexZoneLocked: 'Locked until {n} m',
@@ -468,6 +471,9 @@
       skillsLocked: 'Bloqueada', skillsAvailableState: 'Disponible', skillsOwned: 'Comprada', skillsMax: 'Máximo',
       skillsCost: '{n} KP', skillsLevel: 'Nv {n}/{max}', skillsPrereq: 'Desbloquea antes el nivel anterior de esta rama',
       skillsNoKp: 'No hay KP suficientes', skillsErr: 'Esa habilidad aún no se puede comprar.',
+      skillsZoomIn: 'Acercar', skillsZoomOut: 'Alejar', skillsZoomReset: 'Restablecer vista',
+      skillsFullscreen: 'Pantalla completa', skillsExitFullscreen: 'Cerrar pantalla completa', skillsBackToPanel: 'Volver al panel',
+      skillsTreeControls: 'Controles del árbol', skillsPoints: 'pts',
       codexBtn: 'Códice de patrones', codexTitle: 'Códice de patrones', codexClose: 'Cerrar códice',
       codexFeatured: 'Destacado hoy: {name}', codexTell: 'Señal', codexBonus: 'Patrón destacado: +15 % de profundidad y +1 KP.',
       codexLocked: 'Llega a 1500 m para activar los bonos de patrón.', codexZones: 'Zonas de profundidad', codexZoneLocked: 'Bloqueada hasta {n} m',
@@ -490,6 +496,9 @@
       skillsLocked: 'Verrouillée', skillsAvailableState: 'Disponible', skillsOwned: 'Achetée', skillsMax: 'Maximum',
       skillsCost: '{n} KP', skillsLevel: 'Nv {n}/{max}', skillsPrereq: 'Débloque d’abord le niveau précédent de cette branche',
       skillsNoKp: 'Pas assez de KP', skillsErr: 'Cette compétence ne peut pas encore être achetée.',
+      skillsZoomIn: 'Zoom avant', skillsZoomOut: 'Zoom arrière', skillsZoomReset: 'Réinitialiser la vue',
+      skillsFullscreen: 'Plein écran', skillsExitFullscreen: 'Quitter le plein écran', skillsBackToPanel: 'Retour au panneau',
+      skillsTreeControls: 'Contrôles de l’arbre', skillsPoints: 'pts',
       codexBtn: 'Codex des motifs', codexTitle: 'Codex des motifs', codexClose: 'Fermer le codex',
       codexFeatured: 'À la une aujourd’hui : {name}', codexTell: 'Indice', codexBonus: 'Motif à la une : +15 % de profondeur et +1 KP.',
       codexLocked: 'Atteins 1500 m pour activer les bonus de motif.', codexZones: 'Zones de profondeur', codexZoneLocked: 'Verrouillée jusqu’à {n} m',
@@ -644,7 +653,7 @@
 
     let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
-    let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillMsg = '';
+    let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
     let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '';
     let collectionFilter = 'all', collectionOwnedOnly = false, collectionPreview = null, collectionSort = 'catalog', collectionSearch = '';
     let rulerLastDepth = null, rulerSnapRaf = null;
@@ -4227,7 +4236,7 @@
         row.appendChild(button(t('beginDescent'), 'begin-descent', 'ko-primary ko-begin', () => startDay()));
       }
       row.appendChild(button(t('collection'), 'open-collection', '', () => { collectionOpen = true; paint(); }));
-      row.appendChild(button(t('skillsBtn'), 'open-skills', '', () => { skillsOpen = true; skillMsg = ''; paint(); }));
+      row.appendChild(button(t('skillsBtn'), 'open-skills', '', () => { skillsOpen = true; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = true; paint(); }));
       row.appendChild(button(t('codexBtn'), 'open-codex', '', () => { codexOpen = true; paint(); }));
       row.appendChild(button(t('scenesBtn'), 'open-scenes', '', () => { scenesOpen = true; sceneMsg = ''; paint(); }));
       wrap.appendChild(row);
@@ -6276,6 +6285,19 @@
       } else skillMsg = (r && r.reason === 'not enough KP') ? t('skillsNoKp') : t('skillsErr');
       paint();
     }
+    function skillViewApi() {
+      return root.BOBankrollSkillTreeView || (root.BOBankroll && root.BOBankroll.SkillTreeView) || null;
+    }
+    function focusKrillBranch(rootEl, branchId) {
+      const view = skillViewApi();
+      if (!rootEl || !view) return;
+      const branch = rootEl.querySelector('.stv-branch[data-branch="' + branchId + '"]');
+      if (!branch) return;
+      const z = Number(rootEl.dataset.stvZoom) || skillZoom;
+      const x = 18 - (branch.offsetLeft || 0) * z;
+      view.setView(rootEl, { zoom: z, panX: x, panY: 18 });
+      skillZoom = z; skillPanX = x; skillPanY = 18;
+    }
     function renderSkills(st) {
       if (!skillsEl) return;
       if (!skillsOpen) { skillsEl.hidden = true; skillsEl.textContent = ''; return; }
@@ -6284,10 +6306,11 @@
       const levels = sk.levels || {};
       const avail = Number(sk.available) || 0;
       skillsEl.hidden = false;
+      skillsEl.classList.toggle('ko-skills-fs', skillsFullscreen);
       skillsEl.textContent = '';
       const head = el('div', 'ko-collection-head');
       head.appendChild(el('h3', 'ko-title', t('skillsTitle')));
-      const close = button('×', 'skills-close', 'ko-icon-btn', () => { skillsOpen = false; skillMsg = ''; paint(); });
+      const close = button('×', 'skills-close', 'ko-icon-btn', () => { skillsOpen = false; skillsFullscreen = false; skillMsg = ''; paint(); });
       close.setAttribute('aria-label', t('skillsClose'));
       head.appendChild(close);
       skillsEl.appendChild(head);
@@ -6311,46 +6334,83 @@
       }
       const tabs = el('div', 'ko-entry-tabs ko-skill-tabs');
       for (const b of (KO.SKILL_BRANCHES || [])) {
-        const tab = button(locName(b), 'skill-branch', 'ko-tab' + (skillBranch === b.id ? ' ko-tab-on' : ''), () => { skillBranch = b.id; paint(); });
+        const tab = button(locName(b), 'skill-branch', 'ko-tab' + (skillBranch === b.id ? ' ko-tab-on' : ''), () => { skillBranch = b.id; skillFocusPending = true; paint(); });
         tab.dataset.branch = b.id;
         tab.setAttribute('aria-pressed', skillBranch === b.id ? 'true' : 'false');
         tabs.appendChild(tab);
       }
       skillsEl.appendChild(tabs);
       const body = el('div', 'ko-collection-body ko-skills-body');
-      for (let tier = 1; tier <= 6; tier += 1) {
-        const tInfo = (KO.SKILL_TIERS || [])[tier - 1] || { name: { en: 'Tier ' + tier } };
-        const th = el('div', 'ko-skill-tier-head', locName(tInfo) + ' · ' + num((KO.SKILL_TIER_COSTS || [])[tier - 1] || 0) + ' KP');
-        body.appendChild(th);
-        const grid = el('div', 'ko-skill-grid');
-        for (let col = 1; col <= 5; col += 1) {
-          const id = skillBranch + '-t' + tier + '-c' + col;
-          const node = (KO.SKILL_NODE_BY_ID || {})[id];
-          if (!node) continue;
-          const lv = Number(levels[id]) || 0;
-          const prereq = KO.skillPrereqMet(node, levels);
-          const max = lv >= node.maxLevel;
-          const cost = max ? 0 : KO.skillCost(node.id, lv + 1);
-          const state = max ? 'max' : lv > 0 ? 'owned' : (prereq && avail >= cost ? 'available' : 'locked');
-          const b = button('', 'skill-node', 'ko-skill-node ko-skill-' + state, () => actSkill(node.id));
-          b.dataset.ko = 'skill-node';
-          b.dataset.id = node.id;
-          b.dataset.branch = node.branch;
-          b.dataset.tier = String(node.tier);
-          b.dataset.col = String(node.col);
-          b.dataset.state = state;
-          b.dataset.level = String(lv);
-          b.dataset.cost = String(cost);
-          b.appendChild(el('b', 'ko-skill-name', locName(node)));
-          b.appendChild(el('span', 'ko-skill-desc', locDesc(node)));
-          b.appendChild(el('span', 'ko-skill-meta', (lv > 0 ? tf('skillsLevel', { n: lv, max: node.maxLevel }) : '') + (max ? ' · ' + t('skillsMax') : ' · ' + tf('skillsCost', { n: num(cost) }))));
-          b.appendChild(el('span', 'ko-skill-state', t(state === 'max' ? 'skillsMax' : state === 'owned' ? 'skillsOwned' : state === 'available' ? 'skillsAvailableState' : 'skillsLocked')));
-          if (state === 'locked' && !prereq) b.title = t('skillsPrereq');
-          grid.appendChild(b);
-        }
-        body.appendChild(grid);
+      const view = skillViewApi();
+      if (!view) {
+        body.appendChild(el('p', 'ko-soft', t('skillsErr')));
+        skillsEl.appendChild(body);
+        return;
       }
+      const glyphs = { depth: '≋', fortune: '◆', instinct: '✦', charm: '♥' };
+      const tiers = KO.SKILL_TIERS || [];
+      const tierLine = tiers.length ? (locName(tiers[0]) + ' → ' + locName(tiers[tiers.length - 1])) : '';
+      const branches = (KO.SKILL_BRANCHES || []).map((b) => {
+        const nodes = [];
+        for (let tier = 1; tier <= 6; tier += 1) {
+          for (let col = 1; col <= 5; col += 1) {
+            const id = b.id + '-t' + tier + '-c' + col;
+            const node = (KO.SKILL_NODE_BY_ID || {})[id];
+            if (!node) continue;
+            const lv = Number(levels[id]) || 0;
+            const prereq = KO.skillPrereqMet(node, levels);
+            const max = lv >= node.maxLevel;
+            const cost = max ? 0 : KO.skillCost(node.id, lv + 1);
+            const state = max ? 'max' : lv > 0 ? 'owned' : (prereq && avail >= cost ? 'available' : 'locked');
+            const actionText = max ? t('skillsMax') : tf('skillsCost', { n: num(cost) });
+            const title = state === 'locked' && !prereq ? t('skillsPrereq') : (locName(node) + ' — ' + locDesc(node) + ' · ' + actionText);
+            nodes.push({
+              id: node.id, tier: node.tier, col: node.col, name: locName(node), desc: locDesc(node),
+              level: lv, maxLevel: node.maxLevel, state: state === 'max' ? 'maxed' : state, stateAttr: state,
+              extraClass: 'ko-skill-node ko-skill-' + state, glyph: glyphs[b.id] || '◆',
+              actionText, title, dataKo: 'skill-node', dataset: { id: node.id, cost: String(cost) }
+            });
+          }
+        }
+        return {
+          id: b.id, name: locName(b), desc: tierLine, color: b.id, nodes,
+          totalOwned: nodes.reduce((sum, n) => sum + n.level, 0),
+          totalMax: nodes.reduce((sum, n) => sum + n.maxLevel, 0)
+        };
+      });
+      const html = view.render({
+        id: 'krill-skill', actionPrefix: '', nodeAction: '', branches, cols: 5, rows: 6,
+        zoom: skillZoom, pan: { x: skillPanX, y: skillPanY }, fullscreen: skillsFullscreen,
+        ui: {
+          zoomIn: t('skillsZoomIn'), zoomOut: t('skillsZoomOut'), zoomReset: t('skillsZoomReset'),
+          fullscreen: t('skillsFullscreen'), exitFullscreen: t('skillsExitFullscreen'),
+          backToPanel: t('skillsBackToPanel'), points: t('skillsPoints')
+        },
+        toolbarLabel: t('skillsTreeControls'),
+        headerHtml: '<div class="stv-head stv-head-slim"></div>',
+        rootAttrs: 'data-ko="skills-tree" data-ko-branch="' + skillBranch + '"'
+      });
+      body.innerHTML = html;
       skillsEl.appendChild(body);
+      const rootEl = body.querySelector('[data-skill-tree]');
+      if (!rootEl) return;
+      view.enhance(rootEl, { onViewChange: (change) => { skillZoom = change.zoom; skillPanX = change.panX; skillPanY = change.panY; } });
+      rootEl.addEventListener('click', (ev) => {
+        const actionBtn = ev.target && ev.target.closest ? ev.target.closest('[data-stv-action]') : null;
+        if (actionBtn) {
+          const action = actionBtn.dataset.stvAction;
+          if (action === 'fullscreen') { skillsFullscreen = true; paint(); }
+          else if (action === 'fullscreen-close') { skillsFullscreen = false; paint(); }
+          else view.action(rootEl, action);
+          return;
+        }
+        const nodeBtn = ev.target && ev.target.closest ? ev.target.closest('[data-ko="skill-node"]') : null;
+        if (nodeBtn && nodeBtn.dataset.id) actSkill(nodeBtn.dataset.id);
+      });
+      if (skillFocusPending) {
+        skillFocusPending = false;
+        focusKrillBranch(rootEl, skillBranch);
+      }
     }
     function renderCodex(st) {
       if (!codexEl) return;
@@ -6513,7 +6573,7 @@
     }
     function onKey(e) {
       if (e.key === 'Escape') {
-        if (skillsOpen) { skillsOpen = false; skillMsg = ''; paint(); }
+        if (skillsOpen) { skillsOpen = false; skillsFullscreen = false; skillMsg = ''; paint(); }
         else if (codexOpen) { codexOpen = false; paint(); }
         else if (scenesOpen) { scenesOpen = false; sceneMsg = ''; paint(); }
         else if (collectionOpen) { collectionOpen = false; collectionPreview = null; collectionFilter = 'all'; collectionOwnedOnly = false; collectionSort = 'catalog'; collectionSearch = ''; paint(); }
@@ -6557,7 +6617,7 @@
       clockStarted = false; accepted = new Set(); runAnswers = []; runDepth = 0; freeDepth = 0; freeCount = 0; sink = null; drawerOpen = false;
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
-      skillsOpen = false; skillBranch = 'depth'; skillMsg = ''; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
+      skillsOpen = false; skillBranch = 'depth'; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = '';
       if (document.body) document.body.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-hud-shown');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
@@ -7489,6 +7549,11 @@
       ,'.ko-skill-state{font-size:8px;letter-spacing:.5px;text-transform:uppercase;color:#7fe7ff}'
       ,'.ko-skill-owned .ko-skill-state{color:#5fd18b}'
       ,'.ko-skill-max .ko-skill-state{color:#ff7ae3}'
+      ,'.ko-skills-fs{z-index:80!important}'
+      ,'.ko-skills .stv-head-slim{display:none}'
+      ,'.ko-skills .ko-skills-body{gap:0!important;overflow-y:auto}'
+      ,'.ko-skills .stv-viewport{max-height:56vh}'
+      ,'.ko-skills .stv-fullscreen .stv-viewport{max-height:none}'
       ,'.ko-codex-body,.ko-scenes-body{gap:5px!important}'
       ,'.ko-codex-featured{color:#ff7ae3;font-size:12px;margin:0}'
       ,'.ko-codex-h{color:#7fe7ff;font-size:11px;letter-spacing:1px;margin:8px 0 2px;text-transform:uppercase}'

@@ -425,7 +425,19 @@
         const prior=rankModel.read(candidate.profile);
         if(yanmaFrame.triggers.length&&prior.tier<rankModel.tiers.length){
          const physicalCards=new Set();for(const t of yanmaFrame.triggers)physicalCards.add(t.cardId);
-         const next=rankModel.advance(candidate.profile,physicalCards.size);
+         let counted=physicalCards.size;
+         let rankFx=null;try{const st=bankrollModel()?.SkillTree;rankFx=st&&typeof st.fxFor==='function'?st.fxFor(candidate.profile.bankrollSkillTree):null;}catch(_){rankFx=null;}
+         if(rankFx){
+          if(rankFx.rankRetrigger>0)counted=yanmaFrame.triggers.length;
+          const pct=Number(rankFx.rankPct)||0;
+          if(pct>0)counted=Math.floor(counted*(1+pct/100)+1e-9);
+          if(rankFx.rankFaceBonus>0&&yanmaFrame.triggers.some(t=>t.rank>=11&&t.rank<=13))counted+=rankFx.rankFaceBonus;
+          if(rankFx.rankBossBonus>0&&candidate.run.blindIndex===2)counted+=rankFx.rankBossBonus;
+          if(rankFx.rankAceBonus>0&&yanmaFrame.triggers.some(t=>t.rank===14))counted+=rankFx.rankAceBonus;
+          if(rankFx.rankFlatBonus>0)counted+=rankFx.rankFlatBonus;
+         }
+         counted=Math.max(0,Math.floor(counted));
+         const next=rankModel.advance(candidate.profile,counted,{maxScored:Math.max(7,Math.min(10000,Math.max(yanmaFrame.triggers.length*2+64,counted+7)))});
            candidate.profile.playerRank=next;advancedRank=rankBytes(candidate.profile);if(next.tier>prior.tier)promotedTier=next.tier;
            if(prior.tier===rankCoins.tier-1&&next.tier===rankCoins.tier)rank9Scored=physicalCards.size;
           if(prior.tier<10&&next.tier>=10&&candidate.profile.nativeTutorial?.runId!==candidate.run._uiId)ownedPlayBinding.rankHandOnPromotion(yanmaFrame);

@@ -627,7 +627,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.earned','Earned rank rewards')+'</h3>'+rankRewardsHtml(earnedRankRows(view))+
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.title','How ranks work')+'</h3>'+
      '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.percentage','How the percentage goes up')+'</h4>'+
-     '<p>'+_auxInline('uiC.ranks.help.start','Everyone starts at Beginner with 0 scoring cards.')+' '+_auxInline('uiC.ranks.help.score','Each unique physical scoring card in a played hand increases the bar once. Retriggers do not count again. Debuffed, forbidden, held and discarded cards add nothing.')+'</p>'+
+     '<p>'+_auxInline('uiC.ranks.help.start','Everyone starts at Beginner with 0 scoring cards.')+' '+_auxInline('uiC.ranks.help.score','Each unique physical scoring card in a played hand increases the bar once. Retriggers do not count again unless you unlock Rank Mastery VII in the Rank Farming branch: then every scoring retrigger counts again, while held-in-hand effects never count. Debuffed, forbidden, held and discarded cards add nothing.')+'</p>'+
      '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.rankUp','How to rank up')+'</h4>'+
      '<p>'+_auxInline('uiC.ranks.help.carry','Fill the bar to rank up. It resets for the new rank, and any extra scoring cards carry over.')+'</p>'+
      '<p>'+_auxInline('uiC.ranks.help.effort','Early ranks take fewer cards. Later ranks take more, and the climb gets steeper.')+'</p>'+
@@ -636,7 +636,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
       ['tipUnique','Count only the unique physical cards that actually score in the played hand.'],
       ['tipFive','Play five-card hands where all five score: Flush, Full House, Straight or Five of a Kind. That’s five progress in one hand.'],
       ['tipSmall','Avoid relying on High Card and Pair: normally only one or two cards score.'],
-      ['tipTriggers','Retriggers don’t double-count. A card that scores three times still counts once.'],
+      ['tipTriggers','Retriggers don’t double-count normally. With Rank Mastery VII, every scoring retrigger counts again; held-in-hand retriggers never count.'],
       ['tipHeld','Cards held in hand don’t count. Only played cards can count.'],
       ['tipBoss','Debuffed cards don’t count. Check Boss Blind rules and avoid playing cards the boss debuffs.'],
       ['tipCarry','Extra scoring cards carry into the next rank. Overshooting the bar is never wasted.'],
