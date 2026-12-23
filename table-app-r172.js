@@ -2720,7 +2720,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-72';
+const BUILD_STAMP='v19-72a';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -5545,7 +5545,7 @@ let snapshot=value;
  for(const model of [p.frenzy,r?.frenzy])if(model!==undefined)FZ.info(model,level,now);
  const catalog=(list,id)=>list?.some(item=>item.id===id),count=n=>Number.isSafeInteger(n)&&n>=0;
  function joker(item){check(E.validateJokerEvolution(item),'invalid Joker evolution.');check(catalog(E.jokers,item.id),'unknown Joker.');if(own(item,'perishTally'))check(count(item.perishTally)&&item.perishTally<=5,'invalid Perishable rounds.');}
- function item(card){if(card.type==='joker')joker(card);else if(card.type==='card')check(record(card.card),'missing playing card.');else check(['tarot','planet','spectral'].includes(card.type)&&catalog(E[card.type==='tarot'?'tarots':card.type==='planet'?'planets':'spectrals'],card.id),'unknown consumable.');}
+ function item(card){if(card.type==='joker')joker(card);else if(card.type==='card')check(record(card.card),'missing playing card.');else{const key={tarot:'tarots',planet:'planets',spectral:'spectrals',rune:'runes'}[card.type];check(key&&catalog(E[key],card.id),'unknown consumable.');}}
  if(r){
   check(!E.isLabMarked(r)&&E.validateRunEvolution(r),'practice data or invalid Joker evolution cannot be imported.');
    if(own(r.stats,'handCounts'))check(record(r.stats.handCounts)&&Object.values(r.stats.handCounts).every(count),'invalid run poker-hand counts.');
