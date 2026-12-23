@@ -31,6 +31,7 @@
   }
   function canonRun(r){if(!r||typeof r!=='object')return r;const out=copy(r);delete out._potionProfile;return out;}
  const bankrollModel=()=>typeof module==='object'&&module.exports?require('./bankroll'):globalThis.BOBankroll;
+ const petAbilityFx=profile=>{try{const pets=typeof module==='object'&&module.exports?require('./progression').Pets:(globalThis.BOProgress&&globalThis.BOProgress.Pets);return pets&&typeof pets.abilityFx==='function'?pets.abilityFx(profile&&profile.petRental):null;}catch(_){return null;}};
  function assertBankrollPreserved(before,after){if(own(before,'bankroll')||own(after,'bankroll'))check(bankrollModel()?.preserves(before,after),'only the fixed Bankroll operation may change its ledger');}
  // Only the engine attached to the actual paired controller can supply a
   // proof. Keep proof associations private and never put them on JSON images.
@@ -436,6 +437,13 @@
          const physicalCards=new Set();for(const t of yanmaFrame.triggers)physicalCards.add(t.cardId);
          let counted=physicalCards.size;
          let rankFx=null;try{const st=bankrollModel()?.SkillTree;rankFx=st&&typeof st.fxFor==='function'?st.fxFor(candidate.profile.bankrollSkillTree):null;}catch(_){rankFx=null;}
+         const petFx=petAbilityFx(candidate.profile);
+         if(petFx&&(petFx.rankFaceBonus>0||petFx.rankAceBonus>0||petFx.rankBossBonus>0)){
+          rankFx=rankFx?{...rankFx}:{};
+          if(petFx.rankFaceBonus>0)rankFx.rankFaceBonus=(Number(rankFx.rankFaceBonus)||0)+petFx.rankFaceBonus;
+          if(petFx.rankAceBonus>0)rankFx.rankAceBonus=(Number(rankFx.rankAceBonus)||0)+petFx.rankAceBonus;
+          if(petFx.rankBossBonus>0)rankFx.rankBossBonus=(Number(rankFx.rankBossBonus)||0)+petFx.rankBossBonus;
+         }
          if(rankFx){
           if(rankFx.rankRetrigger>0)counted=yanmaFrame.triggers.length;
           const pct=Number(rankFx.rankPct)||0;

@@ -116,8 +116,8 @@
  // Pure model: profile additive record `bankrollSkillTree`. Materials are
  // charged by the caller through BOBankrollMaterialsStore; this module only
  // validates, prices, checks prerequisites and aggregates effects.
- const ST_VERSION=1,ST_TIERS=7,ST_MAX_LEVEL=3,ST_RESPEC_REFUND=0.5;
- const ST_ROMAN=['I','II','III','IV','V','VI','VII'];
+ const ST_VERSION=1,ST_TIERS=8,ST_MAX_LEVEL=3,ST_RESPEC_REFUND=0.5;
+ const ST_ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
  const ST_LOCALES=['en','es','fr'];
  const ST_EFFECT_KEYS=Object.freeze(['gemDropPct','stoneDropPct','clusterDropPct','shopDiscountPct','rerollDiscountPct','xpPct','startMoney','interestCap','handSize','handsPerRound','discardsPerRound','jokerSlots','consumableSlots','startHandLevels','rankPct','rankFaceBonus','rankBossBonus','rankAceBonus','rankFlatBonus','rankRetrigger']);
  const ST_EFFECTS=Object.freeze({
@@ -146,7 +146,7 @@
  const ST_GEM_BASE=[1,1,1,1,1,2,2],ST_STONE_BASE=[3,5,8,14,26,44,70];
  const ST_BRANCH_DEFS=[
   {id:'fortune',name:{en:'Fortune',es:'Fortuna',fr:'Fortune'},desc:{en:'More Gems, Stones and Clusters from your scored cards.',es:'Más gemas, piedras y racimos de tus cartas puntuadas.',fr:'Plus de gemmes, pierres et grappes grâce à vos cartes marquées.'},cols:[
-   {name:{en:'Gem Sense',es:'Sentido de gemas',fr:'Sens des gemmes'},effect:'gemDropPct',base:0.02},
+   {name:{en:'Gem Sense',es:'Sentido de gemas',fr:'Sens des gemmes'},effect:'gemDropPct',base:0.02,special:{8:{name:{en:'Mother Lode',es:'Veta madre',fr:'Filon mère'},effect:'gemDropPct',value:1,maxLevel:1,cost:{gems:3,stones:150}}}},
    {name:{en:'Stone Sense',es:'Sentido de piedras',fr:'Sens des pierres'},effect:'stoneDropPct',base:0.12},
    {name:{en:'Cluster Nose',es:'Olfato de racimos',fr:'Flair des grappes'},effect:'clusterDropPct',base:0.0015},
    {name:{en:'Deep Vein',es:'Veta profunda',fr:'Veine profonde'},effect:'gemDropPct',base:0.035},
@@ -156,18 +156,18 @@
    {name:{en:'Bargain',es:'Ganga',fr:'Bonne affaire'},effect:'shopDiscountPct',base:0.4},
    {name:{en:'Market',es:'Mercado',fr:'Marché'},effect:'shopDiscountPct',base:0.3},
    {name:{en:'Reroll',es:'Relanzar',fr:'Relance'},effect:'rerollDiscountPct',base:0.5},
-   {name:{en:'Vault',es:'Cámara',fr:'Coffre'},effect:'interestCap',base:1,special:{all:{effect:'interestCap',value:1,maxLevel:1}}},
+   {name:{en:'Vault',es:'Cámara',fr:'Coffre'},effect:'interestCap',base:1,special:{all:{effect:'interestCap',value:1,maxLevel:1},8:{name:{en:'Vault Master',es:'Amo de la cámara',fr:'Maître du coffre'},effect:'interestCap',value:3,maxLevel:1,cost:{gems:3,stones:150}}}},
    {name:{en:'Purse',es:'Bolsa',fr:'Bourse'},effect:'startMoney',base:1,special:{1:{effect:'startMoney',value:1,maxLevel:1},2:{effect:'startMoney',value:1,maxLevel:1},3:{effect:'startMoney',value:2,maxLevel:1},4:{effect:'startMoney',value:2,maxLevel:1},5:{effect:'startMoney',value:2,maxLevel:1},6:{effect:'startMoney',value:3,maxLevel:1},7:{effect:'startMoney',value:3,maxLevel:1}}}
   ]},
   {id:'craft',name:{en:'Craft',es:'Artesanía',fr:'Artisanat'},desc:{en:'Extra room at the table: cards, hands, discards and slots.',es:'Más sitio en la mesa: cartas, manos, descartes y ranuras.',fr:'Plus de place à la table : cartes, mains, défausses et emplacements.'},cols:[
    {name:{en:'Grip',es:'Agarre',fr:'Prise'},effect:'xpPct',base:0.4,special:{4:{effect:'handSize',value:1,maxLevel:1}}},
    {name:{en:'Flow',es:'Fluidez',fr:'Fluidité'},effect:'rerollDiscountPct',base:0.3,special:{5:{effect:'handsPerRound',value:1,maxLevel:1}}},
    {name:{en:'Poise',es:'Temple',fr:'Sang-froid'},effect:'shopDiscountPct',base:0.3,special:{2:{effect:'discardsPerRound',value:1,maxLevel:1}}},
-   {name:{en:'Charm',es:'Encanto',fr:'Charme'},effect:'shopDiscountPct',base:0.25,special:{7:{effect:'jokerSlots',value:1,maxLevel:1}}},
+   {name:{en:'Charm',es:'Encanto',fr:'Charme'},effect:'shopDiscountPct',base:0.25,special:{7:{effect:'jokerSlots',value:1,maxLevel:1},8:{name:{en:'Grand Artisan',es:'Gran artesano',fr:'Grand artisan'},effect:'jokerSlots',value:1,maxLevel:1,cost:{gems:3,stones:150}}}},
    {name:{en:'Stock',es:'Reserva',fr:'Réserve'},effect:'stoneDropPct',base:0.15,special:{6:{effect:'consumableSlots',value:1,maxLevel:1}}}
   ]},
   {id:'insight',name:{en:'Insight',es:'Perspicacia',fr:'Perspicacité'},desc:{en:'Sharper study and a keener eye for every material.',es:'Estudio más fino y mejor ojo para cada material.',fr:'Étude plus fine et œil plus sûr pour chaque matériau.'},cols:[
-   {name:{en:'Study',es:'Estudio',fr:'Étude'},effect:'xpPct',base:0.5,special:{7:{effect:'startHandLevels',value:1,maxLevel:1}}},
+   {name:{en:'Study',es:'Estudio',fr:'Étude'},effect:'xpPct',base:0.5,special:{7:{effect:'startHandLevels',value:1,maxLevel:1},8:{name:{en:'Enlightened',es:'Iluminado',fr:'Éclairé'},effect:'startHandLevels',value:1,maxLevel:1,cost:{gems:3,stones:150}}}},
    {name:{en:'Gem Lore',es:'Saber de gemas',fr:'Savoir des gemmes'},effect:'gemDropPct',base:0.02},
    {name:{en:'Stone Lore',es:'Saber de piedras',fr:'Savoir des pierres'},effect:'stoneDropPct',base:0.12},
    {name:{en:'Cluster Lore',es:'Saber de racimos',fr:'Savoir des grappes'},effect:'clusterDropPct',base:0.0015},
@@ -178,7 +178,7 @@
    {name:{en:'Face Value',es:'Valor facial',fr:'Valeur des figures'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFaceBonus',value:1,maxLevel:1},7:{effect:'rankFaceBonus',value:1,maxLevel:1}}},
    {name:{en:'Boss Rank',es:'Rango de jefe',fr:'Rang de boss'},effect:'rankPct',base:0.25,special:{2:{effect:'rankBossBonus',value:1,maxLevel:1},5:{effect:'rankBossBonus',value:1,maxLevel:1}}},
    {name:{en:'Ace Rank',es:'Rango de as',fr:'Rang d’as'},effect:'rankPct',base:0.25,special:{3:{effect:'rankAceBonus',value:1,maxLevel:1},6:{effect:'rankAceBonus',value:1,maxLevel:1}}},
-   {name:{en:'Rank Mastery',es:'Maestría de rango',fr:'Maîtrise du rang'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFlatBonus',value:1,maxLevel:1},7:{effect:'rankRetrigger',value:1,maxLevel:1,cost:{gems:100,stones:1000}}}}
+   {name:{en:'Rank Mastery',es:'Maestría de rango',fr:'Maîtrise du rang'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFlatBonus',value:1,maxLevel:1},7:{effect:'rankRetrigger',value:1,maxLevel:1,cost:{gems:100,stones:1000}},8:{name:{en:'Rank Mastery VIII',es:'Maestría de rango VIII',fr:'Maîtrise de rang VIII'},effect:'rankFlatBonus',value:1,maxLevel:1,cost:{gems:3,stones:150}}}}
   ]}
  ];
  const stPlain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
@@ -193,8 +193,9 @@
     const col=b.cols[c],colName={...col.name};
     cols.push({name:Object.freeze(colName),effect:col.effect});
     for(let t=1;t<=ST_TIERS;t++){
+     if(t===ST_TIERS&&!col.special?.[ST_TIERS])continue;
      let effect=col.effect,value=Math.round(col.base*t*10000)/10000,maxLevel=ST_MAX_LEVEL;
-     const sp=col.special?.all??col.special?.[t];
+     const sp=col.special?.[t]??col.special?.all;
      if(sp){effect=sp.effect;value=sp.value;maxLevel=sp.maxLevel;}
      const id=b.id+'-t'+t+'-c'+(c+1);
      const costs=[];
@@ -203,7 +204,7 @@
      const desc={};
      for(const loc of ST_LOCALES){const eff=ST_EFFECTS[effect];desc[loc]=prefix[loc]+eff.tpl[loc].replace('{v}',stFmt(value))+(maxLevel===1?'':(loc==='en'?' (max 3 levels).':loc==='es'?' (máx. 3 niveles).':' (max 3 niveaux).'));}
      const name={};
-     for(const loc of ST_LOCALES)name[loc]=colName[loc]+' '+ST_ROMAN[t-1];
+     for(const loc of ST_LOCALES)name[loc]=sp?.name?.[loc]||colName[loc]+' '+ST_ROMAN[t-1];
      const node=Object.freeze({id,branch:b.id,tier:t,col:c+1,effect,value,maxLevel,costs:Object.freeze(costs),name:Object.freeze(name),desc:Object.freeze(desc),prereq:t===1?null:b.id+'-t'+(t-1)+'-c'+(c+1)});
      list.push(node);byId.set(id,node);
     }

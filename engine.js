@@ -16,6 +16,17 @@
 
   // Optional main-game skill tree effects (v19-64). The profile field is
   // additive and validated by BOBankroll.SkillTree; absent profiles give zero.
+  // Active rented pet ability (v19-70). It is merged on a COPY of fxFor's
+  // result, so callers inherit it without mutating the skill-tree model or
+  // letting the tree UI totals count a rented pet. Fail closed on missing
+  // profile, stopped/closed rental or unknown pet.
+  function petAbilityFx(rental){
+    try{
+      var pets=typeof globalThis!=='undefined'&&globalThis.BOProgress?globalThis.BOProgress.Pets:null;
+      if(!pets&&typeof module==='object'&&module.exports&&typeof require==='function')pets=require('./progression').Pets;
+      return pets&&typeof pets.abilityFx==='function'?pets.abilityFx(rental):null;
+    }catch(_){return null;}
+  }
   function skillFx(s,sourceProfile){
     try{
       var model=globalThis.BOBankrollSkillTree||(globalThis.BOBankroll&&globalThis.BOBankroll.SkillTree);
@@ -25,7 +36,13 @@
       else if(s&&typeof s==='object'&&Object.prototype.hasOwnProperty.call(s,'bankrollSkillTree'))profile=s;
       else if(typeof globalThis.BOApp==='object'&&globalThis.BOApp&&typeof globalThis.BOApp.getProfile==='function')profile=globalThis.BOApp.getProfile();
       if(!profile)return null;
-      return model.fxFor(profile.bankrollSkillTree);
+      var fx=model.fxFor(profile.bankrollSkillTree);
+      var bonus=petAbilityFx(profile.petRental);
+      if(!bonus||!fx||typeof fx!=='object')return fx;
+      var out={};
+      for(var k in fx)if(Object.prototype.hasOwnProperty.call(fx,k))out[k]=fx[k];
+      for(var e in bonus)if(Object.prototype.hasOwnProperty.call(bonus,e))out[e]=(Number(out[e])||0)+Number(bonus[e]||0);
+      return out;
     }catch(_){return null;}
   }
   const SAGA_A=[
