@@ -4003,7 +4003,6 @@
   "uiC.ranks.help.carry": "Llena la barra para subir de rango. Se reinicia en el rango nuevo y las cartas puntuadas que sobren pasan a ese rango.",
   "uiC.ranks.help.effort": "Los primeros rangos requieren menos cartas. Más adelante hacen falta más y la subida cuesta cada vez más.",
   "uiC.ranks.help.progress": "Progreso de rango",
-  "uiC.ranks.help.distance": "Cartas que faltan para subir: {distance}",
   "uiC.ranks.help.remaining": "Rangos aún bloqueados: {count}",
   "uiC.ranks.help.method": "Método",
   "uiC.ranks.help.tipUnique": "Solo cuentan las cartas físicas distintas que puntúan en la mano jugada.",

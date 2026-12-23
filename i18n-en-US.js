@@ -4003,7 +4003,6 @@
   "uiC.ranks.help.carry": "Fill the bar to rank up. It resets for the new rank, and any extra scoring cards carry over.",
   "uiC.ranks.help.effort": "Early ranks take fewer cards. Later ranks take more, and the climb gets steeper.",
   "uiC.ranks.help.progress": "Rank progress",
-  "uiC.ranks.help.distance": "Scoring cards to next rank: {distance}",
   "uiC.ranks.help.remaining": "Ranks still locked: {count}",
   "uiC.ranks.help.method": "Method",
   "uiC.ranks.help.tipUnique": "Count only the unique physical cards that actually score in the played hand.",

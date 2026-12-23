@@ -4003,7 +4003,6 @@
   "uiC.ranks.help.carry": "Remplis la barre pour monter en rang. Elle repart à zéro au nouveau rang et les cartes comptabilisées en trop sont reportées.",
   "uiC.ranks.help.effort": "Les premiers rangs demandent moins de cartes. Ensuite, il en faut de plus en plus.",
   "uiC.ranks.help.progress": "Progression du rang",
-  "uiC.ranks.help.distance": "Cartes à comptabiliser avant le prochain rang : {distance}",
   "uiC.ranks.help.remaining": "Rangs encore verrouillés : {count}",
   "uiC.ranks.help.method": "Méthode",
   "uiC.ranks.help.tipUnique": "Seules les cartes physiques distinctes qui marquent réellement dans la main jouée comptent.",

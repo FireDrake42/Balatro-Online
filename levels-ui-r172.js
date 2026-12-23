@@ -613,6 +613,13 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     if(old&&old.tier===tier&&old.cards===cards&&old.hasGrant===hasGrant&&old.locale===locale)return;
     dialog.querySelector('h2').textContent=rankHelpTitle();dialog.querySelector('button').textContent=_aux('uiC.ranks.help.close','Close');
     const number=(n)=>root.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
+    let nextHtml='';
+    if(rank.required===null){
+     nextHtml='<strong>'+_auxInline('uiC.ranks.maximum','Maximum rank reached')+'</strong>';
+     if(remaining)nextHtml+='<br>'+_auxInline('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(remaining)});
+    }else if(remaining){
+     nextHtml='<strong>'+_auxInline('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(remaining)})+'</strong>';
+    }
     dialog.querySelector('.rank-help-content').innerHTML=
      '<h3 class="rank-help-block">'+_auxInline('uiC.ranks.help.yourRank','Your rank')+'</h3>'+
      '<p class="rank-help-now">'+_auxInline('uiC.ranks.help.current','Current rank:')+' <strong>'+rankLabelHtml(view,rank)+'</strong></p>'+
@@ -624,8 +631,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
      '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.rankUp','How to rank up')+'</h4>'+
      '<p>'+_auxInline('uiC.ranks.help.carry','Fill the bar to rank up. It resets for the new rank, and any extra scoring cards carry over.')+'</p>'+
      '<p>'+_auxInline('uiC.ranks.help.effort','Early ranks take fewer cards. Later ranks take more, and the climb gets steeper.')+'</p>'+
-     '<p class="rank-help-next"><strong>'+(rank.required===null?_auxInline('uiC.ranks.maximum','Maximum rank reached'):_auxInline('uiC.ranks.help.distance','Scoring cards to next rank: {distance}',{distance:number(rank.required-cards)}))+'</strong>'+
-     (remaining?'<br>'+_auxInline('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(remaining)}):'')+'</p>'+
+     (nextHtml?'<p class="rank-help-next">'+nextHtml+'</p>':'')+
      '<h4 class="rank-help-sub">'+_auxInline('uiC.ranks.help.method','Method')+'</h4><ul class="rank-help-tips">'+[
       ['tipUnique','Count only the unique physical cards that actually score in the played hand.'],
       ['tipFive','Play five-card hands where all five score: Flush, Full House, Straight or Five of a Kind. That’s five progress in one hand.'],
@@ -673,15 +679,13 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     const value=max===null?100:Math.max(0,Math.min(100,Math.floor(cards*100/max))),percent=localized(value+'%',{percent:true});
     return {value,percent,spoken:max===null?_aux('uiC.ranks.maximum','Maximum rank reached'):_aux('uiC.ranks.help.progress','Rank progress')};
   }
-  // B1.15 · the chip repeats the two lines the help sheet already ships, so the
-  // distance and the locked count are readable without opening anything. Both
-  // are remaining counts: no tier threshold is ever printed.
+  // B1.15 · the chip repeats the locked count the help sheet already ships, so
+  // the remaining locked ranks are readable without opening anything. No tier
+  // threshold or distance is ever printed (v19-65 retired the distance line).
   function rankNextText(view){
    const number=n=>root.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
    if(view.rank.required===null)return _aux('uiC.ranks.maximum','Maximum rank reached');
-   const parts=[_aux('uiC.ranks.help.distance','Scoring cards to next rank: {distance}',{distance:number(view.rank.required-view.cards)})];
-   if(view.remaining)parts.push(_aux('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(view.remaining)}));
-   return parts.join(' · ');
+   return view.remaining?_aux('uiC.ranks.help.remaining','Ranks still locked: {count}',{count:number(view.remaining)}):'';
   }
   function ranksHtml(view=rankView(),earned=true){
     const rank=view?.rank,meter=view?rankMeter(view):{value:0,percent:'',spoken:''};
@@ -711,10 +715,10 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    }
    const onChip=line.parentElement?.id==='rank-hud';
    let next=line.querySelector('.level-rank-next');
-   if(view&&onChip){
+   const nextText=view&&onChip?rankNextText(view):'';
+   if(nextText){
     if(!next){next=document.createElement('p');next.className='level-rank-next';line.append(next);}
-    const text=rankNextText(view);
-    if(next.textContent!==text)next.textContent=text;
+    if(next.textContent!==nextText)next.textContent=nextText;
    }else if(next)next.remove();
     if((mode||old?.mode)&&(!old||old.rank!==rank||old.hasGrant!==hasGrant||old.locale!==locale||old.mode!==mode)){
      paintRankRewards(line,mode?earnedRankRows(view):[],mode,locale,old);
@@ -722,7 +726,7 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
     rankPainted.set(line,{rank,cards,hasGrant,locale,mode});
   }
   // B1.15 · the chip got a third row, and how tall that row is depends on the
-  // language (the Spanish and French distance lines wrap). The reserved band is
+  // language (the Spanish and French remaining/maximum lines wrap). The reserved band is
   // therefore measured from the real chip instead of assumed, so content can
   // never slide under it. Cleared when the chip is hidden.
   let rankBandInputs=null,rankBandViewport=null;
