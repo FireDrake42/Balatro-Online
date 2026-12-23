@@ -668,7 +668,7 @@
       return KRILL_TOP_ANCHORS[KRILL_TOP_ANCHORS.length - 1][1];
     };
 
-    let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null;
+    let overlay = null, panel = null, centerEl = null, rulerEl = null, rulerRefs = null, drawerEl = null, toastEl = null, topbarRefs = null, ocean = null, faucetCornerEl = null, petRideEl = null;
     let collectionOpen = false, collectionEl = null, achToastEl = null, achToastTimer = null, lastEvent = null, achievementToast = null;
     let skillsOpen = false, skillsEl = null, skillBranch = 'depth', skillSelected = '', skillMsg = '', skillsFullscreen = false, skillZoom = 0.6, skillPanX = 0, skillPanY = 0, skillFocusPending = false;
     let codexOpen = false, codexEl = null, scenesOpen = false, scenesEl = null, sceneMsg = '', dailyMsg = '';
@@ -2687,10 +2687,14 @@
       frac.dataset.ko = 'kp-fraction';
       levelRow.appendChild(frac);
       bar.appendChild(levelRow);
+      petRideEl = el('div', 'ko-pet-ride');
+      petRideEl.dataset.ko = 'pet-ride';
+      petRideEl.hidden = true;
+      bar.appendChild(petRideEl);
 
       topbarRefs = {
         bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, progress, right, purseStack, purse, purseVal, bucks, bucksVal,
-        hudBtn, sound, quit, levelRow, lv, barTrack, fill, frac
+        hudBtn, sound, quit, levelRow, lv, barTrack, fill, frac, petRide: petRideEl
       };
       hudBtn.addEventListener('click', () => {
         hudShown = !hudShown;
@@ -5685,6 +5689,44 @@
     }
 
     /* --- prompt flow -------------------------------------------------------- */
+    function paintPetRide() {
+      const box = petRideEl || (topbarRefs && topbarRefs.petRide);
+      if (!box) return;
+      const h = host();
+      let info = null;
+      if (h && typeof h.petDive === 'function') {
+        try { info = h.petDive(); } catch (_) { info = null; }
+      }
+      const pets = info && Array.isArray(info.pets) ? info.pets : [];
+      box.textContent = '';
+      if (!pets.length) {
+        box.hidden = true;
+        box.dataset.petRideCount = '0';
+        box.dataset.petFx = '';
+        return;
+      }
+      box.hidden = false;
+      box.dataset.petRideCount = String(pets.length);
+      box.dataset.petFx = info && info.fx ? JSON.stringify(info.fx) : '';
+      for (const pet of pets) {
+        if (!pet || !pet.name) continue;
+        const item = el('div', 'ko-pet-ride-item');
+        item.dataset.ko = 'pet-ride-item';
+        item.dataset.pet = String(pet.name);
+        item.dataset.petAbility = String(pet.ability || '');
+        const art = el('span', 'ko-pet-ride-art');
+        art.setAttribute('aria-hidden', 'true');
+        art.innerHTML = String(pet.art || '');
+        item.appendChild(art);
+        const text = el('span', 'ko-pet-ride-text');
+        text.appendChild(el('b', 'ko-pet-ride-name', String(pet.name)));
+        const bubble = el('span', 'ko-pet-ride-bubble', String(pet.bubble || pet.effectText || ''));
+        bubble.dataset.ko = 'pet-ride-bubble';
+        text.appendChild(bubble);
+        item.appendChild(text);
+        box.appendChild(item);
+      }
+    }
     function paintTopbar(st, depth) {
       if (!topbarRefs) return;
       const stSafe = st || { level: 1, kp: 0, next: null, gems: 0 };
@@ -6581,6 +6623,7 @@
       paintSceneKrill(st || safe);
       paintSceneEvent(lastEvent);
       paintTopbar(st || safe, depth);
+      paintPetRide();
       paintFaucetCorner(st || safe);
       paintRuler(depth);
       paintNarr(depth);
@@ -6661,7 +6704,7 @@
       restoreAudio();
       const had = !!overlay;
       if (overlay) { try { overlay.remove(); } catch (_) {} }
-      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; achToastEl = null; collectionEl = null; skillsEl = null; codexEl = null; scenesEl = null;
+      overlay = null; panel = null; centerEl = null; rulerEl = null; rulerRefs = null; drawerEl = null; toastEl = null; topbarRefs = null; ocean = null; faucetCornerEl = null; petRideEl = null; achToastEl = null; collectionEl = null; skillsEl = null; codexEl = null; scenesEl = null;
       seaCache.depth = null; seaCache.murk = null; seaCache.world = null; seaCache.topVh = null;
       seaCache.bands = []; seaCache.vars = {}; seaCache.classes = {}; seaCache.paused = {};
       rulerLastDepth = null;
@@ -6994,6 +7037,15 @@
       '.ko-sound[data-on="false"]{opacity:.65}',
       '.ko-overlay{--ko-ruler-w:72px}',
       '.ko-level-row{display:flex;align-items:center;gap:6px;width:100%;font-size:9px;line-height:12px;color:#bfe6f7;pointer-events:none;padding:0 calc(var(--ko-ruler-w,72px) + 8px) 0 2px;min-width:0}',
+      '.ko-pet-ride{display:flex;flex-wrap:wrap;gap:5px;align-items:stretch;width:100%;pointer-events:none;padding:0 calc(var(--ko-ruler-w,72px) + 8px) 0 2px}',
+      '.ko-pet-ride[hidden]{display:none}',
+      '.ko-pet-ride-item{display:flex;align-items:center;gap:5px;min-width:0;max-width:min(100%,340px);padding:3px 7px 3px 4px;border:1px solid #2b6f72;border-radius:10px;background:#041e26e6;color:#dff7ff;font-size:10px;line-height:1.25;box-shadow:2px 2px 0 #001018}',
+      '.ko-pet-ride-art{width:28px;height:28px;flex:0 0 28px;border-radius:50%;overflow:hidden;background:#081c24;border:1px solid #2b4f60}',
+      '.ko-pet-ride-art svg{display:block;width:100%;height:100%}',
+      '.ko-pet-ride-text{display:flex;flex-direction:column;min-width:0;gap:1px}',
+      '.ko-pet-ride-name{font-size:11px;color:#fff4cf;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px}',
+      '.ko-pet-ride-bubble{color:#b9f4d2;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:240px}',
+      '@media (max-width:620px){.ko-pet-ride{padding-right:calc(var(--ko-ruler-w,60px) + 6px)}.ko-pet-ride-bubble{max-width:150px}}',
       '.ko-lv{flex:0 0 auto;color:#ffe89a;font-size:10px;white-space:nowrap}',
       '.ko-kpbar{flex:1 1 auto;min-width:60px;height:7px;border:1px solid #2f6ea8;background:#02131f;overflow:hidden}',
       '.ko-kpfill{display:block;height:100%;width:0;background:#7fe7ff}',

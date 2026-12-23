@@ -3705,6 +3705,9 @@
     const vouchers = state.mode === 'classic' ? [] : state.vouchers;
     const jokers = state.mode === 'classic' ? [] : state.jokers;
     const fx = fxFor(state);
+    /* v19-72 pet dive bonuses: supplied by the app from active pet rentals.
+       Absent (null) keeps every dive formula exactly as it was before pets. */
+    const petFx = options.petFx && typeof options.petFx === 'object' && !Array.isArray(options.petFx) ? options.petFx : null;
     const activeSet = activeSetFor(state);
     const setId = activeSet ? activeSet.id : null;
     const rankTier = Math.max(1, Math.floor(Number(options.rankTier) || 1));
@@ -3716,6 +3719,7 @@
     if (setId === 'second-sun') critPct = Math.min(100, critPct + 4);
     if (setId === 'critting-like-crazy' && critClockActive(now)) critPct = 10;
     if (fx.critPct) critPct = Math.min(100, critPct + Number(fx.critPct));
+    if (petFx && Number(petFx.critPct) > 0) critPct = Math.min(100, critPct + Number(petFx.critPct));
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
@@ -3726,6 +3730,7 @@
     if (oldmapActive && paidRarity) depthMult *= 2;
     depthMult *= streakMult;
     if (fx.depthPct) depthMult *= 1 + Number(fx.depthPct);
+    if (petFx && Number(petFx.depthPct) > 0) depthMult *= 1 + Number(petFx.depthPct) / 100;
     if (fx.rarePct && (rewardRarity === 'rare' || rewardRarity === 'legendary' || rewardRarity === 'krillion')) depthMult *= 1 + Number(fx.rarePct);
     if (fx.krillionPct && rewardRarity === 'krillion') depthMult *= 1 + Number(fx.krillionPct);
     if (fx.bossPct && boss) depthMult *= 1 + Number(fx.bossPct);
@@ -3766,10 +3771,12 @@
        is paid exactly what the rules promise at the level they hold. */
     const friendPct = Number(fx.friendPct) || 0;
     let xpMult = 1 + buffs.xpPct / 100 + (friendBuffs.xpPct / 100) * (1 + friendPct) + (Number(fx.xpPct) || 0);
+    if (petFx && Number(petFx.xpPct) > 0) xpMult += Number(petFx.xpPct) / 100;
     if (setId === 'reefs-are-good') xpMult += Number(fx.reefXpPct) || 0;
     if (fx.xpBankPct) xpMult += Math.min(0.25, Number(fx.xpBankPct) * Math.floor((Number(state.lifetime.xp) || 0) / 1000));
     if (zone.reward.xpPct) xpMult += Number(zone.reward.xpPct) || 0;
     let gemMult = 1 + buffs.gemsPct / 100 + (friendBuffs.gemsPct / 100) * (1 + friendPct) + (Number(fx.gemPct) || 0);
+    if (petFx && Number(petFx.gemPct) > 0) gemMult += Number(petFx.gemPct) / 100;
     if (zone.reward.gemPct) gemMult += Number(zone.reward.gemPct) || 0;
     if (zoneHazard && zoneHazard.effect === 'gemPct') gemMult = Math.max(0, gemMult + zoneHazard.value);
     const knowledgeMult = vouchers.includes('rarities-knowledge') && rewardRarity ? RARITIES[rewardRarity].order : 1;
@@ -3799,6 +3806,8 @@
     if (boss) kpEarn *= 2;
     if (paidRarity !== null && fx.kpFlat) kpEarn += Math.floor(Number(fx.kpFlat));
     if (boss && paidRarity !== null && fx.bossKp) kpEarn += Math.floor(Number(fx.bossKp));
+    if (paidRarity !== null && petFx && Number(petFx.kpPerCorrect) > 0) kpEarn += Math.floor(Number(petFx.kpPerCorrect));
+    if (boss && paidRarity !== null && petFx && Number(petFx.bossKp) > 0) kpEarn += Math.floor(Number(petFx.bossKp));
     if (paidRarity !== null && zone.reward.kpFlat) kpEarn += Math.floor(Number(zone.reward.kpFlat) || 0);
     if (patternBonus) kpEarn += PATTERN_BONUS_KP;
     if (zonePromptBonus) kpEarn += 1;
@@ -3811,6 +3820,7 @@
     const leftKnown = options.leftMs !== undefined && options.leftMs !== null && Number.isFinite(Number(options.leftMs));
     const leftMs = leftKnown ? Math.max(0, Math.min(timerBaseMs, Number(options.leftMs))) : 0;
     let speedMult = 1 + (Number(fx.speedPct) || 0);
+    if (petFx && Number(petFx.speedPct) > 0) speedMult += Number(petFx.speedPct) / 100;
     if (vouchers.includes('speed-tide')) speedMult += 0.5;
     if (jokers.includes('quick-fin')) speedMult *= 2;
     let speedBucks = 0;
@@ -3820,6 +3830,8 @@
       speedBucks = round2(Math.max(0, speedBucks));
     }
     const eventBucks = event && event.type === 'chest' ? 3 + Math.floor(Number(fx.chestBucks) || 0) : 0;
+    const petBossBucks = boss && paidRarity !== null && petFx && Number(petFx.bossBucks) > 0 ? Number(petFx.bossBucks) : 0;
+    const petCorrectBucks = isCorrect && paidRarity !== null && petFx && Number(petFx.bucksPerCorrect) > 0 ? Number(petFx.bucksPerCorrect) : 0;
     const eventKp = event && event.type === 'whale' ? 15 + Math.floor(Number(fx.whaleKp) || 0) : 0;
     const eventTimerCutMs = event && event.type === 'urchin' ? Math.max(0, 3000 - Math.floor(Number(fx.urchinCutMs) || 0)) : 0;
     const next = normalize(Object.assign({}, state, { answered: Object.assign({}, state.answered), date: today }));
@@ -3912,7 +3924,9 @@
       ? (shopMilestones(dayCountAfter).find((m) => m === answeredCountAfter && !next.shopSeen.includes(m)) || 0)
       : 0;
     const walletBeforeInterest = round2(state.bucks + treaoceanBucks + onceBucks + speedBucks + eventBucks + treasureBucks);
-    const cashInterest = shopMilestoneOpened > 0 ? interestFor(walletBeforeInterest) : 0;
+    const petInterestBucks = shopMilestoneOpened > 0 && petFx && Number(petFx.interestBonus) > 0 ? Number(petFx.interestBonus) : 0;
+    const petShopBucks = shopMilestoneOpened > 0 && petFx && Number(petFx.shopBonus) > 0 ? Number(petFx.shopBonus) : 0;
+    const cashInterest = (shopMilestoneOpened > 0 ? interestFor(walletBeforeInterest) : 0) + petInterestBucks;
     nextRec.interest = cashInterest;
     const diveInterestTotal = round2(diveInterest + cashInterest);
     const diveDone = state.dive;
@@ -3962,13 +3976,15 @@
     const bucksDividend = finished && vouchers.includes('depth-dividend') ? Math.floor(rewardDepth / dividendM) : 0;
     const flatBucks = Math.max(0, Number(fx.baseBucks) || 0);
     const perfectBucks = finished && answers > 0 && correct === answers ? PERFECT_DIVE_BUCKS : 0;
-    const payout = finished ? round2(baseBucks + gills + bucksDividend + flatBucks + perfectBucks) : 0;
+    const petFinishBucks = finished && petFx && Number(petFx.finishBucks) > 0 ? Number(petFx.finishBucks) : 0;
+    const payout = finished ? round2(baseBucks + gills + bucksDividend + flatBucks + perfectBucks + petFinishBucks) : 0;
     const bonusDateToday = finished && state.bonusDate !== today;
     const bonusBucks = bonusDateToday ? round2(payout * (1 + (Number(fx.dailyBonusPct) || 0))) : 0;
     const totalPayout = payout + bonusBucks;
-    const totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout);
+    const totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout + petBossBucks + petShopBucks + petCorrectBucks);
+    const petBucks = round2(petFinishBucks + petInterestBucks + petShopBucks + petBossBucks + petCorrectBucks);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || cashInterest > 0) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || cashInterest > 0 || petBucks > 0) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
@@ -3987,13 +4003,14 @@
     if (newlyAch.length || Array.isArray(state.achievements)) patch.achievements = prevAch.concat(newlyAch);
     return {
       ok: true, correct: isCorrect, timedOut: timedOut,
+      petFx: petFx ? Object.freeze(Object.assign({}, petFx)) : null, petBucks: petBucks,
       rarity: paidRarity || prompt.rarity, answerRarity: found,
       weird: weird !== null, weirdScore: weird ? weird.score : 0,
       weirdBand: weird ? weird.band : null, listed: found !== null,
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
       gems: (finished ? gems : 0) + onceGems, gemsToday: gems + onceGems, gemsDepth: gems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest + petBossBucks + petShopBucks + petCorrectBucks), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
       treasureBucks: treasureBucks, treasures: treasures.map((t) => ({ depth: t.depth, bucks: t.bucks })), perfectBucks: perfectBucks,
       speedBucks: speedBucks, speedLeftMs: leftMs, speedMult: speedMult, speedTimerMs: timerBaseMs,
       oceanic: oceanic, oceanicMult: oceanicMult, oceanUnlocked: oceanUnlocked,

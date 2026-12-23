@@ -1479,7 +1479,34 @@
     }));
     var RENTAL_RATE_HUNDREDTHS_PER_MS = 1 / 3000; // 1 coin per 5 minutes = 100 hundredths / 300000 ms
     var DAILY_LIMIT_MS = 8 * 60 * 60 * 1000;
-    var RENTAL_VERSION = 1, BUILD_VERSION = 1, CONDUCT_VERSION = 1;
+    var RENTAL_VERSION = 1, BUILD_VERSION = 1, CONDUCT_VERSION = 1, DEX_VERSION = 1, ACCESSORY_VERSION = 1;
+    var MAX_ACTIVE_RENTALS = 2;
+    /* Each of the twelve pet abilities has a deterministic Krill Dive effect.
+       No pet means no petFx object and the dive formulas stay byte-identical. */
+    var PET_DIVE_FX = Object.freeze({
+      gem_sniff: Object.freeze({gemPct: 5}),
+      stone_sniff: Object.freeze({xpPct: 10}),
+      cluster_nose: Object.freeze({depthPct: 10}),
+      study_buddy: Object.freeze({kpPerCorrect: 1}),
+      bargain: Object.freeze({bucksPerCorrect: 1}),
+      reroll_light: Object.freeze({speedPct: 10}),
+      nest_egg: Object.freeze({finishBucks: 1}),
+      vault: Object.freeze({interestBonus: 1}),
+      pocket: Object.freeze({shopBonus: 1}),
+      royal: Object.freeze({bossBucks: 1}),
+      ace: Object.freeze({critPct: 2}),
+      boss: Object.freeze({bossKp: 2})
+    });
+    var PET_ACCESSORIES = Object.freeze([
+      Object.freeze({id: 'bow_tie', price: 10}),
+      Object.freeze({id: 'party_hat', price: 12}),
+      Object.freeze({id: 'flower', price: 15}),
+      Object.freeze({id: 'scarf', price: 18}),
+      Object.freeze({id: 'glasses', price: 20}),
+      Object.freeze({id: 'wings', price: 35}),
+      Object.freeze({id: 'crown', price: 60}),
+      Object.freeze({id: 'halo', price: 80})
+    ]);
     var DAY_MS = 24 * 60 * 60 * 1000, WEEK_MS = 7 * DAY_MS, MONTH_MS = 30 * DAY_MS;
     var BUILD_TYPES = Object.freeze(['flush','straight','rank-farming','leveling-up','pairs','high-card','economy','other']);
     function petByName(name) {
@@ -1497,39 +1524,94 @@
       var d = new Date(now);
       return new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1, 0, 0, 0, 0).getTime();
     }
+    function activeEntry(value, preserveClock) {
+      if (!isRecord(value) || !petByName(value.pet) || !isTime(value.startedAt) || !isNonnegInt(value.accruedMs)) return null;
+      if (!(value.lastTickAt === null || value.lastTickAt === undefined || isTime(value.lastTickAt))) return null;
+      return {pet: value.pet, startedAt: value.startedAt, accruedMs: value.accruedMs,
+        lastTickAt: preserveClock === true && isTime(value.lastTickAt) ? value.lastTickAt : null};
+    }
+    function activeList(value, preserveClock) {
+      var out = [], seen = {}, source = [];
+      if (!isRecord(value)) return out;
+      if (Array.isArray(value.actives)) source = value.actives;
+      else if (isRecord(value.active)) source = [value.active]; // v19-71 single-active shape
+      for (var i = 0; i < source.length && out.length < MAX_ACTIVE_RENTALS; i++) {
+        var entry = activeEntry(source[i], preserveClock);
+        if (entry && !seen[entry.pet]) { seen[entry.pet] = true; out.push(entry); }
+      }
+      return out;
+    }
+    function rentalShape(rental, actives) {
+      var list = Array.isArray(actives) ? actives.slice(0, MAX_ACTIVE_RENTALS) : [];
+      rental.active = list.length ? list[0] : null;
+      rental.actives = list;
+      return rental;
+    }
     function normalizeRental(value, now, preserveClock) {
       now = Number.isFinite(now) ? Math.floor(now) : Date.now();
-      var today = dayKey(now), out = {version: RENTAL_VERSION, active: null, daily: {dayKey: today, usedMs: 0, closed: false}};
+      var today = dayKey(now), out = {version: RENTAL_VERSION, active: null, actives: [], daily: {dayKey: today, usedMs: 0, closed: false}};
       if (isRecord(value)) {
         if (isRecord(value.daily) && value.daily.dayKey === today) {
           out.daily.usedMs = isNonnegInt(value.daily.usedMs) ? Math.min(DAILY_LIMIT_MS, value.daily.usedMs) : 0;
           out.daily.closed = value.daily.closed === true || out.daily.usedMs >= DAILY_LIMIT_MS;
         }
-        if (isRecord(value.active) && petByName(value.active.pet) && isTime(value.active.startedAt) && isNonnegInt(value.active.accruedMs)) {
-          out.active = {pet: value.active.pet, startedAt: value.active.startedAt, accruedMs: value.active.accruedMs, lastTickAt: preserveClock === true && isTime(value.active.lastTickAt) ? value.active.lastTickAt : null};
-        }
+        rentalShape(out, activeList(value, preserveClock));
       }
       return out;
+    }
+    function validRentalEntry(value) {
+      return isRecord(value) && !!petByName(value.pet) && isTime(value.startedAt) && isNonnegInt(value.accruedMs) &&
+        (value.lastTickAt === null || isTime(value.lastTickAt));
     }
     function validateRental(value) {
       if (!isRecord(value) || value.version !== RENTAL_VERSION) return false;
       if (!isRecord(value.daily) || typeof value.daily.dayKey !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value.daily.dayKey) ||
           !isNonnegInt(value.daily.usedMs) || value.daily.usedMs > DAILY_LIMIT_MS || typeof value.daily.closed !== 'boolean') return false;
-      if (value.active === null) return true;
-      if (!isRecord(value.active) || !petByName(value.active.pet) || !isTime(value.active.startedAt) || !isNonnegInt(value.active.accruedMs)) return false;
-      if (!(value.active.lastTickAt === null || isTime(value.active.lastTickAt))) return false;
+      var list = null;
+      if (Object.prototype.hasOwnProperty.call(value, 'actives')) {
+        if (!Array.isArray(value.actives) || value.actives.length > MAX_ACTIVE_RENTALS) return false;
+        var seen = {};
+        for (var i = 0; i < value.actives.length; i++) {
+          if (!validRentalEntry(value.actives[i]) || seen[value.actives[i].pet]) return false;
+          seen[value.actives[i].pet] = true;
+        }
+        list = value.actives;
+      }
+      if (Object.prototype.hasOwnProperty.call(value, 'active')) {
+        if (value.active === null) {
+          if (list && list.length) return false;
+        } else if (!validRentalEntry(value.active)) return false;
+      } else if (!list) return false;
+      if (list && list.length && Object.prototype.hasOwnProperty.call(value, 'active') && value.active !== null) {
+        if (!isRecord(value.active) || value.active.pet !== list[0].pet || value.active.startedAt !== list[0].startedAt) return false;
+      }
       return true;
     }
     function abilityFx(rental) {
       if (!isRecord(rental)) return null;
       var daily = rental.daily;
       if (isRecord(daily) && (daily.closed === true || (isNonnegInt(daily.usedMs) && daily.usedMs >= DAILY_LIMIT_MS))) return null;
-      var active = rental.active;
-      if (!isRecord(active) || typeof active.pet !== 'string' || !petByName(active.pet)) return null;
-      var a = abilityFor(active.pet);
-      if (!a) return null;
-      var out = {};
-      out[a.effect] = a.value;
+      var list = activeList(rental, false), out = null;
+      for (var i = 0; i < list.length; i++) {
+        var a = abilityFor(list[i].pet);
+        if (!a) continue;
+        if (!out) out = {};
+        out[a.effect] = (out[a.effect] || 0) + a.value;
+      }
+      return out;
+    }
+    function diveFx(rental) {
+      if (!isRecord(rental)) return null;
+      var daily = rental.daily;
+      if (isRecord(daily) && (daily.closed === true || (isNonnegInt(daily.usedMs) && daily.usedMs >= DAILY_LIMIT_MS))) return null;
+      var list = activeList(rental, false), out = null;
+      for (var i = 0; i < list.length; i++) {
+        var a = abilityFor(list[i].pet);
+        if (!a || !PET_DIVE_FX[a.id]) continue;
+        if (!out) out = {};
+        var fx = PET_DIVE_FX[a.id];
+        for (var k in fx) if (Object.prototype.hasOwnProperty.call(fx, k)) out[k] = (out[k] || 0) + fx[k];
+      }
       return out;
     }
     function costHundredths(accruedMs) {
@@ -1544,44 +1626,167 @@
     function startRental(value, petName, now) {
       var rental = normalizeRental(value, now);
       if (rental.daily.closed || rental.daily.usedMs >= DAILY_LIMIT_MS) return {ok: false, reason: 'closed', rental: rental};
-      if (rental.active) return {ok: false, reason: 'active', rental: rental};
+      if (rental.actives.length >= MAX_ACTIVE_RENTALS) return {ok: false, reason: 'full', rental: rental};
       if (!petByName(petName)) return {ok: false, reason: 'unknown', rental: rental};
-      rental.active = {pet: petName, startedAt: Math.floor(now), accruedMs: 0, lastTickAt: Math.floor(now)};
+      if (rental.actives.some(function (x) { return x.pet === petName; })) return {ok: false, reason: 'already', rental: rental};
+      rentalShape(rental, rental.actives.concat([{pet: petName, startedAt: Math.floor(now), accruedMs: 0, lastTickAt: Math.floor(now)}]));
       return {ok: true, rental: rental};
+    }
+    function rentalCost(rental) {
+      var total = 0;
+      for (var i = 0; i < rental.actives.length; i++) total += costHundredths(rental.actives[i].accruedMs);
+      return total;
     }
     function tickRental(value, now, visible) {
       now = Math.floor(now);
       var rental = normalizeRental(value, now, true);
-      if (!rental.active) return {rental: rental, capReached: false, costHundredths: 0, changed: false};
+      if (!rental.actives.length) return {rental: rental, capReached: false, costHundredths: 0, changed: false};
       if (!visible) {
-        if (rental.active.lastTickAt !== null) { rental.active.lastTickAt = null; return {rental: rental, capReached: false, costHundredths: costHundredths(rental.active.accruedMs), changed: true}; }
-        return {rental: rental, capReached: false, costHundredths: costHundredths(rental.active.accruedMs), changed: false};
+        var cleared = false;
+        for (var i = 0; i < rental.actives.length; i++) {
+          if (rental.actives[i].lastTickAt !== null) { rental.actives[i].lastTickAt = null; cleared = true; }
+        }
+        return {rental: rental, capReached: false, costHundredths: rentalCost(rental), changed: cleared};
       }
-      if (rental.active.lastTickAt === null || now < rental.active.lastTickAt) {
-        rental.active.lastTickAt = now;
-        return {rental: rental, capReached: false, costHundredths: costHundredths(rental.active.accruedMs), changed: true};
+      var changed = false;
+      for (var j = 0; j < rental.actives.length; j++) {
+        if (rental.actives[j].lastTickAt === null || now < rental.actives[j].lastTickAt) { rental.actives[j].lastTickAt = now; changed = true; }
       }
-      var delta = now - rental.active.lastTickAt;
-      if (delta <= 0) return {rental: rental, capReached: false, costHundredths: costHundredths(rental.active.accruedMs), changed: false};
-      var remaining = Math.max(0, DAILY_LIMIT_MS - rental.daily.usedMs);
-      var added = Math.min(delta, remaining);
-      rental.active.accruedMs += added;
-      rental.daily.usedMs += added;
-      rental.active.lastTickAt = now;
-      var cost = costHundredths(rental.active.accruedMs);
-      if (rental.daily.usedMs >= DAILY_LIMIT_MS) {
-        rental.daily.usedMs = DAILY_LIMIT_MS;
-        rental.daily.closed = true;
-        rental.active = null;
-        return {rental: rental, capReached: true, costHundredths: cost, changed: true};
+      if (!changed) {
+        var delta = now - rental.actives[0].lastTickAt;
+        if (delta <= 0) return {rental: rental, capReached: false, costHundredths: rentalCost(rental), changed: false};
+        var remaining = Math.max(0, DAILY_LIMIT_MS - rental.daily.usedMs);
+        /* Two active helpers share the daily pet-time pool, so each active
+           pet consumes a fair slice of the remaining pool (2x while both run). */
+        var perPet = Math.min(delta, Math.floor(remaining / rental.actives.length));
+        if (perPet > 0) {
+          for (var k = 0; k < rental.actives.length; k++) {
+            rental.actives[k].accruedMs += perPet;
+            rental.actives[k].lastTickAt = now;
+          }
+          rental.daily.usedMs += perPet * rental.actives.length;
+        }
+        if (rental.daily.usedMs >= DAILY_LIMIT_MS) {
+          rental.daily.usedMs = DAILY_LIMIT_MS;
+          rental.daily.closed = true;
+          var cost = rentalCost(rental);
+          rentalShape(rental, []);
+          return {rental: rental, capReached: true, costHundredths: cost, changed: true};
+        }
+        return {rental: rental, capReached: false, costHundredths: rentalCost(rental), changed: perPet > 0};
       }
-      return {rental: rental, capReached: false, costHundredths: cost, changed: added > 0};
+      return {rental: rental, capReached: false, costHundredths: rentalCost(rental), changed: true};
     }
-    function stopRental(value, now) {
-      var rental = normalizeRental(value, now);
-      var cost = rental.active ? costHundredths(rental.active.accruedMs) : 0;
-      rental.active = null;
-      return {rental: rental, costHundredths: cost};
+    function stopRental(value, now, petName) {
+      var rental = normalizeRental(value, now), cost = 0, stopped = [];
+      var keep = [];
+      for (var i = 0; i < rental.actives.length; i++) {
+        var item = rental.actives[i];
+        if (typeof petName === 'string' && petName && item.pet !== petName) { keep.push(item); continue; }
+        cost += costHundredths(item.accruedMs);
+        stopped.push(item.pet);
+      }
+      rentalShape(rental, keep);
+      return {rental: rental, costHundredths: cost, stoppedPets: stopped};
+    }
+    function normalizeDex(value) {
+      var out = {version: DEX_VERSION, counts: {}, lastRented: null};
+      if (!isRecord(value)) return out;
+      if (isRecord(value.counts)) {
+        for (var i = 0; i < CATALOGUE.length; i++) {
+          var name = CATALOGUE[i].name, n = value.counts[name];
+          if (isNonnegInt(n) && n > 0) out.counts[name] = Math.min(1000000000, n);
+        }
+      }
+      if (typeof value.lastRented === 'string' && petByName(value.lastRented)) out.lastRented = value.lastRented;
+      return out;
+    }
+    function validateDex(value) {
+      if (!isRecord(value) || value.version !== DEX_VERSION || !isRecord(value.counts)) return false;
+      if (!(value.lastRented === null || (typeof value.lastRented === 'string' && !!petByName(value.lastRented)))) return false;
+      var keys = Object.keys(value.counts);
+      for (var i = 0; i < keys.length; i++) {
+        if (!petByName(keys[i]) || !isNonnegInt(value.counts[keys[i]]) || value.counts[keys[i]] > 1000000000) return false;
+      }
+      return true;
+    }
+    function recordRental(dex, petName) {
+      var next = normalizeDex(dex);
+      if (!petByName(petName)) return next;
+      next.counts[petName] = Math.min(1000000000, (next.counts[petName] || 0) + 1);
+      next.lastRented = petName;
+      return next;
+    }
+    function accessoryFor(id) {
+      for (var i = 0; i < PET_ACCESSORIES.length; i++) if (PET_ACCESSORIES[i].id === id) return PET_ACCESSORIES[i];
+      return null;
+    }
+    function normalizeAccessories(value) {
+      var out = {version: ACCESSORY_VERSION, owned: [], equipped: {}};
+      if (!isRecord(value)) return out;
+      var seen = {};
+      if (Array.isArray(value.owned)) {
+        for (var i = 0; i < value.owned.length; i++) {
+          var id = value.owned[i];
+          if (typeof id === 'string' && accessoryFor(id) && !seen[id]) { seen[id] = true; out.owned.push(id); }
+        }
+      }
+      if (isRecord(value.equipped)) {
+        for (var pet in value.equipped) if (Object.prototype.hasOwnProperty.call(value.equipped, pet)) {
+          if (petByName(pet) && seen[value.equipped[pet]]) out.equipped[pet] = value.equipped[pet];
+        }
+      }
+      return out;
+    }
+    function validateAccessories(value) {
+      if (!isRecord(value) || value.version !== ACCESSORY_VERSION || !Array.isArray(value.owned) || !isRecord(value.equipped)) return false;
+      var seen = {};
+      for (var i = 0; i < value.owned.length; i++) {
+        var id = value.owned[i];
+        if (typeof id !== 'string' || !accessoryFor(id) || seen[id]) return false;
+        seen[id] = true;
+      }
+      var pets = Object.keys(value.equipped);
+      for (var j = 0; j < pets.length; j++) {
+        var worn = value.equipped[pets[j]];
+        if (!petByName(pets[j]) || typeof worn !== 'string' || !seen[worn]) return false;
+      }
+      return true;
+    }
+    function buyAccessory(value, id, bucks) {
+      var state = normalizeAccessories(value), item = accessoryFor(id);
+      if (!item) return {ok: false, reason: 'unknown', state: state, cost: 0};
+      if (state.owned.indexOf(id) >= 0) return {ok: false, reason: 'owned', state: state, cost: 0};
+      var balance = Number.isFinite(bucks) && bucks > 0 ? Math.floor(bucks) : 0;
+      if (balance < item.price) return {ok: false, reason: 'funds', state: state, cost: item.price};
+      state.owned.push(id);
+      return {ok: true, state: state, cost: item.price};
+    }
+    function equipAccessory(value, petName, id) {
+      var state = normalizeAccessories(value);
+      if (!petByName(petName)) return {ok: false, reason: 'pet', state: state};
+      if (id === null || id === undefined || id === '' || id === 'none') { delete state.equipped[petName]; return {ok: true, state: state}; }
+      if (!accessoryFor(id)) return {ok: false, reason: 'unknown', state: state};
+      if (state.owned.indexOf(id) < 0) return {ok: false, reason: 'unowned', state: state};
+      state.equipped[petName] = id;
+      return {ok: true, state: state};
+    }
+    function equippedFor(value, petName) {
+      var state = normalizeAccessories(value);
+      return state.equipped[petName] || null;
+    }
+    function accessoryArt(id) {
+      if (!accessoryFor(id)) return '';
+      var open = '<g class="pet-accessory pet-accessory-' + id + '" data-pet-accessory="' + id + '" aria-hidden="true">';
+      if (id === 'party_hat') return open + '<path d="M80 16 L103 48 L57 48 Z" fill="#ff5c8a" stroke="#5b1b3b" stroke-width="3"/><circle cx="80" cy="14" r="5" fill="#ffd166" stroke="#5b1b3b" stroke-width="2"/><path d="M63 44 L97 44" stroke="#ffd166" stroke-width="4"/><circle cx="74" cy="34" r="2.4" fill="#fffdf7"/><circle cx="86" cy="38" r="2.4" fill="#fffdf7"/></g>';
+      if (id === 'crown') return open + '<path d="M53 48 L57 24 L71 36 L80 18 L89 36 L103 24 L107 48 Z" fill="#ffd166" stroke="#6b4a00" stroke-width="3"/><rect x="55" y="44" width="50" height="7" rx="3" fill="#ffb703" stroke="#6b4a00" stroke-width="2"/><circle cx="80" cy="32" r="4" fill="#ef476f"/><circle cx="65" cy="38" r="3" fill="#118ab2"/><circle cx="95" cy="38" r="3" fill="#06d6a0"/></g>';
+      if (id === 'wings') return open + '<path d="M58 68 C32 48 14 58 18 82 C28 74 40 78 46 90 C34 88 26 96 30 108 C44 98 54 96 66 88 Z" fill="#fffdf7" opacity="0.92" stroke="#5c6b8a" stroke-width="2.5"/><path d="M102 68 C128 48 146 58 142 82 C132 74 120 78 114 90 C126 88 134 96 130 108 C116 98 106 96 94 88 Z" fill="#fffdf7" opacity="0.92" stroke="#5c6b8a" stroke-width="2.5"/><path d="M48 68 C34 62 26 68 24 78 M112 68 C126 62 134 68 136 78" stroke="#9fb3d1" stroke-width="2" fill="none"/></g>';
+      if (id === 'bow_tie') return open + '<path d="M80 104 L55 92 L55 116 Z" fill="#e63946" stroke="#5b1b3b" stroke-width="2.5"/><path d="M80 104 L105 92 L105 116 Z" fill="#e63946" stroke="#5b1b3b" stroke-width="2.5"/><circle cx="80" cy="104" r="6" fill="#ff7b86" stroke="#5b1b3b" stroke-width="2.5"/></g>';
+      if (id === 'glasses') return open + '<circle cx="66" cy="78" r="13" fill="rgba(210,240,255,0.28)" stroke="#243b53" stroke-width="3.5"/><circle cx="94" cy="78" r="13" fill="rgba(210,240,255,0.28)" stroke="#243b53" stroke-width="3.5"/><path d="M79 78 Q80 74 81 78 M53 76 L44 72 M107 76 L116 72" stroke="#243b53" stroke-width="3.5" fill="none"/></g>';
+      if (id === 'flower') return open + '<g transform="translate(48 38)"><circle cx="0" cy="-10" r="8" fill="#ff8fab"/><circle cx="10" cy="-3" r="8" fill="#ffb3c6"/><circle cx="6" cy="9" r="8" fill="#ff8fab"/><circle cx="-6" cy="9" r="8" fill="#ffb3c6"/><circle cx="-10" cy="-3" r="8" fill="#ff8fab"/><circle cx="0" cy="0" r="6" fill="#ffd166" stroke="#8a5a00" stroke-width="2"/></g></g>';
+      if (id === 'scarf') return open + '<path d="M48 96 Q80 112 112 96 L110 110 Q80 126 50 110 Z" fill="#2a9d8f" stroke="#14534d" stroke-width="2.5"/><path d="M102 108 L110 134 L98 132 L92 110 Z" fill="#38b2a3" stroke="#14534d" stroke-width="2.5"/><path d="M58 104 L102 104" stroke="#a8e6cf" stroke-width="3" stroke-dasharray="5 4"/></g>';
+      if (id === 'halo') return open + '<ellipse cx="80" cy="26" rx="30" ry="9" fill="none" stroke="#ffd166" stroke-width="6"/><ellipse cx="80" cy="26" rx="30" ry="9" fill="none" stroke="#fff3b0" stroke-width="2"/></g>';
+      return '';
     }
     function dailyInfo(value, now) {
       var rental = normalizeRental(value, now);
@@ -2481,7 +2686,7 @@
       }
     };
 
-    function artFor(petOrName) {
+    function artFor(petOrName, accessoryId) {
       var pet = typeof petOrName === 'string' ? petByName(petOrName) : petOrName;
       if (!pet) pet = { name: 'Pet', species: '', personality: '', kind: 'original' };
       var h = hashStr(pet.name + '|' + (pet.species || '') + '|' + (pet.personality || ''));
@@ -2523,18 +2728,24 @@
       out += '<ellipse cx="80" cy="141" rx="45" ry="9" fill="' + ink + '" opacity="0.18"/>';
       out += planBack.join('') + featBack.join('') + planBody.join('') + planMid.join('') + featMid.join('') + (drawn.face || '') + featFront.join('');
       if (pet.kind === 'named' && PET_EMBLEM[pet.name]) out += '<g data-pet-part="emblem">' + PET_EMBLEM[pet.name](P) + '</g>';
+      if (accessoryId) out += accessoryArt(accessoryId);
       out += '</svg>';
       return out;
     }
     return Object.freeze({
       CATALOGUE: CATALOGUE, ABILITIES: PET_ABILITIES, RATE_HUNDREDTHS_PER_MS: RENTAL_RATE_HUNDREDTHS_PER_MS, DAILY_LIMIT_MS: DAILY_LIMIT_MS,
       RENTAL_VERSION: RENTAL_VERSION, BUILD_VERSION: BUILD_VERSION, CONDUCT_VERSION: CONDUCT_VERSION,
+      DEX_VERSION: DEX_VERSION, ACCESSORY_VERSION: ACCESSORY_VERSION, MAX_ACTIVE_RENTALS: MAX_ACTIVE_RENTALS,
+      PET_DIVE_FX: PET_DIVE_FX, PET_ACCESSORIES: PET_ACCESSORIES,
       BUILD_TYPES: BUILD_TYPES, TONE_KEYS: TONE_KEYS,
       petByName: petByName, toneFor: petTone, artFor: artFor, animalFor: animalFor, anatomyFor: anatomyFor, partsFor: partsFor, hash: hashStr,
-      abilityFor: abilityFor, abilityFx: abilityFx,
+      abilityFor: abilityFor, abilityFx: abilityFx, diveFx: diveFx, accessoryArt: accessoryArt,
       normalizeRental: normalizeRental, validateRental: validateRental, startRental: startRental, tickRental: tickRental,
       stopRental: stopRental, costHundredths: costHundredths, formatCost: formatCost, dailyInfo: dailyInfo,
       chargeRental: chargeRental, formatBalance: formatBalance,
+      normalizeDex: normalizeDex, validateDex: validateDex, recordRental: recordRental,
+      accessoryFor: accessoryFor, normalizeAccessories: normalizeAccessories, validateAccessories: validateAccessories,
+      buyAccessory: buyAccessory, equipAccessory: equipAccessory, equippedFor: equippedFor,
       classifyBuild: classifyBuild, pathFor: pathFor, stepAt: stepAt, validateBuild: validateBuild,
       checkProfanity: checkProfanity, normalizeConduct: normalizeConduct, validateConduct: validateConduct,
       recordOffense: recordOffense, banActive: banActive, banRemaining: banRemaining,

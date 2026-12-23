@@ -2720,7 +2720,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-71';
+const BUILD_STAMP='v19-72';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3167,7 +3167,7 @@ function renderOwnedYanmega(){
  const alt=i18n?.t?.('uiC.companion.plushPortrait',{name})||'Approved Yanmega plush portrait';
  return `<section class="panel yac-owned-pet" aria-label="Earned companion"><img class="yac-yanmega-art" src="./${portrait}" width="447" height="447" alt="${esc(alt)}" decoding="async"><div><h3>${name} · Lv${level}</h3><p>Your evolved Yanma companion. Not a rental.</p></div></section>`;
 }
-let petRuntimeProfile=null,petPersistAt=0,petBuildDraft='',petQuirkAt=0,petBanSignature='',petClock=null,petClockWriteAt=0;
+let petRuntimeProfile=null,petPersistAt=0,petBuildDraft='',petQuirkAt=0,petBanSignature='',petClock=null,petClockWriteAt=0,petScorePop=null,petShopView='shop';
 const PET_CLOCK_KEY='danis-table.pet-rental-clock.v1';
 function petPets(){return PG&&PG.Pets?PG.Pets:null;}
 /* Rendering never writes the profile: the live PROFILE object must stay
@@ -3186,11 +3186,21 @@ function petClockRead(){
  let bank=null;try{const raw=localStorage.getItem(PET_CLOCK_KEY);bank=raw?JSON.parse(raw):null;}catch(_){bank=null;}
  const saved=profile?.petRental||null;
  const a=P.normalizeRental(bank,Date.now(),true),b=P.normalizeRental(saved,Date.now(),true);
- if(!a.active&&!b.active)return b.daily.usedMs>=a.daily.usedMs?b:a;
- if(!b.active)return a;
- if(!a.active)return b;
- if(a.active.pet===b.active.pet&&a.active.startedAt===b.active.startedAt)return a.active.accruedMs>=b.active.accruedMs?a:b;
- return a.active.startedAt>=b.active.startedAt?a:b;
+ const merged={version:a.version,actives:[],daily:{dayKey:a.daily.dayKey,usedMs:Math.max(a.daily.usedMs,b.daily.usedMs),closed:a.daily.closed||b.daily.closed}};
+ const seen={};
+ const add=list=>{for(const e of list){if(!e||seen[e.pet]||merged.actives.length>=2)continue;seen[e.pet]=true;merged.actives.push({pet:e.pet,startedAt:e.startedAt,accruedMs:e.accruedMs,lastTickAt:e.lastTickAt});}};
+ /* The clock bank is the freshest meter; the saved profile only fills a pet
+  * the bank does not know about. Same-pet accrual keeps the larger value. */
+ add(a.actives);
+ for(const e of b.actives){
+  const existing=merged.actives.find(x=>x.pet===e.pet);
+  if(existing){
+   if(existing.startedAt===e.startedAt&&e.accruedMs>existing.accruedMs)existing.accruedMs=e.accruedMs;
+  }else if(merged.actives.length<2&&!merged.daily.closed){
+   seen[e.pet]=true;merged.actives.push({pet:e.pet,startedAt:e.startedAt,accruedMs:e.accruedMs,lastTickAt:e.lastTickAt});
+  }
+ }
+ return P.normalizeRental(merged,Date.now(),true);
 }
 function petClockGet(){const P=petPets();if(!P)return null;if(!petClock)petClock=petClockRead();return petClock;}
 /* The clock bank is the meter's own ledger, and a lazy tick is never allowed to
@@ -3199,30 +3209,34 @@ function petClockGet(){const P=petPets();if(!P)return null;if(!petClock)petClock
  * or the 8-hour auto-payment — is authoritative enough to clear an active rental. */
 function petClockWrite(authoritative){
  const P=petPets(),clock=petClock;if(!P||!clock)return;
- const next={version:P.RENTAL_VERSION||1,active:clock.active?{pet:clock.active.pet,startedAt:clock.active.startedAt,accruedMs:clock.active.accruedMs,lastTickAt:null}:null,daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
+ const next={version:P.RENTAL_VERSION||1,actives:(clock.actives||[]).map(e=>({pet:e.pet,startedAt:e.startedAt,accruedMs:e.accruedMs,lastTickAt:null})),daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
  let stored=null;
  if(authoritative!==true){try{const raw=localStorage.getItem(PET_CLOCK_KEY);stored=raw?JSON.parse(raw):null;}catch(_){stored=null;}}
  if(stored&&typeof stored==='object'&&!Array.isArray(stored)){
-  const sa=stored.active&&typeof stored.active==='object'&&!!P.petByName(stored.active.pet)&&Number.isSafeInteger(stored.active.startedAt)&&Number.isSafeInteger(stored.active.accruedMs)&&stored.active.accruedMs>=0?stored.active:null;
-  const ours=next.active;
-  if(sa){
-   const same=!!ours&&ours.pet===sa.pet&&ours.startedAt===sa.startedAt;
-   if(same&&sa.accruedMs>ours.accruedMs)ours.accruedMs=sa.accruedMs;
+  const sb=P.normalizeRental(stored,Date.now(),true);
+  const oursByPet={};for(const e of next.actives)oursByPet[e.pet]=e;
+  const ledger=[];
+  for(const se of sb.actives){
+   const ours=oursByPet[se.pet];
+   if(ours&&ours.startedAt===se.startedAt&&se.accruedMs>ours.accruedMs)ours.accruedMs=se.accruedMs;
    // A lazy tick never clears nor replaces a rental it does not own: the ledger wins.
-   next.active=same?ours:{pet:sa.pet,startedAt:sa.startedAt,accruedMs:sa.accruedMs,lastTickAt:ours&&same?ours.lastTickAt:null};
-  }else if(ours)next.active=null;
+   ledger.push(ours&&ours.startedAt===se.startedAt?ours:{pet:se.pet,startedAt:se.startedAt,accruedMs:se.accruedMs,lastTickAt:null});
+  }
+  // If the stored ledger is a valid rental, it wins, including its empty list.
+  next.actives=ledger;
   const sd=stored.daily&&typeof stored.daily==='object'?stored.daily:null;
   if(sd&&sd.dayKey===next.daily.dayKey){
    if(Number.isSafeInteger(sd.usedMs)&&sd.usedMs>next.daily.usedMs)next.daily.usedMs=Math.min(P.DAILY_LIMIT_MS||sd.usedMs,sd.usedMs);
    if(sd.closed===true)next.daily.closed=true;
   }
  }
+ next.active=next.actives.length?{pet:next.actives[0].pet,startedAt:next.actives[0].startedAt,accruedMs:next.actives[0].accruedMs,lastTickAt:null}:null;
  try{localStorage.setItem(PET_CLOCK_KEY,JSON.stringify(next));}catch(_){}
  petClock=P.normalizeRental(next,Date.now(),true);
 }
 function petMirrorProfile(){
  const P=petPets(),clock=petClock;if(!P||!profile||!clock)return;
- profile.petRental={version:P.RENTAL_VERSION||1,active:clock.active?{pet:clock.active.pet,startedAt:clock.active.startedAt,accruedMs:clock.active.accruedMs,lastTickAt:null}:null,daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
+ profile.petRental={version:P.RENTAL_VERSION||1,active:clock.actives&&clock.actives.length?{pet:clock.actives[0].pet,startedAt:clock.actives[0].startedAt,accruedMs:clock.actives[0].accruedMs,lastTickAt:null}:null,actives:(clock.actives||[]).map(e=>({pet:e.pet,startedAt:e.startedAt,accruedMs:e.accruedMs,lastTickAt:null})),daily:{dayKey:clock.daily.dayKey,usedMs:clock.daily.usedMs,closed:clock.daily.closed}};
  petRuntimeProfile=profile;
 }
 function petBanActive(){const P=petPets();if(!P||!profile)return false;try{return P.banActive(profile.petConduct,Date.now())===true;}catch(_){return false;}}
@@ -3240,8 +3254,9 @@ function petUsedText(ms){
 }
 function petRentalSnapshot(now){
  const P=petPets();if(!P||!profile)return null;
- const rental=P.normalizeRental(petClockGet(),now,true),active=rental.active,cost=active?P.costHundredths(active.accruedMs):0;
- return {rental,cost,active,daily:P.dailyInfo(rental,now),balance:P.formatBalance(profile.progression)};
+ const rental=P.normalizeRental(petClockGet(),now,true),actives=rental.actives||[],active=actives[0]||null;
+ let cost=0;for(const e of actives)cost+=P.costHundredths(e.accruedMs);
+ return {rental,cost,active,actives,daily:P.dailyInfo(rental,now),balance:P.formatBalance(profile.progression)};
 }
 function petPlayQuirk(name,intensity){
  try{
@@ -3251,10 +3266,47 @@ function petPlayQuirk(name,intensity){
  }catch(_){}
 }
 function petActionCue(){const snap=petRentalSnapshot(Date.now());if(snap&&snap.active)petPlayQuirk(snap.active.pet,0.4);}
+function petAccessoryLabel(id){
+ const fallback={bow_tie:'Bow tie',party_hat:'Party hat',flower:'Flower',scarf:'Scarf',glasses:'Glasses',wings:'Wings',crown:'Crown',halo:'Halo'}[id]||String(id||'');
+ return viewText('pet.acc.'+id,fallback);
+}
+function petAccessoryIcon(id){
+ const P=petPets();if(!P||!P.accessoryArt)return '';
+ return `<svg class="pet-accessory-icon" viewBox="0 0 160 160" aria-hidden="true" focusable="false">${P.accessoryArt(id)}</svg>`;
+}
+function petAccessoryFor(petName){
+ const P=petPets();if(!P||!profile)return null;
+ try{return P.equippedFor(profile.petAccessories,petName);}catch(_){return null;}
+}
+function petArtWithAccessory(pet){
+ const id=petAccessoryFor(typeof pet==='string'?pet:pet?.name);
+ const P=petPets();if(!P)return '';
+ return id?P.artFor(pet,id):P.artFor(pet);
+}
+function petDiveRecord(){
+ try{const KO=window.BOKrillionOcean;if(!KO||typeof KO.normalize!=='function')return null;return KO.normalize(profile?.krillionDive);}catch(_){return null;}
+}
+function petBucksBalance(){
+ const dive=petDiveRecord();return dive&&Number.isFinite(Number(dive.bucks))?Number(dive.bucks):0;
+}
+function petDexState(){
+ const P=petPets();if(!P||!profile)return {version:1,counts:{},lastRented:null};
+ return P.normalizeDex(profile.petDex);
+}
+function petDexRentedCount(dex){return Object.keys(dex.counts||{}).filter(k=>dex.counts[k]>0).length;}
+function petScoreCheer(ability){
+ const fallback={gem_sniff:'Gem sniff! +0.5% gem drop',stone_sniff:'Stone sniff! +1% stone drop',cluster_nose:'Cluster nose! +0.02% cluster chance',study_buddy:'Study buddy! +5% Player XP',bargain:'Bargain! 5% off shop prices',reroll_light:'Reroll light! 10% off rerolls',nest_egg:'Nest egg! +$2 starting money',vault:'Vault! +1 interest cap',pocket:'Pocket! +1 consumable slot',royal:'Royal! +1 Rank card',ace:'Ace! +1 Rank card',boss:'Boss hunter! +1 Rank card'}[ability.id]||'';
+ return viewText('pet.cheer.'+ability.id,fallback);
+}
 function petRenderShopLive(){
- const live=$('#pet-rental-live-cost');if(!live||!profile||!petPets())return;
+ if(!profile||!petPets())return;
  const snap=petRentalSnapshot(Date.now());if(!snap)return;
- live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:PG.Pets.formatCost(snap.cost)});
+ const total=$('#pet-rental-live-cost-total');if(total)total.textContent=viewText('pet.rent.liveCostTotal','Total cost to stop all active helpers now: ${cost}',{cost:PG.Pets.formatCost(snap.cost)});
+ const liveNodes=document.querySelectorAll('[data-pet-live-cost-for]');
+ for(const live of liveNodes){
+  const e=(snap.actives||[]).find(x=>x.pet===live.dataset.petLiveCostFor);
+  if(e)live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:PG.Pets.formatCost(PG.Pets.costHundredths(e.accruedMs))});
+ }
  const bal=$('#pet-rental-balance');if(bal)bal.textContent=viewText('pet.shop.balance','Coin balance: {balance}',{balance:snap.balance});
  const daily=$('#pet-rental-daily');if(daily)daily.textContent=viewText('pet.rent.daily','Today\'s pet time: {used} / 8 h',{used:petUsedText(snap.daily.usedMs)});
  const left=$('#pet-rental-daily-left');if(left)left.textContent=viewText('pet.rent.dailyRemaining','Daily pet time left: {remaining}',{remaining:petDurationText(snap.daily.remainingMs)});
@@ -3266,37 +3318,125 @@ function rentPet(name){
  petSyncProfile();const now=Date.now();
  const result=P.startRental(petClockGet(),name,now);
  if(!result.ok){
-  toast(viewText(result.reason==='closed'?'pet.rent.closed':result.reason==='active'?'pet.rent.oneAtATime':result.reason==='unknown'?'pet.rent.unknown':'pet.rent.oneAtATime',
-   result.reason==='closed'?'Pet Shop closed for today':result.reason==='active'?'You can only rent 1 pet at a time.':result.reason==='unknown'?'That pet is not in the catalogue.':'You can only rent 1 pet at a time.'));
+  const key=result.reason==='closed'?'pet.rent.closed':result.reason==='full'?'pet.rent.full':result.reason==='already'?'pet.rent.already':result.reason==='unknown'?'pet.rent.unknown':'pet.rent.full';
+  const fallback=result.reason==='closed'?'Pet Shop closed for today':result.reason==='full'?'You can only rent 2 pets at a time.':result.reason==='already'?'That pet is already rented.':result.reason==='unknown'?'That pet is not in the catalogue.':'You can only rent 2 pets at a time.';
+  toast(viewText(key,fallback,{pet:name}));
   return false;
  }
  const started=P.tickRental(result.rental,now,!document.hidden);
  petClock=started.rental;petMirrorProfile();petClockWrite(true);
+ profile.petDex=P.recordRental(profile.petDex,name);
  const saved=persist();
  petPlayQuirk(name,0.55);
  render();
- toast(viewText('pet.rent.started','Renting {pet}. 1 coin per 5 minutes.',{pet:name}));
+ toast(viewText('pet.rent.started','Renting {pet}. 1 coin per 5 minutes each.',{pet:name}));
  return saved;
 }
-function stopPetRental(){
+function stopPetRental(petName){
  if(petBanActive()){toast(viewText('pet.ban.lockedAction','Playing is locked while the ban is active.'));return false;}
  const P=petPets();if(!P||!profile)return false;
  const now=Date.now(),current=P.tickRental(petClockGet(),now,!document.hidden);
  petClock=current.rental;
- if(!current.rental.active){toast(viewText('pet.rent.noActive','No pet rented. You can rent one at a time.'));return false;}
- const petName=current.rental.active.pet,stopped=P.stopRental(current.rental,now),cost=stopped.costHundredths;
+ if(!current.rental.active){toast(viewText('pet.rent.noActive','No pet rented. You can rent up to 2 at a time.'));return false;}
+ const activePets=(current.rental.actives||[]).map(e=>e.pet);
+ if(petName&&!activePets.includes(petName)){toast(viewText('pet.rent.noActive','No pet rented. You can rent up to 2 at a time.'));return false;}
+ const target=petName||current.rental.active.pet;
+ const stopped=P.stopRental(current.rental,now,target),cost=stopped.costHundredths;
+ const stoppedName=stopped.stoppedPets&&stopped.stoppedPets[0]?stopped.stoppedPets[0]:target;
  /* Pay exactly what the live line shows. The ticker paints the live cost every
   * 250 ms, so the last painted number can trail the true accrual by a few
   * hundred milliseconds — worth up to one cent. Paint the amount we are about
   * to charge, then charge that same number. */
- try{const live=document.getElementById('pet-rental-live-cost');if(live)live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:P.formatCost(cost)});}catch(_){}
+ try{const live=Array.from(document.querySelectorAll('[data-pet-live-cost-for]')).find(el=>el.dataset.petLiveCostFor===stoppedName);if(live)live.textContent=viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:P.formatCost(cost)});}catch(_){}
  profile.progression=P.chargeRental(profile.progression,cost);
  petClock=stopped.rental;petMirrorProfile();petClockWrite(true);
  const saved=persist();
- petPlayQuirk(petName,0.45);
+ petPlayQuirk(stoppedName,0.45);
  render();
- toast(viewText('pet.rent.paid','Paid ${cost} for {pet}. They head home.',{cost:P.formatCost(cost),pet:petName}));
+ toast(viewText('pet.rent.paid','Paid ${cost} for {pet}. They head home.',{cost:P.formatCost(cost),pet:stoppedName}));
  return saved;
+}
+function petAccessoryState(){
+ const P=petPets();if(!P||!profile)return {version:1,owned:[],equipped:{}};
+ return P.normalizeAccessories(profile.petAccessories);
+}
+function petAccessoryEquippedOn(accId){
+ const st=petAccessoryState(),out=[];
+ for(const name of Object.keys(st.equipped))if(st.equipped[name]===accId)out.push(name);
+ return out;
+}
+function buyPetAccessory(id){
+ const P=petPets();if(!P||!profile)return false;
+ const KO=window.BOKrillionOcean;if(!KO||typeof KO.normalize!=='function'||typeof KO.validate!=='function'){toast(viewText('pet.acc.unavailable','Krilli Bucks are unavailable right now.'));return false;}
+ const item=P.accessoryFor(id);
+ if(!item){toast(viewText('pet.acc.unknown','That accessory does not exist.'));return false;}
+ const before=petDiveRecord();const bucks=before&&Number.isFinite(Number(before.bucks))?Number(before.bucks):0;
+ const result=P.buyAccessory(profile.petAccessories,id,bucks);
+ if(!result.ok){
+  toast(viewText(result.reason==='owned'?'pet.acc.alreadyOwned':result.reason==='unknown'?'pet.acc.unknown':'pet.acc.noFunds',
+   result.reason==='owned'?'You already own that accessory.':result.reason==='unknown'?'That accessory does not exist.':'Not enough Krilli Bucks for that accessory.'));
+  return false;
+ }
+ const nextDive=KO.normalize(profile.krillionDive);
+ nextDive.bucks=Math.round((bucks-result.cost)*100)/100;
+ if(!P.validateAccessories(result.state)||!KO.validate(nextDive)){toast(viewText('pet.acc.unavailable','Krilli Bucks are unavailable right now.'));return false;}
+ const prevAcc=profile.petAccessories,prevDive=profile.krillionDive;
+ profile.petAccessories=result.state;profile.krillionDive=nextDive;
+ const saved=persist();
+ if(!saved){profile.petAccessories=prevAcc;profile.krillionDive=prevDive;toast(viewText('pet.acc.saveFailed','The accessory purchase could not be saved.'));render();return false;}
+ render();
+ toast(viewText('pet.acc.bought','Bought {item} for {price} Krilli Bucks.',{item:petAccessoryLabel(id),price:item.price}));
+ return true;
+}
+function equipPetAccessory(petName,id){
+ const P=petPets();if(!P||!profile)return false;
+ if(!P.petByName(petName)){toast(viewText('pet.rent.unknown','That pet is not in the catalogue.'));return false;}
+ const result=P.equipAccessory(profile.petAccessories,petName,id);
+ if(!result.ok){
+  toast(viewText(result.reason==='unowned'?'pet.acc.notOwned':result.reason==='pet'?'pet.rent.unknown':'pet.acc.unknown',
+   result.reason==='unowned'?'Own that accessory before equipping it.':result.reason==='pet'?'That pet is not in the catalogue.':'That accessory does not exist.'));
+  return false;
+ }
+ if(!P.validateAccessories(result.state)){toast(viewText('pet.acc.unknown','That accessory does not exist.'));return false;}
+ const prev=profile.petAccessories;profile.petAccessories=result.state;
+ const saved=persist();
+ if(!saved){profile.petAccessories=prev;toast(viewText('pet.acc.saveFailed','The accessory purchase could not be saved.'));render();return false;}
+ render();
+ toast(id?viewText('pet.acc.equipped','{pet} is wearing {item}.',{pet:petName,item:petAccessoryLabel(id)}):viewText('pet.acc.removed','{pet} has no accessory now.',{pet:petName}));
+ return true;
+}
+function petAbilityLine(a){
+ if(!a)return '';
+ const fallback=(a.text&&a.text.en)||'';
+ const text=a.id?viewText('pet.ability.'+a.id,fallback):fallback;
+ return text?viewText('pet.shop.ability','Ability: {text}',{text}):'';
+}
+function petDexHTML(dex,query){
+ const P=petPets();if(!P)return '';
+ const total=PET_CATALOGUE.length,rented=petDexRentedCount(dex),rows=PET_CATALOGUE.filter(p=>!query||[p.name,p.species,p.personality].join(' ').toLowerCase().includes(query));
+ return `<section class="panel petdex-panel" data-petdex="true" aria-label="${esc(viewText('pet.dex.aria','Petdex collection'))}">
+  <div class="petdex-head"><h3>${esc(viewText('pet.dex.title','Petdex'))}</h3><p class="petdex-progress" data-petdex-progress="${rented}">${esc(viewText('pet.dex.progress','{count} / {total} rented',{count:rented,total}))}</p><p class="build-note">${esc(viewText('pet.dex.note','Every pet you have rented is recorded here. Counts and the last rented pet are saved with your profile.'))}</p></div>
+  <div class="collection-grid petdex-grid">${rows.map(p=>{const ab=p.ability||P.abilityFor(p.name),abId=ab?ab.id:'',speech=p.personality||viewText('pet.shop.speechFallback','Hello!'),count=dex.counts[p.name]||0,last=dex.lastRented===p.name;return `<article class="collection-entry pet-card pet-profile petdex-card" data-petdex-entry="${esc(p.name)}" data-pet-concept="${esc(p.name)}" data-pet-tone="${esc(p.tone||'curious')}" data-pet-ability="${esc(abId)}" data-pet-rented-count="${count}" data-pet-last-rented="${last?1:0}"${query&&![p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)?' hidden':''}><div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(p.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span></div><div class="pet-art" aria-hidden="true">${petArtWithAccessory(p)}</div><h3>${esc(p.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(petAbilityLine(ab))}</p><p class="petdex-count" data-petdex-count="${count}">${esc(viewText('pet.dex.rentedCount','Rented {count} times',{count}))}</p>${last?`<span class="petdex-last">${esc(viewText('pet.dex.lastRented','Last rented'))}</span>`:''}</article>`;}).join('')||`<p class="empty-message">${esc(viewText('pet.shop.noMatch','No companion matches that search.'))}</p>`}</div>
+ </section>`;
+}
+function petAccessoryShopHTML(acc,bucks){
+ const P=petPets();if(!P||!P.PET_ACCESSORIES)return '';
+ const owned=acc.owned||[],equipped=acc.equipped||{};
+ const items=P.PET_ACCESSORIES.map(item=>{
+  const isOwned=owned.includes(item.id),on=petAccessoryEquippedOn(item.id),isEq=on.length>0;
+  return `<article class="pet-accessory-card" data-pet-accessory-item="${esc(item.id)}" data-pet-accessory-price="${item.price}" data-pet-accessory-owned="${isOwned?1:0}" data-pet-accessory-equipped-on="${on.length}" data-pet-accessory-equipped-names="${esc(on.join('|'))}">
+   <div class="pet-accessory-art" aria-hidden="true">${petAccessoryIcon(item.id)}</div>
+   <h4>${esc(petAccessoryLabel(item.id))}</h4>
+   <p class="pet-accessory-price">${esc(viewText('pet.acc.price','{price} Krilli Bucks',{price:item.price}))}</p>
+   <p class="pet-accessory-state">${esc(isOwned?viewText('pet.acc.owned','Owned'):viewText('pet.acc.locked','Not owned'))}${isEq?' · '+esc(viewText('pet.acc.equippedOn','Equipped on {pets}',{pets:on.join(', ')})):''}</p>
+   <button type="button" class="btn ${isOwned?'ghost':'primary'} small" data-action="pet-accessory-buy" data-pet-accessory="${esc(item.id)}"${isOwned?' disabled':''}>${esc(isOwned?viewText('pet.acc.ownedButton','Owned'):viewText('pet.acc.buyButton','Buy'))}</button>
+  </article>`;
+ }).join('');
+ return `<section class="panel pet-accessory-shop" data-pet-accessory-shop="true" data-pet-bucks="${bucks}" aria-label="${esc(viewText('pet.acc.shopAria','Pet accessories'))}">
+  <div class="pet-accessory-head"><h3>${esc(viewText('pet.acc.title','Pet accessories'))}</h3><p class="pet-accessory-balance" data-pet-accessory-balance="${bucks}">${esc(viewText('pet.acc.balance','Krilli Bucks: {balance}',{balance:bucks.toFixed(2)}))}</p></div>
+  <p class="build-note">${esc(viewText('pet.acc.note','Buy accessories with Krilli Bucks from Krill Dive, then equip one on each pet. Accessories appear on the pet card, the game panel and the Pets strip.'))}</p>
+  <div class="pet-accessory-grid">${items}</div>
+ </section>`;
 }
 function renderPetShop(){
  if(!viewAllowed('pets'))return viewPausedHTML();
@@ -3306,22 +3446,27 @@ function renderPetShop(){
  const query=petCatalogQuery.trim().toLowerCase(),rows=PET_CATALOGUE,shown=rows.filter(p=>!query||[p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)).length;
  const level=playerLevel(),has=k=>Object.prototype.hasOwnProperty.call(profile,k),emerald=has('emerald')?ER.progress(profile,level):null,faucet=PG.faucetInfo(profile.progression,now,faucetConfig()),friend=has('emeraldFriendship')?EF.info(profile.emeraldFriendship):null;
  const meters=[['player',viewText('pet.shop.meter.player','Player'),level,50],['emerald',viewText('pet.shop.meter.emerald','Emerald'),emerald?.level??null,10],['faucet',viewText('pet.shop.meter.faucet','Faucet'),faucet.level,8],['friendship',viewText('pet.shop.meter.friendship','Friendship'),friend?.level??null,3]],mapReady=meters.every(([, ,value,required])=>Number.isFinite(value)&&value>=required);
- const snap=petRentalSnapshot(now),active=snap.active,closed=snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS,activePet=active?P.petByName(active.pet):null;
+ const snap=petRentalSnapshot(now),active=snap.active,actives=snap.actives||[],isFull=actives.length>=P.MAX_ACTIVE_RENTALS,closed=snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS,activePet=active?P.petByName(active.pet):null;
+ const activeByName={};for(const e of actives)activeByName[e.pet]=e;
+ const dex=petDexState(),dexCount=petDexRentedCount(dex),acc=petAccessoryState(),bucks=petBucksBalance(),view=petShopView==='dex'?'dex':'shop';
  const abilityCopy=a=>{if(!a)return '';const fallback=(a.text&&a.text.en)||'';return a.id?viewText('pet.ability.'+a.id,fallback):fallback;};
  const abilityLine=a=>{const text=abilityCopy(a);return text?viewText('pet.shop.ability','Ability: {text}',{text}):'';};
  const activeAbility=activePet?P.abilityFor(activePet.name):null,activeAbilityId=activeAbility?activeAbility.id:'',activeAbilityLine=abilityLine(activeAbility);
  const liveLine=viewText('pet.shop.livePhrase','I am glad to be your helper!');
  const liveCost=P.formatCost(snap.cost),usedText=petUsedText(snap.daily.usedMs),balanceText=snap.balance,debt=String(balanceText).trim().startsWith('-');
+ const tabs=`<div class="pet-shop-tabs" role="tablist" aria-label="${esc(viewText('pet.shop.views','Pet Shop views'))}"><button type="button" class="btn ${view==='shop'?'primary':'ghost'} small" role="tab" data-action="pet-view" data-pet-view="shop" aria-pressed="${view==='shop'}" aria-selected="${view==='shop'}">${esc(viewText('pet.shop.tabShop','Pet Shop'))}</button><button type="button" class="btn ${view==='dex'?'primary':'ghost'} small" role="tab" data-action="pet-view" data-pet-view="dex" data-petdex-tab="${dexCount}" aria-pressed="${view==='dex'}" aria-selected="${view==='dex'}">${esc(viewText('pet.dex.tab','Petdex · {count} / {total} rented',{count:dexCount,total:PET_CATALOGUE.length}))}</button></div>`;
+ if(view==='dex')return `<section id="pet-shop" data-pet-shop-view="dex" aria-label="${esc(viewText('pet.dex.aria','Petdex collection'))}"><div class="section-head"><h2>${esc(viewText('pet.shop.title','Meet your future companions.'))}</h2><p>${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}</p></div>${tabs}${petDexHTML(dex,'')}</section>`;
  const rentalBlock=closed
   ?`<div class="pet-shop-closed" data-pet-shop-closed="true"><h3>${esc(viewText('pet.shop.closed','Pet Shop closed for today'))}</h3><p>${esc(viewText('pet.shop.resets','Resets in {remaining}',{remaining:petDurationText(Math.max(0,snap.daily.resetsAt-now))}))}</p></div>`
-  :active
-   ?`<div class="pet-rental-active" data-pet-rental-active="${esc(active.pet)}"><h3>${esc(viewText('pet.rent.active','Rented helper: {pet}',{pet:active.pet}))}</h3><p class="pet-rental-ability" data-pet-rental-ability="${esc(activeAbilityId)}">${esc(activeAbilityLine)}</p><p class="pet-rental-live" id="pet-rental-live-cost">${esc(viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:liveCost}))}</p><button type="button" class="btn primary pet-rent-stop" data-action="pet-stop">${esc(viewText('pet.rent.stop','Stop Renting, Pay Up'))}</button><p class="build-note">${esc(viewText('pet.rent.costNote','The live cost above Stop Renting, Pay Up is charged exactly, to 2 decimal places.'))}</p></div>`
-   :`<p data-pet-rental-none>${esc(viewText('pet.rent.noActive','No pet rented. You can rent one at a time.'))}</p>`;
- return `<section id="pet-shop" aria-label="${esc(viewText('pet.shop.aria','Pet Shop catalogue'))}"><div class="section-head"><h2>${esc(viewText('pet.shop.title','Meet your future companions.'))}</h2><p>${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}</p></div>
+  :actives.length
+   ?actives.map((e,idx)=>{const pet=P.petByName(e.pet),ab=pet?P.abilityFor(pet.name):null,abId=ab?ab.id:'',abLine=abilityLine(ab),costText=P.formatCost(P.costHundredths(e.accruedMs));return `<div class="pet-rental-active" data-pet-rental-active="${esc(e.pet)}"><h3>${esc(viewText('pet.rent.active','Rented helper: {pet}',{pet:e.pet}))}</h3><p class="pet-rental-ability" data-pet-rental-ability="${esc(abId)}">${esc(abLine)}</p><p class="pet-rental-live"${idx===0?' id="pet-rental-live-cost"':''} data-pet-live-cost-for="${esc(e.pet)}">${esc(viewText('pet.rent.liveCost','Cost to stop now: ${cost}',{cost:costText}))}</p><button type="button" class="btn primary pet-rent-stop" data-action="pet-stop" data-pet="${esc(e.pet)}">${esc(viewText('pet.rent.stopPet','Stop Renting {pet}, Pay Up',{pet:e.pet}))}</button></div>`;}).join('')+`<p class="pet-rental-live-total" id="pet-rental-live-cost-total" data-pet-live-cost-total="${esc(liveCost)}">${esc(viewText('pet.rent.liveCostTotal','Total cost to stop all active helpers now: ${cost}',{cost:liveCost}))}</p><p class="build-note">${esc(viewText('pet.rent.costNote','Each live cost above Stop Renting is charged exactly, to 2 decimal places. Stopping one helper keeps the other.'))}</p>`
+   :`<p data-pet-rental-none>${esc(viewText('pet.rent.noActive','No pet rented. You can rent up to 2 at a time.'))}</p>`;
+ const equipSelect=p=>{const cur=acc.equipped[p.name]||'';return `<label class="pet-acc-equip"><span>${esc(viewText('pet.acc.equipLabel','Accessory'))}</span><select data-pet-accessory-equip="${esc(p.name)}" data-pet="${esc(p.name)}"${acc.owned.length?'':' disabled'}><option value="">${esc(viewText('pet.acc.none','No accessory'))}</option>${acc.owned.map(id=>`<option value="${esc(id)}"${cur===id?' selected':''}>${esc(petAccessoryLabel(id))}</option>`).join('')}</select></label>`;};
+ return `<section id="pet-shop" data-pet-shop-view="shop" data-pet-active-count="${actives.length}" aria-label="${esc(viewText('pet.shop.aria','Pet Shop catalogue'))}"><div class="section-head"><h2>${esc(viewText('pet.shop.title','Meet your future companions.'))}</h2><p>${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}</p></div>${tabs}
  <section class="panel pet-rental-panel" aria-label="${esc(viewText('pet.shop.subtitle','Pet Shop · rentals'))}">
-  <h3>${esc(activePet?viewText('pet.rent.active','Rented helper: {pet}',{pet:activePet.name}):viewText('pet.shop.noActiveTitle','No pet rented'))}</h3>
+  <h3>${esc(actives.length===0?viewText('pet.shop.noActiveTitle','No pet rented'):actives.length===1?viewText('pet.rent.active','Rented helper: {pet}',{pet:activePet.name}):viewText('pet.rent.activeTwo','Rented helpers: {pets}',{pets:actives.map(e=>e.pet).join(', ')}))}</h3>
   ${activePet?`<p class="pet-rental-ability" data-pet-panel-ability="${esc(activeAbilityId)}">${esc(activeAbilityLine)}</p>`:''}
-  <p>${esc(viewText('pet.shop.rentNote','Rent any pet for 1 coin per 5 minutes. You can only rent 1 pet at a time.'))}</p>
+  <p>${esc(viewText('pet.shop.rentNote','Rent any pet for 1 coin per 5 minutes. You can rent up to 2 pets at a time; both abilities apply.'))}</p>
   <p>${esc(viewText('pet.shop.dailyCap','Daily limit: 8 hours across all pets. At 8 hours the rental is paid in full, the Pet Shop closes and all pets go back. Resets daily.'))}</p>
   <div class="pet-rental-status">
    <p id="pet-rental-balance" class="${debt?'pet-debt':''}">${esc(viewText('pet.shop.balance','Coin balance: {balance}',{balance:balanceText}))}</p>
@@ -3329,15 +3474,16 @@ function renderPetShop(){
    <p id="pet-rental-daily-left">${esc(viewText('pet.rent.dailyRemaining','Daily pet time left: {remaining}',{remaining:petDurationText(snap.daily.remainingMs)}))}</p>
   </div>
   ${rentalBlock}
-  <p class="build-note">${esc(viewText('pet.rent.roster','Helpers: Emerald, Yanma and 1 rented pet (max 3).'))}</p>
+  <p class="build-note">${esc(viewText('pet.rent.roster','Helpers: Emerald, Yanma and up to 2 rented pets (max 4).'))}</p>
   <p class="build-note">${esc(viewText('pet.rent.debtNote','If your coins are insufficient, the balance goes into coin debt below $0.'))}</p>
   <p class="build-note">${esc(viewText('pet.shop.artNote','All 100 pets have original artwork and their own quirk sounds.'))}</p>
  </section>
+ ${petAccessoryShopHTML(acc,bucks)}
  ${renderOwnedYanmega()}
  <section class="panel pet-map-preview"><h3>${esc(viewText('pet.shop.mapMeters','Map requirements · four separate meters'))}</h3><div class="pet-map-meters">${meters.map(([owner,label,value,required])=>`<p data-pet-map-meter="${owner}"><strong>${esc(label)}</strong> ${Number.isFinite(value)?esc(value):esc(viewText('pet.shop.notStarted','Not started'))} / ${required}<span>${value>=required?esc(viewText('pet.shop.met','Met')):esc(viewText('pet.shop.notMet','Not met'))}</span></p>`).join('')}</div><p>${mapReady?esc(viewText('pet.shop.mapReady','All four level requirements are met.')):esc(viewText('pet.shop.mapNotReady','All four requirements must be met together.'))} ${esc(viewText('pet.shop.mapTravel','Travel is on the World map.'))}</p><p>${esc(viewText('pet.shop.ocean','Krillion World · The Ocean is the ocean destination. This catalogue does not change worlds, backgrounds, banks or interest rates.'))}</p></section>
  <div class="catalog-controls"><label for="pet-catalog-search">${esc(viewText('pet.shop.find','Find a companion'))}<input class="search" id="pet-catalog-search" type="search" placeholder="${esc(viewText('pet.shop.searchPlaceholder','Name, species or personality…'))}" value="${esc(petCatalogQuery)}" autocomplete="off"></label><span class="count" role="status" aria-live="polite">${esc(viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length}))}</span></div>
  <p class="build-note">${esc(viewText('pet.shop.ownedPermanent','Emerald is the permanent companion, not a rental. Earned progress stays exactly as saved.'))}</p>
- <div class="collection-grid pet-catalogue">${rows.map(p=>{const ab=p.ability||P.abilityFor(p.name);const abId=ab?ab.id:'';const abLine=abilityLine(ab);const speech=p.personality||viewText('pet.shop.speechFallback','Hello!');const isActive=!!(active&&active.pet===p.name);return `<article class="collection-entry pet-card pet-profile" data-pet-concept="${esc(p.name)}" data-pet-tone="${esc(p.tone||'curious')}" data-pet-ability="${esc(abId)}" data-pet-search="${esc([p.name,p.species,p.personality].join(' ').toLowerCase())}"${query&&![p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)?' hidden':''}><div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(p.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span>${isActive?` <span class="pet-speech-live">${esc(liveLine)}</span>`:''}</div><div class="pet-art" aria-hidden="true">${P.artFor(p)}</div><h3>${esc(p.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(abLine)}</p><p class="pet-card-meta"><strong>${esc(p.kind==='named'?viewText('pet.shop.named','Named pet'):(p.species||viewText('pet.shop.original','Original pet')))}</strong></p><p class="pet-card-quirk">${esc(viewText('pet.shop.quirk','Quirk sound'))}</p><button type="button" class="btn ${isActive?'primary':'ghost'} small pet-rent-button" data-action="pet-rent" data-pet="${esc(p.name)}" ${closed||active?'disabled':''}>${esc(viewText('pet.rent.button','Rent {pet}',{pet:p.name}))}</button>${isActive?`<span class="pet-renting-badge">${esc(viewText('pet.shop.activeCard','Renting now'))}</span>`:''}</article>`;}).join('')||`<p class="empty-message">${esc(viewText('pet.shop.noMatch','No companion matches that search.'))}</p>`}</div></section>`;
+ <div class="collection-grid pet-catalogue">${rows.map(p=>{const ab=p.ability||P.abilityFor(p.name);const abId=ab?ab.id:'';const abLine=abilityLine(ab);const speech=p.personality||viewText('pet.shop.speechFallback','Hello!');const isActive=!!activeByName[p.name],accId=petAccessoryFor(p.name)||'';return `<article class="collection-entry pet-card pet-profile" data-pet-concept="${esc(p.name)}" data-pet-tone="${esc(p.tone||'curious')}" data-pet-ability="${esc(abId)}" data-pet-equipped-accessory="${esc(accId)}" data-pet-search="${esc([p.name,p.species,p.personality].join(' ').toLowerCase())}"${query&&![p.name,p.species,p.personality].join(' ').toLowerCase().includes(query)?' hidden':''}><div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(p.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span>${isActive?` <span class="pet-speech-live">${esc(liveLine)}</span>`:''}</div><div class="pet-art" aria-hidden="true">${petArtWithAccessory(p)}</div><h3>${esc(p.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(abLine)}</p><p class="pet-card-meta"><strong>${esc(p.kind==='named'?viewText('pet.shop.named','Named pet'):(p.species||viewText('pet.shop.original','Original pet')))}</strong></p><p class="pet-card-quirk">${esc(viewText('pet.shop.quirk','Quirk sound'))}</p>${equipSelect(p)}<button type="button" class="btn ${isActive?'primary':'ghost'} small pet-rent-button" data-action="pet-rent" data-pet="${esc(p.name)}" ${closed||isFull||isActive?'disabled':''}>${esc(viewText('pet.rent.button','Rent {pet}',{pet:p.name}))}</button>${isActive?`<span class="pet-renting-badge">${esc(viewText('pet.shop.activeCard','Renting now'))}</span>`:''}</article>`;}).join('')||`<p class="empty-message">${esc(viewText('pet.shop.noMatch','No companion matches that search.'))}</p>`}</div></section>`;
 }
 function baseTabs(){return `<nav class="tabbar${playerLevel()>=12?' market-tabs':''}" aria-label="Main sections">${[['decks','Choose a deck'],['emerald-skin',"Emerald's Skin"],['daily-streak','Daily Streak'],['surveys','Surveys'],['collection','Collection'],['stats','Statistics'],['chance',viewText('uiC.chanceTab','Statistics (Chance)')],['achievements','Achievements'],...(playerLevel()>=12?[['potions','Potions']]:[]),...(playerLevel()>=21?[['stock-market','Stock Market']]:[]),...(playerLevel()>=25?[['faucet','Coin Faucet']]:[]),...(blackjackUnlocked()?[['blackjack','Blackjack']]:[]),...(chillUnlocked()?[['baccarat',window.BOEmeraldChillUI.label('tabBaccarat')],['high-low',window.BOEmeraldChillUI.label('tabHighLow')]]:[]),...(pokerUnlocked()?[['poker','Emerald Poker']]:[]),...(playerLevel()>=50?[['strict-poker','Strict Poker'],['slots','Slots'],['games','ARCADE'],['pet-shop','Pet Shop']]:[]),...(playerLevel()>=60?[['darts','Darts']]:[])].filter(([id])=>attentiveTabEnabled(id)).map(([id,t])=>`<button class="tab ${tab===id?'active':''}" data-tab="${id}"${viewSurface(tabView(id))}>${t}</button>`).join('')}</nav>`}
 function deckUnlocked(id){const extended=E.playableDecks.find(d=>d.id===id);if(extended?.unlockRank)return CS.playerRank.read(profile).tier>=extended.unlockRank&&!tutorialActive();const i=E.decks.findIndex(d=>d.id===id);return i>=0&&(i>=15?playerLevel()>=29:i<=1||(profile.deckWins[E.decks[i-1].id]||0)>0)}
@@ -3747,8 +3893,38 @@ function studyQuizFinish(){
   const state=studyQuizState;if(!state)return;
   studyQuizClose();
 }
+function petScorePopupFor(run,evaluation,cards,eventStart){
+ const P=petPets();if(!P||!run||!run.lastResult)return null;
+ const snap=petRentalSnapshot(Date.now());
+ if(!snap||snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS)return null;
+ const scored=evaluation&&Array.isArray(evaluation.indices)?evaluation.indices.map(i=>cards[i]).filter(Boolean):cards;
+ const got=run.lastResult.materials||null;
+ const events=Array.isArray(run.progressEvents)?run.progressEvents.slice(eventStart):[];
+ const xpGained=events.some(e=>e&&e.kind==='hand-play'&&Number(e.baseXp)>0);
+ const hasRank=(lo,hi)=>scored.some(c=>c&&Number(c.rank)>=lo&&Number(c.rank)<=hi);
+ const contributed=ab=>{
+  if(!ab)return false;
+  switch(ab.id){
+   case 'gem_sniff':return !!(got&&Number(got.gems)>0);
+   case 'stone_sniff':return !!(got&&Number(got.stones)>0);
+   case 'cluster_nose':return !!(got&&Number(got.clusters)>0);
+   case 'study_buddy':return xpGained;
+   case 'royal':return hasRank(11,13);
+   case 'ace':return hasRank(14,14);
+   case 'boss':return Number(run.blindIndex)===2;
+   default:return false;
+  }
+ };
+ const out={};let any=false;
+ for(const entry of snap.actives||[]){
+  const pet=P.petByName(entry.pet);if(!pet)continue;
+  const ab=P.abilityFor(pet.name);
+  if(contributed(ab)){out[pet.name]={ability:ab.id,text:petScoreCheer(ab)};any=true;}
+ }
+ return any?out:null;
+}
 function playHand(ids,answers){
-  return act(()=>{const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=cards.length===5?E.evaluate(cards):null;E.play(run,ids||nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden(),answers);collectMaterials();if(evaluation?.key==='straight_flush'&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation?.key==='flush'&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play');
+  return act(()=>{petScorePop=null;const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=cards.length===5?E.evaluate(cards):null;const eventStart=Array.isArray(run.progressEvents)?run.progressEvents.length:0;E.play(run,ids||nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden(),answers);petScorePop=petScorePopupFor(run,evaluation,cards,eventStart);collectMaterials();if(evaluation?.key==='straight_flush'&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation?.key==='flush'&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play');
 }
 
  function canAfford(price){return Number.isFinite(price)&&price>=0&&(E.kartLive(run)?run.kart.coins>=Kart.shopCoins(Math.round(price*100)):run.money-price>=-E.creditLimit(run))}
@@ -4250,13 +4426,16 @@ function petHelperList(run){
  const level=playerLevel(),list=[];
  if(level>=5)list.push({id:'emerald',name:viewText('pet.helper.emerald','Emerald'),tone:'gentle'});
  if(level>=9)list.push({id:'yanma',name:viewText('pet.helper.yanma','Yanma'),tone:'calm'});
- const snap=petRentalSnapshot(Date.now()),pet=snap?.active?P.petByName(snap.active.pet):null;
- if(pet)list.push({id:'rental',name:pet.name,tone:pet.tone||'curious',pet});
+ const snap=petRentalSnapshot(Date.now());
+ for(let i=0;i<(snap?.actives||[]).length;i++){
+  const pet=P.petByName(snap.actives[i].pet);
+  if(pet)list.push({id:i===0?'rental':'rental-'+(i+1),name:pet.name,tone:pet.tone||'curious',pet});
+ }
  return list;
 }
 function petStripHTML(run){
  const P=petPets(),helpers=petHelperList(run);if(!P||!helpers.length)return '';
- const items=helpers.map(h=>{const ab=h.pet?P.abilityFor(h.pet.name):null;const abText=ab?viewText('pet.ability.'+ab.id,(ab.text&&ab.text.en)||''):'';const title=abText?h.name+' — '+viewText('pet.shop.ability','Ability: {text}',{text:abText}):h.name;return `<span class="clean-pet" data-pet-strip-item="${esc(h.id)}" data-pet-tone="${esc(h.tone)}"${ab?` data-pet-ability="${esc(ab.id)}"`:''} title="${esc(title)}"><span class="clean-pet-art" aria-hidden="true">${h.pet?P.artFor(h.pet):petHelperIcon(h.id)}</span><span class="clean-pet-name">${esc(h.name)}</span></span>`;}).join('');
+ const items=helpers.map(h=>{const ab=h.pet?P.abilityFor(h.pet.name):null;const abText=ab?viewText('pet.ability.'+ab.id,(ab.text&&ab.text.en)||''):'';const title=abText?h.name+' — '+viewText('pet.shop.ability','Ability: {text}',{text:abText}):h.name;const accId=h.pet?petAccessoryFor(h.pet.name):null;return `<span class="clean-pet" data-pet-strip-item="${esc(h.id)}"${h.pet?` data-pet="${esc(h.pet.name)}"`:''} data-pet-tone="${esc(h.tone)}"${ab?` data-pet-ability="${esc(ab.id)}"`:''}${accId?` data-pet-accessory="${esc(accId)}"`:''} title="${esc(title)}"><span class="clean-pet-art" aria-hidden="true">${h.pet?petArtWithAccessory(h.pet):petHelperIcon(h.id)}</span><span class="clean-pet-name">${esc(h.name)}</span></span>`;}).join('');
  return `<div class="clean-control-group clean-pets-group" role="group" aria-label="${esc(viewText('pet.strip.label','Pets'))}" data-pet-strip-count="${helpers.length}"><span class="clean-control-label">${esc(viewText('pet.strip.label','Pets'))}</span><div class="clean-pets-row">${items}</div></div>`;
 }
 /* v19-71: the rented pet's profile card on the game screen. Same card
@@ -4267,15 +4446,24 @@ function petGamePanelView(){
  if(!P||!profile||page!=='game'||!run||run.abandoned)return {html:'',sig:''};
  const snap=petRentalSnapshot(Date.now());
  if(!snap||snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS)return {html:'',sig:''};
- const active=snap.active,pet=active?P.petByName(active.pet):null;
- if(!pet)return {html:'',sig:''};
- const ab=P.abilityFor(pet.name),abId=ab?ab.id:'';
- const abText=ab?viewText('pet.ability.'+abId,(ab.text&&ab.text.en)||''):'';
- const abLine=abText?viewText('pet.shop.ability','Ability: {text}',{text:abText}):'';
- const speech=pet.personality||viewText('pet.shop.speechFallback','Hello!');
+ const pets=(snap.actives||[]).map(e=>P.petByName(e.pet)).filter(Boolean);
+ if(!pets.length)return {html:'',sig:''};
  const live=viewText('pet.shop.livePhrase','I am glad to be your helper!');
- const html=`<section class="pet-game-panel" data-game-pet-panel="${esc(pet.name)}" aria-label="${esc(viewText('pet.rent.active','Rented helper: {pet}',{pet:pet.name}))}"><article class="pet-card pet-profile pet-game-card" data-pet-concept="${esc(pet.name)}" data-pet-tone="${esc(pet.tone||'curious')}" data-pet-ability="${esc(abId)}"><div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(pet.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span> <span class="pet-speech-live">${esc(live)}</span></div><div class="pet-art" aria-hidden="true">${P.artFor(pet)}</div><h3>${esc(pet.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(abLine)}</p></article></section>`;
- const sig=[pet.name,abId,abLine,speech,live,petLocale()].join('\u0001');
+ const sigParts=[];
+ const cards=pets.map(pet=>{
+  const ab=P.abilityFor(pet.name),abId=ab?ab.id:'';
+  const abText=ab?viewText('pet.ability.'+abId,(ab.text&&ab.text.en)||''):'';
+  const abLine=abText?viewText('pet.shop.ability','Ability: {text}',{text:abText}):'';
+  const speech=pet.personality||viewText('pet.shop.speechFallback','Hello!');
+  const accId=petAccessoryFor(pet.name)||'';
+  const pop=petScorePop&&petScorePop[pet.name]?petScorePop[pet.name]:null;
+  const popHTML=pop?`<div class="pet-score-pop" data-pet-score-pop="${esc(pet.name)}" data-pet-score-ability="${esc(pop.ability||'')}" role="status" aria-live="polite"><strong>${esc(pet.name)}</strong> <span>${esc(pop.text||'')}</span></div>`:'';
+  sigParts.push([pet.name,abId,abLine,speech,live,accId,pop?pop.text:'',petLocale()].join('\u0001'));
+  return `<article class="pet-card pet-profile pet-game-card" data-pet-concept="${esc(pet.name)}" data-pet-tone="${esc(pet.tone||'curious')}" data-pet-ability="${esc(abId)}"${accId?` data-pet-accessory="${esc(accId)}"`:''}>${popHTML}<div class="pet-speech-bubble pet-card-personality" data-pet-speech="${esc(pet.name)}" role="note"><span class="pet-speech-text">${esc(speech)}</span> <span class="pet-speech-live">${esc(live)}</span></div><div class="pet-art" aria-hidden="true">${petArtWithAccessory(pet)}</div><h3>${esc(pet.name)}</h3><p class="pet-card-ability" data-pet-ability-line="${esc(abId)}">${esc(abLine)}</p></article>`;
+ }).join('');
+ const names=pets.map(p=>p.name);
+ const html=`<section class="pet-game-panel" data-game-pet-panel="${esc(names.join(','))}" data-game-pet-count="${pets.length}" aria-label="${esc(names.length===1?viewText('pet.rent.active','Rented helper: {pet}',{pet:names[0]}):viewText('pet.rent.activeTwo','Rented helpers: {pets}',{pets:names.join(', ')}))}">${cards}</section>`;
+ const sig=sigParts.join('\u0002');
  return {html,sig};
 }
 function petGamePanelSync(){
@@ -4359,6 +4547,7 @@ function petTick(){
  const P=petPets(),now=Date.now();
  try{
   petSyncProfile();
+  if(page!=='game'||!run||run.phase==='shop')petScorePop=null;
   if(petBanActive()){document.body.classList.add('pet-banned');petRefreshBanCountdown();return;}
   if(document.body.classList.contains('pet-banned')){document.body.classList.remove('pet-banned');render();return;}
   const clock=petClockGet();if(!clock)return;
@@ -5810,7 +5999,7 @@ function startBossRush(){try{
 const handlers={
  'sort-jokers':()=>{jokerSortMode=!jokerSortMode;render();},
  'game-speed':commandNativeGameSpeed,
- 'pet-rent':el=>rentPet(el.dataset.pet),'pet-stop':()=>stopPetRental(),'pet-build-submit':()=>submitPetBuild(),'pet-path-next':()=>advancePetPath(),
+ 'pet-rent':el=>rentPet(el.dataset.pet),'pet-stop':el=>stopPetRental(el.dataset.pet),'pet-view':el=>{petShopView=el.dataset.petView==='dex'?'dex':'shop';render();},'pet-accessory-buy':el=>buyPetAccessory(el.dataset.petAccessory),'pet-build-submit':()=>submitPetBuild(),'pet-path-next':()=>advancePetPath(),
 'boss-rush':confirmBossRush,'confirm-boss-rush':startBossRush,
 'native-story-settings':openNativeStorySettings,'native-story-enroll':()=>enrollNativeStory(),'native-story-disable':()=>{if(storyEnrolled())return nativeStoryCommand('disable',profile.nativeQuietStory.seq).then(r=>{if(r.ok){closeModal();render()}})},'native-ending-restore-confirm':()=>confirmNativeEndingRestore(),
  'emerald-placement':el=>saveEmeraldPreference('emeraldPlacement',el.dataset.placement),'toggle-emerald-follow':()=>saveEmeraldPreference('emeraldFollowing',prefs.emeraldFollowing!==true||Object.prototype.hasOwnProperty.call(prefs,'emeraldPlacement')),'blackjack-color':el=>saveEmeraldPreference('blackjackColor',el.dataset.color),'emerald-skin':el=>saveEmeraldPreference('emeraldSkin',el.dataset.skin),'close-strict-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'poker-mode':el=>{if(playerLevel()<50)return;page='home';tab=el.dataset.pokerMode==='strict'?'strict-poker':'poker';render();void expansionHost?.enter(tab)},'close-poker':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-chill':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},'close-blackjack':()=>{page='home';tab='decks';render();window.scrollTo(0,0)},
@@ -6296,7 +6485,7 @@ document.addEventListener('pointerdown',event=>{if(animating)return;const el=eve
 for(const ev of ['pointerup','pointercancel','contextmenu'])document.addEventListener(ev,e=>{if(ev==='contextmenu'&&e.target.closest('[data-card]'))e.preventDefault();clearTimeout(longTimer)});
 document.addEventListener('keydown',e=>{if(cloudRestoring||surveyViewActive())return;if(e.key==='Escape'&&$('#overlay').hidden&&tutorialActive()&&!e.target.closest('input,select,textarea')){e.preventDefault();const s=profile.nativeTutorial;void tutorialCommand(s.paused?'resume':'pause',s.seq);return;}if(e.key==='Enter'&&e.target.matches('#cloud-reset-email')){e.preventDefault();void cloudRequestReset();return;}if(e.key==='Enter'&&e.target.matches('#cloud-new-password,#cloud-confirm-password')){e.preventDefault();if($('#cloud-recovery-confirm-account')?.checked)void cloudUpdatePassword();return;}if(e.key==='Enter'&&e.target.matches('#cloud-email,#cloud-password')){e.preventDefault();void cloudCredentials('login');return;}if(viewAllowed('sound')&&e.key.toLowerCase()==='m'&&!e.target.closest('input,select,textarea')){e.preventDefault();toggleAudio();return}if(animating){if(e.key==='Escape')window.BOMotion?.skip();return}if(e.key==='Escape'&&!$('#overlay').hidden){closeModal();return}if(e.key==='Tab'&&!$('#overlay').hidden){const els=[...$('.sheet').querySelectorAll('button:not(:disabled),input:not(:disabled),select:not(:disabled),[tabindex="0"]')].filter(node=>!node.matches(':disabled')&&!node.closest('[hidden],[inert]')&&node.getClientRects().length);if(!els.length)return;const first=els[0],last=els.at(-1);if(e.shiftKey&&(document.activeElement===first||document.activeElement===$('.sheet'))){e.preventDefault();last.focus()}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus()}}if((e.key==='i'||e.key==='I')&&e.target.matches('[data-card][data-context="hand"],[data-card][data-context="deck"]'))inspectCard(e.target.dataset.card,e.target.dataset.context)});
 document.addEventListener('click',captureViewGesture,true);
- document.addEventListener('change',e=>{if(e.target.matches('[data-view-option]')){changeViewOption(e);return}if(e.target.id==='stake-select'&&tutorialActive()){const s=profile.nativeTutorial;if(s.step===3&&e.target.value==='white')void tutorialCommand('select-white',s.seq);else{toast('Choose White Stake for the current lesson.');render();}return;}if(e.target.id==='preferred-language'){changePreferredLanguage(e.target);return}if(e.target.id==='progress-transfer-file'){void readProgressTransferFile(e.target);return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.matches('[data-custom-image-input]')){const file=e.target.files?.[0],kind=e.target.dataset.customImageInput;e.target.value='';if(file)void changeCustomImage(kind,file);return}if(e.target.id==='cloud-recovery-confirm-account'){paintCloud();return;}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='stake-select'){const s=stakeList().find(x=>x.id===e.target.value);if(s&&stakeUnlocked(s)){prefs.stake=s.id;store(SETTINGS,prefs);$('#home-content').innerHTML=renderHomeTab();decorateMoney($('#home-content'))}return}if(e.target.id==='difficulty-select'){setDifficulty(e.target.value);return}if(e.target.id==='collection-kind'&&e.target===$('#collection-kind')&&viewAllowed('collection')){collectionKind=e.target.value;search='';$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-rarity'&&e.target===$('#collection-rarity')&&viewAllowed('collection')){collectionRarity=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-owned'&&e.target===$('#collection-owned')&&viewAllowed('collection')){collectionOwned=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}});
+ document.addEventListener('change',e=>{if(e.target.matches('[data-pet-accessory-equip]')){equipPetAccessory(e.target.dataset.pet,e.target.value||null);return}if(e.target.matches('[data-view-option]')){changeViewOption(e);return}if(e.target.id==='stake-select'&&tutorialActive()){const s=profile.nativeTutorial;if(s.step===3&&e.target.value==='white')void tutorialCommand('select-white',s.seq);else{toast('Choose White Stake for the current lesson.');render();}return;}if(e.target.id==='preferred-language'){changePreferredLanguage(e.target);return}if(e.target.id==='progress-transfer-file'){void readProgressTransferFile(e.target);return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.matches('[data-custom-image-input]')){const file=e.target.files?.[0],kind=e.target.dataset.customImageInput;e.target.value='';if(file)void changeCustomImage(kind,file);return}if(e.target.id==='cloud-recovery-confirm-account'){paintCloud();return;}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='stake-select'){const s=stakeList().find(x=>x.id===e.target.value);if(s&&stakeUnlocked(s)){prefs.stake=s.id;store(SETTINGS,prefs);$('#home-content').innerHTML=renderHomeTab();decorateMoney($('#home-content'))}return}if(e.target.id==='difficulty-select'){setDifficulty(e.target.value);return}if(e.target.id==='collection-kind'&&e.target===$('#collection-kind')&&viewAllowed('collection')){collectionKind=e.target.value;search='';$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-rarity'&&e.target===$('#collection-rarity')&&viewAllowed('collection')){collectionRarity=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}if(e.target.id==='collection-owned'&&e.target===$('#collection-owned')&&viewAllowed('collection')){collectionOwned=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));return}});
 document.addEventListener('input',e=>{if(e.target.id==='pet-catalog-search'){petCatalogQuery=e.target.value||'';const q=petCatalogQuery.trim().toLowerCase();let shown=0;document.querySelectorAll('.pet-catalogue .pet-card').forEach(card=>{const hit=!q||(card.dataset.petSearch||'').includes(q);card.hidden=!hit;if(hit)shown++;});const count=document.querySelector('#pet-shop .catalog-controls .count');if(count)count.textContent=viewText('pet.shop.count','{shown} / {total} pets',{shown,total:PET_CATALOGUE.length});return}if(e.target.matches('[data-text-style-setting]')){if(viewAllowed('textAppearance'))paintTextAppearanceDraft();return}if(e.target.id==='slot-delete-confirm'){const b=document.querySelector('[data-action="slot-confirm-delete"]');if(b)b.disabled=e.target.value!=='DELETE '+e.target.dataset.slot;return}if(e.target.id==='market-stake'){if(!viewAllowed('stockMarket')||e.target!==$('#market-stake'))return;market?.setStake(e.target.value);if(!marketMultiUnlocked())decorateMoney($('#market-payout'));return}if(e.target.id==='reset-confirm-input'){if($('#confirm-reset-progress-button'))$('#confirm-reset-progress-button').disabled=e.target.value!=='RESET';return}if(e.target.matches('[data-audio-setting]')){applyAudioForm(e.target);return}if(e.target.id==='pet-catalog-search'){if(page!=='home'||tab!=='pet-shop'||playerLevel()<50||!viewAllowed('pets')||e.target!==$('#pet-catalog-search'))return;const input=e.target,start=input.selectionStart,end=input.selectionEnd,direction=input.selectionDirection,content=$('#home-content');petCatalogQuery=input.value;if(!content)return;content.innerHTML=renderPetShop();const next=$('#pet-catalog-search');if(next){next.focus({preventScroll:true});next.setSelectionRange(start,end,direction||'none')}return}if(e.target.id==='catalog-search'&&e.target===$('#catalog-search')&&viewAllowed('collection')){const start=e.target.selectionStart;search=e.target.value;$('#home-content').innerHTML=renderCollection();decorateMoney($('#home-content'));const inp=$('#catalog-search');inp.focus();inp.setSelectionRange(start,start)}});
 function viewAudioPointer(e){if(e.isTrusted&&!surveyViewActive()&&!e.target.closest('#audio-toggle'))unlockAudio()}
 function viewAudioKey(e){if(e.isTrusted&&!surveyViewActive()&&['Enter',' '].includes(e.key)&&e.target.id!=='audio-toggle')unlockAudio()}
@@ -6837,7 +7026,36 @@ let diveStatusEnsuring=false;
 function diveLocale(){const raw=window.BOApp&&window.BOApp.language&&window.BOApp.language.current?window.BOApp.language.current():'en-US';return raw==='es'||raw==='fr'?raw:'en'}
 function diveRankTier(){try{const rank=window.BOCloudSave&&window.BOCloudSave.playerRank&&window.BOCloudSave.playerRank.read?window.BOCloudSave.playerRank.read(profile):null;return rank&&Number.isFinite(rank.tier)?rank.tier:1}catch(_){return 1}}
 function diveInterestOpts(now){const lvl=playerLevel();let st=null;try{st=interest&&typeof interest.status==='function'?interest.status():null}catch(_){st=null}const P=window.BOCompoundInterestPolicy;let intervalMs=0,rateUnits=0,critChance=0,critFactor=1;if(lvl>=20&&lvl<100){if(st&&Number.isFinite(Number(st.intervalMs))&&Number(st.intervalMs)>0)intervalMs=Number(st.intervalMs);else if(P&&typeof P.interval==='function'){try{const v=P.interval(lvl);if(Number.isFinite(Number(v))&&Number(v)>0)intervalMs=Number(v)}catch(_){}}if(st&&Number.isFinite(Number(st.rateUnits))&&Number(st.rateUnits)>0)rateUnits=Math.floor(Number(st.rateUnits));if(P&&typeof P.crit==='function'){try{const c=P.crit(lvl);critChance=Math.max(0,Math.min(1,Number(c.chance)||0));critFactor=Number(c.factor)>0?Number(c.factor):1}catch(_){}}}const tier=diveRankTier();const royalTier=P&&Number.isFinite(Number(P.ROYAL_TIER))?Number(P.ROYAL_TIER):12;const royal=tier>=royalTier;const goodPro=royal||tier>=7;const superCritRate=goodPro&&P&&Number.isFinite(Number(P.SUPER_CRIT_ROYAL_RATE))?(royal?Number(P.SUPER_CRIT_ROYAL_RATE):1000):0;const oceanicRate=royal&&P&&Number.isFinite(Number(P.OCEANIC_RATE))?Number(P.OCEANIC_RATE):0;return {rateUnits:rateUnits,intervalMs:intervalMs,critChance:critChance,critFactor:critFactor,superCritRate:superCritRate,oceanicRate:oceanicRate,playerLevel:lvl,rankTier:tier,royal:royal,goodPro:goodPro}}
-function diveOpts(now){const at=now instanceof Date?now.getTime():Number(now)||Date.now();let faucetReady=false;try{if(PG&&profile.progression){const info=PG.faucetInfo(profile.progression,at,faucetConfig(at));faucetReady=!!(info&&info.claimable===true)}}catch(_){}return {locale:diveLocale(),rankTier:diveRankTier(),playerLevel:playerLevel(),faucetReady,interest:diveInterestOpts(now)}}
+function petDiveEffectText(abilityId){
+ const fallback={
+  gem_sniff:'+5% gem drop chance',
+  stone_sniff:'+10% Player XP from correct answers',
+  cluster_nose:'+10% dive depth',
+  study_buddy:'+1 Krillion KP per correct answer',
+  bargain:'+1 Krilli Buck per correct answer',
+  reroll_light:'+10% answer speed',
+  nest_egg:'+1 Krilli Buck when a dive finishes',
+  vault:'+1 Krilli Buck at shop milestones',
+  pocket:'+1 Krilli Buck at shop milestones',
+  royal:'+1 Krilli Buck on boss prompts',
+  ace:'+2% crit chance',
+  boss:'+2 Krillion KP on boss prompts'
+ }[abilityId]||'';
+ return viewText('pet.dive.'+abilityId,fallback);
+}
+function petDiveInfo(){
+ const P=petPets();if(!P||!profile)return {pets:[],fx:null};
+ const now=Date.now(),snap=petRentalSnapshot(now);
+ if(!snap||snap.rental.daily.closed||snap.daily.usedMs>=P.DAILY_LIMIT_MS)return {pets:[],fx:null};
+ const fx=P.diveFx(snap.rental);
+ const pets=(snap.actives||[]).map(entry=>{
+  const pet=P.petByName(entry.pet);if(!pet)return null;
+  const ab=P.abilityFor(pet.name),abId=ab?ab.id:'',acc=petAccessoryFor(pet.name);
+  return {name:pet.name,ability:abId,abilityText:abId?viewText('pet.dive.'+abId,petDiveEffectText(abId)):'',effectText:abId?petDiveEffectText(abId):'',bubble:abId?petDiveEffectText(abId):'',art:petArtWithAccessory(pet),accessory:acc||''};
+ }).filter(Boolean);
+ return {pets,fx:pets.length?fx:null};
+}
+function diveOpts(now){const at=now instanceof Date?now.getTime():Number(now)||Date.now();let faucetReady=false;try{if(PG&&profile.progression){const info=PG.faucetInfo(profile.progression,at,faucetConfig(at));faucetReady=!!(info&&info.claimable===true)}}catch(_){}const pet=petDiveInfo();return {locale:diveLocale(),rankTier:diveRankTier(),playerLevel:playerLevel(),faucetReady,interest:diveInterestOpts(now),petFx:pet.fx}}
 function diveWrite(result){
   const KO=window.BOKrillionOcean;
   if(!KO||!result||result.ok!==true||!result.patch)return result;
@@ -6884,7 +7102,7 @@ function diveWrite(result){
   if(award)queueLevelUp(award);
   return result;
 }
-window.BOApp={krillionDive:{status:()=>{const KO=window.BOKrillionOcean;if(!KO)return null;const now=new Date();let newAch=null;try{if(!diveStatusEnsuring){const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){diveStatusEnsuring=true;try{diveWrite({ok:true,patch:acc.patch})}finally{diveStatusEnsuring=false}if(acc.achievements&&acc.achievements.length)newAch=acc.achievements.slice()}}}catch(_){}try{const ensured=KO.ensureOrder(profile.krillionDive,now,diveOpts(now));if(ensured&&ensured.changed&&!diveStatusEnsuring){diveStatusEnsuring=true;try{diveWrite({ok:true,patch:ensured.patch})}finally{diveStatusEnsuring=false}}}catch(_){}const out=KO.status(profile.krillionDive,now,diveOpts(now));return newAch?Object.assign({},out,{achievementsNew:newAch}):out},playerLevel:()=>playerLevel(),peek:()=>{const KO=window.BOKrillionOcean;if(!KO)return null;const now=new Date();return KO.status(profile.krillionDive,now,diveOpts(now));},interest:()=>{const KO=window.BOKrillionOcean;if(!KO)return{ok:false,reason:'unavailable'};const now=new Date();const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){try{diveWrite({ok:true,patch:acc.patch})}catch(e){return{ok:false,reason:String(e&&e.message||e)}}}return{ok:true,changed:!!(acc&&acc.changed),accrued:acc?acc.accrued:0,ticks:acc?acc.ticks:0,asleep:!!(acc&&acc.asleep),unlocked:!!(acc&&acc.unlocked),kpFrac:acc?acc.kpFrac:0,achievements:acc&&Array.isArray(acc.achievements)?acc.achievements:[]}},activity:()=>{const KO=window.BOKrillionOcean;if(!KO)return{ok:false,reason:'unavailable'};const now=new Date();const nowMs=now.getTime();const cur=profile.krillionDive&&profile.krillionDive.lifetime?profile.krillionDive.lifetime:{};const prevLast=Number(cur.lastActivity);const hadLast=Number.isFinite(prevLast)&&prevLast>=0;const wasAsleep=hadLast&&nowMs-prevLast>=KO.AFK_SLEEP_MS;const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){try{diveWrite({ok:true,patch:acc.patch})}catch(_){}}const ach=acc&&Array.isArray(acc.achievements)?acc.achievements:[];const act=KO.activity(profile.krillionDive,now);if(!act.changed)return{ok:true,changed:false,asleep:false,wasAsleep:wasAsleep,achievements:ach};const next=KO.normalize(act.patch);const shouldPersist=wasAsleep||!hadLast||nowMs-prevLast>=1000;if(shouldPersist){try{diveWrite({ok:true,patch:next})}catch(e){return{ok:false,reason:String(e&&e.message||e)}}}return{ok:true,changed:true,asleep:false,wasAsleep:wasAsleep,persisted:shouldPersist,patch:next,achievements:ach}},ledger:()=>{const KO=window.BOKrillionOcean;if(!KO)return{answered:{}};const now=new Date(),st=KO.status(profile.krillionDive,now,diveOpts(now));if(st.fresh||st.answered===0)return{answered:{}};return KO.normalize(profile.krillionDive)},answer:(id,text,opts)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();const extra=opts&&Number.isFinite(Number(opts.leftMs))?{leftMs:Number(opts.leftMs)}:{};return diveWrite(KO.answer(profile.krillionDive,id,text,now,Object.assign(diveOpts(now),extra)))},timeout:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.fail(profile.krillionDive,id,now,diveOpts(now)))},unlimited:(id,text)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return KO.answer(profile.krillionDive,id,text,new Date(),{locale:diveLocale(),unlimited:true})},nextDive:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.nextDive(profile.krillionDive,new Date()))},buyVoucher:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.buyVoucher(profile.krillionDive,id,now,diveOpts(now)))},buyJoker:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.buyJoker(profile.krillionDive,id,now,diveOpts(now)))},sellJoker:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.sellJoker(profile.krillionDive,id,now))},continueShop:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.continueShop(profile.krillionDive,new Date()))},rerollShop:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.rerollShop(profile.krillionDive,now,diveOpts(now)))},setMode:(mode)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.setMode(profile.krillionDive,mode))},buy:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buy(profile.krillionDive,skin))},equip:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equip(profile.krillionDive,skin))},buyAccessory:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyAccessory(profile.krillionDive,item))},equipAccessory:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipAccessory(profile.krillionDive,item))},buyTrail:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyTrail(profile.krillionDive,item))},equipTrail:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipTrail(profile.krillionDive,item))},buyCosmetic:(kind,item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyCosmetic(profile.krillionDive,kind,item))},equipCosmetic:(kind,item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipCosmetic(profile.krillionDive,kind,item))},exchange:(amount)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');if(!run||!Number.isFinite(run.money))return{ok:false,reason:'no run'};const r=KO.exchange(profile.krillionDive,amount);if(!r||r.ok!==true)return r;return diveWrite({ok:true,patch:r.patch,coins:r.coins,bucks:r.bucks})},buySkill:(id,times)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buySkill(profile.krillionDive,id,times))},respecSkills:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.respecSkills(profile.krillionDive))},selectScene:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.selectScene(profile.krillionDive,id))},claimDailyStreak:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.claimDailyStreak(profile.krillionDive,new Date()))}},darts:{status:()=>dartsActions.status()},expansion:{status:()=>expansionHost?.status()},poker:{status:()=>pokerActions?.status()},chillGames:{status:()=>chillActions.status()},language:{current:()=>i18n?.getLocale()||'en-US',coverage:()=>i18n?.coverage()},blackjack:{status:()=>blackjackActions.status()},progressTransfer:{status:()=>({phase:progressTransferContext?.phase||'closed',reading:progressTransferContext?.phase==='reading',committing:progressTransferContext?.phase==='committing',slot:progressTransferContext?.slot||null})},emerald:emeraldActions,passiveMoney:{status:()=>passiveMoneyController?.status(),start:startPassiveMoney},saveSlots:{status:()=>slotStore.read()},cloud:{open:cloudOpen,forgot:cloudForgot,requestPasswordReset:cloudRequestReset,verifyRecovery:cloudVerifyRecovery,updatePassword:cloudUpdatePassword,cancelRecovery:cloudCancelRecovery,signup:(email,password)=>cloudCredentials('signup',email,password),login:(email,password)=>cloudCredentials('login',email,password),logout:cloudLogout,upload:()=>cloudUpload(),download:cloudDownload,restoreBackup:cloudBackup,confirm:cloudConfirm,cancel:()=>{cloudPending=null;$('#cloud-confirm')?.replaceChildren();},status:cloudStatus,capture:cloudCapture,_test:{setReload:fn=>{cloudReload=fn}}},dailyStreak,dailyTasks,surveys,movingPanels,saveStatus:()=>writerGuard?.status(),interestStatus:()=>interest?.status(),getRun:()=>run,sadHandsForRun:r=>sadHandsForRun(r),getProfile:()=>profile,getSettings:()=>prefs,getProgress:()=>profile.progression,getPotions:()=>profile.potions,getWorld:()=>profile.world,setWorld:value=>{const v=value||{};if(Object.keys(v).some(k=>k!=='version'&&k!=='area'&&k!=='region')||(v.version!==undefined&&v.version!==1))throw new Error('Invalid world record.');const next={version:1,area:v.area===undefined?null:v.area,region:v.region===undefined?'reef':v.region};const seen=E.readWorld({world:next});if(seen.area!==next.area||seen.region!==next.region)throw new Error('Invalid world record.');const before=profile.world;if(before&&before.version===1&&before.area===next.area&&before.region===next.region)return false;profile.world=next;if(!persist()){profile.world=before;throw new Error('The world change could not be confirmed.')}return true},playerXpConfig,faucetConfig,potionInfo,openPotions,openFaucet,mergePotions,potions,isAnimating:()=>animating,render,decorateMoney,act,stockMarket:market,setRun:setAppRun,showHome:()=>{cancelMotion();page='home';render()},_test:{interestHeartbeat:()=>interest?.heartbeat(),interestStatus:()=>interest?.status(),setPotions:value=>{if(!PT)throw new Error('Potions model missing.');cancelMotion();profile.potions=PT.normalize(value);potionLedgerError=profile.potions.blockedReason||'';if(run)run.potions=PT.normalize(profile.potions);syncPotionClock();persist();render()},potionHeartbeat,setProgression:value=>{cancelMotion();profile.progression=PG.normalize(value,playerXpConfig());if(run?._uiId)profile.progression.cursors[run._uiId]=run.progressSeq||0;interest?.resetAnchor();persist();render()},setKrillionDive:value=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('Krillion model missing.');cancelMotion();const next=KO.normalize(value);if(!KO.validate(next))throw new Error('The dive record is not valid.');diveWrite({ok:true,patch:next});render()},setPlayerRank:value=>{if(!CS||!CS.playerRank)throw new Error('Player rank module missing.');cancelMotion();const next=JSON.parse(JSON.stringify(value));CS.playerRank.read({playerRank:next});profile.playerRank=next;persist();render()},configureRules:value=>{if(value.gateMode!==undefined)LEVEL_RULES.gateMode=value.gateMode;if(value.playerXpConfig){LEVEL_RULES.playerXpConfig={...value.playerXpConfig};const from=playerLevel();profile.progression=PG.normalize(profile.progression,playerXpConfig());queueLevelUp({fromLevel:from,toLevel:playerLevel()})}if(value.claimRequirements)LEVEL_RULES.claimRequirements={...value.claimRequirements};if(value.coinUnlocks)LEVEL_RULES.coinUnlocks=value.coinUnlocks;persist();render()}}};
+window.BOApp={krillionDive:{petDive:()=>petDiveInfo(),status:()=>{const KO=window.BOKrillionOcean;if(!KO)return null;const now=new Date();let newAch=null;try{if(!diveStatusEnsuring){const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){diveStatusEnsuring=true;try{diveWrite({ok:true,patch:acc.patch})}finally{diveStatusEnsuring=false}if(acc.achievements&&acc.achievements.length)newAch=acc.achievements.slice()}}}catch(_){}try{const ensured=KO.ensureOrder(profile.krillionDive,now,diveOpts(now));if(ensured&&ensured.changed&&!diveStatusEnsuring){diveStatusEnsuring=true;try{diveWrite({ok:true,patch:ensured.patch})}finally{diveStatusEnsuring=false}}}catch(_){}const out=KO.status(profile.krillionDive,now,diveOpts(now));return newAch?Object.assign({},out,{achievementsNew:newAch}):out},playerLevel:()=>playerLevel(),peek:()=>{const KO=window.BOKrillionOcean;if(!KO)return null;const now=new Date();return KO.status(profile.krillionDive,now,diveOpts(now));},interest:()=>{const KO=window.BOKrillionOcean;if(!KO)return{ok:false,reason:'unavailable'};const now=new Date();const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){try{diveWrite({ok:true,patch:acc.patch})}catch(e){return{ok:false,reason:String(e&&e.message||e)}}}return{ok:true,changed:!!(acc&&acc.changed),accrued:acc?acc.accrued:0,ticks:acc?acc.ticks:0,asleep:!!(acc&&acc.asleep),unlocked:!!(acc&&acc.unlocked),kpFrac:acc?acc.kpFrac:0,achievements:acc&&Array.isArray(acc.achievements)?acc.achievements:[]}},activity:()=>{const KO=window.BOKrillionOcean;if(!KO)return{ok:false,reason:'unavailable'};const now=new Date();const nowMs=now.getTime();const cur=profile.krillionDive&&profile.krillionDive.lifetime?profile.krillionDive.lifetime:{};const prevLast=Number(cur.lastActivity);const hadLast=Number.isFinite(prevLast)&&prevLast>=0;const wasAsleep=hadLast&&nowMs-prevLast>=KO.AFK_SLEEP_MS;const acc=KO.accrueInterest(profile.krillionDive,now,diveOpts(now));if(acc&&acc.changed){try{diveWrite({ok:true,patch:acc.patch})}catch(_){}}const ach=acc&&Array.isArray(acc.achievements)?acc.achievements:[];const act=KO.activity(profile.krillionDive,now);if(!act.changed)return{ok:true,changed:false,asleep:false,wasAsleep:wasAsleep,achievements:ach};const next=KO.normalize(act.patch);const shouldPersist=wasAsleep||!hadLast||nowMs-prevLast>=1000;if(shouldPersist){try{diveWrite({ok:true,patch:next})}catch(e){return{ok:false,reason:String(e&&e.message||e)}}}return{ok:true,changed:true,asleep:false,wasAsleep:wasAsleep,persisted:shouldPersist,patch:next,achievements:ach}},ledger:()=>{const KO=window.BOKrillionOcean;if(!KO)return{answered:{}};const now=new Date(),st=KO.status(profile.krillionDive,now,diveOpts(now));if(st.fresh||st.answered===0)return{answered:{}};return KO.normalize(profile.krillionDive)},answer:(id,text,opts)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();const extra=opts&&Number.isFinite(Number(opts.leftMs))?{leftMs:Number(opts.leftMs)}:{};return diveWrite(KO.answer(profile.krillionDive,id,text,now,Object.assign(diveOpts(now),extra)))},timeout:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.fail(profile.krillionDive,id,now,diveOpts(now)))},unlimited:(id,text)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return KO.answer(profile.krillionDive,id,text,new Date(),{locale:diveLocale(),unlimited:true})},nextDive:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.nextDive(profile.krillionDive,new Date()))},buyVoucher:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.buyVoucher(profile.krillionDive,id,now,diveOpts(now)))},buyJoker:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.buyJoker(profile.krillionDive,id,now,diveOpts(now)))},sellJoker:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.sellJoker(profile.krillionDive,id,now))},continueShop:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.continueShop(profile.krillionDive,new Date()))},rerollShop:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');const now=new Date();return diveWrite(KO.rerollShop(profile.krillionDive,now,diveOpts(now)))},setMode:(mode)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.setMode(profile.krillionDive,mode))},buy:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buy(profile.krillionDive,skin))},equip:(skin)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equip(profile.krillionDive,skin))},buyAccessory:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyAccessory(profile.krillionDive,item))},equipAccessory:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipAccessory(profile.krillionDive,item))},buyTrail:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyTrail(profile.krillionDive,item))},equipTrail:(item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipTrail(profile.krillionDive,item))},buyCosmetic:(kind,item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buyCosmetic(profile.krillionDive,kind,item))},equipCosmetic:(kind,item)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.equipCosmetic(profile.krillionDive,kind,item))},exchange:(amount)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');if(!run||!Number.isFinite(run.money))return{ok:false,reason:'no run'};const r=KO.exchange(profile.krillionDive,amount);if(!r||r.ok!==true)return r;return diveWrite({ok:true,patch:r.patch,coins:r.coins,bucks:r.bucks})},buySkill:(id,times)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.buySkill(profile.krillionDive,id,times))},respecSkills:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.respecSkills(profile.krillionDive))},selectScene:(id)=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.selectScene(profile.krillionDive,id))},claimDailyStreak:()=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('The Ocean dive is not loaded.');return diveWrite(KO.claimDailyStreak(profile.krillionDive,new Date()))}},darts:{status:()=>dartsActions.status()},expansion:{status:()=>expansionHost?.status()},poker:{status:()=>pokerActions?.status()},chillGames:{status:()=>chillActions.status()},language:{current:()=>i18n?.getLocale()||'en-US',coverage:()=>i18n?.coverage()},blackjack:{status:()=>blackjackActions.status()},progressTransfer:{status:()=>({phase:progressTransferContext?.phase||'closed',reading:progressTransferContext?.phase==='reading',committing:progressTransferContext?.phase==='committing',slot:progressTransferContext?.slot||null})},emerald:emeraldActions,passiveMoney:{status:()=>passiveMoneyController?.status(),start:startPassiveMoney},saveSlots:{status:()=>slotStore.read()},cloud:{open:cloudOpen,forgot:cloudForgot,requestPasswordReset:cloudRequestReset,verifyRecovery:cloudVerifyRecovery,updatePassword:cloudUpdatePassword,cancelRecovery:cloudCancelRecovery,signup:(email,password)=>cloudCredentials('signup',email,password),login:(email,password)=>cloudCredentials('login',email,password),logout:cloudLogout,upload:()=>cloudUpload(),download:cloudDownload,restoreBackup:cloudBackup,confirm:cloudConfirm,cancel:()=>{cloudPending=null;$('#cloud-confirm')?.replaceChildren();},status:cloudStatus,capture:cloudCapture,_test:{setReload:fn=>{cloudReload=fn}}},dailyStreak,dailyTasks,surveys,movingPanels,saveStatus:()=>writerGuard?.status(),interestStatus:()=>interest?.status(),getRun:()=>run,sadHandsForRun:r=>sadHandsForRun(r),getProfile:()=>profile,getSettings:()=>prefs,getProgress:()=>profile.progression,getPotions:()=>profile.potions,getWorld:()=>profile.world,setWorld:value=>{const v=value||{};if(Object.keys(v).some(k=>k!=='version'&&k!=='area'&&k!=='region')||(v.version!==undefined&&v.version!==1))throw new Error('Invalid world record.');const next={version:1,area:v.area===undefined?null:v.area,region:v.region===undefined?'reef':v.region};const seen=E.readWorld({world:next});if(seen.area!==next.area||seen.region!==next.region)throw new Error('Invalid world record.');const before=profile.world;if(before&&before.version===1&&before.area===next.area&&before.region===next.region)return false;profile.world=next;if(!persist()){profile.world=before;throw new Error('The world change could not be confirmed.')}return true},playerXpConfig,faucetConfig,potionInfo,openPotions,openFaucet,mergePotions,potions,isAnimating:()=>animating,render,decorateMoney,act,stockMarket:market,setRun:setAppRun,showHome:()=>{cancelMotion();page='home';render()},_test:{interestHeartbeat:()=>interest?.heartbeat(),interestStatus:()=>interest?.status(),setPotions:value=>{if(!PT)throw new Error('Potions model missing.');cancelMotion();profile.potions=PT.normalize(value);potionLedgerError=profile.potions.blockedReason||'';if(run)run.potions=PT.normalize(profile.potions);syncPotionClock();persist();render()},potionHeartbeat,setProgression:value=>{cancelMotion();profile.progression=PG.normalize(value,playerXpConfig());if(run?._uiId)profile.progression.cursors[run._uiId]=run.progressSeq||0;interest?.resetAnchor();persist();render()},setKrillionDive:value=>{const KO=window.BOKrillionOcean;if(!KO)throw new Error('Krillion model missing.');cancelMotion();const next=KO.normalize(value);if(!KO.validate(next))throw new Error('The dive record is not valid.');diveWrite({ok:true,patch:next});render()},setPlayerRank:value=>{if(!CS||!CS.playerRank)throw new Error('Player rank module missing.');cancelMotion();const next=JSON.parse(JSON.stringify(value));CS.playerRank.read({playerRank:next});profile.playerRank=next;persist();render()},configureRules:value=>{if(value.gateMode!==undefined)LEVEL_RULES.gateMode=value.gateMode;if(value.playerXpConfig){LEVEL_RULES.playerXpConfig={...value.playerXpConfig};const from=playerLevel();profile.progression=PG.normalize(profile.progression,playerXpConfig());queueLevelUp({fromLevel:from,toLevel:playerLevel()})}if(value.claimRequirements)LEVEL_RULES.claimRequirements={...value.claimRequirements};if(value.coinUnlocks)LEVEL_RULES.coinUnlocks=value.coinUnlocks;persist();render()}}};
 function pauseForConduct(){suspendDisplayViews();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);expansionHost?.destroy();pokerActions?.destroy();document.querySelector('#emerald-dialog-slot')?.remove();clearInterval(passiveTimer);clearInterval(marketTimer);clearInterval(potionTimer);clearTimeout(longTimer);clearTimeout(toastTimer);cancelMotion();interest?.destroy();passiveMoneyController?.destroy();emerald?.destroy();surveys?.destroy();dailyTasks?.destroy();dailyStreak?.destroy();potions?.destroy?.();cloudClient?.cancel();}
 function assertEmeraldConversation(){assertEconomyWritable();slotIdle();if(playerLevel()<5||page!=='game'||!run||animating||document.hidden||cloudPending||customImageBusy||movingPanels?.status().editing||!$('#overlay').hidden)throw Error('Return to the visible poker table and finish other actions before talking to Emerald.');}
 function setEmeraldTips(value){try{assertEmeraldConversation();if(!EC.validTips(value))throw Error('Invalid tip selection.');const context=JSON.stringify([runSlotStamp(),cloudSerial]),before=localStorage.getItem(SETTINGS),base=before===null?{...prefs}:JSON.parse(before);if(!base||typeof base!=='object'||Array.isArray(base))throw Error('Stored settings need attention.');const next={...base,emeraldTips:{...value}},raw=JSON.stringify(next);assertEmeraldConversation();if(context!==JSON.stringify([runSlotStamp(),cloudSerial])||localStorage.getItem(SETTINGS)!==before)throw Error('Your save or settings changed. No tip selection was applied.');if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==raw)throw Error('The tip setting could not be confirmed. It was not applied in this tab; reload to check stored settings.');assertEmeraldConversation();if(context!==JSON.stringify([runSlotStamp(),cloudSerial])||localStorage.getItem(SETTINGS)!==raw)throw Error('Settings changed during save confirmation.');prefs={...prefs,emeraldTips:{...value}};return {ok:true}}catch(error){return {ok:false,reason:error.message}}}
