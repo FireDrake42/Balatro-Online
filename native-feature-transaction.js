@@ -114,12 +114,18 @@
     // v8 recovery reads the disk to place every key in its exact phase: the
     // digest of the current bank must equal the frame's before or after
     // digest. Anything else is a foreign bank and is never overwritten.
-    function decodeSlim(raw,parsed,state,read){
+    function decodeSlim(raw,parsed,state,read,known=null){
      const shape=compactShape(parsed.kind),keys=shape.keys,j=fields(parsed,['version','kind','id','context','before','afterDelta',...shape.evidence]);
      check(j.version===8&&JSON.stringify({...j,before:j.before,afterDelta:j.afterDelta})===raw,'noncanonical slim recovery frame.');
      const refs=fields(j.before,keys),delta=fields(j.afterDelta,keys),before={},after={},phases={};
+     const knownRefs=known&&known.refs,knownBefore=known&&known.before,knownAfter=known&&known.after;
      for(const key of keys){
-      const ref=refs[key],disk=read(key),hash=disk===null?null:digest(disk);
+      const ref=refs[key],disk=read(key),kref=knownRefs&&knownRefs[key];
+      let hash;
+      if(disk===null)hash=null;
+      else if(kref&&kref.b!==null&&disk===knownBefore[key])hash=kref.b;
+      else if(kref&&kref.a!==null&&disk===knownAfter[key])hash=kref.a;
+      else hash=digest(disk);
       check(ref===null||(typeof ref==='object'&&!Array.isArray(ref)&&Object.keys(ref).length===2&&(ref.b===null||HEX256.test(ref.b))&&(ref.a===null||HEX256.test(ref.a))),'invalid slim recovery digest.');
       let phase;
       if(ref===null){check(disk===null,'a foreign whole bank was found. It has not been overwritten.');phase='before';}
@@ -128,7 +134,12 @@
       else if(ref.a!==null&&hash===ref.a)phase='after';
       else throw new Error('a foreign whole bank was found. It has not been overwritten.');
       const target=phase==='after'?disk:decodeBankDelta(disk,delta[key],true);
-      check(phase==='after'||(target===null?null:digest(target))===(ref===null?null:ref.a),'slim recovery could not prove the target bank.');
+      let proof;
+      if(target===null)proof=null;
+      else if(phase==='after')proof=hash;
+      else if(kref&&kref.a!==null&&target===knownAfter[key])proof=kref.a;
+      else proof=digest(target);
+      check(proof===(ref===null?null:ref.a),'slim recovery could not prove the target bank.');
       before[key]=disk;after[key]=target;phases[key]=phase;
      }
      return {version:shape.version,id:j.id,state,context:j.context,before,after,phases,...Object.fromEntries(shape.evidence.map(k=>[k,j[k]]))};
@@ -190,7 +201,7 @@
     // v8 keeps only a digest pair per key, never a second copy of a bank. The
     // banks themselves are already on disk; the frame only has to prove which
     // phase each one is in. This is what makes a journal fit beside a full save.
-    function slimRefs(before,after,keys){const out={};for(const key of keys){const b=before[key],a=after[key];out[key]=b===null&&a===null?null:{b:b===null?null:digest(b),a:a===null?null:digest(a)};}return out;}
+    function slimRefs(before,after,keys){const out={};for(const key of keys){const b=before[key],a=after[key];if(b===null&&a===null){out[key]=null;continue}const db=b===null?null:digest(b);out[key]={b:db,a:a===null?null:(a===b?db:digest(a))};}return out;}
     function compactWires(kind,id,context,before,after,evidence={},read){
      const shape=compactShape(kind),keys=shape.keys;
      compactBanks(before,keys);compactBanks(after,keys);
@@ -199,10 +210,11 @@
      // v5 'prepared' frame is ever paired with an external commit decision.
      const v6=!slim&&kind!=='build'&&UTF8&&(kind==='rank'||JSON.stringify(context).length<MARKER_MAX_UNITS-512);
      check(kind!=='rank'||v6,'Rank Unlock Coins require the bounded exact v6 boundary.');
+     const refs=slim?slimRefs(before,after,keys):null;
      const journal=slim
-      ?{version:8,kind,id,context,before:slimRefs(before,after,keys),afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence}
+      ?{version:8,kind,id,context,before:refs,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence}
       :{version:v6?6:5,kind,id,...v6?{}:{state:'prepared'},context,before,afterDelta:Object.fromEntries(keys.map(k=>[k,bankDelta(before[k],after[k])])),...evidence};
-     const prepared=JSON.stringify(journal),committed=v6?null:JSON.stringify({...journal,state:'committed'}),decoded=slim?decodeSlim(prepared,JSON.parse(prepared),'prepared',read):decodeCompact(prepared,JSON.parse(prepared),'prepared');
+     const prepared=JSON.stringify(journal),committed=v6?null:JSON.stringify({...journal,state:'committed'}),decoded=slim?decodeSlim(prepared,JSON.parse(prepared),'prepared',read,{before,after,refs}):decodeCompact(prepared,JSON.parse(prepared),'prepared');
      check((committed?.length??0)<=V4_MAX_UNITS&&keys.every(k=>decoded.after[k]===after[k]&&(slim||decoded.before[k]===before[k]))&&shape.evidence.every(k=>JSON.stringify(decoded[k])===JSON.stringify(evidence[k])),'invalid or oversized compact recovery frame.');
      const bounded=v6||slim,frame=bounded?digest(prepared):null,marker=bounded?JSON.stringify({version:6,kind,id,context:markerContext(kind,context),frame,after:afterDigest(kind,id,context,frame,after)}):null;
      if(bounded)parseMarker(marker);

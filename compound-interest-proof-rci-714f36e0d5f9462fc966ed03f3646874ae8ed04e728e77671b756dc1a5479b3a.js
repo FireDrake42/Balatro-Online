@@ -62,8 +62,27 @@ function compute(profile,legacy,at,context,baseAmount,interval){const s=source(p
 function normalize(v){return normalizeCore(v,data)}
  function normalizeCore(v,walk){fields(v,['version','revision','totalXp','lastTickAt','rng','criticalPayments','compoundEpoch'],walk);check(v.version===5,'format5');safe(v.revision,1);safe(v.lastTickAt,50);safe(v.criticalPayments);amount(v.totalXp);check(v.rng===null||Number.isInteger(v.rng)&&v.rng>0&&v.rng<=4294967295,'critical stream');const e=v.compoundEpoch;fields(e,['version','legacy','originPlayer','originSlot','summary','last'],walk);check(e.version===1,'epoch version');EI.normalize(e.legacy);fields(e.originSlot,['id','generation'],walk);safe(e.originSlot.id,1);check(e.originSlot.id<=3&&typeof e.originSlot.generation==='string'&&/^[a-zA-Z0-9_-]{1,160}$/.test(e.originSlot.generation),'actual origin');walk(e.originPlayer);amount(e.originPlayer.totalXp);summary(e.summary,walk);check(e.summary.payments>=1,'genuine epoch');check(v.revision===e.legacy.revision+e.summary.payments&&v.lastTickAt>=e.legacy.lastTickAt+e.summary.elapsedMs&&v.lastTickAt>=v.revision*50&&v.criticalPayments===(e.legacy.criticalPayments||0)+e.summary.criticalPayments,'counter/time prefix');check(units(v.totalXp)===units(e.legacy.totalXp)+integer(e.summary.incomeUnits)+integer(e.summary.ledgerRoundingUnits),'exact total coverage');check((v.rng!==null)===(e.legacy.version===4||e.summary.criticalRolls>0),'native stream presence');const l=e.last;fields(l,['prior','source','before','after','base','award','critical','chance','factor','interval','at'],walk);fields(l.prior,['revision','totalXp','lastTickAt','rng','criticalPayments','summary'],walk);summary(l.prior.summary,walk);safe(l.prior.revision);safe(l.prior.lastTickAt);amount(l.prior.totalXp);check(l.prior.revision===e.legacy.revision+l.prior.summary.payments&&l.prior.summary.payments===e.summary.payments-1,'last checkpoint');check(units(l.prior.totalXp)===units(e.legacy.totalXp)+integer(l.prior.summary.incomeUnits)+integer(l.prior.summary.ledgerRoundingUnits),'prior total coverage');check(l.prior.criticalPayments===(e.legacy.criticalPayments||0)+l.prior.summary.criticalPayments,'prior critical count');check((l.prior.rng!==null)===(e.legacy.version===4||l.prior.summary.criticalRolls>0),'prior stream');if(l.prior.rng!==null)check(Number.isInteger(l.prior.rng)&&l.prior.rng>0&&l.prior.rng<=4294967295,'prior rng');if(e.summary.payments===1){assert.deepEqual(l.before,e.originPlayer);assert.equal(l.prior.revision,e.legacy.revision);assert.equal(l.prior.totalXp,e.legacy.totalXp);assert.equal(l.prior.lastTickAt,e.legacy.lastTickAt);assert.equal(l.prior.rng,e.legacy.rng??null)}
  if(typedSource(l.source))check(l.source.costContext.id==='interest:'+v.revision,'actual cost source revision');const t=termsCore(l.before,l.source,walk,true);check(l.before.level>=20&&l.before.level<100&&t.base>0&&l.award>0&&l.before.xp+l.award>l.before.xp&&l.before.totalXp+l.award>l.before.totalXp,'positive representable eligible payment');check(l.at===v.lastTickAt&&l.at-l.prior.lastTickAt>=t.interval&&l.interval===t.interval&&l.base===t.base&&l.chance===t.chance&&l.factor===t.factor,'actual source/payment terms');const seed=l.prior.rng===null?((0x9e3779b9^(l.prior.revision>>>0))>>>0)||1:l.prior.rng,rng=t.chance?rngAfter(seed):l.prior.rng,critical=t.chance>0&&rng/4294967296<t.chance;check(l.critical===critical&&v.rng===rng&&l.award===paymentAward(t,critical,superCritical(l.source,critical,rng)),'native actual roll/award');const growthConfig=clone(t.config),canonicalBefore=PG.normalize(l.before,t.config),canonicalAfter=PG.normalize(l.after,t.config),after=clone(canonicalBefore),r=PG.addAwardedXp(after,l.award,undefined,t.config);check(!r.duplicate&&r.awardedXp===l.award,'native replay');assert.deepEqual(after,canonicalAfter);check(units(v.totalXp)===units(l.prior.totalXp+l.award),'native ledger add');const expected=computeSummary(l.prior.summary,l,e.legacy,v.totalXp,growthConfig);assert.deepEqual(e.summary,expected);const out=clone(v),src=out.compoundEpoch.last.source,rawRun=src.run;if(rawRun&&rawRun.compact!==1)src.run=compactRun(projectRun(rawRun,data,true));out.compoundEpoch.last.before=canonicalBefore;out.compoundEpoch.last.after=canonicalAfter;out.compoundEpoch.originPlayer=PG.normalize(out.compoundEpoch.originPlayer,growthConfig);return out;}
+ // Exact-byte memo of the pure replay above. Every lookup still walks the
+ // candidate with data() and compares canonical JSON bytes, so accessors,
+ // odd descriptors, negative zero, nonfinite numbers and sparse arrays are
+ // rejected before any cached state is returned. Cached states are frozen
+ // read-only values; the exported normalize() still returns a fresh mutable
+ // copy for settlement.
+ const coreCache=new Map();
+ function deepFreeze(v){if(!v||typeof v!=='object'||Object.isFrozen(v))return v;for(const k of Reflect.ownKeys(v)){const d=Object.getOwnPropertyDescriptor(v,k);if(d&&own(d,'value'))deepFreeze(d.value);}return Object.freeze(v)}
+ function normalizeCoreCached(v,walk){
+  data(v);
+  let key;try{key=JSON.stringify(v)}catch(_){return normalizeCore(v,walk)}
+  const hit=coreCache.get(key);
+  if(hit!==undefined){coreCache.delete(key);coreCache.set(key,hit);return hit;}
+  const state=deepFreeze(normalizeCore(v,walk));
+  if(coreCache.size>=4)coreCache.delete(coreCache.keys().next().value);
+  coreCache.set(key,state);return state;
+ }
+ const signatureCache=new WeakMap();
+ function stateSignature(state){let sig=signatureCache.get(state);if(sig===undefined){sig=JSON.stringify(state);signatureCache.set(state,sig)}return sig}
 function computeSummary(ss,l,prefix,total,growthConfig){const income=integer(ss.incomeUnits)+units(l.award),growth=integer(ss.growthUnits)+nativeGrowth(PG.normalize(l.before,growthConfig),PG.normalize(l.after,growthConfig),growthConfig);return {payments:ss.payments+1,incomeUnits:income.toString(),growthUnits:growth.toString(),ledgerRoundingUnits:(units(total)-units(prefix.totalXp)-income).toString(),growthRoundingUnits:(growth-income).toString(),roundingBudgetUnits:(integer(ss.roundingBudgetUnits)+2n*ulpUnits(l.after.totalXp)+2n*ulpUnits(total)).toString(),criticalRolls:ss.criticalRolls+(l.chance?1:0),criticalPayments:ss.criticalPayments+(l.critical?1:0),elapsedMs:ss.elapsedMs+l.interval,minIntervalMs:ss.payments?Math.min(ss.minIntervalMs,l.interval):l.interval,maxIntervalMs:Math.max(ss.maxIntervalMs,l.interval)}}
-function validateCoveredPlayer(p,whole,walk,s=normalizeCore(p.expInterest,walk)){const e=s.compoundEpoch;walk(p);if(whole){coverRankSource(p,e.last.source);XP.validateProfile(p);}else XP.read(p.progression);amount(p.progression.totalXp);check(units(p.progression.totalXp)>=units(e.originPlayer.totalXp)+integer(e.summary.growthUnits)&&p.progression.totalXp>=e.last.after.totalXp&&p.progression.level>=e.last.after.level,(whole?'whole PROFILE':'partial Player mirror')+' actual lifetime-growth coverage');return true}
+function validateCoveredPlayer(p,whole,walk,s=normalizeCoreCached(p.expInterest,walk)){const e=s.compoundEpoch;walk(p);if(whole){coverRankSource(p,e.last.source);XP.validateProfile(p);}else XP.read(p.progression);amount(p.progression.totalXp);check(units(p.progression.totalXp)>=units(e.originPlayer.totalXp)+integer(e.summary.growthUnits)&&p.progression.totalXp>=e.last.after.totalXp&&p.progression.level>=e.last.after.level,(whole?'whole PROFILE':'partial Player mirror')+' actual lifetime-growth coverage');return true}
 // Explicit PARTIAL Player-only mirror codec. Whole-PROFILE callers never use it;
 // the available whole PROFILE must separately validate joined native domains.
 function validateMirror(p){return validateCoveredPlayer(p,false,data)}
@@ -102,7 +121,7 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
   const r=(prior&&owned.banks[1].get(rawRun))||storedJSON.parseFrozenJSON(rawRun,true)?.value;if(!r||storedJSON.isKnownPureData(r)!==1)return null;
    const mirror=r._potionProfile,rawState=p.expInterest;
   if(rawState?.version!==5||mirror&&!sameOwnedData(mirror.expInterest,rawState))return null;
-  const state=normalizeCore(rawState,storedJSON!==null&&storedJSON.isKnownPureData(p)===1?walkKnown:data);
+  const state=normalizeCoreCached(rawState,storedJSON!==null&&storedJSON.isKnownPureData(p)===1?walkKnown:data);
   if(receipt){
     // The historical proof was replayed by the synchronous payment drain.
     // Re-check coverage on both independently parsed exact durable banks.
@@ -115,7 +134,7 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
    }
    checkOwnedCoverage(p,true,state);if(mirror)checkOwnedCoverage(mirror,false,state);
    }else{validateProfile(p);if(mirror)validateCoveredPlayer(mirror,false,walkKnown,state);}
-  return Object.freeze({rawProfile,rawRun,p,r,state,signature:JSON.stringify(state)});
+  return Object.freeze({rawProfile,rawRun,p,r,state,signature:stateSignature(state)});
  }
  function usePair(pair,execute){
   check(owned===null,'nested scoped native history');
@@ -164,7 +183,7 @@ function walkKnown(v){if(!storedJSON.isKnownPureData(v))data(v)}
   const state=token&&ownedState(fieldValue(p,'expInterest'),token);
   if(state){checkOwnedCoverage(p,whole,state);return owned.signature;}
   const walk=storedJSON?.isKnownPureData(p)?walkKnown:data;
-  const next=normalizeCore(p.expInterest,walk);validateCoveredPlayer(p,whole,walk,next);return JSON.stringify(next);
+  const next=normalizeCoreCached(p.expInterest,walk);validateCoveredPlayer(p,whole,walk,next);return stateSignature(next);
  }
  function signatureOwned(value,token){return ownedState(value,token)===undefined?undefined:owned.signature;}
  function ownedState(value,token){

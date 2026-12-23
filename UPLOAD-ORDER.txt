@@ -1,7 +1,7 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. native-feature-transaction.js
- 2. power-boundary.js
+ 1. compound-interest-proof-rci-714f36e0d5f9462fc966ed03f3646874ae8ed04e728e77671b756dc1a5479b3a.js
+ 2. native-feature-transaction.js
  3. table-app-r172.js
  4. manual-recovery.html
  5. originalgames/circuit-weaver.html
