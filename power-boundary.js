@@ -63,6 +63,15 @@
     let stage = 'idle', code = 'idle', reason = '', pauseAttempted = false, globalPauseConfirmed = false;
     function status() { return Object.freeze({busy,held,holdConfirmed,uncertain,stage,code,reason,pauseAttempted,globalPauseConfirmed}); }
     function fault(at, value, definite, cause) { return {stage:at,value,definite,cause}; }
+    function failureReason(failure) {
+      if (!failure) return undefined;
+      const cause = failure.cause;
+      if (cause !== undefined && cause !== null) {
+        if (typeof cause === 'string' && cause) return cause;
+        if (typeof cause.message === 'string' && cause.message) return cause.message;
+      }
+      return failure.value;
+    }
     function step(name, args = []) {
       stage = name;
       if (name === 'hold') { held = args[0]; holdConfirmed = false; }
@@ -107,7 +116,7 @@
         pauseAttempted = true;
         try { globalPauseConfirmed = resultKind(fn.pause.call(host, error)) === 'ok'; } catch (_) {}
       }
-      return {...blocked(),result:actionResult,actionConfirmed,failure:failure.value};
+      return {...blocked(),result:actionResult,actionConfirmed,failure:failureReason(failure)};
     }
     function run(action) {
       if (uncertain) return blocked();
@@ -119,7 +128,7 @@
         // Preflight is nonwriting, before any boundary. Even throw/Promise is a
         // refusal here, not an excuse to acquire a hold or invoke global pause.
         try { step('preflight'); }
-        catch (failure) { code = 'refused'; reason = 'Power change preflight was not confirmed.'; return {ok:false,code,definite:true,stage:'preflight',reason,failure:failure.value}; }
+        catch (failure) { code = 'refused'; reason = 'Power change preflight was not confirmed.'; return {ok:false,code,definite:true,stage:'preflight',reason,failure:failureReason(failure)}; }
         try {
           step('hold', [true]);
           step('interestPause', [true]);
@@ -143,7 +152,7 @@
             try { finish(xpAdmitted); }
             catch (cleanupFailure) { return latch(cleanupFailure, actionResult, actionConfirmed); }
             code = 'refused'; reason = 'Power policy validation refused before a policy write; confirmed checkpoints were retained.';
-            return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failure.value};
+            return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failureReason(failure)};
           }
           return latch(failure, actionResult, actionConfirmed);
         }
@@ -171,6 +180,15 @@
     let stage = 'idle', code = 'idle', reason = '', pauseAttempted = false, globalPauseConfirmed = false;
     function status() { return Object.freeze({busy,held,holdConfirmed,uncertain,stage,code,reason,pauseAttempted,globalPauseConfirmed}); }
     function fault(at, value, definite, cause) { return {stage:at,value,definite,cause}; }
+    function failureReason(failure) {
+      if (!failure) return undefined;
+      const cause = failure.cause;
+      if (cause !== undefined && cause !== null) {
+        if (typeof cause === 'string' && cause) return cause;
+        if (typeof cause.message === 'string' && cause.message) return cause.message;
+      }
+      return failure.value;
+    }
     function admitted(value) {
       const kind = resultKind(value);
       if (kind !== 'unknown') return {value,kind};
@@ -242,7 +260,7 @@
         pauseAttempted = true;
         try { globalPauseConfirmed = (await admitted(fn.pause.call(host, error))).kind === 'ok'; } catch (_) {}
       }
-      return {...blocked(),result:actionResult,actionConfirmed,failure:failure.value};
+      return {...blocked(),result:actionResult,actionConfirmed,failure:failureReason(failure)};
     }
     async function run(action) {
       if (uncertain) return blocked();
@@ -252,7 +270,7 @@
       busy = true; let actionResult, actionConfirmed = false; let xpAdmitted = false;
       try {
         try { await step('preflight'); }
-        catch (failure) { code = 'refused'; reason = 'Power change preflight was not confirmed.'; return {ok:false,code,definite:true,stage:'preflight',reason,failure:failure.value}; }
+        catch (failure) { code = 'refused'; reason = 'Power change preflight was not confirmed.'; return {ok:false,code,definite:true,stage:'preflight',reason,failure:failureReason(failure)}; }
         try {
           controlHold(true);
           await step('interestPause', [true]);
@@ -271,7 +289,7 @@
             try { await finish(xpAdmitted); }
             catch (cleanupFailure) { return await latch(cleanupFailure, actionResult, actionConfirmed); }
             code = 'refused'; reason = 'Power policy validation refused before a policy write; confirmed checkpoints were retained.';
-            return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failure.value};
+            return {ok:false,code,definite:true,stage:failure.stage,reason,result:actionResult,failure:failureReason(failure)};
           }
           return await latch(failure, actionResult, actionConfirmed);
         }

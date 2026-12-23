@@ -168,9 +168,19 @@
      return Array.from(h,x=>(x>>>0).toString(16).padStart(8,'0')).join('');
     }
     function afterDigest(kind,id,context,frame,after){return digest(JSON.stringify([6,kind,id,context,frame,...compactShape(kind).keys.map(k=>after[k])]));}
-    // A selected-slot context can contain a large inactive-slot archive. Rank
-    // keeps the exact context in J, and its digest in small K even in that case.
-    function markerContext(kind,context){return kind==='rank'?digest(context):context;}
+    // A selected-slot context can contain a large inactive-slot archive. J
+    // keeps the exact context for recovery; K keeps only its digest for every
+    // kind, so the marker stays bounded even when the archive is very large.
+    function markerContext(kind,context){return digest(context);}
+    function markerBindsContext(kind,stored,context){
+     check(typeof context==='string'&&context.length>0,'a current selected-slot context is required.');
+     if(kind==='rank')return stored===digest(context);
+     return stored===context||(HEX256.test(stored)&&stored===digest(context));
+    }
+    function markerHostContext(m,readRankContext){
+     const host=typeof readRankContext==='function'?readRankContext():null;
+     return typeof host==='string'&&host.length>0&&markerBindsContext(m.kind,m.context,host)?host:null;
+    }
     function parseMarker(raw){
      check(raw.length<=MARKER_MAX_UNITS,'commit marker exceeds its size limit.');
      const m=fields(JSON.parse(raw),['version','kind','id','context','frame','after']);
@@ -383,9 +393,10 @@
   }
     function recoverOrphan(marker,attempt){
      const m=parseMarker(marker),keys=compactShape(m.kind).keys;
-     const context=m.kind==='rank'?options.readRankContext?.():m.context;
+     const context=markerHostContext(m,options.readRankContext);
+     check(context!==null,'orphan marker does not bind this exact selected-slot context.');
      guard(context);journalMatches(null,marker);
-     check(markerContext(m.kind,context)===m.context,'orphan marker does not bind this exact selected-slot context.');
+     check(markerBindsContext(m.kind,m.context,context),'orphan marker does not bind this exact selected-slot context.');
      const image=compactBanks(Object.fromEntries(keys.map(k=>[k,readable(k)])),keys);
      check(afterDigest(m.kind,m.id,context,m.frame,image)===m.after,'orphan marker does not bind the exact current banks; no banks were changed.');
      for(const key of keys){if(key===RANK_KEY){check(typeof options.validateRankBank==='function','a matching Rank Unlock Coin reader is required.');options.validateRankBank(image[key]);}else validateBank(key,image[key]);}if(typeof options.validateImage==='function')options.validateImage(image);if(m.kind==='coreSource'){check(typeof options.validateCoreSourceImage==='function','this reader cannot validate a coreSource journal. Keep it for a matching main-game recovery.');options.validateCoreSourceImage(image);}
@@ -424,7 +435,7 @@
    }
    function recoverPlan(raw,wire,marker,plan){
     const m=marker===null?null:parseMarker(marker),keys=compactShape(wire.kind).keys;
-    if(m!==null)check(m.id===wire.id&&m.kind===wire.kind&&m.context===markerContext(m.kind,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,plan.after)===m.after,'commit marker does not bind this exact recovery frame.');
+    if(m!==null)check(m.id===wire.id&&m.kind===wire.kind&&markerBindsContext(m.kind,m.context,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,plan.after)===m.after,'commit marker does not bind this exact recovery frame.');
     guard(plan.context);
     for(const key of keys){validateBank(key,plan.after[key]);if(plan.canRollback)validateBank(key,plan.before[key]);}
     const direction=recoveryDirection(plan,keys),target=direction==='forward'?plan.after:plan.before;
@@ -470,7 +481,10 @@
     let wire=null,parsedMarker=null;try{if(raw!==null)wire=JSON.parse(raw);}catch(_){wire=null;}try{if(marker!==null)parsedMarker=parseMarker(marker);}catch(_){try{parsedMarker=marker===null?null:JSON.parse(marker);}catch(_){parsedMarker=null;}}
     const looksCore=(raw!==null&&(wire?.kind==='coreSource'||/"kind"\s*:\s*"coreSource"/.test(raw)||/"coreSource"\s*:/.test(raw)))||parsedMarker?.kind==='coreSource'||(marker!==null&&/"kind"\s*:\s*"coreSource"/.test(marker));
     if(!looksCore)return null;
-    let context=null;try{const c=typeof wire?.context==='string'?wire.context:typeof parsedMarker?.context==='string'?parsedMarker.context:null;context=c;}catch(_){}
+    let context=null;try{
+      if(typeof wire?.context==='string')context=wire.context;
+      else if(parsedMarker!==null)context=markerHostContext(parsedMarker,options.readRankContext)??parsedMarker.context;
+    }catch(_){}
     try{assertOwner();if(context!==null)assertContext(context);}catch(_){return null;}
     const image={};try{for(const key of AUX_IMAGE_KEYS)image[key]=readable(key);for(const key of AUX_IMAGE_KEYS)validateBank(key,image[key]);if(typeof options.validateImage==='function')options.validateImage(image);if(typeof options.validateCoreSourceImage==='function')options.validateCoreSourceImage(image);else return null;}catch(_){return null;}
     storage.removeItem(JOURNAL_KEY);if(marker!==null)storage.removeItem(MARKER_KEY);
@@ -486,7 +500,7 @@
       if(slim){check(wire.kind==='pair'||wire.kind==='source'||wire.kind==='coreSource','unsupported slim recovery frame.');return recoverPlan(raw,wire,marker,decodeSlim(raw,wire,marker===null?'prepared':'committed',readable));}
       const parsed=wire?.version===5||v6?decodeCompact(raw,wire,marker===null?'prepared':'committed'):wire;
        if((wire?.version===5||v6)&&(wire.kind==='pair'||wire.kind==='source'))return recoverPlan(raw,wire,marker,planFromCompact(parsed,wire.kind));
-       if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&m.context===markerContext(m.kind,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
+       if(marker!==null){const m=parseMarker(marker);check(m.id===wire.id&&m.kind===wire.kind&&markerBindsContext(m.kind,m.context,wire.context)&&digest(raw)===m.frame&&afterDigest(m.kind,m.id,wire.context,m.frame,parsed.after)===m.after,'commit marker does not bind this exact recovery frame.');}
        if(parsed?.version===7){check(v6&&wire.kind==='rank','Rank Unlock Coin recovery requires its compact v6 frame.');return recoverRank(raw,parsed,()=>{attempted=true;},marker);}
       if(parsed?.version===2)return recoverAux(raw,parsed,()=>{attempted=true;},marker);
     if(parsed?.version===3)return recoverBuild(raw,parsed,()=>{attempted=true;});
