@@ -1089,8 +1089,12 @@
   // round growth, money and full-deck size. No existing Joker is renamed or
   // retuned; every new id starts at the same rarity base price as its peers.
   var BUG_JOKER_IDS=['stag_beetle','dragonfly','caterpillar','firefly','queen_ant','hive_weaver','hercules_beetle','locust','chitin_grub','chitin_weevil','chitin_beetle','chitin_mantis','chitin_colossus','chitin_aphid','chitin_stink','chitin_hornet','swarmlord','swarm_ant','swarm_wasp','swarm_hornet','swarm_cicada','locust_king','colony_ant','colony_termite','colony_moth','hive_mind','grub','maggot','nymph','pupa','imago','wiggler_angry','coin_grub','coin_weevil','coin_scarab','midas_beetle','six_pip','eight_pip','nine_pip','ten_pip','ace_pip','four_bug','straight_flush_bug','five_bug','flush_house_bug','six_bug','chitin_weaver','chitin_moth','chitin_ant','chitin_wasp','chitin_queen','brood_comb','six_borer','hexa_moth','six_swarm','hive_nursery','amber_weevil','honey_pot','silk_spinner','mantis_shrimp','dung_beetle','earwig','ember_cricket','copper_moth','granite_hopper','glass_mantis','velvet_ant','saffron_spider','cinder_beetle','mire_snail','amber_aphid','iron_termite','tide_tick','frost_hornet'];
+  // v19-90 Brood Pack: a closed eight-Joker pool. The original pool remains
+  // deliberately unchanged so old packs cannot leak these exclusive Jokers.
+  var BUG2_JOKER_IDS=['brood_queen','silk_six','golden_termites','honeycomb_weaver','midnight_beetle','amber_termites','six_legion','royal_termite'];
+  var ALL_BUG_JOKER_IDS=BUG_JOKER_IDS.concat(BUG2_JOKER_IDS);
   // One predicate for the whole set: the packs are the only legal source.
-  function isBugJoker(id){return BUG_JOKER_IDS.indexOf(id)>=0;}
+  function isBugJoker(id){return ALL_BUG_JOKER_IDS.indexOf(id)>=0;}
   J('stag_beetle','Stag Beetle','uncommon',6,'Each Steel card held in hand gives +30 Chips and +2 Mult. Red Seals and Mime retrigger it.');
   J('dragonfly','Dragonfly','uncommon',6,'Starts at +0 Mult. Each Flush played permanently adds +2 Mult. Copies score the current Mult without extra growth.');
   J('caterpillar','Caterpillar','common',5,'Starts at +1 Mult and gains +1 each round. After 3 rounds it spreads its wings: ×2 Mult instead of the bonus.');
@@ -1184,6 +1188,17 @@
   J('iron_termite','Iron Termite','rare',8,'X1 Mult, plus X0.15 for each Chitin card scored this hand.');
   J('tide_tick','Tide Tick','uncommon',6,'X1.25 Mult if exactly 5 cards are played.');
   J('frost_hornet','Frost Hornet','uncommon',6,'Each scoring 10 gives +20 Chips and +1 Mult.');
+  // v19-90·Brood Pack: eight new physical effects, with no new run fields or
+  // retrigger counting. Silk Six reads the physical rank at the scoring trigger;
+  // Golden Termites reads the full deck only at cashout.
+  J('brood_queen','Brood Queen','rare',9,'+2 Mult for each Bug Joker you own.');
+  J('silk_six','Silk Six','common',4,'+20 Chips and +2 Mult when a 6 scores.');
+  J('golden_termites','Golden Termites','uncommon',7,'Earn $1 for each non-Stone 6 card in your full deck, up to $8.');
+  J('honeycomb_weaver','Honeycomb Weaver','uncommon',6,'+12 Chips and +2 Mult for each Chitin card scored this hand.');
+  J('midnight_beetle','Midnight Beetle','rare',8,'×1.5 Mult if the played hand contains a Flush.');
+  J('amber_termites','Amber Termites','rare',9,'+10 Chips for each Chitin card in your full deck and +1 Mult for each Bug Joker you own.');
+  J('six_legion','Six Legion','uncommon',7,'+1 hand each round.');
+  J('royal_termite','Royal Termites','uncommon',7,'+20 Chips and +1 Mult for each remaining hand.');
   // Not a bug Joker: it is the Mario Kart World rubber band. It pays inside the
   // hand loop through jokerScaling, so a copy (Blueprint, Brainstorm) pays too.
   J('mkw_rubber_band','MKW Rubber Band','rare',8,'You race 7 rivals: +1 Mult, plus +1 for each rival still ahead. Rivals gain every hand, so a weak hand drops you back.');
@@ -1202,17 +1217,17 @@
   function isTutorialRun(s){return tutorialContexts.has(s)||typeof s.seed==='string'&&s.seed.startsWith('BO-TUTORIAL-');}
   // Themed variants share one table-driven handler, so a family cannot drift
   // apart from its text. Headline eight keep bespoke cases.
-  var BUG_CHIPS={chitin_grub:8,chitin_weevil:12,chitin_beetle:16,chitin_mantis:20,chitin_colossus:28};
+  var BUG_CHIPS={chitin_grub:8,chitin_weevil:12,chitin_beetle:16,chitin_mantis:20,chitin_colossus:28,amber_termites:10};
   var BUG_MULT={chitin_aphid:1,chitin_stink:2,chitin_hornet:3,swarmlord:4};
   var BUG_SWARM_CHIPS={swarm_ant:25,swarm_wasp:35,swarm_hornet:45,swarm_cicada:60,locust_king:80};
-  var BUG_SWARM_MULT={colony_ant:1,colony_termite:2,colony_moth:3,hive_mind:4};
+  var BUG_SWARM_MULT={colony_ant:1,colony_termite:2,colony_moth:3,hive_mind:4,brood_queen:2,amber_termites:1};
   var BUG_GROWTH={grub:4,maggot:6,nymph:9,pupa:13,imago:20};
   var BUG_WIGGLER={wiggler_angry:2};
   var BUG_COIN={coin_grub:[1,3],coin_weevil:[1,4],coin_scarab:[2,6],midas_beetle:[2,10]};
-  var BUG_PIP={six_pip:[6,30],eight_pip:[8,40],nine_pip:[9,50],ten_pip:[10,60],ace_pip:[14,70]};
+  var BUG_PIP={six_pip:[6,30],eight_pip:[8,40],nine_pip:[9,50],ten_pip:[10,60],ace_pip:[14,70],silk_six:[6,20]};
   var BUG_HAND={four_bug:['four',60],straight_flush_bug:['straight_flush',80],five_bug:['five',100],flush_house_bug:['flush_house',120],six_bug:['six',150]};
-  var BUG_SCORED_MULT={chitin_weaver:2,chitin_moth:3};
-  var BUG_SCORED_CHIPS={chitin_ant:15,chitin_wasp:25};
+  var BUG_SCORED_MULT={chitin_weaver:2,chitin_moth:3,honeycomb_weaver:2};
+  var BUG_SCORED_CHIPS={chitin_ant:15,chitin_wasp:25,honeycomb_weaver:12};
   function isPracticeJoker(id){return id!==KART_JOKER&&!SAGA_IDS.has(id)&&STAGE_B_IDS.indexOf(id)<0&&STAGE_C_IDS.indexOf(id)<0&&STAGE_D_IDS.indexOf(id)<0&&!isBugJoker(id);}
   var STAGE_A_NO_ETERNAL=['koopa_troopa_joker','cookie_clicker','fairy_joker'];
   NO_ETERNAL=NO_ETERNAL.concat(STAGE_A_NO_ETERNAL,STAGE_A2_NO_ETERNAL);
@@ -1247,6 +1262,10 @@
   var COPY_COIN_INDEPENDENT=['big_spender','krillistic','double_green_joker','triplet_rhythm','royal_joker','dragon','venipede_joker','mantis'];
   COPY_INCOMPATIBLE.push('firefly');
   COPY_INDEPENDENT=COPY_INDEPENDENT.concat(['glass_mantis','amber_aphid','iron_termite','tide_tick','velvet_rope','prism_slipper','twin_compass','house_bell','compound_interest']);
+  // Match the physical effects: scoring Jokers copy, while the passive hand
+  // grant and the cashout payout follow the existing non-copyable conventions.
+  COPY_INDEPENDENT=COPY_INDEPENDENT.concat(BUG2_JOKER_IDS.filter(function(id){return id!=='golden_termites'&&id!=='six_legion';}));
+  COPY_INCOMPATIBLE.push('golden_termites','six_legion');
   COPY_INCOMPATIBLE.push('mire_snail','red_ribbon');
   COPY_INCOMPATIBLE=COPY_INCOMPATIBLE.concat(BUG_JOKER_IDS.filter(function(id){return BUG_COIN[id];}));
   if(Kart)COPY_INCOMPATIBLE.push(KART_JOKER);
@@ -1264,7 +1283,7 @@
   };
   COPY_EVENTS.scored.push('dolphin','ember_cricket','copper_moth','granite_hopper','velvet_ant','saffron_spider','cinder_beetle','frost_hornet','copper_kettle','dusk_mask','chalk_line','mirror_shard','silk_needle','jack_dice');
   COPY_EVENTS.held.push('brass_tack');
-  COPY_EVENTS.scored=COPY_EVENTS.scored.concat(BUG_JOKER_IDS.filter(function(id){return BUG_PIP[id]||BUG_SCORED_MULT[id]||BUG_SCORED_CHIPS[id]||id==='chitin_queen';}));
+  COPY_EVENTS.scored=COPY_EVENTS.scored.concat(ALL_BUG_JOKER_IDS.filter(function(id){return BUG_PIP[id]||BUG_SCORED_MULT[id]||BUG_SCORED_CHIPS[id]||id==='chitin_queen';}));
   var COPY_COMPATIBILITY={};
   COPY_INCOMPATIBLE.forEach(function(id){COPY_COMPATIBILITY[id]={kind:'incompatible',events:[]};});
   COPY_INDEPENDENT.concat(COPY_COIN_INDEPENDENT).forEach(function(id){COPY_COMPATIBILITY[id]={kind:'independent',events:[]};});
@@ -1453,9 +1472,10 @@
     ['standard','Standard Pack','card',3,1,4],['jumbo_standard','Jumbo Standard Pack','card',5,1,6],['mega_standard','Mega Standard Pack','card',5,2,8],
     ['buffoon','Buffoon Pack','joker',2,1,4],['jumbo_buffoon','Jumbo Buffoon Pack','joker',4,1,6],['mega_buffoon','Mega Buffoon Pack','joker',4,2,8],['spectral','Spectral Pack','spectral',2,1,4],
     ['jumbo_spectral','Jumbo Spectral Pack','spectral',4,1,6],['mega_spectral','Mega Spectral Pack','spectral',4,2,8],
-    ['bug','Bug Pack','bug',2,1,4],['jumbo_bug','Jumbo Bug Pack','bug',4,1,6],['mega_bug','Mega Bug Pack','bug',4,2,8],
+    ['bug','Bug Pack','bug',2,1,4],['jumbo_bug','Jumbo Bug Pack','bug',4,1,6],['mega_bug','Mega Bug Pack','bug',4,2,8],['jumbo_bug2','Jumbo Brood Pack','bug',4,1,6],
     ['rune','Rune Pack','rune',2,1,4],['jumbo_rune','Jumbo Rune Pack','rune',4,1,6],['mega_rune','Mega Rune Pack','rune',4,2,8]
   ].map(function (p) {var size=p[0].indexOf('jumbo_')===0?1:p[0].indexOf('mega_')===0?2:0,weights=p[2]==='spectral'?[0.6,0.3,0.07]:p[2]==='joker'||p[2]==='bug'?[1.2,0.6,0.15]:[4,2,0.5];return {id:p[0],name:p[1],type:p[2],count:p[3],choose:p[4],price:p[5],weight:weights[size],description:(p[2]==='bug'?(size===2?'Choose '+p[4]+' of '+p[3]+': bug Jokers and Chitin playing cards.':'Choose '+p[4]+' of '+p[3]+' bug Jokers.'):'Choose '+p[4]+' of '+p[3]+' '+(p[2]==='card'?'playing cards':p[2]==='joker'?'Jokers':p[2]+' cards')+'. Consumables enter inventory; use them separately.')+' Capacity is checked before choosing.'};});
+  PACKS.filter(function(p){return p.id==='jumbo_bug2';})[0].description='Choose 1 of 4 Brood Pack bug Jokers. Capacity is checked before choosing.';
   var packById={}; PACKS.forEach(function (p) {packById[p.id]=p;});
   // v19: one free mixed booster after every won Blind. Same frozen pack
   // machinery, same journal, no new storage key.
@@ -2156,7 +2176,7 @@
     const surge=s.phase==='play'&&s.momentum?.nextHand===true&&momentumRun(s)?1:0;
     return {handSize:s.deckId==='yanma'?6:s.deckId==='krill'?hand:Math.max(1,hand)+surge,selectionLimit:selectionLimit(s),jokerSlots:nonnegativeSlots(s)+n+(sk.jokerSlots||0),
       consumableSlots:s.deckId==='yanma'?3:Math.max(0,(stats?stats.consumableSlots:2)-(s.deckId==='nebula'&&!enhanced?1:0)+(s.deckId==='twilight'?(enhanced?2:1):0)+(owned(s,'crystal_ball')?1:0)+s.consumables.filter(function(c){return c.edition==='negative';}).length-2*count(s,'cons_mult_joker')+(tier>=6?1:0)+(tier>=9?1:0)+(tier>=10?1:0))+(sk.consumableSlots||0),
-      handsPerRound:s.deckId==='yanma'?3:s.deckId==='negative'?1:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')+count(s,'six_swarm')+count(s,'hive_nursery'))+(sk.handsPerRound||0)+(s.companionPet==='beetle'?1:0),
+      handsPerRound:s.deckId==='yanma'?3:s.deckId==='negative'?1:Math.max(1,(stats?stats.hands:4)-(runStake(s).handPenalty||0)+(s.deckId==='blue'?(enhanced?2:1):0)-(s.deckId==='black'&&!enhanced?1:0)+(s.handsBonus||0)+(owned(s,'grabber')?1:0)+count(s,'hive_weaver')+(owned(s,'nacho_tong')?1:0)-count(s,'troubadour')+count(s,'six_swarm')+count(s,'hive_nursery')+count(s,'six_legion'))+(sk.handsPerRound||0)+(s.companionPet==='beetle'?1:0),
       discardsPerRound:s.deckId==='yanma'?6:s.deckId==='negative'?0:sealedDiscards(s)?0:Math.max(0,(stats?stats.discards:3)-runStake(s).discardPenalty+(s.deckId==='red'?(enhanced?2:1):0)+(s.discardsBonus||0)+(owned(s,'wasteful')?1:0)+(owned(s,'recyclomancy')?1:0)+count(s,'drunkard')+3*count(s,'merry_andy')+(tier>=9?1:0)+(tier>=12?1:0))+(sk.discardsPerRound||0)+(s.companionPet==='mothling'?1:0),
       sellValues:s.jokers.map(function(j){return rankSellValue(s,j);}),consumableSellValues:s.consumables.map(sellValue),endless:!!s.endless};
   }
@@ -3573,6 +3593,7 @@
           case 'saffron_spider':if(suit(c,'H',s)){C(10,label);M(2,label);}break;
           case 'cinder_beetle':if(ranked&&c.rank===9){C(20,label);M(2,label);}break;
           case 'frost_hornet':if(ranked&&c.rank===10){C(20,label);M(1,label);}break;
+          case 'silk_six':if(ranked&&c.rank===6)M(2,label);break;
           case 'copper_kettle':if(ranked&&c.rank===5){C(15,label);M(2,label);}break;
           case 'dusk_mask':if(face(s,c)&&favorableChance(s,4))M(20,label);break;
           case 'chalk_line':if(!c.enhancement)C(10,label);break;
@@ -3699,6 +3720,8 @@
         case 'dung_beetle':C(Math.min(120,Math.max(0,s.cards.length-52)*40),label);break;
         case 'glass_mantis':if(r.contains.two_pair)X(1.4,label);break;
         case 'amber_aphid':C(15*s.hands,label);break;
+        case 'midnight_beetle':if(r.contains.flush)X(1.5,label);break;
+        case 'royal_termite':C(20*s.hands,label);M(s.hands,label);break;
         case 'iron_termite':var ironChitin=scored.filter(function(c){return c.enhancement==='chitin'&&!c.debuffed;}).length;if(ironChitin)X(1+0.15*ironChitin,label);break;
         case 'tide_tick':if(cards.length===5)X(1.25,label);break;
         case 'velvet_rope':if(cards.length===4)X(1.5,label);break;
@@ -4096,6 +4119,7 @@
       if(BUG_GROWTH[j.id]||BUG_WIGGLER[j.id])j.counter=(j.counter||0)+1;
       if(SIX_CONVERT[j.id]&&activeAtCashout(j)){var sixLeft=Math.max(0,SIX_CONVERT[j.id][1]-(j.counter||0)),sixMade=sixLeft>0?sixConvert(s,Math.min(sixLeft,SIX_CONVERT[j.id][0])):0;if(sixMade){j.counter=(j.counter||0)+sixMade;note(s,label+' turned '+sixMade+(sixMade===1?' card':' cards')+' into sixes.');}}
       if(BUG_COIN[j.id]&&activeAtCashout(j)){var bugCoinChitin=bugChitinCount(s);if(bugCoinChitin)pay(label,Math.min(BUG_COIN[j.id][1],BUG_COIN[j.id][0]*bugCoinChitin));}
+      if(j.id==='golden_termites'&&activeAtCashout(j)){var goldenSixes=s.cards.filter(function(c){return c.rank===6&&c.enhancement!=='stone';}).length;if(goldenSixes)pay(label,Math.min(8,goldenSixes));}
       switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,jokerScaling(s,j).money);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'mire_snail':if(activeAtCashout(j))pay(label,Math.min(3,s.discards));break;case 'red_ribbon':if(activeAtCashout(j))pay(label,Math.min(3,s.hands));break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
     payJoker=null;s.jokers.forEach(function(j){if(j.perishable){j.perishTally=Math.max(0,(j.perishTally===undefined?5:j.perishTally)-1);if(j.perishTally===0)j.permanentDisabled=true;}});
     s.jokers=s.jokers.filter(function(j){return j.eternal||!j.remove&&!((j.id==='popcorn'||j.id==='turtle_bean')&&j.counter<=0);});
@@ -4386,7 +4410,7 @@
   function jokerItem(s,rarity,forcedEdition,forcedId,paidShelf,exclude) {if(forcedId!==undefined)check(tutorialContexts.get(s)==='shop2'&&forcedId==='droll_joker','Only the native second tutorial shop may request Droll.');var def=forcedId===undefined?randomJoker(s,rarity,exclude||null,paidShelf,true):jokerById[forcedId],ed=forcedEdition===undefined?edition(s):forcedEdition;var item=rollShopStickers(s,{type:'joker',id:def.id,name:def.name,description:def.description,rarity:def.rarity,edition:ed,price:jokerCost(s,def.price+jokerEditionCost(ed))});if(s.deckId==='negative')item.edition='negative';return item;}
   // Bug Pack family: the pool is the closed bug roster, never the whole
   // Joker catalog. Mega offers Chitin playing cards in its odd slots.
-  function bugJokerItem(s,exclude) {var pb=pairBanActive(s),all=BUG_JOKER_IDS.map(function(id){return jokerById[id];}).filter(function(j){return !(pb&&pairBanJoker(j.id));}),unowned=all.filter(function(j){return pb?!s.jokers.some(function(x){return x.id===j.id;}):has(s,'showman')||!s.jokers.some(function(x){return x.id===j.id;});}),base=unowned.length?unowned:all,pool=base.filter(function(j){return !(exclude&&exclude.indexOf(j.id)>=0);});if(!pool.length&&pb)pool=all.filter(function(j){return !s.jokers.some(function(x){return x.id===j.id;})&&!(exclude&&exclude.indexOf(j.id)>=0);});if(!pool.length)pool=base;var def=pick(s,pool),ed=edition(s);var item=rollShopStickers(s,{type:'joker',id:def.id,name:def.name,description:def.description,rarity:def.rarity,edition:ed,price:jokerCost(s,def.price+jokerEditionCost(ed))});if(s.deckId==='negative')item.edition='negative';return item;}
+  function bugJokerItem(s,exclude,poolIds) {var pb=pairBanActive(s),all=(poolIds||BUG_JOKER_IDS).map(function(id){return jokerById[id];}).filter(function(j){return !(pb&&pairBanJoker(j.id));}),unowned=all.filter(function(j){return pb?!s.jokers.some(function(x){return x.id===j.id;}):has(s,'showman')||!s.jokers.some(function(x){return x.id===j.id;});}),base=unowned.length?unowned:all,pool=base.filter(function(j){return !(exclude&&exclude.indexOf(j.id)>=0);});if(!pool.length&&pb)pool=all.filter(function(j){return !s.jokers.some(function(x){return x.id===j.id;})&&!(exclude&&exclude.indexOf(j.id)>=0);});if(!pool.length)pool=base;var def=pick(s,pool),ed=edition(s);var item=rollShopStickers(s,{type:'joker',id:def.id,name:def.name,description:def.description,rarity:def.rarity,edition:ed,price:jokerCost(s,def.price+jokerEditionCost(ed))});if(s.deckId==='negative')item.edition='negative';return item;}
   function bugChitinCount(s) {return s.cards.filter(function(c){return c.enhancement==='chitin';}).length;}
   function bugJokerCount(s) {return s.jokers.filter(function(j){return isBugJoker(j.id)&&isJokerActive(j);}).length;}
   function chitinItem(s) {var item=cardItem(s,true);item.card.enhancement='chitin';item.description=describeCard(item.card);return item;}
@@ -4662,7 +4686,7 @@
     // are untouched; paid packs and free Tag packs share this generation path.
     for(var i=0;i<(s.deckId==='yanma'?3:def.count+extra);i++){var choice;if(def.type==='joker'){choice=jokerItem(s,undefined,undefined,undefined,undefined,pb?used:undefined);if(pb||!has(s,'showman')){var tries=0;while(used.indexOf(choice.id)>=0&&tries++<30)choice=jokerItem(s,undefined,undefined,undefined,undefined,pb?used:undefined);}}
       else if(def.type==='mixed'){var mixType=i===0?'joker':i===1?'planet':'tarot';if(mixType==='joker'){choice=jokerItem(s,undefined,undefined,undefined,undefined,pb?used:undefined);if(pb||!has(s,'showman')){var mixTries=0;while(used.indexOf(choice.id)>=0&&mixTries++<30)choice=jokerItem(s,undefined,undefined,undefined,undefined,pb?used:undefined);}}else choice=clone(packConsumable(s,mixType,used));}
-      else if(def.type==='bug'){if(def.id==='mega_bug'&&i%2===1)choice=chitinItem(s);else choice=bugJokerItem(s,(pb||!has(s,'showman'))?used:null);}
+      else if(def.type==='bug'){if(def.id==='jumbo_bug2')choice=bugJokerItem(s,(pb||!has(s,'showman'))?used:null,BUG2_JOKER_IDS);else if(def.id==='mega_bug'&&i%2===1)choice=chitinItem(s);else choice=bugJokerItem(s,(pb||!has(s,'showman'))?used:null);}
       else if(def.type==='card'){choice=cardItem(s,true);choice.card.enhancement=random(s)<0.4?pick(s,ROLL_ENHANCEMENTS):null;choice.card.seal=random(s)<0.2?pick(s,Object.keys(SEALS)):null;if(s.deckId==='negative')choice.card.edition='negative';choice.description=describeCard(choice.card);}
       else {var type=def.type;if(type==='tarot'&&owned(s,'omen_globe')&&random(s)<0.2)type='spectral';if(i===0&&def.type==='planet'&&owned(s,'telescope'))choice=clone(planets.find(function(p){return p.hand===topHand(s);}));else choice=clone(packConsumable(s,type,used));}
       if(s.deckId==='negative'&&choice&&choice.type!=='joker'&&choice.type!=='card')choice.edition='negative';

@@ -298,6 +298,15 @@
   add('iron_termite','Original iron termite standing on a steel anvil','bug-species','#9daeb4','iron_termite');
   add('tide_tick','Original tide tick above a curling blue wave','bug-species','#7faec2','tide_tick');
   add('frost_hornet','Original frost hornet ringed by ice crystals','bug-species','#9bbbd0','frost_hornet');
+  // v19-90 Brood Pack: eight separate, hand-authored bug portraits.
+  add('brood_queen','Original crowned brood queen with a guarded swarm','bug-species','#c28f9f','brood_queen');
+  add('silk_six','Original silk-wrapped beetle marked with a spade six','bug-species','#9fb9c9','silk_six');
+  add('golden_termites','Original golden termites guarding a pair of coins','bug-species','#d2ad62','golden_termites');
+  add('honeycomb_weaver','Original honeycomb weaver beneath a golden hive','bug-species','#c5b46e','honeycomb_weaver');
+  add('midnight_beetle','Original midnight beetle beneath a crescent moon','bug-species','#8e9fbd','midnight_beetle');
+  add('amber_termites','Original amber termite beside a glowing drop','bug-species','#d2a05d','amber_termites');
+  add('six_legion','Original legion of six ants in two rows','bug-species','#9fb18d','six_legion');
+  add('royal_termite','Original crowned royal termite on a royal dais','bug-species','#b5a0c2','royal_termite');
   add('copper_kettle','Copper kettle with a curved spout and rising steam','copper-kettle','#c9916a');
   add('velvet_rope','Coiled velvet rope with two gold tassels','velvet-rope','#b06d82');
   add('prism_slipper','Glass slipper splitting a beam into rainbow shards','prism-slipper','#9fb9d4');
@@ -756,6 +765,16 @@
     mantis_shrimp:function(a){return bugMantis(a)+bCoin(100,98,10);},
     dung_beetle:function(a){return bugBeetle(a,{rx:30,ry:28,cy:76,mark:'spots'})+ellipse(64,108,27,6,'#3b2d20',ink,1.8);},
     earwig:function(a){return bugTermite(a,{})+bSwarm(2,40,38,a);},
+    // v19-90·Brood Pack portraits. Each recipe has a different silhouette or
+    // prop arrangement, not merely a new tint on another Joker's drawing.
+    brood_queen:function(a){return bCrown(64,36,a)+bugAnt(a,{cy:82,plate:true})+bSwarm(3,64,38,a);},
+    silk_six:function(a){return bugBeetle(a,{rx:25,ry:29,cy:78,mark:'sheen'})+pip('spade',64,78,.58,a)+path('M20 30Q64 12 108 30M20 40Q64 24 108 40','none','#dfe8e0',1.5);},
+    golden_termites:function(a){return bugTermite(a,{cy:76})+bCoin(28,98,11)+bCoin(100,98,11)+path('M42 108q22 8 44 0','none','#e9b75d',2);},
+    honeycomb_weaver:function(a){return bHive(64,48)+bugSpider(a,{cy:84})+bWeb(64,82);},
+    midnight_beetle:function(a){return bugBeetle(a,{rx:30,ry:24,cy:80,mark:'spots',plate:true})+path('M94 24a15 15 0 1 0 10 24a12 12 0 1 1-10-24Z','url(#moon)',ink,1.7)+circle(30,34,2,'url(#gold)');},
+    amber_termites:function(a){return bugTermite(a,{cy:78})+path('M94 30q12 2 10 14q-2 12-14 10q-10-2-8-14q2-12 12-10Z','url(#gold)',ink,1.8)+circle(94,44,3,'#fff1af');},
+    six_legion:function(a){var s='',i;for(i=0;i<6;i++)s+=ant(24+(i%3)*40,58+Math.floor(i/3)*38,.72,'url(#black)');return s+path('M20 110H108','none',a,2)+studs([[20,110,1.4],[108,110,1.4]],pale);},
+    royal_termite:function(a){return bCrown(64,38,a)+bugTermite(a,{cy:82,plate:true})+path('M24 108H104M34 114H94','none','#c5a2b4',2)+studs([[28,108,1.5],[100,108,1.5]],pale);},
   });
 
   function bugSpecies(id,a){var r=BUG_RECIPES[id];return r?r(a||'#9cb98c'):bugBeetle(a||'#9cb98c',{});}
