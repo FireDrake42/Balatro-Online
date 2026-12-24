@@ -340,6 +340,76 @@
       description: 'Win a run with the Runic Deck',
       metadataOnly: true,
       predicate: { category: 'runic_deck_win', scope: 'profile', metric: 'runicDeckWins', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; win any stake with the Runic Deck.' }
+    },
+    {
+      id: 'bug_hunter',
+      name: 'Bug Hunter',
+      description: 'Find 5 bugs in the Bugdex',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_finds', operator: 'gte', threshold: 5, notes: 'Local funpack achievement; five distinct bugs found in the Bugdex.' }
+    },
+    {
+      id: 'entomologist',
+      name: 'Entomologist',
+      description: 'Complete the Bugdex: find all 24 bugs',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_finds', operator: 'gte', threshold: 24, notes: 'Local funpack achievement; the whole Bugdex is complete.' }
+    },
+    {
+      id: 'red_hot',
+      name: 'Red Hot',
+      description: 'Reach Heat 10 in a run',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_heat', operator: 'gte', threshold: 10, notes: 'Local funpack achievement; highest Heat level reached in any run.' }
+    },
+    {
+      id: 'golden_dive',
+      name: 'Golden Krill',
+      description: 'Finish a Golden Dive',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_golden', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; complete a Golden Dive in Krill Dive.' }
+    },
+    {
+      id: 'krill_friend',
+      name: 'Krill Friend',
+      description: 'Pet the Krillion 10 times',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_pets', operator: 'gte', threshold: 10, notes: 'Local funpack achievement; ten pets given to the Krillion.' }
+    },
+    {
+      id: 'lucky_buyer',
+      name: 'Bargain Hunter',
+      description: 'Buy an item nibbled by a Lucky Bug',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_lucky', operator: 'gte', threshold: 1, notes: 'Local funpack achievement; one discounted Lucky Bug purchase.' }
+    },
+    {
+      id: 'lucky_five',
+      name: 'Lucky Streak',
+      description: 'Buy 5 items nibbled by Lucky Bugs',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_lucky', operator: 'gte', threshold: 5, notes: 'Local funpack achievement; five discounted Lucky Bug purchases.' }
+    },
+    {
+      id: 'bug_buddy',
+      name: 'Bug Buddy',
+      description: 'Pet the bug of the day 3 days in a row',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_streak', operator: 'gte', threshold: 3, notes: 'Local funpack achievement; three consecutive days petting the bug of the day.' }
+    },
+    {
+      id: 'bug_pet_ten',
+      name: 'Daily Cuddles',
+      description: 'Pet the bug of the day 10 times',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_petdays', operator: 'gte', threshold: 10, notes: 'Local funpack achievement; ten days petting the bug of the day.' }
+    },
+    {
+      id: 'bug_style',
+      name: 'Bug Style',
+      description: 'Unlock the Bug Krill skin (Bugdex 12/24)',
+      metadataOnly: true,
+      predicate: { category: 'funpack_bugdex', scope: 'profile', metric: 'bugdex_finds', operator: 'gte', threshold: 12, notes: 'Local funpack achievement; twelve bugs found unlocks the Bug Krill skin.' }
     }
   ];
 }));

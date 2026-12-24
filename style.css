@@ -620,3 +620,49 @@ html.fps-boost :is(#level-hud,.topbar,.sheet,#overlay),html.fps-boost #interest-
 .joker-sort-heading span:last-child{font-variant-numeric:tabular-nums;color:var(--text)}
 .joker-sort-empty{margin-top:8px}
 .joker-cat-badge{display:inline-block;margin:0 6px 6px 0;padding:2px 6px;border:1px solid var(--line);border-radius:999px;background:#091f25;color:var(--muted);font-size:10px;line-height:1.3;letter-spacing:.04em}
+/* ---- v19-84: Bugdex, bug of the day, Heat, Lucky Bug, Run Report ---- */
+.bug-day-card{display:flex;align-items:center;gap:14px;margin:0 0 14px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:linear-gradient(135deg,#102b30,#17373b)}
+.bug-day-art{flex:0 0 auto;width:72px;height:72px;display:flex;align-items:center;justify-content:center;border-radius:14px;background:#0b2226;border:1px solid var(--line)}
+.bug-day-art svg{width:64px;height:64px;display:block}
+.bug-day-copy{flex:1 1 auto;min-width:0}
+.bug-day-copy h2{margin:0 0 2px;font-size:20px;letter-spacing:-.2px}
+.bug-day-copy p{margin:0 0 4px;font-size:13px;color:var(--muted);line-height:1.35}
+.bug-day-copy .bug-day-meta{font-size:12px;color:var(--gold)}
+.bug-day-actions{flex:0 0 auto;display:flex;flex-direction:column;gap:6px;align-items:stretch}
+.bug-glyph{display:inline-flex;width:26px;height:26px;vertical-align:middle}
+.bug-glyph svg{width:100%;height:100%;display:block}
+.heat-resource{gap:2px}
+.heat-value{font-size:15px}
+.heat-pips{display:flex;gap:2px;margin-top:2px}
+.heat-pips i{width:5px;height:6px;border-radius:1px;background:#0b2226;border:1px solid var(--line)}
+.heat-pips i.on{background:linear-gradient(180deg,#ffe066,#ff7a1c);border-color:#ffb000}
+.lucky-bug{position:absolute;top:6px;right:6px;z-index:2;width:26px;height:26px;display:inline-flex;align-items:center;justify-content:center;border-radius:50%;background:#102b30;border:1px solid #7ac13f;box-shadow:0 0 6px #7ac13f88}
+.lucky-nibbled{border-color:#7ac13f!important}
+.lucky-old-price{margin-right:4px;color:var(--muted);font-size:11px;font-weight:400}
+.run-report{margin:12px 0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:#102b30;text-align:left}
+.run-report .section-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.run-report .section-head h3{margin:0;font-size:15px;letter-spacing:.2px}
+.run-report-row{display:flex;justify-content:space-between;gap:12px;padding:3px 0;border-top:1px solid #17373b;font-size:13px}
+.run-report-row span{color:var(--muted)}
+.run-report-row strong{font-weight:600;text-align:right}
+.bugdex .section-head{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;margin-bottom:10px}
+.bugdex .section-head h2{margin:0;font-size:18px}
+.bugdex-pets{font-size:12px;color:var(--gold);text-align:right}
+.bug-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:10px;max-height:min(62vh,560px);overflow:auto;padding-right:2px}
+.bug-card{margin:0;padding:10px;border:1px solid var(--line);border-radius:12px;background:#0b2226;text-align:center}
+.bug-card.found{border-color:#3f7a1f;background:linear-gradient(160deg,#102b30,#143a22)}
+.bug-card.last{box-shadow:0 0 0 2px var(--gold) inset}
+.bug-card-art{width:56px;height:56px;margin:0 auto 6px;display:flex;align-items:center;justify-content:center}
+.bug-card-art svg{width:56px;height:56px;display:block}
+.bug-unknown{font-size:28px;font-weight:800;color:#2b4b4c}
+.bug-card h3{margin:0 0 3px;font-size:13px}
+.bug-card p{margin:0;font-size:11px;line-height:1.3;color:var(--muted)}
+.bug-companion{position:fixed;right:14px;bottom:14px;z-index:30;display:flex;align-items:flex-end;gap:6px;pointer-events:none}
+.bug-companion[hidden]{display:none}
+.bug-companion-art{width:42px;height:42px;filter:drop-shadow(0 2px 4px #0008)}
+.bug-companion-art svg{width:100%;height:100%;display:block}
+.bug-companion-bubble{max-width:180px;margin-bottom:8px;padding:5px 9px;border:1px solid var(--line);border-radius:12px;background:#102b30;color:var(--text);font-size:12px;line-height:1.3;box-shadow:0 4px 12px #0006}
+.bug-companion[data-mood="happy"] .bug-companion-art{animation:bug-companion-hop .6s ease}
+@keyframes bug-companion-hop{0%,100%{transform:translateY(0)}35%{transform:translateY(-6px) rotate(-4deg)}70%{transform:translateY(-2px) rotate(3deg)}}
+@media (max-width:620px){.bug-day-card{flex-wrap:wrap}.bug-day-actions{flex-direction:row;width:100%}.bug-grid{grid-template-columns:repeat(auto-fill,minmax(108px,1fr))}.bug-companion{right:8px;bottom:8px}}
+@media (prefers-reduced-motion:reduce){.bug-companion[data-mood="happy"] .bug-companion-art{animation:none}}

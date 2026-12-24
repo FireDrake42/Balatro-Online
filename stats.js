@@ -530,7 +530,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
           return rows.concat(mapRows(counts,function(id){return key + ': ' + id;}));
         }, []);
         if (mods.length) html += panel(_auxValue("aux.stats.9160168ed3ba","Card modifiers"),mods);
-        html += panel(_auxValue("aux.stats.0d86fa361114","Hand levels"),object(run.levels) ? Object.keys(run.levels).map(function (key) {
+        html += panel(_auxValue("aux.stats.0d86fa361114","Hand levels"),object(run.levels) ? Object.keys(run.levels).filter(function (key) { return !(E.pairBanActive && E.pairBanActive(run) && E.pairBanHand && E.pairBanHand(key)); }).map(function (key) {
           var lv = run.levels[key], def = E.hands && E.hands[key], levelValue=fmt(lv), text = _auxValue("aux.levels.ui.39140b8816f7","Level {value1}",{value1:levelValue});
           if (Array.isArray(def) && finite(lv)) text = _auxValue('uiC.stats.handLevelBase','Level {value1} · base {value2} Chips × {value3} Mult',{value1:levelValue,value2:fmt(def[1]+def[3]*(lv-1)),value3:fmt(def[2]+def[4]*(lv-1))});
           return row((Object.hasOwn(HANDS,key)?_auxSourceValue(HANDS[key]):(HANDS[key] || key)),text);

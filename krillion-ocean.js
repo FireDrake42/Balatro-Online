@@ -648,9 +648,30 @@
     if (!p) return 0;
     return RARITY_KEYS.reduce((total, r) => total + p[r].length, 0);
   };
-  const answerRarity = (poolId, locale, text) => {
+  /* v19-80: a prompt may carry a filter that narrows its answer pool (starts
+     with a letter, ends with two letters, exact length).  The constraint is
+     shared by the three tongues, so one clause translates cleanly and every
+     language keeps at least one accepted answer. */
+  const constraintLetters = (text) => {
+    let s = String(text == null ? '' : text).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    s = s.replace(/œ/g, 'oe').replace(/æ/g, 'ae').replace(/ø/g, 'o').replace(/ß/g, 'ss').replace(/ł/g, 'l');
+    return (s.match(/[a-z]/g) || []).join('');
+  };
+  const constraintMatches = (filter, text) => {
+    if (!filter) return true;
+    const w = constraintLetters(text);
+    if (!w) return false;
+    if (filter.kind === 'start') return w.charAt(0) === filter.value;
+    if (filter.kind === 'end') return w.length >= filter.value.length + 2 && w.slice(-filter.value.length) === filter.value;
+    if (filter.kind === 'len') return w.length === Number(filter.value);
+    return true;
+  };
+  const answerRarity = (poolOrPrompt, locale, text) => {
+    const prompt = poolOrPrompt && typeof poolOrPrompt === 'object' ? poolOrPrompt : null;
+    const poolId = prompt ? prompt.pool : poolOrPrompt;
     const pool = POOLS[poolId];
     if (!pool) return null;
+    const filter = prompt && prompt.filter ? prompt.filter : null;
     const forms = keyForms(text);
     if (!forms.length) return null;
     /* His own tongue first, then the other two: a Spanish answer at an English
@@ -659,6 +680,7 @@
     for (const lang of order) {
       for (const rarity of RARITY_KEYS.slice().reverse()) {
         for (const entry of pool[lang][rarity]) {
+          if (filter && !constraintMatches(filter, entry.raw)) continue;
           for (const f of forms) if (entry.keys.includes(f)) return rarity;
         }
       }
@@ -672,15 +694,23 @@
     if (!prompt) return null;
     const pool = POOLS[prompt.pool];
     if (!pool) return null;
-    const lang = POOLS[prompt.pool][LOCALES.includes(locale) ? locale : 'en'];
-    for (const rarity of RARITY_KEYS) if (lang[rarity].length) return { text: lang[rarity][0].raw, rarity: rarity };
+    const loc = LOCALES.includes(locale) ? locale : 'en';
+    const filter = prompt.filter || null;
+    const order = [loc].concat(LOCALES.filter((l) => l !== loc));
+    for (const lang of order) {
+      for (const rarity of RARITY_KEYS) {
+        for (const entry of pool[lang][rarity]) {
+          if (!filter || constraintMatches(filter, entry.raw)) return { text: entry.raw, rarity: rarity };
+        }
+      }
+    }
     return null;
   };
 
   /* ------------------------------------------------------------- prompts -- */
   /* A prompt is a question plus the pool that grades it.  Its rarity is where
      it sits on the dive profile, so the deep questions are the valuable ones. */
-  const Q = (id, pool, rarity, en, es, fr) => ({ id: id, pool: pool, rarity: rarity, en: en, es: es, fr: fr });
+  const Q = (id, pool, rarity, en, es, fr, filter) => ({ id: id, pool: pool, rarity: rarity, en: en, es: es, fr: fr, filter: filter || null });
   const BASE_PROMPTS = Object.freeze([
     Q('ocean-animal', 'seaAnimal', 'common', 'Name an animal that lives in the ocean', 'Nombra un animal que vive en el océano', 'Nomme un animal qui vit dans l’océan'),
     Q('ocean-animal-deep', 'seaAnimal', 'uncommon', 'Name an ocean animal most people never see', 'Nombra un animal marino que casi nadie ve', 'Nomme un animal marin que presque personne ne voit'),
@@ -1507,10 +1537,71 @@
     Object.freeze({ en: 'Let’s go: ', es: 'Vamos: ', fr: 'C’est parti : ' }),
     Object.freeze({ en: 'Krill challenge: ', es: 'Reto del krill: ', fr: 'Défi du krill : ' }),
   ]);
+  /* v19-80: every base question also grows one variant per pool constraint
+     (starting letter, two-letter ending, exact length) that is valid in all
+     three tongues.  Those variants are genuinely new questions, not framed
+     copies: 21,807 of them, on top of the 808 base prompts and their 12
+     framed duplicates.  Base and g53-* ids stay unchanged. */
+  const CONSTRAINT_LOCALES = ['en', 'es', 'fr'];
+  const poolConstraintList = (poolId) => {
+    const pool = POOLS[poolId];
+    if (!pool) return [];
+    const values = { start: {}, end: {}, len: {} };
+    for (const kind of ['start', 'end', 'len']) {
+      for (const loc of CONSTRAINT_LOCALES) {
+        const set = new Set();
+        for (const rarity of RARITY_KEYS) {
+          for (const entry of pool[loc][rarity]) {
+            const w = constraintLetters(entry.raw);
+            if (!w) continue;
+            if (kind === 'start') set.add(w.charAt(0));
+            else if (kind === 'end') { if (w.length >= 4) set.add(w.slice(-2)); }
+            else if (w.length >= 2) set.add(String(w.length));
+          }
+        }
+        values[kind][loc] = set;
+      }
+    }
+    const common = (kind) => Array.from(values[kind].en).filter((v) => CONSTRAINT_LOCALES.every((loc) => values[kind][loc].has(v)));
+    const out = [];
+    for (const value of common('start').sort()) out.push(Object.freeze({ kind: 'start', value: value }));
+    for (const value of common('end').sort()) out.push(Object.freeze({ kind: 'end', value: value }));
+    for (const value of common('len').sort((a, b) => Number(a) - Number(b))) out.push(Object.freeze({ kind: 'len', value: value }));
+    return out;
+  };
+  const POOL_CONSTRAINTS = {};
+  for (const poolId of Object.keys(POOLS)) POOL_CONSTRAINTS[poolId] = Object.freeze(poolConstraintList(poolId));
+  const CONSTRAINT_CLAUSE = {
+    start: { en: (v) => ' and starts with the letter ' + v.toUpperCase(), es: (v) => ' y que empiece por la letra ' + v.toUpperCase(), fr: (v) => ' et qui commence par la lettre ' + v.toUpperCase() },
+    end: { en: (v) => ' and ends with -' + v.toUpperCase(), es: (v) => ' y que termine en -' + v.toUpperCase(), fr: (v) => ' et qui se termine par -' + v.toUpperCase() },
+    len: { en: (v) => ' and has exactly ' + v + ' letters', es: (v) => ' y que tenga exactamente ' + v + ' letras', fr: (v) => ' et qui a exactement ' + v + ' lettres' }
+  };
+  const CONSTRAINT_TAG = { start: 's', end: 'e', len: 'n' };
+  const withConstraint = (text, clause, locale) => {
+    const raw = String(text == null ? '' : text).trim();
+    const question = /\?$/.test(raw);
+    const stem = raw.replace(/[.?!]+$/, '').trim();
+    if (locale === 'fr') return stem + clause + (question ? ' ?' : '.');
+    return stem + clause + (question ? '?' : '.');
+  };
+  const GENERATED_PROMPTS = [];
+  for (const base of BASE_PROMPTS) {
+    const constraints = POOL_CONSTRAINTS[base.pool] || [];
+    for (const filter of constraints) {
+      const clause = CONSTRAINT_CLAUSE[filter.kind];
+      GENERATED_PROMPTS.push(Q(
+        'g80-' + CONSTRAINT_TAG[filter.kind] + filter.value + '-' + base.id, base.pool, base.rarity,
+        withConstraint(base.en, clause.en(filter.value), 'en'),
+        withConstraint(base.es, clause.es(filter.value), 'es'),
+        withConstraint(base.fr, clause.fr(filter.value), 'fr'),
+        filter
+      ));
+    }
+  }
   const PROMPTS = Object.freeze(BASE_PROMPTS.concat.apply(BASE_PROMPTS, PROMPT_FRAMES.map((frame, fi) => BASE_PROMPTS.map((base) => Q(
     'g53-' + fi + '-' + base.id, base.pool, base.rarity,
     frame.en + base.en, frame.es + base.es, frame.fr + base.fr
-  )))));
+  )))).concat(GENERATED_PROMPTS));
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
 
@@ -2568,7 +2659,7 @@
       deeper: Object.freeze({ date: pack2.deeper.date, dive: pack2.deeper.dive, extra: extra, rounds: pack2.deeper.rounds, max: DEEPER_MAX, step: DEEPER_STEP })
     });
   };
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto', addict: emptyAddict(), divePack: emptyDivePack(), divePack2: emptyDivePack2() });
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto', pets: 0, addict: emptyAddict(), divePack: emptyDivePack(), divePack2: emptyDivePack2() });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -2623,6 +2714,7 @@
     if (MODES.includes(raw.mode) && raw.mode !== 'legacy') out.depth = depthSum;
     /* Gems are a wallet, so they are read -- but only as a whole number. */
     if (count(raw.gems)) out.gems = raw.gems;
+    if (count(raw.pets)) out.pets = raw.pets;
     const skins = raw.skins;
     if (skins && typeof skins === 'object' && !Array.isArray(skins)) {
       if (Array.isArray(skins.owned)) {
@@ -2730,6 +2822,7 @@
       if (life.bosses !== undefined && !count(life.bosses)) return false;
     }
     if (raw.bucks !== undefined && !halfCount(raw.bucks)) return false;
+    if (raw.pets !== undefined && !count(raw.pets)) return false;
     if (raw.answered !== undefined) {
       if (!raw.answered || typeof raw.answered !== 'object' || Array.isArray(raw.answered)) return false;
       for (const id of Object.keys(raw.answered)) {
@@ -2976,7 +3069,8 @@
     { id: 'storm', rarity: 'rare', price: 240, crown: true, name: { en: 'Storm Rider', es: 'Jinete de Tormenta', fr: 'Cavalier d’orage' }, colors: { '1': '#b9a7ff', '2': '#6a4fd0', '3': '#362470', '4': '#fffdf7', '5': '#150e2e', '6': '#e2d8ff', '7': '#cfc0ff', '8': '#ffe066' } },
     { id: 'pearl', rarity: 'rare', price: 280, crown: true, name: { en: 'Pearl Diver', es: 'Buceador de Perlas', fr: 'Plongeur de nacre' }, colors: { '1': '#f6f2e8', '2': '#b8ad9a', '3': '#6f6558', '4': '#ffffff', '5': '#231d16', '6': '#fffaf0', '7': '#fff6e6', '8': '#ffe9a8' } },
     { id: 'magma', rarity: 'legendary', price: 460, crown: true, name: { en: 'Vent Magma', es: 'Magma hidrotermal', fr: 'Magma hydrothermal' }, colors: { '1': '#ff5a2b', '2': '#8f1b06', '3': '#4a0d02', '4': '#fff4d0', '5': '#180700', '6': '#ffb14d', '7': '#ff8a4c', '8': '#ffdd33' } },
-    { id: 'krillion', rarity: 'krillion', price: 900, crown: true, name: { en: 'Krillion Prime', es: 'Krillion Prime', fr: 'Krillion Prime' }, colors: { '1': '#ffe14d', '2': '#c98b00', '3': '#5e3d00', '4': '#fffdf7', '5': '#241600', '6': '#fff3b0', '7': '#ffee9c', '8': '#ff4fd8' } }
+    { id: 'krillion', rarity: 'krillion', price: 900, crown: true, name: { en: 'Krillion Prime', es: 'Krillion Prime', fr: 'Krillion Prime' }, colors: { '1': '#ffe14d', '2': '#c98b00', '3': '#5e3d00', '4': '#fffdf7', '5': '#241600', '6': '#fff3b0', '7': '#ffee9c', '8': '#ff4fd8' } },
+    { id: 'bug', rarity: 'common', price: 0, crown: false, bugdex: 12, name: { en: 'Bug Krill', es: 'Krill Bicho', fr: 'Krill Insecte' }, colors: { '1': '#7ac13f', '2': '#3f7a1f', '3': '#234a10', '4': '#fffdf7', '5': '#101f08', '6': '#d6ffb8', '7': '#c2f09a', '8': '#ffe066' } }
   ]);
   const SKIN_BY_ID = {};
   for (const s of SKINS) SKIN_BY_ID[s.id] = s;
@@ -3042,7 +3136,8 @@
     { id: 'seafoam', price: 52, name: { en: 'Seafoam', es: 'Espuma de mar', fr: 'Écume de mer' }, desc: { en: 'Bubbles that follow the Krill.', es: 'Burbujas que siguen al Krill.', fr: 'Des bulles qui suivent le Krill.' } },
     { id: 'lava', price: 78, name: { en: 'Lava', es: 'Lava', fr: 'Lave' }, desc: { en: 'A glowing trail from the vent.', es: 'Una estela brillante de la chimenea.', fr: 'Une traînée luisante de la cheminée.' } },
     { id: 'prism', price: 92, name: { en: 'Prism', es: 'Prisma', fr: 'Prisme' }, desc: { en: 'A rainbow trail through glass.', es: 'Una estela arcoíris a través del cristal.', fr: 'Une traînée arc-en-ciel à travers le verre.' } },
-    { id: 'stardust', price: 120, name: { en: 'Stardust', es: 'Polvo de estrellas', fr: 'Poussière d’étoiles' }, desc: { en: 'A sparkling trail for starfall.', es: 'Una estela brillante para el abismo estelar.', fr: 'Une traînée scintillante pour l’abîme étoilé.' } }
+    { id: 'stardust', price: 120, name: { en: 'Stardust', es: 'Polvo de estrellas', fr: 'Poussière d’étoiles' }, desc: { en: 'A sparkling trail for starfall.', es: 'Una estela brillante para el abismo estelar.', fr: 'Une traînée scintillante pour l’abîme étoilé.' } },
+    { id: 'firefly', price: 0, bugdex: 24, name: { en: 'Firefly', es: 'Luciérnaga', fr: 'Luciole' }, desc: { en: 'A trail of tiny glowing bugs.', es: 'Una estela de bichitos brillantes.', fr: 'Une traînée de petits insectes luisants.' } }
   ]);
   const ACCESSORY_BY_ID = {};
   for (const a of ACCESSORIES) ACCESSORY_BY_ID[a.id] = a;
@@ -3895,6 +3990,7 @@
     const pool = shelf.length > BALATRO_PROMPTS ? shelf.slice(0, BALATRO_PROMPTS) : shelf;
     return pool[hashDate('golden-question|' + today) % pool.length] || null;
   };
+  const goldenDiveFor = (today, dive) => hashDate('golden-krill|' + today + '|' + dive) % 40 === 0;
   const goldenFor = (rawState, now) => {
     const state = normalize(rawState);
     const today = dayKey(now);
@@ -4306,6 +4402,7 @@
       divePack2: pack2Status,
       deeperAvailable: deeperAvailable,
       golden: goldenPrompt ? Object.freeze({ promptId: goldenPrompt.id, bucks: GOLDEN_BUCKS, gems: GOLDEN_GEMS, kp: GOLDEN_KP, active: !fresh && !closed && !answered[goldenPrompt.id] }) : null,
+      pets: state.pets, goldenDive: goldenDiveFor(today, dive), bugdex: Math.max(0, Math.floor(Number(options.bugdex) || 0)),
       today: Object.freeze({ depth: todayDepth, bestStreak: todayStreak, correct: todayCorrect, quick: todayBase.quick || 0 }),
       milestone: Object.freeze({
         step: MILESTONE_STEP, paid: Object.freeze(milestonePaid), next: milestoneNext, prev: milestonePrev, pct: milestonePct,
@@ -4338,8 +4435,9 @@
        A wrong answer never sets the depth, because only right ones go deeper. */
     if (!typed && options.timeout !== true) return { ok: false, reason: 'write an answer first' };
     if (unlimited) {
-      const found = answerRarity(prompt.pool, options.locale, typed);
+      const found = answerRarity(prompt, options.locale, typed);
       const timedOut = options.timeout === true;
+      if (prompt.filter && typed && !timedOut && !constraintMatches(prompt.filter, typed)) return { ok: false, reason: 'not accepted', unlimited: true };
       const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
       if (weird && weird.gibberish) return { ok: false, reason: 'not accepted', unlimited: true };
       const rarity = timedOut || !typed ? prompt.rarity : (found || weird.rarity);
@@ -4388,7 +4486,7 @@
     if (!shelfNow.some((p) => p.id === promptId)) return { ok: false, staleDay: staleDay, reason: "that prompt is not on today's shelf" };
     if (state.answered[promptId]) return { ok: false, reason: 'you already dived this one today' };
     if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'all the prompts a day are the dive' };
-    const found = answerRarity(prompt.pool, options.locale, typed);
+    const found = answerRarity(prompt, options.locale, typed);
     const packPowerup = activePowerupFor(state, promptId, today);
     const rescuePowerup = !!(packPowerup && packPowerup.id === 'second-chance');
     const skipPowerup = !!(packPowerup && packPowerup.id === 'skip');
@@ -4398,6 +4496,7 @@
        stays on the surface and banks nothing. */
     const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
     if (weird && weird.gibberish && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
+    if (prompt.filter && !timedOut && typed && found === null && !constraintMatches(prompt.filter, typed) && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
     const paidRarity = timedOut || !typed ? null : (found || (rescuePowerup ? 'common' : (weird ? weird.rarity : null)));
     const isCorrect = paidRarity !== null;
     const promptPos = shelfNow.findIndex((p) => p.id === promptId) + 1;
@@ -4665,7 +4764,9 @@
     let goldenPayout = 0;
     kpEarn += goldenKp;
     const gems = Math.floor((Math.floor(rewardDepth * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems + Math.floor(Number(fx.gemBankFlat) || 0) * Math.floor(rewardDepth / 1000) + goldenGems;
-    const kpAfter = kpBefore + kpEarn + eventKp;
+    const goldenDive = goldenDiveFor(today, state.dive);
+    if (goldenDive) kpEarn *= 2;
+    const kpAfter = kpBefore + kpEarn + eventKp * (goldenDive ? 2 : 1);
     const levelAfter = levelFor(kpAfter);
     const dayCountAfter = dayPromptsFor(next, levelAfter);
     next.answers = answers; next.correct = correct; next.krillion = krillion;
@@ -4917,6 +5018,7 @@
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
       seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct, fx: Object.freeze(fx), jokerLevels: jokerLevelsOut,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
+      goldenDive: goldenDive, kpDiveMult: goldenDive ? 2 : 1,
       kp: kpEarn, kpGolden: goldenKp, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
       boss: boss, bossMult: boss ? 2 : 1, streak: streakAfter, streakBefore: streakBefore, streakMult: streakMult,
@@ -4997,11 +5099,12 @@
     if (state.streak !== undefined) patch.streak = 0;
     return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, wagerAbandoned: abandonedWager, patch: patch, state: normalize(patch) };
   };
-  const buy = (rawState, skinId) => {
+  const buy = (rawState, skinId, opts) => {
     const state = normalize(rawState);
     const skin = SKIN_BY_ID[skinId];
     if (!skin) return { ok: false, reason: 'no such skin' };
     if (state.skins.owned.includes(skinId)) return { ok: false, reason: 'you already own that krill' };
+    if (skin.bugdex && Math.floor(Number(opts && opts.bugdex) || 0) < skin.bugdex) return { ok: false, reason: 'Bugdex ' + skin.bugdex + '/24 required' };
     if (state.gems < skin.price) return { ok: false, reason: 'not enough Ocean Gems' };
     const balance = state.gems - skin.price;
     const patch = Object.assign({}, state, {
@@ -5040,11 +5143,12 @@
     if (state.accessories.equipped === accessoryId) return { ok: true, accessoryId: accessoryId, patch: Object.assign({}, state) };
     return { ok: true, accessoryId: accessoryId, patch: Object.assign({}, state, { accessories: { owned: state.accessories.owned.slice(), equipped: accessoryId } }) };
   };
-  const buyTrail = (rawState, trailId) => {
+  const buyTrail = (rawState, trailId, opts) => {
     const state = normalize(rawState);
     const item = TRAIL_BY_ID[trailId];
     if (!item) return { ok: false, reason: 'no such trail' };
     if (state.trails.owned.includes(trailId)) return { ok: false, reason: 'you already own that trail' };
+    if (item.bugdex && Math.floor(Number(opts && opts.bugdex) || 0) < item.bugdex) return { ok: false, reason: 'Bugdex ' + item.bugdex + '/24 required' };
     if (state.bucks < item.price) return { ok: false, reason: 'not enough Krilli Bucks' };
     const balance = state.bucks - item.price;
     const patch = Object.assign({}, state, {
@@ -5061,8 +5165,20 @@
     if (state.trails.equipped === trailId) return { ok: true, trailId: trailId, patch: Object.assign({}, state) };
     return { ok: true, trailId: trailId, patch: Object.assign({}, state, { trails: { owned: state.trails.owned.slice(), equipped: trailId } }) };
   };
-  const buyCosmetic = (rawState, kind, id) => kind === 'accessory' ? buyAccessory(rawState, id) : kind === 'trail' ? buyTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
+  const buyCosmetic = (rawState, kind, id, opts) => kind === 'accessory' ? buyAccessory(rawState, id) : kind === 'trail' ? buyTrail(rawState, id, opts) : { ok: false, reason: 'no such cosmetic' };
   const equipCosmetic = (rawState, kind, id) => kind === 'accessory' ? equipAccessory(rawState, id) : kind === 'trail' ? equipTrail(rawState, id) : { ok: false, reason: 'no such cosmetic' };
+  const addBucks = (rawState, amount) => {
+    const state = normalize(rawState);
+    const delta = round2(Number(amount) || 0);
+    if (!(delta > 0)) return { ok: false, reason: 'invalid amount' };
+    const patch = normalize(Object.assign({}, state, { bucks: round2(state.bucks + delta) }));
+    return { ok: true, bucks: patch.bucks, patch: patch };
+  };
+  const petKrillion = (rawState) => {
+    const state = normalize(rawState);
+    const next = Object.assign({}, state, { pets: (Number(state.pets) || 0) + 1 });
+    return { ok: true, pets: next.pets, patch: normalize(next) };
+  };
   /* Exchange Krillibucks into main-game coins.  40 Krillibucks = 0.1 coins
      (0.0025 coins per buck); only multiples of 4 are accepted so the payout
      lands exactly on cents.  The dive record itself only loses bucks: no new
@@ -5185,6 +5301,7 @@
     FRIENDS: FRIENDS, friendsFor: friendsFor, friendProgressFor: friendProgressFor, friendBuffsFor: friendBuffsFor,
     ACHIEVEMENTS: ACHIEVEMENTS, achievementsFor: achievementsFor, achievementProgress: achievementProgress, newAchievements: newAchievements, streakMultFor: streakMultFor,
     diveKey: diveKey, keyForms: keyForms, wordKey: wordKey, dayKey: dayKey,
+    constraintMatches: constraintMatches, POOL_CONSTRAINTS: POOL_CONSTRAINTS, GENERATED_PROMPTS: GENERATED_PROMPTS,
     promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, ensureOrder: ensureOrder, orderShelf: orderShelf, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
@@ -5202,6 +5319,7 @@
     capsuleItems: capsuleItems, openCapsule: openCapsule, craftCapsule: craftCapsule,
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, nextDive: nextDive, buy: buy, equip: equip,
     buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
+    petKrillion: petKrillion, addBucks: addBucks, goldenDiveFor: goldenDiveFor,
     exchange: exchange,
     SKILL_BRANCHES: SKILL_BRANCHES, SKILL_TIERS: SKILL_TIERS, SKILL_TIER_COSTS: SKILL_TIER_COSTS, SKILL_NODES: SKILL_NODES, SKILL_NODE_BY_ID: SKILL_NODE_BY_ID, SKILL_MAX_COST: SKILL_MAX_COST,
     skillCost: skillCost, skillPrereqMet: skillPrereqMet, skillAvailable: skillAvailable, skillFxFor: skillFxFor, buySkill: buySkill, respecSkills: respecSkills,

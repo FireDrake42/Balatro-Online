@@ -206,7 +206,10 @@
         collectionSearch: 'Search collection', collectionSearchClear: 'Clear', collectionSearchEmpty: 'No items match “{q}”.',
         speedFast: '+{n} ⛁ fast!', oceanicLabel: 'Oceanic!', pearlyLabel: 'Pearly!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking! +{xp} XP +{kp} KP',
         setActiveChip: 'Set: {name}', collectionSets: 'Sets', collectionSetActive: 'Active', collectionSetEquipped: 'Equipped', collectionSetInactive: 'Not active',
-        reefChip: 'Reef +{p}%', waterLevel: 'Water {p}%', freezeBadge: 'Frozen!'
+        reefChip: 'Reef +{p}%', waterLevel: 'Water {p}%', freezeBadge: 'Frozen!',
+        goldenBanner: 'GOLDEN DIVE', goldenNote: 'Every Krill Point in this dive counts double.',
+        petHint: 'Pet the Krillion', petCount: 'Pets: {n}', lockBugdex: 'Bugdex {n}/24',
+        petToast: 'The Krillion loves it! · Pets: {n}'
       },
       es: {
         title: 'En el Océano', sub: 'Un estante nuevo de preguntas cada día. Cuanto más rara sea tu respuesta, más hondo llegas.',
@@ -341,7 +344,10 @@
         collectionSearch: 'Buscar en la colección', collectionSearchClear: 'Limpiar', collectionSearchEmpty: 'Ningún objeto coincide con «{q}».',
         speedFast: '+{n} ⛁ ¡rápido!', oceanicLabel: '¡Oceánico!', pearlyLabel: '¡Perlado!', upDownLabel: 'UP-DOWN +{n} m', zapLabel: '¡Eeleckriking! +{xp} XP +{kp} KP',
         setActiveChip: 'Conjunto: {name}', collectionSets: 'Conjuntos', collectionSetActive: 'Activo', collectionSetEquipped: 'Equipado', collectionSetInactive: 'Inactivo',
-        reefChip: 'Arrecife +{p}%', waterLevel: 'Agua {p}%', freezeBadge: '¡Congelado!'
+        reefChip: 'Arrecife +{p}%', waterLevel: 'Agua {p}%', freezeBadge: '¡Congelado!',
+        goldenBanner: 'INMERSIÓN DORADA', goldenNote: 'Cada Krill Point de esta inmersión cuenta doble.',
+        petHint: 'Acariciar al Krillion', petCount: 'Mimos: {n}', lockBugdex: 'Bichodex {n}/24',
+        petToast: '¡Al Krillion le encanta! · Mimos: {n}'
       },
       fr: {
         title: 'Dans l’Océan', sub: 'Une nouvelle étagère de questions chaque jour. Plus ta réponse est rare, plus tu descends.',
@@ -476,7 +482,10 @@
         collectionSearch: 'Rechercher dans la collection', collectionSearchClear: 'Effacer', collectionSearchEmpty: 'Aucun objet ne correspond à « {q} ».',
         speedFast: '+{n} ⛁ rapide !', oceanicLabel: 'Océanique !', pearlyLabel: 'Nacré !', upDownLabel: 'UP-DOWN +{n} m', zapLabel: 'Eeleckriking ! +{xp} XP +{kp} KP',
         setActiveChip: 'Ensemble : {name}', collectionSets: 'Ensembles', collectionSetActive: 'Actif', collectionSetEquipped: 'Équipé', collectionSetInactive: 'Inactif',
-        reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gelé !'
+        reefChip: 'Récif +{p}%', waterLevel: 'Eau {p}%', freezeBadge: 'Gelé !',
+        goldenBanner: 'PLONGÉE DORÉE', goldenNote: 'Chaque Krill Point de cette plongée compte double.',
+        petHint: 'Câliner le Krillion', petCount: 'Câlins : {n}', lockBugdex: 'Bugdex {n}/24',
+        petToast: 'Le Krillion adore ! · Câlins : {n}'
       }
     };
     Object.assign(T['en-US'], {
@@ -976,11 +985,32 @@
       playDiveCue('blub', { ratio: depthRatio(currentDepth) });
       return true;
     }
+    let krillPetAt = 0;
+    function petKrillTap() {
+      const now = Date.now();
+      if (now - krillPetAt < 1500) return false;
+      const h = host();
+      if (!h || typeof h.pet !== 'function') return false;
+      let res = null;
+      try { res = h.pet(); } catch (_) { res = null; }
+      if (!res || !res.ok) return false;
+      krillPetAt = now;
+      const k = ocean && ocean.krill;
+      if (k && k.root) {
+        k.root.classList.remove('ko-krillion-pet');
+        void k.root.offsetWidth;
+        k.root.classList.add('ko-krillion-pet');
+        if (k.speech) { k.speech.hidden = false; k.speech.textContent = '♥'; }
+      }
+      try { playDiveCue('blub', { ratio: depthRatio(currentDepth) }); } catch (_) {}
+      return true;
+    }
     function onKrillTap(e) {
       if (e && typeof e.preventDefault === 'function') e.preventDefault();
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (!overlay) return;
       if (asleepNow) wakeKrill();
+      if (petKrillTap()) { paint(); return; }
       blubKrill();
     }
     function onAnyInput(e) {
@@ -1814,6 +1844,14 @@
               const wave = (x * 3 + y * 2) % 7;
               if (wave < 4) P(x, y, cols[(Math.floor(y / 2) + x) % cols.length]);
             }
+          }
+        } else if (trailId === 'firefly') {
+          const glow = ['#fff6b8', '#ffe066', '#c8ff7a', '#7ac13f'];
+          for (let i = 0; i < 9; i += 1) {
+            const x = 1 + ((i * 2) % 7), y = 2 + ((i * 4) % 10), c = glow[i % 3];
+            P(x, y, c);
+            if (i % 2 === 0) { P(x, y - 1, glow[(i + 1) % 3]); P(x + 1, y, glow[(i + 2) % 3]); }
+            if (i % 3 === 0) { P(x - 1, y, '#7ac13f'); P(x + 1, y + 1, '#3f7a1f'); }
           }
         }
       }
@@ -2815,10 +2853,16 @@
       petRideEl.dataset.ko = 'pet-ride';
       petRideEl.hidden = true;
       bar.appendChild(petRideEl);
+      const goldenBanner = el('div', 'ko-golden-banner');
+      goldenBanner.dataset.ko = 'golden-banner';
+      goldenBanner.hidden = true;
+      goldenBanner.appendChild(el('b', 'ko-golden-title', t('goldenBanner')));
+      goldenBanner.appendChild(el('span', 'ko-golden-note', t('goldenNote')));
+      bar.appendChild(goldenBanner);
 
       topbarRefs = {
         bar, left, score, scoreVal, streak: streakBox, streakVal, streakPips, setChip, shieldChip, progress, right, purseStack, purse, purseVal, bucks, bucksVal,
-        hudBtn, sound, quit, levelRow, lv, barTrack, fill, frac, petRide: petRideEl
+        hudBtn, sound, quit, levelRow, lv, barTrack, fill, frac, petRide: petRideEl, golden: goldenBanner
       };
       hudBtn.addEventListener('click', () => {
         hudShown = !hudShown;
@@ -5932,6 +5976,9 @@
           const wear = button(t('wear'), 'wear-trail', '', () => act('equipTrail', item.id));
           wear.dataset.trail = item.id;
           card.appendChild(wear);
+        } else if (item.bugdex && (Number(st.bugdex) || 0) < item.bugdex) {
+          card.dataset.locked = 'true';
+          card.appendChild(el('span', 'ko-skin-state ko-soft ko-bugdex-lock', tf('lockBugdex', { n: item.bugdex })));
         } else if ((st.bucks || 0) >= item.price) {
           const buy = button(t('buy') + ' · ' + num(item.price), 'buy-trail', 'ko-primary', () => act('buyTrail', item.id));
           buy.dataset.trail = item.id;
@@ -5963,6 +6010,9 @@
           const wear = button(t('wear'), 'wear', '', () => act('equip', skin.id));
           wear.dataset.skin = skin.id;
           card.appendChild(wear);
+        } else if (skin.bugdex && (Number(st.bugdex) || 0) < skin.bugdex) {
+          card.dataset.locked = 'true';
+          card.appendChild(el('span', 'ko-skin-state ko-soft ko-bugdex-lock', tf('lockBugdex', { n: skin.bugdex })));
         } else if (st.gems >= skin.price) {
           const buy = button(t('buy') + ' · ' + num(skin.price), 'buy', 'ko-primary', () => act('buy', skin.id));
           buy.dataset.skin = skin.id;
@@ -6296,6 +6346,7 @@
       recRow('bosses', t('collectionRecordBosses'), num(recBosses));
       recRow('level', t('collectionRecordLevel'), tf('levelTag', { n: num(recLevel) }));
       recRow('streak', t('collectionRecordStreak'), num(recStreak));
+      recRow('pets', t('petHint'), tf('petCount', { n: num(Math.max(0, Math.floor(Number(safe.pets) || 0))) }));
       body.appendChild(rec);
       const progSkins = ownedIn(KO.SKINS, safe.skins || { owned: ['krill'] });
       const progAcc = ownedIn(KO.ACCESSORIES, safe.accessories || { owned: [] });
@@ -7561,6 +7612,7 @@
       paintSceneKrill(st || safe);
       paintSceneEvent(lastEvent);
       paintTopbar(st || safe, depth);
+      paintGolden(st || safe);
       paintPetRide();
       paintFaucetCorner(st || safe);
       paintMascot(st || safe);
@@ -7591,6 +7643,15 @@
         if (clockStarted) paintClock();
         focusInput();
       }
+    }
+    let goldenWasOn = false;
+    function paintGolden(st) {
+      const on = !!(st && st.goldenDive === true);
+      if (overlay) overlay.dataset.golden = on ? 'true' : 'false';
+      if (topbarRefs && topbarRefs.golden) topbarRefs.golden.hidden = !on;
+      if (mascotEl) mascotEl.classList.toggle('ko-mascot-golden', on);
+      if (on && !goldenWasOn) { try { playDiveCue('jackpot', { ratio: depthRatio(currentDepth) }); } catch (_) {} }
+      goldenWasOn = on;
     }
     function paintNarr(depth) {
       if (!ocean || !ocean.narr) return;
@@ -8758,6 +8819,19 @@
       ,'.ko-drawer{bottom:calc(max(10px,env(safe-area-inset-bottom)) + 48px)}'
       ,'@media (max-width: 620px){.ko-mascot-dock{left:48px;width:88px}.ko-mascot-sprite-box{max-width:82px}.ko-mascot-sprite{height:38px}.ko-mascot-aura{width:82px;height:40px}}'
       ,'@media (max-width: 620px){.ko-skill-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.ko-skill-node{min-height:60px}}'
+      ,'.ko-golden-banner{display:flex;flex-direction:column;align-items:center;gap:1px;margin:3px 0 0;padding:3px 8px;border:1px solid #ffe14d;background:linear-gradient(90deg,#3a2b05,#6b4e07,#3a2b05);color:#ffe14d;text-align:center}'
+      ,'.ko-golden-banner[hidden]{display:none}'
+      ,'.ko-golden-title{font-size:11px;letter-spacing:2px;font-weight:800;text-shadow:0 0 8px #ffe14d}'
+      ,'.ko-golden-note{font-size:9px;color:#fff6b8}'
+      ,'.ko-overlay[data-golden="true"] .ko-scene-sprite{filter:drop-shadow(0 0 8px #ffe14d) drop-shadow(0 0 20px #ffb000)}'
+      ,'.ko-overlay[data-golden="true"] .ko-topbar{border-color:#ffe14d}'
+      ,'.ko-overlay[data-golden="true"] .ko-scene-krill{animation:ko-golden-glow 1.6s ease-in-out infinite}'
+      ,'@keyframes ko-golden-glow{0%,100%{filter:drop-shadow(0 0 3px #ffe14d)}50%{filter:drop-shadow(0 0 12px #ffe14d)}}'
+      ,'.ko-mascot-dock.ko-mascot-golden .ko-mascot-aura{background:radial-gradient(circle,#ffe14d 0%,#ffb000 45%,transparent 72%)}'
+      ,'.ko-scene-krill.ko-krillion-pet{animation:ko-krillion-pet .6s ease}'
+      ,'@keyframes ko-krillion-pet{0%{transform:scale(1)}25%{transform:scale(1.12) rotate(-3deg)}55%{transform:scale(.96) rotate(3deg)}100%{transform:scale(1)}}'
+      ,'.ko-skin-state.ko-bugdex-lock{color:#b6ffb8;border-color:#3f7a1f}'
+      ,'@media (prefers-reduced-motion: reduce){.ko-overlay[data-golden="true"] .ko-scene-krill,.ko-scene-krill.ko-krillion-pet{animation:none!important}}'
     ].join('\n');
     document.head.appendChild(style);
   }
