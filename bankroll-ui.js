@@ -129,6 +129,10 @@
    if(show)try{estimate=host.estimate(d.run);}catch(_){/* Hide an unprovable quote. */}
    flag(node,'hidden',!estimate);if(!estimate)return;
    const {payout,principal,principalLimit,tickStep:estTickStep,tickCount:estTickCount,pending:bill,green,rentalCost}=estimate;
+   if(estimate.compound){
+    txt(n(target,'payout'),tr('uiC.compound.payout','Compound Interest: +5% of your current Bank at every cash out.')+': '+money2(payout)+' · '+tr('uiC.compound.simpleOff','Simple Interest is off.')+' '+tr('uiC.compound.rounding','Rounded down to whole cents.'));
+    flag(n(target,'rail'),'hidden',true);txt(n(target,'ticks'),'');return;
+   }
    const text=tr(bill?'bankroll.interest.bill':'bankroll.interest.expected',bill?'On the current bill':'Expected money interest')+': '+money2(payout);
    txt(n(target,'payout'),text+(green?' · '+tr('bankroll.interest.green','Green Deck'):rentalCost?' · '+(bill?tr('bankroll.interest.after','after'):tr('bankroll.interest.allowing','allowing for'))+' $'+rentalCost+' '+tr('bankroll.interest.rental','Rental'):''));
    const tickStep=estTickStep||5,tickCount=estTickCount||Math.max(1,Math.round(principalLimit/tickStep)),fill=Math.min(tickCount,Math.floor(Math.max(0,principal)/tickStep));
@@ -175,6 +179,14 @@
     return;
    }
    flag(section,'hidden',false);
+   if(q.compound){
+    const amount=q.pending?tr('bankroll.advice.billAmount','Interest on this bill: {paid}',{paid:cents(q.paidCents)}):tr('bankroll.advice.estimatedAmount','Estimated cashout interest: {paid}',{paid:cents(q.paidCents)});
+    const note=q.green?tr('bankroll.advice.green','Green Deck does not pay interest.'):q.enabled===false?tr('bankroll.advice.off','Interest is off under the current game rules.'):tr('uiC.compound.payoutHint','Simple Interest, its cap, streaks and doubling are off while this Joker is owned.');
+    txt(n(target,'interest-advice'),amount+'. '+note);
+    flag(n(target,'interest-figure'),'hidden',true);txt(n(target,'interest-figure'),'');
+    flag(bar,'hidden',true);txt(n(target,'interest-streak'),'');
+    const mood=n(target,'mood');flag(mood,'hidden',true);txt(mood,'');attr(mood,'data-mood','');return;
+   }
    const paid=cents(q.paidCents),shown=q.capCents!==null;
    const amount=q.pending?tr('bankroll.advice.billAmount','Interest on this bill: {paid}',{paid}):tr('bankroll.advice.estimatedAmount','Estimated cashout interest: {paid}',{paid});
    const rental=q.rentalCost?tr('bankroll.advice.rental',' (after {cost} Rental)',{cost:'$'+q.rentalCost}):'';

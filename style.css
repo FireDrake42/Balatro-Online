@@ -613,11 +613,6 @@ html.fps-boost :is(.faucet-shortcut,.passive-up,.passive-clock-hand,.passive-mon
 html.fps-boost :is(.panel,.tray-wrap,.deck-selected,.stat-box,.table-surface,.shop-item,.resource,.sheet,.blind-panel,.blind-choice,.blind-symbol,.money-amount,.btn,.icon-button,.sort-buttons>button,.yac-photo,.yac-portrait,.yac-message,#faucet-hud-button,.faucet-shortcut){box-shadow:none!important;text-shadow:none!important}
 html.fps-boost :is(.btn,.icon-button,.sort-buttons>button,.faucet-shortcut){transition:none!important;filter:none!important}
 html.fps-boost :is(#level-hud,.topbar,.sheet,#overlay),html.fps-boost #interest-graphs-panel::backdrop{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
-.compound-meter{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;flex:1 1 100%;width:100%;margin-top:3px;font-size:8px;line-height:1.25;color:#d9c8ff;letter-spacing:.1px;white-space:normal}
-.compound-track{position:relative;display:block;flex:0 0 44px;width:44px;height:5px;border-radius:3px;background:#243c31;overflow:hidden}
-.compound-track:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#0e211a calc(20% - 1px),#0e211a 20%)}
-.compound-fill{position:absolute;inset:0;background:#7fedab;transform:scaleX(var(--compound-fill,0));transform-origin:left center;transition:transform .18s ease}
-.compound-text{flex:1 1 110px;min-width:0}
 /* v19-53 joker sort */
 .joker-sort-groups{display:flex;flex-direction:column;gap:10px}
 .joker-sort-group{display:flex;flex-direction:column;gap:4px}

@@ -1390,11 +1390,6 @@ body[data-theme=bug-hive] .playing-card{box-shadow:0 0 0 1px #ffcf5a44,0 8px 18p
 .card-level.sticker-silver{background:#8b97a6;color:#fff;border:1px solid #e1ebf5}
 .card-level.sticker-gold{background:#b88922;color:#fff8d6;border:1px solid #ffe17a}
 .card-level.sticker-prism{background:linear-gradient(90deg,#ff7ab8,#ffe57a,#7dffb5,#79b8ff,#c48cff);color:#1b1026;border:1px solid #fff}
-.compound-meter{display:flex;flex-wrap:wrap;align-items:center;gap:3px 5px;flex:1 1 100%;width:100%;margin-top:3px;font-size:8px;line-height:1.25;color:#d9c8ff;letter-spacing:.1px;white-space:normal}
-.compound-track{position:relative;display:block;flex:0 0 44px;width:44px;height:5px;border-radius:3px;background:#243c31;overflow:hidden}
-.compound-track:after{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(90deg,transparent 0,transparent calc(20% - 1px),#0e211a calc(20% - 1px),#0e211a 20%)}
-.compound-fill{position:absolute;inset:0;background:#7fedab;transform:scaleX(var(--compound-fill,0));transform-origin:left center;transition:transform .18s ease}
-.compound-text{flex:1 1 110px;min-width:0}
 .fusion-list{display:flex;flex-direction:column;gap:7px;margin:10px 0}
 .fusion-row{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;width:100%}
 .fusion-row b{font-size:10px;color:#ffe9b0}

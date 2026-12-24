@@ -2721,7 +2721,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-76';
+const BUILD_STAMP='v19-77';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3940,36 +3940,7 @@ function playHand(ids,answers){
  const INTEREST_CAP_KEY='uiC.text.interestMax',INTEREST_CAP_COPY='Interest is at its maximum.';
 function interestCapNow(){try{return !!(E&&run&&E.interestAtCap(run))}catch(e){return false}}
 function moneySignHTML(cap){const key=INTEREST_CAP_KEY,copy=esc(INTEREST_CAP_COPY);return cap?`<span class="money-sign interest-max" data-interest-max="1" title="${copy}" aria-label="${copy}" data-i18n-title="${key}" data-i18n-aria-label="${key}">$</span>`:'<span class="money-sign">$</span>';}
-function compoundCentsText(cents){
- if(cents===null||cents===undefined)return '';
- const text=String(cents);
- if(!/^\d+$/.test(text))return '';
- const padded=text.padStart(3,'0');
- return '$'+padded.slice(0,-2)+'.'+padded.slice(-2);
-}
-function compoundMeterHTML(){
- if(!run)return '';
- const active=Array.isArray(run.jokers)&&run.jokers.some(j=>j&&j.id==='compound_interest');
- if(!active)return '';
- const st=run.bankrollInterest||{bumps:0,streak:0};
- let est=null;
- try{est=E&&E.moneyInterestEstimate?E.moneyInterestEstimate(run):null;}catch(_){est=null;}
- const mult=(Math.pow(1.1,st.bumps||0)).toFixed(2);
- const bumps=est&&est.bumps!==null&&est.bumps!==undefined?est.bumps:(st.bumps||0);
- const streak=est&&est.streak!==null&&est.streak!==undefined?est.streak:(st.streak||0);
- const capCents=est&&est.capCents!==null&&est.capCents!==undefined?est.capCents:null;
- const nextCapCents=est&&est.nextCapCents!==null&&est.nextCapCents!==undefined?est.nextCapCents:null;
- const nextTarget=est&&est.nextTarget!==null&&est.nextTarget!==undefined?est.nextTarget:null;
- const cap=compoundCentsText(capCents),next=compoundCentsText(nextCapCents);
- const hasMath=!!(cap&&next&&nextTarget!==null&&String(nextTarget).length&&est&&est.streak!==null&&est.streak!==undefined);
- const fallbackMeter='Interest cap ×'+mult+' · streak '+(st.streak||0)+'/5 · bumps '+(st.bumps||0);
- const text=hasMath?viewText('uiC.compound.meter','Interest cap {cap} · {streak}/5 capped cashouts · next {next} at {target}+ Bank',{cap,streak:String(streak),next,target:String(nextTarget).startsWith('$')?String(nextTarget):'$'+String(nextTarget)}):viewText('uiC.compound.meterLegacy',fallbackMeter,{mult,streak:st.streak||0,bumps:st.bumps||0});
- const hint=viewText('uiC.compound.hint','Every 5 cashouts in a row that pay the full cap raise it by 10%. A cashout below the cap resets the streak to 0.');
- const barHint=viewText('uiC.compound.barHint','Capped cashouts toward the next +10% cap ({streak}/5). A cashout below the cap resets the streak.',{streak:String(streak)});
- const now=Math.max(0,Math.min(5,Number(streak)||0)),fill=now/5;
- return `<small class="compound-meter" data-compound-meter data-bumps="${esc(bumps)}" data-streak="${esc(streak)}" data-cap="${esc(capCents===null?'':capCents)}" data-next-cap="${esc(nextCapCents===null?'':nextCapCents)}" title="${esc(hint)}" aria-label="${esc(hint)}"><span class="compound-track" data-compound-track role="progressbar" aria-valuemin="0" aria-valuemax="5" aria-valuenow="${now}" aria-label="${esc(barHint)}" title="${esc(barHint)}"><i class="compound-fill" data-compound-fill style="--compound-fill:${fill}"></i></span><span class="compound-text">${esc(text)}</span></small>`;
-}
-function bankrollResource(){return E.kartLive(run)?`<div data-move-panel="bank" class="resource kart-purse"${viewSurface('bank')} data-i18n-skip><div class="tiny-label">Race coins</div><strong data-kart-coins data-purse-full="${run.kart.coins===Kart.CAP}">${Kart.countText(run.kart.coins)}</strong></div>`:`<div data-move-panel="bank" data-bankroll-bank class="resource cash"${viewSurface('bank')}><div class="tiny-label">Bank</div><strong class="money-amount" data-bankroll-counter>${moneySignHTML(interestCapNow())}${fmtBank(run.money)}</strong>${compoundMeterHTML()}</div>`;}
+function bankrollResource(){return E.kartLive(run)?`<div data-move-panel="bank" class="resource kart-purse"${viewSurface('bank')} data-i18n-skip><div class="tiny-label">Race coins</div><strong data-kart-coins data-purse-full="${run.kart.coins===Kart.CAP}">${Kart.countText(run.kart.coins)}</strong></div>`:`<div data-move-panel="bank" data-bankroll-bank class="resource cash"${viewSurface('bank')}><div class="tiny-label">Bank</div><strong class="money-amount" data-bankroll-counter>${moneySignHTML(interestCapNow())}${fmtBank(run.money)}</strong></div>`;}
 function safeBlind(s=run){try{return E.blindInfo(s)}catch(e){return {name:'Blind',description:'',target:s.target||0,reward:0}}}
 function rushLabel(key='rush.boss',n=Math.min(5,run.runMode.cleared+1)){const params={n};return `<span data-i18n="${key}" data-i18n-params="${esc(JSON.stringify(params))}">${esc(i18n?.t(key,params)||('Boss '+n+' / 5'))}</span>`}
 function renderRedeemedVouchers(){
@@ -5005,17 +4976,6 @@ function paintBankrollBalance(target=$('#app [data-bankroll-counter]')){
  if(text?.nodeType===Node.TEXT_NODE&&text===target.lastChild){if(text.data!==amount)text.data=amount;}
  else{while(sign.nextSibling)sign.nextSibling.remove();sign.after(document.createTextNode(amount));}
 }
-function paintBankrollCompound(target=$('#app [data-bankroll-bank]')){
- if(!target)return;
- const html=compoundMeterHTML();
- const current=target.querySelector(':scope > [data-compound-meter]');
- if(!html){if(current)current.remove();return;}
- const tpl=document.createElement('template');tpl.innerHTML=html;
- const next=tpl.content.firstElementChild;
- if(!next)return;
- if(!current){target.append(next);return;}
- if(current.outerHTML!==next.outerHTML)current.replaceWith(next);
-}
 let projectedHomeCardKey=null,projectedHomeCardHtml=null;
 function projectTableMarkup(html){
  const app=$('#app');
@@ -5046,7 +5006,6 @@ function projectTableMarkup(html){
  exchangeAround(sidebar,nextSidebar);exchangeAround(grid,nextGrid);
  grid.classList.toggle('clean-table',nextGrid.classList.contains('clean-table'));
  paintBankrollBalance(bank.querySelector('[data-bankroll-counter]'));
- paintBankrollCompound(bank);
 }
 function renderTable(tableBootProbe){expansionHost?.checkAudio();dartsMount?.destroy();dartsMount=null;if(!conductAllowed()||cloudRestoring||surveyViewActive())return;if(!PG){$('#app').innerHTML='<div class="panel"><h2>The player-level module is missing.</h2><p>Keep progression.js next to the source files, or open the complete standalone HTML.</p></div>';return}if(!E){$('#app').innerHTML='<div class="panel"><h2>The engine is missing.</h2><p>Keep engine.js next to index.html, or open the standalone HTML file.</p></div>';return}petSyncProfile();if(profile&&petBanActive()){document.body.classList.add('pet-banned');const banHtml=petBanScreenHTML();if(banHtml&&$('#app'))$('#app').innerHTML=banHtml;return;}document.body.classList.remove('pet-banned');syncPotionClockIfNeeded();syncLevel20Polish();syncLevel34Shine();document.body.classList.toggle('reduced-motion',!motionPreference());document.body.classList.toggle('instant-animations',prefs.instantScoring===true);document.body.classList.toggle('blackjack-table-open',page==='home'&&tab==='blackjack'&&blackjackUnlocked());document.body.classList.toggle('darts-table-open',page==='home'&&tab==='darts');document.body.classList.toggle('food-bar-open',isFoodBarOpen());const readinessNotice=$('#faucet-ready-notice');if(readinessNotice?.closest('#frenzy-meter')){readinessNotice.classList.remove('frenzy-inline-notice');document.body.append(readinessNotice)}projectTableMarkup(manualRestorationBanner()+(playerLevel()>=31?'<nav class="fullscreen-toolbar" aria-label="Window controls">'+btn('Fullscreen','enter-fullscreen','ghost small')+btn('Exit fullscreen / minimize','exit-fullscreen','ghost small',false,'title="Returns to the browser. A webpage cannot minimize your OS window."')+'</nav>':'')+(page==='home'?(tab==='decks'?'<div data-streak-entry="home">'+(dailyStreak?.homeHTML()||'')+'</div>':'')+renderHome():renderGame()));paintViewVisibility();const progressPainted=refreshProgressPresentation();refreshDeckModal();decorateMoney($('#app'));movingPanels?.refresh();settlePackView();armPackOpening();expansionHost?.mounted();if(page==='home'&&tab==='darts'&&dartsActions)dartsMount=window.BODartsUI.mount($('#darts-table'),dartsActions,toast);window.BONativePlayerXP.bindDisclosures($('#app'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:native-disclosure');if(!progressPainted)paintExpansionBars();mountGoldOffers();tutorialView?.paint();bindPlayingEmeraldRoadmap();bindHandSelectionView();try{window.BOWorldMap?.sync?.();}catch(_){}if(tableBootProbe===tableBoot)return true;}
  function bindPlayingEmeraldRoadmap(){

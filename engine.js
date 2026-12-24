@@ -346,10 +346,13 @@
   const interestNat=(n,m=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&n>=0&&n<=m&&!Object.is(n,-0);
   const interestStateKeys=['version','bumps','streak'];
   const interestMarkKeys=['version','runId','round','bumps','moons','baseCap','divisor','principal','enabled','paidCents'];
+  const compoundInterestMarkKeys=interestMarkKeys.concat('compound');
   const a2InterestMarkKeys=interestMarkKeys.concat('bankDouble');
+  const a2CompoundInterestMarkKeys=a2InterestMarkKeys.concat('compound');
   const a2InterestReceiptKeys=['version','round','moons','principal','bankDouble','hotDogs'];
   const dInterestReceiptKeys=a2InterestReceiptKeys.concat('dialgaDouble');
   const dInterestMarkKeys=a2InterestMarkKeys.concat('dialgaDouble');
+  const dCompoundInterestMarkKeys=dInterestMarkKeys.concat('compound');
   // The providers share ONE doubling. Moon copies and tier-3 cap growth
   // keep their original arithmetic, including the single floor to cents.
   const interestUnit=w=>100n*(1n+BigInt(w.moons))*(w.bankDouble||w.dialgaDouble?2n:1n);
@@ -359,6 +362,8 @@
   const interestNeed=(ok,msg)=>check(ok,'Bankroll Interest: '+msg);
   function bankrollInterestEligible(p){return !!(BankrollModel&&Object.isFrozen(BankrollModel)&&BankrollModel.view(p,0).levels?.interest>=3);}
   function compoundInterestActive(s){return !!(s&&Array.isArray(s.jokers)&&s.jokers.some(function(j){return j&&j.id==='compound_interest'&&isJokerActive(j);}));}
+  function compoundInterestAtCashout(s){return !!(s&&Array.isArray(s.jokers)&&s.jokers.some(function(j){return j&&j.id==='compound_interest'&&activeAtCashout(j);}));}
+  function compoundInterestEstimateActive(s,pending){return !!(pending&&s.payout&&s.payout.bankrollInterest&&s.payout.bankrollInterest.compound===true)||compoundInterestAtCashout(s);}
   function interestState(s,pending){
     if(!interestOwn(s,'bankrollInterest'))return {version:1,bumps:0,streak:0};
     interestNeed(modeField(s,'bankrollInterest')&&dataFields(s.bankrollInterest,interestStateKeys),'invalid RUN counters');
@@ -367,6 +372,11 @@
     return v;
   }
   function interestQuote(w){
+    if(w.compound===true){
+      if(!w.enabled)return {paid:0n,hit:false};
+      const d=interestDecimal(w.principal);
+      return d.units<=0n?{paid:0n,hit:false}:{paid:5n*d.units/10n**BigInt(d.scale),hit:false};
+    }
     if(!w.enabled||w.baseCap===0)return {paid:0n,hit:false};
     // Keep the legacy whole Number quotient; never round the promoted cap twice.
     const unit=interestUnit(w),earned=BigInt(Math.floor(Math.max(0,w.principal)/w.divisor))*unit*BigInt(w.step===undefined?1:w.step);
@@ -459,8 +469,10 @@
       return {state,mark:null};
     }
     const a2=typedInterest(receipt),d=receipt?.version===3,maxCap=(s.deckId==='yanma'?36:26)+(a2?receipt.hotDogs+Math.floor(receipt.hotDogs/2):0)+(receipt?.rankTier?RANK_INTEREST_BONUS:0);
-    var markKeys=d?dInterestMarkKeys:a2?a2InterestMarkKeys:interestMarkKeys;if(s.deckId==='yanma')markKeys=markKeys.concat('step');interestNeed(modeField(s,'payout')&&modeField(p,'bankrollInterest')&&dataFields(p.bankrollInterest,markKeys),'invalid pending witness fields');
+    const rawMark=p.bankrollInterest,compoundWitness=rawMark&&rawMark.compound!==undefined;var markKeys=compoundWitness?(d?dCompoundInterestMarkKeys:a2?a2CompoundInterestMarkKeys:compoundInterestMarkKeys):(d?dInterestMarkKeys:a2?a2InterestMarkKeys:interestMarkKeys);if(s.deckId==='yanma')markKeys=markKeys.concat('step');interestNeed(modeField(s,'payout')&&modeField(p,'bankrollInterest')&&dataFields(p.bankrollInterest,markKeys),'invalid pending witness fields');
     const w=p.bankrollInterest;
+    interestNeed(!interestOwn(w,'compound')||w.compound===true,'invalid Compound Interest witness');
+    interestNeed(!w.compound||compoundInterestActive(s),'Compound Interest payout requires an active joker');
     interestNeed(s.phase==='cashout'&&modeField(s,'_uiId')&&interestId(w.runId)&&w.runId===s._uiId&&interestNat(w.round)&&w.round>0&&w.round===s.round&&interestNat(w.bumps)&&w.bumps===state.bumps&&interestNat(w.moons)&&receipt?.moons===w.moons,'wrong RUN, round, cap or Moon binding');
     interestNeed(w.version===(a2?receipt.version:1)&&(!d||w.dialgaDouble===receipt.dialgaDouble)&&(!a2||w.bankDouble===receipt.bankDouble&&w.principal===receipt.principal)&&interestNat(w.baseCap,maxCap)&&interestNat(w.divisor,s.deckId==='yanma'?36:10)&&(w.step===undefined||interestNat(w.step,s.deckId==='yanma'?6:10)&&w.step>=1)&&w.divisor>=(a2?1:2)&&Number.isFinite(w.principal)&&!Object.is(w.principal,-0)&&typeof w.enabled==='boolean'&&typeof w.paidCents==='string'&&w.paidCents.length<=311&&/^(?:0|[1-9][0-9]{0,310})$/.test(w.paidCents),'invalid witness ingredients');
     interestNeed(modeField(p,'lines')&&modeArray(p.lines,20000)&&modeField(p,'total'),'invalid payout lines');
@@ -520,11 +532,11 @@
     if(amount>0){if(at<0){at=1;while(at<lines.length&&['Remaining hands','Remaining discards'].includes(lines[at].label))at++;}lines.splice(at,0,{label:'Interest',amount});}
     return lines;
   }
-  function markInterest(s,receipt,bumps,principal){
+  function markInterest(s,receipt,bumps,principal,compoundChoice){
     // Legacy slots can lack the original UI id. The exact same native id
     // convention is allocated only while admitting a real mark, never a read.
     interestNeed(interestId(s._uiId),'missing or invalid admitted native RUN identity');
-    const a2=typedInterest(receipt),t=interestTerms(s,receipt),w={version:a2?receipt.version:1,runId:s._uiId,round:s.round,bumps,moons:receipt.moons,baseCap:t.baseCap,divisor:t.divisor,principal:a2?receipt.principal:principal===0?0:principal,enabled:t.enabled,paidCents:''};
+    const a2=typedInterest(receipt),t=interestTerms(s,receipt),compound=compoundChoice===undefined?compoundInterestActive(s):compoundChoice===true,w={version:a2?receipt.version:1,runId:s._uiId,round:s.round,bumps,moons:receipt.moons,baseCap:t.baseCap,divisor:t.divisor,principal:a2?receipt.principal:principal===0?0:principal,enabled:t.enabled,paidCents:'',...(compound?{compound:true}:{})};
     if(t.step!==undefined&&t.step!==1)w.step=t.step;
     if(a2)w.bankDouble=receipt.bankDouble;
     if(receipt.version===3)w.dialgaDouble=true;
@@ -549,7 +561,8 @@
     const before=frozenInterestReceipt(auth.before),receipt=frozenInterestReceipt(s);
     if(!before||!receipt||before.moons!==receipt.moons||before.rankTier!==receipt.rankTier||((typedInterest(before)||typedInterest(receipt))&&dInterestReceiptKeys.some(k=>before[k]!==receipt[k])))return marked;
     if(marked)inspectBankrollInterest(s);
-    markInterest(s,receipt,interestState(s,true).bumps,s.money);auth.refreshes++;return true;
+    const compound=marked&&s.payout.bankrollInterest?.compound===true?compoundInterestActive(s):compoundInterestAtCashout(s);
+    markInterest(s,receipt,interestState(s,true).bumps,s.money,compound);auth.refreshes++;return true;
   }
   function reconcileInterestBonuses(s,level){
     const prior=s.payout.lines,keep=prior.filter(l=>l.label!=='Level 23 bonus'&&l.label!=='Level 35 bonus');
@@ -564,9 +577,15 @@
     const auth=interestActions.get(s);
     interestNeed(auth?.eligible&&auth.action==='cashout'&&auth.physical===1&&auth.before?.round===s.round&&auth.before.phase==='cashout','private native cashout required');
     let bill=inspectBankrollInterest(s);const w=bill.mark,receipt=frozenInterestReceipt(s),t=interestTerms(s,receipt);
-    if(w.baseCap!==t.baseCap||w.divisor!==t.divisor||w.enabled!==t.enabled||(w.step||1)!==(t.step||1))markInterest(s,receipt,w.bumps,s.money);
+    const compound=w?.compound===true?compoundInterestActive(s):compoundInterestAtCashout(s);
+    if((compound&&!w.compound)||w.baseCap!==t.baseCap||w.divisor!==t.divisor||w.enabled!==t.enabled||(w.step||1)!==(t.step||1))markInterest(s,receipt,w.bumps,s.money,compound);
     reconcileInterestBonuses(s,auth.level);bill=inspectBankrollInterest(s);
-    const before=bill.state,hit=bill.quote.hit,accrue=auth.bankroll===true||compoundInterestActive(s);
+    if(compound){
+      const total=bill.totalCents,bank=interestDelta(s.money,total),stats=interestDelta(s.stats.moneyEarned,total>0n?total:0n);
+      interestNeed(s.stats.moneyEarned>=0,'invalid settlement statistic');
+      delete s.payout.bankrollInterest;s.money=bank;s.stats.moneyEarned=stats;return;
+    }
+    const before=bill.state,hit=bill.quote.hit,accrue=auth.bankroll===true||compound;
     const next=accrue?{version:1,bumps:before.bumps+(hit&&before.streak===4&&s.deckId!=='yanma'?1:0),streak:hit?(before.streak+1)%5:0}:{version:1,bumps:before.bumps,streak:0};
     const total=bill.totalCents,bank=interestDelta(s.money,total),stats=interestDelta(s.stats.moneyEarned,total>0n?total:0n);
     interestNeed(s.stats.moneyEarned>=0&&interestNat(next.bumps)&&5n*BigInt(next.bumps)+BigInt(next.streak)<=BigInt(s.round),'invalid settlement statistic or next history');
@@ -1163,7 +1182,7 @@
   // hand loop through jokerScaling, so a copy (Blueprint, Brainstorm) pays too.
   J('mkw_rubber_band','MKW Rubber Band','rare',8,'You race 7 rivals: +1 Mult, plus +1 for each rival still ahead. Rivals gain every hand, so a weak hand drops you back.');
   // v19-27·c: ten fusable Jokers. Fused Jokers never enter random shop packs.
-  J('compound_interest','Compound Interest ($$$)','rare',50,'While owned, Interest uses the Bankroll Interest cap. Every 5 rounds finishing at the Interest cap raises that cap by 10%, compounding without limit.');
+  J('compound_interest','Compound Interest ($$$)','rare',50,'At every cash out, gain 5% of your current money. Simple Interest is off while owned.');
   J('fused_gilded_jester','Gilded Jester','uncommon',6,'Each scoring card gives +20 Chips and +2 Mult.');
   J('fused_carnival_king','Carnival King','rare',8,'X2 Mult if played hand contains Pair or Three of a Kind.');
   J('fused_chip_arch','Chip Arch','uncommon',6,'Each scoring card gives +30 Chips.');
@@ -3782,7 +3801,7 @@
   // reads the same interestTerms()/interestCap() the payout uses, so vouchers
   // (Seed Money, Money Tree), rank bonuses and Foods all move the threshold.
   function interestAtCap(s) {
-    if(kartOpen(s)||s.deckId==='green')return false;
+    if(compoundInterestEstimateActive(s,s.phase==='cashout')||kartOpen(s)||s.deckId==='green')return false;
     if(s.progressionEnabled===true&&!(Number(s.playerLevel)>=3))return false;
     const pending=s.phase==='cashout';
     const rental=pending?(s.payout.rentalCost||0):s.jokers.reduce(function(n,j){return n+(j.rental?3:0);},0);
@@ -3807,13 +3826,22 @@
     if(kartOpen(s))return {principal:raceCash(s),principalLimit:0,payout:0,pending:s.phase==='cashout',green:s.deckId==='green',rentalCost:0,capCents:null,target:null,nextCapCents:null,nextTarget:null,streak:null,bumps:null};
     var pending=s.phase==='cashout',green=s.deckId==='green';
     var rentalCost=pending?s.payout.rentalCost||0:s.jokers.reduce(function(sum,j){return sum+(j.rental?3:0);},0);
+    if(compoundInterestEstimateActive(s,pending)){
+      try{
+        var compoundReceipt=pending?frozenInterestReceipt(s):captureInterestReceipt(s,s.money-rentalCost),compoundTerms=interestTerms(s,compoundReceipt);
+        var compoundMark=pending&&s.payout? s.payout.bankrollInterest:null;
+        var compoundPrincipal=pending&&compoundMark?.compound===true?compoundMark.principal:pending&&typedInterest(compoundReceipt)?compoundReceipt.principal:s.money-rentalCost;
+        var compoundPaid=interestQuote({compound:true,enabled:compoundTerms.enabled,principal:compoundPrincipal}).paid;
+        return {principal:compoundPrincipal,principalLimit:null,tickStep:null,tickCount:null,payout:interestAmount(compoundPaid),pending:pending,green:green,rentalCost:rentalCost,capCents:null,target:null,nextCapCents:null,nextTarget:null,streak:null,bumps:null,compound:true};
+      }catch(_){return {principal:s.money,principalLimit:null,tickStep:null,tickCount:null,payout:0,pending:pending,green:green,rentalCost:rentalCost,capCents:null,target:null,nextCapCents:null,nextTarget:null,streak:null,bumps:null,compound:true};}
+    }
     var payout=pending?s.payout.lines.reduce(function(sum,line){return sum+(line.label==='Interest'?line.amount:0);},0):0,compoundLimit=null;
     var capCents=null,target=null,nextCapCents=null,nextTarget=null,streak=null,bumps=null;
     if(!pending&&(s.progressionEnabled!==true||s.playerLevel>=3)){
       var receipt=captureInterestReceipt(s,s.money-rentalCost);
       try{
         var prior=interestState(s,false);
-        if(prior.bumps>0||compoundInterestActive(s)){
+        if(prior.bumps>0){
           streak=prior.streak;bumps=prior.bumps;
           var terms=interestTerms(s,receipt);
           var w={baseCap:terms.baseCap,divisor:terms.divisor,enabled:terms.enabled,step:terms.step||1,bumps:prior.bumps,principal:Math.max(0,s.money-rentalCost),moons:receipt.moons||0,bankDouble:!!receipt.bankDouble,dialgaDouble:!!receipt.dialgaDouble};
@@ -3904,7 +3932,7 @@
   function bankrollInterestEstimate(s,confirmedProfile,confirmedRank=0) {
     try{
       if(!interestAdviceRecord(s)||kartOpen(s)||!interestAdviceRecord(confirmedProfile)||!BankrollModel||interestOwn(confirmedProfile,'bankrollInterest'))return null;
-      const tier=BankrollModel.view(confirmedProfile,0).levels.interest,compound=compoundInterestActive(s),prior=interestState(s,s.phase==='cashout'),keep=compound||prior.bumps>0||prior.streak>0;
+      const tier=BankrollModel.view(confirmedProfile,0).levels.interest,compound=compoundInterestEstimateActive(s,s.phase==='cashout'),prior=interestState(s,s.phase==='cashout'),keep=compound||prior.bumps>0||prior.streak>0;
       if(tier<2&&!keep)return null; // preserve the original Lv1 estimate and ticks
       const actual=interestAdviceField(interestAdviceField(confirmedProfile,'progression'),'level');
       const guide=interestAdviceField(confirmedProfile,'nativeTutorial');
@@ -3925,6 +3953,11 @@
         if(!interestAdviceRecord(p)||!modeArray(p.lines,20000)||!Number.isFinite(p.total))return null;
         const rentalCost=interestAdviceField(p,'rentalCost')??0;
         if(!interestNat(rentalCost)||rentalCost%3!==0)return null;
+        if(compound){
+          const receipt=frozenInterestReceipt(s),principal=mark?.compound?mark.principal:typedInterest(receipt)?receipt.principal:s.money-rentalCost,terms=interestTerms(s,receipt);
+          const paid=interestQuote({compound:true,enabled:terms.enabled,principal}).paid;
+          return {...base,principal,rentalCost,enabled:terms.enabled,paidCents:String(paid),billTotal:p.total,capCents:null,target:null,progress:null,unreachable:false,nextCapCents:null,nextTarget:null,streak:null,bumps:null,compound:true};
+        }
         if(mark){
           if(green&&mark.enabled)return null;
           return {...base,principal:mark.principal,rentalCost,enabled:mark.enabled&&mark.baseCap>0,paidCents:mark.paidCents,billTotal:p.total,...interestAdviceCap(mark,quote.paid)};
@@ -3954,6 +3987,10 @@
       const ranked=interestNat(confirmedRank,19)&&confirmedRank>=RANK_PHENOMENAL&&rankBenefitRun(s)&&guide?.runId!==s._uiId?confirmedRank:0;
       const principal=s.money-rentalCost,receipt=captureInterestReceipt(s,principal,ranked),w={...interestTerms(s,receipt),moons:receipt.moons,principal,bumps,bankDouble:receipt.bankDouble===true,dialgaDouble:receipt.dialgaDouble===true};
       if(!Number.isFinite(principal)||!interestNat(w.baseCap)||!interestNat(w.divisor,s.deckId==='yanma'?36:5)||!w.divisor)return null;
+      if(compound){
+        const terms=interestTerms(s,receipt),paid=interestQuote({compound:true,enabled:terms.enabled,principal}).paid;
+        return {...base,principal,rentalCost,enabled:terms.enabled,paidCents:String(paid),capCents:null,target:null,progress:null,unreachable:false,nextCapCents:null,nextTarget:null,streak:null,bumps:null,compound:true};
+      }
       const {paid}=interestQuote(w);interestAmount(paid);
       return {...base,principal,rentalCost,enabled:w.enabled&&w.baseCap>0,paidCents:String(paid),...interestAdviceCap(w,paid)};
     }catch(_){return null;}
@@ -4017,9 +4054,9 @@
     // https://balatrowiki.org/w/Rental
     s.jokers.forEach(function(j){if(j.rental){const paid=-addMoney(s,-3);rentalCost+=paid;note(s,'Rental: paid '+(kartLive(s)?2*paid+' / 6 race coins':'$3')+' for '+jokerById[j.id].name+'.');}});
     var payJoker=null;function pay(label,amount){if(amount>0){if(s.deckId==='yanma'&&payJoker)amount=yanmaQuant(s,payJoker,'cashout',amount);lines.push({label:label,amount:Math.floor(amount)});}}
-    var race=kartLive(s),auth=interestActions.get(s),checked=!race&&auth?.eligible&&auth.physical===1&&auth.before?.phase==='play'&&auth.before.round===s.round,principal=s.money,receipt=race?{hotDogs:cashoutCount(s,'hot_dog')}:captureInterestReceipt(s,principal);
-    if(race)delete s.metaCashoutInterest;else if(s.progressionEnabled===true||checked||typedInterest(receipt))s.metaCashoutInterest=receipt;
-    var enhanced=enhancedDeck(s);if(!race)pay('Remaining hands',s.hands*(s.deckId==='green'?(enhanced?3:2):1));if(s.deckId==='green'){pay('Remaining discards',s.discards*(enhanced?2:1));if(enhanced)pay('Green Deck',1);}else if(!race&&!checked&&(s.progressionEnabled!==true||s.playerLevel>=3))pay('Interest',normalInterest(s,receipt));
+    var race=kartLive(s),auth=interestActions.get(s),compoundPaying=!race&&compoundInterestAtCashout(s),checked=!race&&auth?.eligible&&auth.physical===1&&auth.before?.phase==='play'&&auth.before.round===s.round,principal=s.money,receipt=race?{hotDogs:cashoutCount(s,'hot_dog')}:captureInterestReceipt(s,principal);
+    if(race)delete s.metaCashoutInterest;else if(s.progressionEnabled===true||checked||typedInterest(receipt)||compoundPaying)s.metaCashoutInterest=receipt;
+    var enhanced=enhancedDeck(s);if(!race)pay('Remaining hands',s.hands*(s.deckId==='green'?(enhanced?3:2):1));if(s.deckId==='green'){pay('Remaining discards',s.discards*(enhanced?2:1));if(enhanced)pay('Green Deck',1);}else if(!race&&!checked&&!compoundPaying&&(s.progressionEnabled!==true||s.playerLevel>=3))pay('Interest',normalInterest(s,receipt));
     pay('Level 23 bonus',level23RoundBonus(s));pay('Level 35 bonus',metaRoundBonus(s));if(s.deckId==='copper')pay('Copper Deck',enhanced?5:2);pay('Money Potion',potion.roundMoney);
     if(s.jokers.some(function(j){return j.id==='business_account'&&isJokerActive(j)&&activeAtCashout(j);}))pay('Business Account',Math.min(10,Math.floor((s.gold?.units||0)/(100*GOLD_UNIT))));
     // Held-card end-of-round triggers resolve before expiry (the foundation
@@ -4047,7 +4084,7 @@
     // can still affect their other native lines, never the four-coin rate.
     if(race){if(s.hands>0)lines.splice(1,0,{label:'Remaining hands',amount:s.hands*2});}
     else if(tollhouse)lines.forEach(function(line){if(line.label==='Remaining hands'&&line.amount>2){line.amount=2;note(s,'The Tollhouse: remaining hands capped at $2.');}});
-    if(s.deckId==='inflated')lines=lines.map(function(l){return l.amount>0&&l.label!=='Interest'?{label:l.label,amount:Math.floor(l.amount/3)}:l;}).filter(function(l){return l.amount!==0;});s.payout={lines:lines,total:lines.reduce(function(n,l){return n+l.amount;},0)};if(rentalCost)s.payout.rentalCost=rentalCost;if(checked)markInterest(s,receipt,interestState(s,true).bumps,principal);note(s,'Blind defeated. Cashout: '+(race?2*s.payout.total+' race coins':'$'+s.payout.total)+'.');
+    if(s.deckId==='inflated')lines=lines.map(function(l){return l.amount>0&&l.label!=='Interest'?{label:l.label,amount:Math.floor(l.amount/3)}:l;}).filter(function(l){return l.amount!==0;});s.payout={lines:lines,total:lines.reduce(function(n,l){return n+l.amount;},0)};if(rentalCost)s.payout.rentalCost=rentalCost;if(checked||(!race&&compoundPaying))markInterest(s,receipt,interestState(s,true).bumps,principal,compoundPaying);note(s,'Blind defeated. Cashout: '+(race?2*s.payout.total+' race coins':'$'+s.payout.total)+'.');
     if(s.potionBossDisable)delete s.potionBossDisable;
     receiveBossPotionDrop(s,drop);
     // Include the winning comparison once, together with the blind completion.
