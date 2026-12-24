@@ -62,7 +62,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     else if(hadJob){fskPanel.clear();hadJob=false;}
     if(root.BOEmerald&&(meter||live&&host.frenzyViewPresent?.())){let f=null;if(live)try{f=host.frenzyView?.()??null;}catch(_){}updateFrenzy(f);}
    }
-  let stage=null,group=null,bubble=null,photo=null,photoLink=null,controls=null,levelBar=null,friendshipBar=null,lookerButton=null,workshopButton=null,meter=null,nextButton=null,quietButton=null,talkButton=null,autoButton=null,chatForm=null,chatInput=null,chatAnswer=null;
+  let stage=null,stageDetached=false,group=null,bubble=null,photo=null,photoLink=null,controls=null,levelBar=null,friendshipBar=null,lookerButton=null,workshopButton=null,meter=null,nextButton=null,quietButton=null,talkButton=null,autoButton=null,chatForm=null,chatInput=null,chatAnswer=null;
   let autoUntil=null,autoNextAt=null,autoCooldownUntil=0,autoWasEligible=false,contextSeen=false,contextIdentity=null,contextRun=null,contextRunId=null,contextPage=null;
   let lookerMode=false,storyChoicePending=false,storyCompactStamp=null;
   let entries=[],current=null,cursor=0,digest='',latestState=null,compact=false,lastFrenzy=null,nextAt=null,lastSpeechAt=null,turnSource='none',autoDone=true,autoVisibleMs=0,lastObserved=null,wasEligible=false,retryAt=0,timer=null,destroyed=false,greeted=false,generation=0,sending=false,prefPending=false,chatOpen=false;
@@ -90,7 +90,13 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
    function paintAnswer(s){if(!chatAnswer)return;if(chatRaw===null){speechDuration(chatAnswer,s,null);return;}const raw=speechText(chatRaw,s);if(chatSpoken&&quirks)quirks.paint(chatAnswer,raw,'chat:'+chatTurn,s.level);else if(chatAnswer.textContent!==raw)chatAnswer.textContent=raw;if(chatSpoken){publishDockRecap(chatAnswer,raw,'chat:'+chatTurn,s);deliverCompanionSpeech(chatAnswer,raw,'chat:'+chatTurn,chatSpeechContext)}speechDuration(chatAnswer,s,chatSpoken?(quirks?quirks.estimate(chatAnswer):{ms:0}):null)}
   const now=()=>typeof host.now==='function'?host.now():root.performance?.now?root.performance.now():Date.now();
   function releaseNotice(){const n=meter?.querySelector('#faucet-ready-notice');if(n){n.classList.remove('frenzy-inline-notice');document.body.append(n)}}
-   function remove(){cancelReaction();cancelRecapPaint(bubble);cancelRecapPaint(chatAnswer);seenReactions.clear();reactionContext=null;nativeBubble=null;pointedKey=null;for(const target of document.querySelectorAll('.emerald-visible-target'))target.classList.remove('emerald-visible-target');for(const animation of photo?.getAnimations?.()||[])animation.cancel();stage?.remove();stage=null;group=null;bubble=null;photo=null;photoLink=null;controls=null;levelBar=null;friendshipBar=null;lookerButton=null;workshopButton=null;nextButton=null;quietButton=null;talkButton=null;autoButton=null;chatForm=null;chatInput=null;chatAnswer=null;chatRaw=null;chatSpoken=false;generation++;sending=false;chatOpen=false}
+   function remove(preserveStage=false){
+    cancelReaction();cancelRecapPaint(bubble);cancelRecapPaint(chatAnswer);seenReactions.clear();reactionContext=null;nativeBubble=null;pointedKey=null;for(const target of document.querySelectorAll('.emerald-visible-target'))target.classList.remove('emerald-visible-target');for(const animation of photo?.getAnimations?.()||[])animation.cancel();stage?.remove();
+    if(!preserveStage){stage=null;stageDetached=false;group=null;bubble=null;photo=null;photoLink=null;controls=null;levelBar=null;friendshipBar=null;lookerButton=null;workshopButton=null;nextButton=null;quietButton=null;talkButton=null;autoButton=null;chatForm=null;chatInput=null;chatAnswer=null}
+    else if(stage)stageDetached=true;
+    if(preserveStage){if(chatInput)chatInput.value='';if(chatAnswer)chatAnswer.textContent='';if(bubble)bubble.textContent='';if(chatForm)chatForm.hidden=true}
+    chatRaw=null;chatSpoken=false;generation++;sending=false;chatOpen=false
+   }
   function tableStamp(s){const r=s?.run;return JSON.stringify([r?._uiId,r?.round,r?.roundHands,r?.phase,r?.lastResult?.key,r?.lastResult?.total])}
   function preferences(s){return root.BOEmerald.tips(s?.tips)}
   function suppressAutomatic(){turnSource='manual';autoDone=true;autoVisibleMs=0;wasEligible=false}
@@ -280,14 +286,14 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
    if(root.BOEmerald)updateFrenzy(s);
    // These five are Emerald's own tables: their single playing portrait owns speech.
    // Keep all personal Balatro placement/following/automatic-speech state untouched.
-   if(cardTable(s)){if(stage?.isConnected)remove();updateReactions(s);wasEligible=false;autoWasEligible=false;lastObserved=at;return}
-   if(!allowed(s)||!document.querySelector('#app')||!root.BOEmeraldAsset){remove();wasEligible=false;autoWasEligible=false;lastObserved=at;return}
+    if(cardTable(s)){if(stage){stage.dataset.cardTable='true';if(!stageDetached)remove(true)}updateReactions(s);wasEligible=false;autoWasEligible=false;lastObserved=at;return}
+   if(!allowed(s)||!document.querySelector('#app')||!root.BOEmeraldAsset){if(stage&&!stageDetached)remove(true);wasEligible=false;autoWasEligible=false;lastObserved=at;return}
    refresh(s);
    if(nextAt===null&&(!gameContext(s)||autoAllowed())){cursor=0;const first=entries[0];if(first)begin({...first,kind:'entry'},s,at,gameContext(s)?'automatic':'manual');else{nextAt=at+COOLDOWN;lastSpeechAt=at}}
    if(nextAt===null){nextAt=at+COOLDOWN;lastSpeechAt=at;}
     if(autoAllowed()&&gameContext(s)&&!greeted&&preferences(s).first&&s.capabilities?.welcome){greeted=true;let greeting;try{greeting=host.welcome?.()}catch(_){}if(greeting&&turnSource!=='manual')begin({message:greeting,kind:'event',stamp:tableStamp(s)},s,at,'automatic')}
-   if(stage?.isConnected&&stage.dataset.cardTable!==String(cardTable(s)))remove();
-    if(!stage?.isConnected)createStage(document.querySelector('#app'),s);
+      if(stage){stage.dataset.cardTable=String(cardTable(s));if(!stage.isConnected){const parent=document.querySelector('#app');if(parent)parent.append(stage);}stageDetached=false;}
+     else if(!stage)createStage(document.querySelector('#app'),s);
     if(autoAllowed()&&speakingAllowed(s)){const candidates=attentive?.entries(s)||[],fresh=candidates.find(e=>!seenAttention.has(e.id+':'+(e.stamp||'')));if(fresh&&(turnSource!=='attentive'||!current||fresh.priority>(current.priority||0))){seenAttention.set(fresh.id+':'+(fresh.stamp||''),true);trim(seenAttention);begin({...fresh,kind:'attention'},s,at,'attentive')}else if(current?.kind==='attention'&&nextAt!==null&&at>=nextAt){current=null;turnSource='manual';autoDone=true}}
    updateLevel(s);updateReactions(s);observe(s,at);if(!force)automatic(s,at);cycleAuto(s,at,!force);
    paint(s,at);

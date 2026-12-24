@@ -483,7 +483,7 @@ function graphButton(label=_aux("aux.levels.ui.801a7d03ec92","View separate fauc
 function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P().cost(35,c),f=api.faucetConfig?.().claimRequirements||{},entries=Object.keys(c.costOverrides||{}).map(level=>Number(level)+1).sort((a,b)=>a-b);return ("<p class=\"inline-note\"><b"+" data-i18n=\"aux.levels.ui.c7a86c2c0ce1\""+">"+_auxEsc(_aux("aux.levels.ui.c7a86c2c0ce1","Configured XP requirements:"))+"</b> "+_auxInline("aux.levels.ui.9a7f29b03a8b","player level 25 → 26 currently needs")+" ")+(cost25===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost25))+_auxInline("aux.levels.ui.30e0c68a2ce9"," XP; level 35 → 36 currently needs ")+(cost35===null?_auxInline("aux.levels.ui.03626549a59a","TBD"):exactXp(cost35))+_auxInline("aux.levels.ui.810fce653994"," XP, including permanent reductions and any active Discount Potion. ")+(entries.length?_auxInline("aux.levels.ui.35c4d275bf62","Final normal entry-cost overrides apply to Levels {value1}, after permanent reductions. Discount Potion still takes another 10% off those normal requirements (rounded up). ",{value1:(entries.map(number).join(', '))}):'')+_auxInline("aux.levels.ui.0f11114f22aa","For other configured transitions from Level 35 onward, growth is ×")+(c.exponentialFactor||'?')+_auxInline("aux.levels.ui.d21bdcf685fc"," per level before integer rounding and permanent reductions; overridden entries do not use this formula. Faucet levels 3 / 14 use ")+(f[3]?number(f[3]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' / '+(f[14]?number(f[14]):_auxInline("aux.levels.ui.03626549a59a","TBD"))+' claims. '+_auxInline('interest.costNeutral','Interest rate and its actual cap never increase these XP requirements. These balancing defaults can be adjusted in a later update.')+'</p>'}
   // Both surfaces use the selected committed PROFILE. No polling, game-grid
   // rebuilds, layout reads, changes to XP, or writes from the rank widget.
-  const rankPainted=new WeakMap();
+  const rankPainted=new WeakMap(),rankRewardsCache=new WeakMap();
   // Display only shipped entitlements. Rank alone never advertises an
   // unreleased reward. Beginner is also the effective rank of an old PROFILE.
   const rankRewards=[
@@ -545,27 +545,35 @@ function workingDefaultsNote(){const c=xpConfig(),cost25=P().cost(25,c),cost35=P
    document.addEventListener('focusin',outside,options);
    document.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closeRankRewards(true);}},options);
   }
-   function paintRankRewards(line,rows,mode,locale,old){
-    let list=line.querySelector('.level-rank-rewards');
-    if(!rows.length){
-    if(openRankRewards?.list===list)closeRankRewards();
-    list?.remove();line.querySelector('.level-rank-rewards-toggle')?.remove();return;
-   }
-    const signature=rankRewardSignature(rows);
-    if(!list){line.insertAdjacentHTML('beforeend',rankRewardsHtml(rows));list=line.querySelector('.level-rank-rewards');list.dataset.rankSignature=signature;}
-    else if(list.dataset.rankSignature!==signature||old&&old.locale!==locale){
-     list.setAttribute('aria-label',rankRewardsLabel());list.innerHTML=rankRewardItems(rows);list.dataset.rankSignature=signature;
-   }
-   if(mode!=='home')return;
-   let toggle=line.querySelector('.level-rank-rewards-toggle');
-   if(!toggle){
-    list.id='rank-home-rewards';list.hidden=true;list.tabIndex=0;
-    toggle=document.createElement('button');toggle.type='button';toggle.className='level-rank-rewards-toggle';
-    toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',list.id);
-    line.insertBefore(toggle,list);toggle.addEventListener('click',()=>toggleRankRewards(toggle,list));
-   }else if(old?.locale===locale)return;
-   toggle.textContent=_aux('uiC.ranks.rewardsToggle','Rewards');toggle.setAttribute('aria-label',rankRewardsLabel());
-   }
+    function paintRankRewards(line,rows,mode,locale,old){
+     const cached=rankRewardsCache.get(line);
+     let list=line.querySelector('.level-rank-rewards'),toggle=line.querySelector('.level-rank-rewards-toggle');
+     if(!rows.length){
+      if(openRankRewards?.list===list||openRankRewards?.list===cached?.list)closeRankRewards();
+      // Keep one weak per-line pair so leaving Home does not destroy and later
+      // recreate the toggle (and its listener) on every rank repaint.
+      if(list)rankRewardsCache.set(line,{list,toggle});else if(!cached)rankRewardsCache.delete(line);
+      list?.remove();toggle?.remove();return;
+     }
+     let reusedHome=false;
+     if(!list&&cached?.list){list=cached.list;line.append(list);}
+     const signature=rankRewardSignature(rows);
+     if(!list){line.insertAdjacentHTML('beforeend',rankRewardsHtml(rows));list=line.querySelector('.level-rank-rewards');list.dataset.rankSignature=signature;}
+     else if(list.dataset.rankSignature!==signature||old&&old.locale!==locale){
+      list.setAttribute('aria-label',rankRewardsLabel());list.innerHTML=rankRewardItems(rows);list.dataset.rankSignature=signature;
+     }
+     if(mode==='home'&&!toggle&&cached?.toggle&&cached.list===list){toggle=cached.toggle;line.insertBefore(toggle,list);reusedHome=true;}
+     if(mode!=='home')return;
+     if(reusedHome){list.hidden=true;toggle.setAttribute('aria-expanded','false');}
+     if(!toggle){
+      list.id='rank-home-rewards';list.hidden=true;list.tabIndex=0;
+      toggle=document.createElement('button');toggle.type='button';toggle.className='level-rank-rewards-toggle';
+      toggle.setAttribute('aria-expanded','false');toggle.setAttribute('aria-controls',list.id);
+      line.insertBefore(toggle,list);toggle.addEventListener('click',()=>toggleRankRewards(toggle,list));
+     }else if(old?.locale===locale){rankRewardsCache.delete(line);return;}
+     toggle.textContent=_aux('uiC.ranks.rewardsToggle','Rewards');toggle.setAttribute('aria-label',rankRewardsLabel());
+     if(list.isConnected&&toggle.isConnected)rankRewardsCache.delete(line);
+    }
   function rankView(){
     const cs=root.BOCloudSave,model=cs?.playerRank,profile=api?.getProfile?.();
     if(!model||!profile||api?.rankHere?.()!==true||!displayAllowed('playerLevel'))return null;
