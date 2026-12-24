@@ -2962,6 +2962,8 @@
     const legacySkills = raw.skills === undefined;
     const legacyDaily = raw.daily === undefined;
     const legacyScene = raw.scene === undefined;
+    /* v19-80 added the pet counter; a v19-79 record has no pets and reads as 0. */
+    const legacyPets = raw.pets === undefined;
     const legacyAddict = raw.addict === undefined;
     const legacyPack = raw.divePack === undefined;
     const legacyPack2 = raw.divePack2 === undefined;
@@ -3004,6 +3006,7 @@
     if (legacySkills) current = Object.assign({}, current, { skills: { version: 1, levels: {}, spent: 0 } });
     if (legacyDaily) current = Object.assign({}, current, { daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] } });
     if (legacyScene) current = Object.assign({}, current, { scene: 'auto' });
+    if (legacyPets) current = Object.assign({}, current, { pets: 0 });
     if (legacyAddict) current = Object.assign({}, current, { addict: emptyAddict() });
     if (legacyPack) current = Object.assign({}, current, { divePack: emptyDivePack() });
     if (legacyPack2) current = Object.assign({}, current, { divePack2: emptyDivePack2() });
@@ -3021,7 +3024,7 @@
        appends at the end.  Put those fields in canonical order before the
        exact-shape comparison so an old dive still validates; any extra field
        stays at the end and still fails the comparison. */
-    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene || legacyAddict || legacyPack || legacyPack2) {
+    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene || legacyPets || legacyAddict || legacyPack || legacyPack2) {
       const ordered = {};
       const base = EMPTY();
       for (const k of Object.keys(base)) if (Object.prototype.hasOwnProperty.call(current, k)) ordered[k] = current[k];
