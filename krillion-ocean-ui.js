@@ -153,7 +153,11 @@
         powerupFreeze: 'FREEZE +10 s', powerupSkip: 'SKIP PROMPT', powerupDouble: 'DOUBLE DEPTH ×2', powerupSecondChance: 'SECOND CHANCE', powerupArmed: '{name} armed for this prompt', powerupUsed: 'Used', powerupOne: 'Only one power-up can be armed per dive.',
         capsuleTitle: 'KRILL CAPSULES', capsuleOpen: 'OPEN CAPSULE', capsuleCraft: 'CRAFT · {n} fragments', capsuleReady: 'Capsule ready', capsuleFragments: '{n} fragments', capsuleNext: 'Next capsule: {name}', capsuleDuplicate: 'Duplicate → +2 fragments', capsuleEmpty: 'Finish a dive to earn a capsule', capsuleGot: 'Capsule: {name}',
         ghostTitle: 'GHOST RACE', ghostRecord: 'Personal record {n} m', ghostGap: '{n} m to beat your ghost', ghostAhead: 'Ahead of your ghost!', ghostProgress: '{p}% of your record',
-        goldenTitle: 'GOLDEN QUESTION', goldenLine: 'Correct: +{n} ✦ banked at dive close', goldenPending: 'Golden jackpot pending: +{n} ✦', goldenPaid: 'Golden jackpot paid: +{n} ✦',
+                pack2PassTitle: 'DIVE PASS', pack2PassHint: 'Earn XP by answering and closing dives.', pack2PassLevel: 'Level {n}', pack2PassXp: '{a} / {b} XP', pack2PassMax: 'Dive Pass complete', pack2PassClaim: 'CLAIM', pack2PassClaimed: 'Claimed', pack2PassLocked: 'Locked', pack2PassReward: 'Reward', pack2PassClaimNote: 'Dive Pass level {n} claimed.',
+        pack2MapsTitle: 'TREASURE MAPS', pack2MapsPieces: '{n} / 3 map pieces', pack2MapsHint: 'Finish a dive at 250 m or deeper to find a piece.', pack2MapsDig: 'DIG TODAY\'S TREASURE', pack2MapsDug: 'Dug today · back tomorrow', pack2MapsReady: 'Map complete — dig today\'s treasure!', pack2DigNote: 'Treasure dug: +{bucks} ✦ · +{gems} ◆ · +{kp} KP',
+        pack2BadgesTitle: 'BADGE WALL', pack2BadgesCount: '{a} / {b} badges', pack2BadgeLocked: '???',
+        pack2DeeperBtn: 'GO DEEPER (+{n} prompts)', pack2DeeperActive: 'Deeper dive · {n} extra prompts', pack2DeeperNote: 'Dive extended: +{n} prompts · +{b} ✦',
+        dailyDealBadge: 'DAILY DEAL −50 %',
         powerupResult: 'Power-up used: {name}', skipResult: 'Prompt skipped with the power-up', secondChanceResult: 'Second chance rescued the answer', doubleResult: 'Double depth ×2', freezeResult: 'Freeze added +10 s',
         summaryWager: 'Wager payout: +{n} ✦', summaryGolden: 'Golden jackpot: +{n} ✦', summaryCapsule: 'Capsule ready to open',
         clockStarting: 'CLOCK STARTING IN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'THE CLASSIC DIVE',
@@ -284,7 +288,11 @@
         powerupFreeze: 'CONGELAR +10 s', powerupSkip: 'PASAR PREGUNTA', powerupDouble: 'DOBLE PROFUNDIDAD ×2', powerupSecondChance: 'SEGUNDO INTENTO', powerupArmed: '{name} preparado para esta pregunta', powerupUsed: 'Usado', powerupOne: 'Solo un power-up puede prepararse por inmersión.',
         capsuleTitle: 'CÁPSULAS DE KRILL', capsuleOpen: 'ABRIR CÁPSULA', capsuleCraft: 'CREAR · {n} fragmentos', capsuleReady: 'Cápsula lista', capsuleFragments: '{n} fragmentos', capsuleNext: 'Próxima cápsula: {name}', capsuleDuplicate: 'Duplicado → +2 fragmentos', capsuleEmpty: 'Termina una inmersión para ganar una cápsula', capsuleGot: 'Cápsula: {name}',
         ghostTitle: 'CARRERA FANTASMA', ghostRecord: 'Récord personal {n} m', ghostGap: 'Te faltan {n} m para batir a tu fantasma', ghostAhead: '¡Por delante de tu fantasma!', ghostProgress: '{p}% de tu récord',
-        goldenTitle: 'PREGUNTA DORADA', goldenLine: 'Acierta: +{n} ✦ guardados al cerrar la inmersión', goldenPending: 'Jackpot dorado pendiente: +{n} ✦', goldenPaid: 'Jackpot dorado pagado: +{n} ✦',
+                pack2PassTitle: 'PASE DE INMERSIÓN', pack2PassHint: 'Gana XP respondiendo y cerrando inmersiones.', pack2PassLevel: 'Nivel {n}', pack2PassXp: '{a} / {b} XP', pack2PassMax: 'Pase de inmersión completado', pack2PassClaim: 'RECLAMAR', pack2PassClaimed: 'Reclamado', pack2PassLocked: 'Bloqueado', pack2PassReward: 'Recompensa', pack2PassClaimNote: 'Nivel {n} del pase de inmersión reclamado.',
+        pack2MapsTitle: 'MAPAS DEL TESORO', pack2MapsPieces: '{n} / 3 piezas del mapa', pack2MapsHint: 'Termina una inmersión a 250 m o más para encontrar una pieza.', pack2MapsDig: 'EXCAVAR EL TESORO DE HOY', pack2MapsDug: 'Excavado hoy · vuelve mañana', pack2MapsReady: '¡Mapa completo: excava el tesoro de hoy!', pack2DigNote: 'Tesoro excavado: +{bucks} ✦ · +{gems} ◆ · +{kp} KP',
+        pack2BadgesTitle: 'MURO DE INSIGNIAS', pack2BadgesCount: '{a} / {b} insignias', pack2BadgeLocked: '???',
+        pack2DeeperBtn: '¿MÁS PROFUNDO? (+{n} preguntas)', pack2DeeperActive: 'Inmersión más profunda · {n} preguntas extra', pack2DeeperNote: 'Inmersión ampliada: +{n} preguntas · +{b} ✦',
+        dailyDealBadge: 'OFERTA DEL DÍA −50 %',
         powerupResult: 'Power-up usado: {name}', skipResult: 'Pregunta pasada con el power-up', secondChanceResult: 'El segundo intento salvó la respuesta', doubleResult: 'Profundidad doble ×2', freezeResult: 'Congelación añadida +10 s',
         summaryWager: 'Pago de la apuesta: +{n} ✦', summaryGolden: 'Jackpot dorado: +{n} ✦', summaryCapsule: 'Cápsula lista para abrir',
         clockStarting: 'RELOJ EMPIEZA EN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA INMERSIÓN CLÁSICA',
@@ -415,7 +423,11 @@
         powerupFreeze: 'FREEZE +10 s', powerupSkip: 'PASSER LA QUESTION', powerupDouble: 'DOUBLE PROFONDEUR ×2', powerupSecondChance: 'DEUXIÈME CHANCE', powerupArmed: '{name} prêt pour cette question', powerupUsed: 'Utilisé', powerupOne: 'Un seul power-up peut être préparé par plongée.',
         capsuleTitle: 'CAPSULES DE KRILL', capsuleOpen: 'OUVRIR LA CAPSULE', capsuleCraft: 'FABRIQUER · {n} fragments', capsuleReady: 'Capsule prête', capsuleFragments: '{n} fragments', capsuleNext: 'Capsule suivante : {name}', capsuleDuplicate: 'Doublon → +2 fragments', capsuleEmpty: 'Termine une plongée pour gagner une capsule', capsuleGot: 'Capsule : {name}',
         ghostTitle: 'COURSE FANTÔME', ghostRecord: 'Record personnel {n} m', ghostGap: '{n} m pour battre ton fantôme', ghostAhead: 'Devant ton fantôme !', ghostProgress: '{p}% de ton record',
-        goldenTitle: 'QUESTION DORÉE', goldenLine: 'Juste : +{n} ✦ mis en réserve à la fin', goldenPending: 'Jackpot doré en attente : +{n} ✦', goldenPaid: 'Jackpot doré payé : +{n} ✦',
+                pack2PassTitle: 'PASSE DE PLONGÉE', pack2PassHint: 'Gagne de l’XP en répondant et en terminant des plongées.', pack2PassLevel: 'Niveau {n}', pack2PassXp: '{a} / {b} XP', pack2PassMax: 'Passe de plongée terminé', pack2PassClaim: 'RÉCUPÉRER', pack2PassClaimed: 'Récupéré', pack2PassLocked: 'Verrouillé', pack2PassReward: 'Récompense', pack2PassClaimNote: 'Niveau {n} du passe de plongée récupéré.',
+        pack2MapsTitle: 'CARTES AU TRÉSOR', pack2MapsPieces: '{n} / 3 morceaux de carte', pack2MapsHint: 'Termine une plongée à 250 m ou plus pour trouver un morceau.', pack2MapsDig: 'CREUSER LE TRÉSOR DU JOUR', pack2MapsDug: 'Creusé aujourd’hui · reviens demain', pack2MapsReady: 'Carte complète : creuse le trésor du jour !', pack2DigNote: 'Trésor creusé : +{bucks} ✦ · +{gems} ◆ · +{kp} KP',
+        pack2BadgesTitle: 'MUR DE BADGES', pack2BadgesCount: '{a} / {b} badges', pack2BadgeLocked: '???',
+        pack2DeeperBtn: 'PLUS PROFOND ? (+{n} questions)', pack2DeeperActive: 'Plongée plus profonde · {n} questions en plus', pack2DeeperNote: 'Plongée prolongée : +{n} questions · +{b} ✦',
+        dailyDealBadge: 'OFFRE DU JOUR −50 %',
         powerupResult: 'Power-up utilisé : {name}', skipResult: 'Question passée avec le power-up', secondChanceResult: 'La deuxième chance a sauvé la réponse', doubleResult: 'Profondeur double ×2', freezeResult: 'Freeze ajouté +10 s',
         summaryWager: 'Gain du pari : +{n} ✦', summaryGolden: 'Jackpot doré : +{n} ✦', summaryCapsule: 'Capsule prête à ouvrir',
         clockStarting: 'CHRONO DANS {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA PLONGÉE CLASSIQUE',
@@ -1145,7 +1157,8 @@
       if (!shopOffersCache || shopMilestoneOpen !== st.shopMilestone) {
         shopOffersCache = (st.shopOffers || []).map((o) => ({
           kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price,
-          basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult
+          basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult,
+          daily: o.daily === true, dailyBase: Number(o.dailyBase) || 0
         }));
         shopMilestoneOpen = st.shopMilestone;
       }
@@ -4541,8 +4554,102 @@
         gp.dataset.bucks = String(Number(golden.pending) || 0);
         body.appendChild(gp);
       }
+      for (const box of divePack2Boxes(st, interactive)) body.appendChild(box);
       details.appendChild(body);
       return details;
+    }
+    /* v19-79: Dive Pass, treasure maps and the badge wall live in their own
+       boxes inside the dive pack panel; every control keeps a data-ko hook. */
+    function divePack2Boxes(st, interactive) {
+      const out = [];
+      const p2 = (st && st.divePack2) || {};
+      const pass = p2.pass || null;
+      if (pass) {
+        const box = el('div', 'ko-pack-box ko-pass-box');
+        box.dataset.ko = 'dive-pass';
+        box.dataset.level = String(Number(pass.level) || 0);
+        box.dataset.xp = String(Number(pass.xp) || 0);
+        box.appendChild(el('b', 'ko-pack-title', t('pack2PassTitle')));
+        const lvLine = el('p', 'ko-pack-line', tf('pack2PassLevel', { n: num(Number(pass.level) || 0) }));
+        lvLine.dataset.ko = 'pass-level';
+        box.appendChild(lvLine);
+        const maxed = Number(pass.level) >= Number(pass.maxLevel);
+        const xpLine = el('p', 'ko-soft', maxed ? t('pack2PassMax') : tf('pack2PassXp', { a: num(Number(pass.xp) || 0), b: num(Number(pass.nextAt) || 0) }));
+        xpLine.dataset.ko = 'pass-xp';
+        box.appendChild(xpLine);
+        const rewards = Array.isArray(pass.rewards) ? pass.rewards : [];
+        const row = el('div', 'ko-pack-row ko-pass-row');
+        let shown = 0;
+        for (const r of rewards) {
+          if (!r.claimed && !r.claimable) continue;
+          shown += 1;
+          const parts = [];
+          if (r.bucks > 0) parts.push('+' + num(r.bucks) + ' ✦');
+          if (r.gems > 0) parts.push('+' + num(r.gems) + ' ◆');
+          if (r.kp > 0) parts.push('+' + num(r.kp) + ' KP');
+          if (r.fragments > 0) parts.push(tf('capsuleFragments', { n: num(r.fragments) }));
+          if (r.capsule > 0) parts.push(t('capsuleReady'));
+          const txt = tf('pack2PassLevel', { n: num(r.level) }) + ' · ' + parts.join(' · ');
+          if (r.claimed) {
+            const chip = el('span', 'ko-pass-claimed', txt + ' ✓');
+            chip.dataset.ko = 'pass-claimed-' + r.level;
+            row.appendChild(chip);
+          } else if (interactive) {
+            const b = button(txt, 'pass-claim-' + r.level, 'ko-btn ko-pack-button ko-primary', () => {
+              divePackAction('claimPass', [r.level], (x) => tf('pack2PassClaimNote', { n: num(Number(x.level) || r.level) }));
+            });
+            b.dataset.level = String(r.level);
+            row.appendChild(b);
+          } else {
+            row.appendChild(el('span', 'ko-pass-claimed', txt));
+          }
+        }
+        if (shown) box.appendChild(row);
+        out.push(box);
+      }
+      const maps = p2.maps || null;
+      if (maps) {
+        const box = el('div', 'ko-pack-box ko-maps-box');
+        box.dataset.ko = 'treasure-map';
+        box.dataset.pieces = String(Number(maps.pieces) || 0);
+        box.dataset.ready = maps.ready ? 'true' : 'false';
+        box.dataset.dugToday = maps.dugToday ? 'true' : 'false';
+        box.appendChild(el('b', 'ko-pack-title', t('pack2MapsTitle')));
+        const piecesLine = el('p', 'ko-pack-line', tf('pack2MapsPieces', { n: num(Number(maps.pieces) || 0) }));
+        piecesLine.dataset.ko = 'map-pieces';
+        box.appendChild(piecesLine);
+        if (maps.ready) box.appendChild(el('p', 'ko-soft', t('pack2MapsReady')));
+        else if (maps.dugToday) box.appendChild(el('p', 'ko-soft', t('pack2MapsDug')));
+        else box.appendChild(el('p', 'ko-soft', t('pack2MapsHint')));
+        if (maps.reward) box.appendChild(el('p', 'ko-soft', tf('pack2DigNote', { bucks: fmtBucks(Number(maps.reward.bucks) || 0), gems: num(Number(maps.reward.gems) || 0), kp: num(Number(maps.reward.kp) || 0) })));
+        if (interactive && maps.ready) {
+          box.appendChild(button(t('pack2MapsDig'), 'dig-treasure', 'ko-btn ko-pack-button ko-primary', () => {
+            divePackAction('digTreasure', [], (r) => tf('pack2DigNote', { bucks: fmtBucks((r.reward && r.reward.bucks) || 0), gems: num((r.reward && r.reward.gems) || 0), kp: num((r.reward && r.reward.kp) || 0) }));
+          }));
+        }
+        out.push(box);
+      }
+      const badges = p2.badges || null;
+      if (badges && Array.isArray(badges.rows)) {
+        const box = el('div', 'ko-pack-box ko-badge-box');
+        box.dataset.ko = 'badge-wall';
+        box.dataset.earned = String(Number(badges.earned) || 0);
+        box.dataset.total = String(Number(badges.total) || 0);
+        box.appendChild(el('b', 'ko-pack-title', t('pack2BadgesTitle')));
+        box.appendChild(el('p', 'ko-soft', tf('pack2BadgesCount', { a: num(Number(badges.earned) || 0), b: num(Number(badges.total) || 0) })));
+        const grid = el('div', 'ko-badge-grid');
+        for (const row of badges.rows) {
+          const chip = el('span', row.earned ? 'ko-badge ko-badge-on' : 'ko-badge ko-badge-off', row.earned ? String(row.name || row.id) : t('pack2BadgeLocked'));
+          chip.dataset.ko = 'badge';
+          chip.dataset.id = String(row.id || '');
+          chip.dataset.earned = row.earned ? 'true' : 'false';
+          if (row.desc) chip.title = String(row.desc);
+          grid.appendChild(chip);
+        }
+        box.appendChild(grid);
+        out.push(box);
+      }
+      return out;
     }
     function packSummaryNotes(st, c) {
       const out = [];
@@ -5461,6 +5568,18 @@
       }
       wrap.appendChild(list);
       const btns = el('div', 'ko-end-buttons');
+      if (!free && st && st.deeperAvailable === true && st.divePack2 && st.divePack2.deeper) {
+        const dp = st.divePack2.deeper;
+        const extra = Number(dp.extra) || 0;
+        const step = Number(dp.step) || 10;
+        const n = Math.max(1, Math.min(step, (Number(dp.max) || 20) - extra));
+        const deeperBtn = button(tf('pack2DeeperBtn', { n: num(n) }), 'go-deeper', 'ko-primary', () => {
+          const r = divePackAction('goDeeper', [], (x) => tf('pack2DeeperNote', { n: num(Number(x.extra) || 0), b: fmtBucks(Number(KO.DEEPER_BUCKS) || 10) }));
+          if (r && r.ok === true) startDay();
+        });
+        deeperBtn.dataset.extra = String(extra);
+        btns.appendChild(deeperBtn);
+      }
       btns.appendChild(button(t('playAgain'), 'play-again', 'ko-primary', () => { if (free) startFree(); else startDay(); }));
       btns.appendChild(button(t('share'), 'share', '', () => shareSummary(st, depth)));
       btns.appendChild(button(t('report'), 'report', '', () => reportSummary(st, depth)));
@@ -5567,7 +5686,7 @@
         }
         wrap.appendChild(step);
       }
-      const offers = shopOffersCache || (st.shopOffers || []).map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price, basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult }));
+      const offers = shopOffersCache || (st.shopOffers || []).map((o) => ({ kind: o.kind, id: o.id, name: o.name, desc: o.desc, price: o.price, basePrice: o.basePrice, rarity: o.rarity, level: o.level, levelMult: o.levelMult, daily: o.daily === true, dailyBase: Number(o.dailyBase) || 0 }));
       const grid = el('div', 'ko-shop-grid');
       grid.dataset.ko = 'shop-offers';
       if (!offers.length) grid.appendChild(el('p', 'ko-soft ko-shop-empty', t('shopNothing')));
@@ -5581,7 +5700,13 @@
         card.dataset.owned = state.owned ? 'true' : 'false';
         card.dataset.buyable = state.buyable ? 'true' : 'false';
         card.dataset.reason = state.reason;
+        card.dataset.daily = offer.daily ? 'true' : 'false';
         card.appendChild(el('span', 'ko-shop-tag', offer.kind === 'joker' ? t('shopJokerTag') : t('shopVoucherTag')));
+        if (offer.daily) {
+          const deal = el('span', 'ko-shop-daily', t('dailyDealBadge'));
+          deal.dataset.ko = 'daily-offer';
+          card.appendChild(deal);
+        }
         if (offer.kind === 'joker') {
           const rar = offer.rarity || (KO.jokerRarityOf ? KO.jokerRarityOf(KO.JOKER_BY_ID[offer.id]) : 'common');
           const rtag = el('span', 'ko-shop-rarity', jokerRarityName(rar));
@@ -5596,7 +5721,15 @@
         }
         card.appendChild(el('b', 'ko-shop-name', offer.name));
         card.appendChild(el('p', 'ko-shop-desc', offer.desc));
-        card.appendChild(el('span', 'ko-shop-price', tf('shopPrice', { n: fmtBucks(offer.price) })));
+        const priceLine = el('span', 'ko-shop-price');
+        if (offer.daily && Number(offer.dailyBase) > offer.price) {
+          const was = el('s', 'ko-shop-was', tf('shopPrice', { n: fmtBucks(offer.dailyBase) }));
+          was.dataset.ko = 'daily-was';
+          priceLine.appendChild(was);
+          priceLine.appendChild(document.createTextNode(' '));
+        }
+        priceLine.appendChild(document.createTextNode(tf('shopPrice', { n: fmtBucks(offer.price) })));
+        card.appendChild(priceLine);
         if (state.owned) {
           const owned = button(t('shopOwned'), 'shop-buy', '', null);
           owned.disabled = true;
@@ -7666,6 +7799,8 @@
           detailCritters: overlay ? Number(overlay.dataset.detailCritters || 0) : 0,
           faucetCornerShown: !!(faucetCornerEl && !faucetCornerEl.hidden),
           answers: runAnswers.map((a) => ({ promptId: a.promptId, text: a.text, timedOut: a.timedOut, correct: a.correct, depth: a.depth, rarity: a.rarity, weird: a.weird, weirdScore: a.weirdScore, weirdBand: a.weirdBand, crit: a.crit === true, ballast: a.ballast, airGain: a.airGain || 0, interest: a.interest || 0, cashInterest: a.cashInterest || 0, treasureBucks: a.treasureBucks || 0, treasures: Array.isArray(a.treasures) ? a.treasures.slice() : [], perfectBucks: a.perfectBucks || 0 })),
+          divePack2: st && st.divePack2 ? st.divePack2 : null,
+          deeperAvailable: !!(st && st.deeperAvailable),
           closing: closing ? { finished: closing.finished === true, bestDepth: closing.bestDepth, totalXp: closing.totalXp, gems: closing.gems, crit: closing.crit === true, bucks: closing.bucks || 0, bucksBase: closing.bucksBase || 0, bucksInterest: closing.bucksInterest || 0, cashInterest: closing.cashInterest || 0, treasureBucks: closing.treasureBucks || 0, treasures: Array.isArray(closing.treasures) ? closing.treasures.slice() : [], perfectBucks: closing.perfectBucks || 0, bucksBalance: closing.bucksBalance || 0, bucksGills: closing.bucksGills || 0, treaoceanBucks: closing.treaoceanBucks || 0, seepingCoins: closing.seepingCoins || 0, coins: closing.coins || 0, once: closing.once === true, onceXp: closing.onceXp || 0, onceGems: closing.onceGems || 0, onceBucks: closing.onceBucks || 0, onceCoins: closing.onceCoins || 0, faucetCutMs: closing.faucetCutMs || 0, critChancePct: closing.critChancePct || 0, gemsDepth: closing.gemsDepth || 0, levelUp: closing.levelUp === true, levelAfter: closing.levelAfter || null, unlocked: Array.isArray(closing.unlocked) ? closing.unlocked.slice() : [] } : null,
           levelNote: levelNote || null,
           ballastNote: ballastNote || null,
@@ -8422,6 +8557,13 @@
       ,'.ko-pack-fill{display:block;height:100%;background:#7fe7ff}'
       ,'.ko-golden-question{margin:5px 0;padding:4px 6px;border:1px solid #ffe14d;background:#2a1a06;color:#ffe89a;font-size:10px;line-height:13px;box-shadow:0 0 5px #ffe14d44}'
       ,'.ko-golden-pending{color:#ffe89a}'
+      ,'.ko-pass-claimed{display:inline-block;padding:2px 5px;border:1px solid #2f8f6f;background:#062a20;color:#9fe8c0;font-size:9px;line-height:12px}'
+      ,'.ko-badge-grid{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0}'
+      ,'.ko-badge{padding:2px 5px;border:1px solid #164a6b;background:#02101c;font-size:9px;line-height:12px}'
+      ,'.ko-badge-on{border-color:#ffe14d;color:#ffe89a;background:#2a1a06}'
+      ,'.ko-badge-off{color:#5d7f96}'
+      ,'.ko-shop-daily{display:inline-block;padding:1px 4px;border:1px solid #ffe14d;background:#2a1a06;color:#ffe89a;font-size:9px;line-height:12px;font-weight:700}'
+      ,'.ko-shop-was{color:#8fb3c9;text-decoration:line-through;font-size:9px}'
       ,'.ko-end-pack-note{margin:3px 0;color:#ffe89a;font-size:10px;line-height:13px}'
       ,'.ko-oceanic-wave{display:inline-flex;gap:2px;margin-left:5px;vertical-align:middle}'
       ,'.ko-oceanic-wave i{display:block;width:3px;height:7px;border-radius:1px;background:#7fe7ff;transform-origin:50% 100%;animation:ko-oceanic-wave calc(.9s * var(--ko-dur,1)) ease-in-out infinite}'
