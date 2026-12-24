@@ -55,6 +55,46 @@
     if(!parts.length)return null;
     if(literal<end)parts.push(after.slice(literal,end));return ['runs',left,right,parts];
    }
+   // Exact UTF-16 JSON lengths for the delta tuples below.  Computing these
+   // lengths must not allocate another copy of a large bank string.
+   function jsonStringUnits(value){
+    let units=2;
+    for(let i=0;i<value.length;i++){
+     const c=value.charCodeAt(i);
+     if(c===34||c===92||c===8||c===9||c===10||c===12||c===13)units+=2;
+     else if(c<32)units+=6;
+     else if(c>=0xd800&&c<=0xdbff){const next=value.charCodeAt(i+1);if(next>=0xdc00&&next<=0xdfff){units+=2;i++;}else units+=6;}
+     else if(c>=0xdc00&&c<=0xdfff)units+=6;
+     else units++;
+    }
+    return units;
+   }
+   // A small sample only chooses the scanner; both paths are exact.  Low-escape
+   // strings use a regexp scan, while escape-heavy strings use the loop above.
+   function jsonStringUnitsAdaptive(value){
+    const sample=value.length>128?value.slice(0,64)+value.slice(-64):value;
+    const density=(sample.match(/["\\\x00-\x1f]|[\ud800-\udfff]/g)||[]).length/sample.length;
+    if(density>0.04)return jsonStringUnits(value);
+    let units=value.length+2;
+    const re=/["\\\x00-\x1f]|[\ud800-\udfff]/g;
+    let m;
+    while((m=re.exec(value))){
+     const c=value.charCodeAt(m.index);
+     if(c>=0xd800&&c<=0xdbff){const next=value.charCodeAt(re.lastIndex);if(next>=0xdc00&&next<=0xdfff){re.lastIndex++;continue;}units+=5;}
+     else if(c>=0xdc00&&c<=0xdfff)units+=5;
+     else if(c===34||c===92||c===8||c===9||c===10||c===12||c===13)units+=1;
+     else units+=5;
+    }
+    return units;
+   }
+   function jsonUnits(value){
+    if(value===null||value===undefined)return 4;
+    if(typeof value==='string')return jsonStringUnitsAdaptive(value);
+    if(typeof value==='number')return Number.isFinite(value)?String(value).length:4;
+    if(typeof value==='boolean')return value?4:5;
+    if(Array.isArray(value)){let units=2;for(let i=0;i<value.length;i++){if(i)units++;units+=jsonUnits(value[i]);}return units;}
+    const encoded=JSON.stringify(value);return encoded===undefined?4:encoded.length;
+   }
    function bankDelta(before,after){
    if(before===after)return ['same'];
    const raw=['raw',after];if(before===null||after===null)return raw;
@@ -62,13 +102,13 @@
    while(left<limit&&before.charCodeAt(left)===after.charCodeAt(left))left++;
    while(right<limit-left&&before.charCodeAt(before.length-1-right)===after.charCodeAt(after.length-1-right))right++;
     const splice=['splice',left,right,after.slice(left,after.length-right)];
-    const rawUnits=JSON.stringify(raw).length,spliceUnits=JSON.stringify(splice).length;
+    const rawUnits=jsonUnits(raw),spliceUnits=jsonUnits(splice);
     const basic=spliceUnits<rawUnits?splice:raw;
     // Independent edits far apart must not force a second copy of the large
     // common middle. Spend this extra exact scan only on a large literal.
     if(splice[3].length<16384)return basic;
     const runs=copyRuns(before,after,left,right);
-    return runs&&JSON.stringify(runs).length<Math.min(rawUnits,spliceUnits)?runs:basic;
+    return runs&&jsonUnits(runs)<Math.min(rawUnits,spliceUnits)?runs:basic;
    }
    function decodeBankDelta(before,input,allowRuns=false){
    const op=list(input,4,1);

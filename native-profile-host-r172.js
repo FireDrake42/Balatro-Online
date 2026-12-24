@@ -21,7 +21,7 @@
   function foldHash(v){let a=2166136261>>>0,b=2246822507>>>0;for(let i=0;i<v.length;i++){const c=v.charCodeAt(i);a=Math.imul(a^c,16777619)>>>0;b=Math.imul(b^c,2246822519)>>>0;}const pad=n=>{const t=(n>>>0).toString(36);return '0000000'.slice(t.length)+t};return pad(a)+pad(b)}
   function hasProgReceipt(p,id){if(p&&p.receipts&&p.receipts[id]===true)return true;const f=p&&p.receiptsFold;return typeof f==='string'&&f.length>0&&(f+'|').indexOf('|'+foldHash(id)+'|')!==-1}
   function canonProfile(p){
-   if(!p||typeof p!=='object')return p;const out=copy(p);const g=globalThis;
+   const detached=arguments[1]===true;if(!p||typeof p!=='object')return p;const out=detached?p:copy(p);const g=globalThis;
    try{if(out.progression&&g.BOProgress&&typeof g.BOProgress.normalize==='function')out.progression=g.BOProgress.normalize(out.progression,{...PLAYER_XP_CONFIG,levelInterestPolicy:2});}catch(_){}
    try{if(out.passiveXp&&g.BOPassiveXP&&typeof g.BOPassiveXP.normalize==='function')out.passiveXp=g.BOPassiveXP.normalize(out.passiveXp);}catch(_){}
    try{if(out.advancedStats&&g.BOStats&&typeof g.BOStats.normalize==='function')out.advancedStats=g.BOStats.normalize(out.advancedStats);}catch(_){}
@@ -29,7 +29,7 @@
    try{if(out.compoundInterest&&compoundModel()?.normalize)out.compoundInterest=compoundModel().normalize(out.compoundInterest);}catch(_){}
    return out;
   }
-  function canonRun(r){if(!r||typeof r!=='object')return r;const out=copy(r);delete out._potionProfile;return out;}
+  function canonRun(r){const detached=arguments[1]===true;if(!r||typeof r!=='object')return r;const out=detached?r:copy(r);delete out._potionProfile;return out;}
  const bankrollModel=()=>typeof module==='object'&&module.exports?require('./bankroll'):globalThis.BOBankroll;
  const petAbilityFx=profile=>{try{const pets=typeof module==='object'&&module.exports?require('./progression').Pets:(globalThis.BOProgress&&globalThis.BOProgress.Pets);return pets&&typeof pets.abilityFx==='function'?pets.abilityFx(profile&&profile.petRental):null;}catch(_){return null;}};
  function assertBankrollPreserved(before,after){if(own(before,'bankroll')||own(after,'bankroll'))check(bankrollModel()?.preserves(before,after),'only the fixed Bankroll operation may change its ledger');}
@@ -230,7 +230,7 @@
    // Only the main owner registers this post-load lifecycle action. There is
    // no payable generic reward command, UI gesture, timer or import callback.
    if(typeof options.registerRankBackfill==='function')options.registerRankBackfill(intent=>transact((snap,c)=>{
-    const profile=canonProfile(JSON.parse(c.before[PROFILE])),run=canonRun(JSON.parse(c.before[RUN])),grant=planRankCoins(c,rankModel.read(profile).tier,'backfill');
+    const profile=canonProfile(JSON.parse(c.before[PROFILE]),true),run=canonRun(JSON.parse(c.before[RUN]),true),grant=planRankCoins(c,rankModel.read(profile).tier,'backfill');
     if(!grant.plan.changed)return {accepted:false};
     const prepared={profile,run};applyRankCoins(profile,prepared,grant);
     return prepared;
