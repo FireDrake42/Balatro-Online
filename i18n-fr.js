@@ -5851,5 +5851,16 @@
   "catalog.achievements.bug_pet_ten.name": "Câlins quotidiens",
   "catalog.achievements.bug_pet_ten.description": "Caressez l’insecte du jour 10 fois",
   "catalog.achievements.bug_style.name": "Style insecte",
-  "catalog.achievements.bug_style.description": "Débloquez le skin Krill Insecte (Bugdex 12/24)"
+  "catalog.achievements.bug_style.description": "Débloquez le skin Krill Insecte (Bugdex 12/24)",
+  "aux.stats.v82.rerollsInterestRunes": "Rerolls, intérêts et runes",
+  "aux.stats.v82.rerollsDone": "Rerolls effectués",
+  "aux.stats.v82.bestRerollCost": "Meilleur coût de reroll",
+  "aux.stats.v82.freeRerolls": "Rerolls gratuits utilisés",
+  "aux.stats.v82.highestInterestCap": "Plafond d’intérêt le plus élevé",
+  "aux.stats.v82.interestMoney": "Argent gagné par intérêt",
+  "aux.stats.v82.runesUsed": "Runes utilisées",
+  "aux.stats.v82.payoutsNormal": "Paiements normaux",
+  "aux.stats.v82.payoutsCritical": "Paiements critiques",
+  "aux.stats.v82.payoutsSuperCritical": "Paiements super critiques",
+  "aux.stats.v82.runesByType": "Runes utilisées par type"
 };});

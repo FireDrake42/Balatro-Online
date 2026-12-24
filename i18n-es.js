@@ -5851,5 +5851,16 @@
   "catalog.achievements.bug_pet_ten.name": "Mimos diarios",
   "catalog.achievements.bug_pet_ten.description": "Acaricia el bicho del día 10 veces",
   "catalog.achievements.bug_style.name": "Estilo bicho",
-  "catalog.achievements.bug_style.description": "Desbloquea la skin Krill Bicho (Bichodex 12/24)"
+  "catalog.achievements.bug_style.description": "Desbloquea la skin Krill Bicho (Bichodex 12/24)",
+  "aux.stats.v82.rerollsInterestRunes": "Rerolls, interés y runas",
+  "aux.stats.v82.rerollsDone": "Rerolls hechos",
+  "aux.stats.v82.bestRerollCost": "Mejor coste de reroll",
+  "aux.stats.v82.freeRerolls": "Rerolls gratis usados",
+  "aux.stats.v82.highestInterestCap": "Tope de interés más alto",
+  "aux.stats.v82.interestMoney": "Dinero ganado por interés",
+  "aux.stats.v82.runesUsed": "Runas usadas",
+  "aux.stats.v82.payoutsNormal": "Pagos normales",
+  "aux.stats.v82.payoutsCritical": "Pagos críticos",
+  "aux.stats.v82.payoutsSuperCritical": "Pagos supercríticos",
+  "aux.stats.v82.runesByType": "Runas usadas por tipo"
 };});

@@ -886,7 +886,7 @@ function commitEconomy(change,context,readPayment){
     if(PT){const durable=PT.recover(latest?.potions,storedRun?.potions);if(durable.blockedReason||durable.revision>(profile.potions?.revision||0))throw new Error(durable.blockedReason||'Another tab changed potion inventory. Reload before spending.');}
    return {currentRunRaw,paymentStamp:readPayment?nativeInstantCIRead?.stamp:null};
   });
-   const retainCompound=nativeCIObserved?.checkpoint(),next=JSON.parse(JSON.stringify(profile)),beforePotions=JSON.stringify(profile.potions),result=change(next);if(result?.unchanged)return result;const receipt=readPayment?.(next),nextInterestSignature=receipt?.signature??interestSignature(next);
+   const retainCompound=nativeCIObserved?.checkpoint(),next=JSON.parse(JSON.stringify(profile)),beforePotions=JSON.stringify(profile.potions),result=change(next);if(result?.unchanged)return result;if(result?.xpResult&&window.BOStats)window.BOStats.recordInterest(next,result.xpResult);const receipt=readPayment?.(next),nextInterestSignature=receipt?.signature??interestSignature(next);
  if(!store(PROFILE,next,readPayment))throw new Error('Saving is unavailable. No Medals, coins, XP, levels or potion inventory were changed. Your completed survey can be retried.');
  // Economy receipt, coins and purchased inventory are durable in ONE write.
  // A failed optional run mirror cannot give away a bottle or reverse a charge.
@@ -2721,7 +2721,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-82';
+const BUILD_STAMP='v19-83';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that

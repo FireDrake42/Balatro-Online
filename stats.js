@@ -32,10 +32,11 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
   var COUNTS = ['itemsBought','freeItemsBought','paidItemsBought','jokersBought','cardsBought','consumablesBought',
     'vouchersBought','freeVouchersBought','packsOpened','freePacksOpened','rerolls','freeRerolls','bossRerolls',
     'jokersSold','consumablesUsed','consumablesSold','shopVisits','cashouts','cardsCreated','cardsDestroyed',
-    'jokersAcquired','jokersRemoved','handLevelsGained','blindWins','eventsRecorded'];
-  var AMOUNTS = ['visibleSeconds','cashoutMoney','interestMoney','level35BonusMoney','shopDollars','baseXp'];
+    'jokersAcquired','jokersRemoved','handLevelsGained','blindWins','eventsRecorded',
+    'runesUsed','payoutsNormal','payoutsCritical','payoutsSuperCritical'];
+  var AMOUNTS = ['visibleSeconds','cashoutMoney','interestMoney','level35BonusMoney','shopDollars','baseXp','bestRerollCost','highestInterestCap'];
   var COUNT_MAPS = ['purchasesByType','consumablesUsedByType','consumablesSoldByType','handLevelsByType',
-    'blindWinsByType','blindWinsByAnte','eventCursors','handCursors'];
+    'blindWinsByType','blindWinsByAnte','eventCursors','handCursors','runesUsedByType'];
   var SECTIONS = [['overview','Overview'],['run','Current run'],['economy','Economy'],['progression','Progression'],['collection','Collection'],['chances','Chances']];
   var HANDS = {high:'High Card',pair:'Pair',two_pair:'Two Pair',three:'Three of a Kind',straight:'Straight',flush:'Flush',full_house:'Full House',four:'Four of a Kind',straight_flush:'Straight Flush',five:'Five of a Kind',flush_house:'Flush House',flush_five:'Flush Five',double_triple:'Double-Triple of a Kind',six:'Six of a Kind',three_pairs:'Three Pairs',quad_house:'Quad House',seven_straight:'Seven-Card Straight',seven:'Seven of a Kind'};
   var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
@@ -261,7 +262,8 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
       statsHands:run.stats && count(run.stats.handsPlayed) ? run.stats.handsPlayed : null,
       lastResult:{key:typeof result.key === 'string' ? result.key : '', total:nonnegative(result.total) ? result.total : null,
         chips:nonnegative(result.chips) ? result.chips : null, mult:nonnegative(result.mult) ? result.mult : null},
-      payout:{total:nonnegative(bill.total) ? bill.total : null, interest:payoutLine('Interest'), level35Bonus:payoutLine('Level 35 bonus')},
+      payout:{total:nonnegative(bill.total) ? bill.total : null, interest:payoutLine('Interest'), level35Bonus:payoutLine('Level 35 bonus'),
+        interestCap:bill.bankrollInterest && nonnegative(bill.bankrollInterest.baseCap) ? bill.bankrollInterest.baseCap : null},
       cardIds:ids(run.cards, 'id'), jokerUids:Array.isArray(run.jokers) ? ids(active.concat(reserve), 'uid') : null,
       consumableUids:ids(run.consumables, 'uid'),
       consumables:Array.isArray(run.consumables) ? run.consumables.map(function (c) { return {uid:c.uid, id:c.id, type:c.type}; }) : [],
@@ -331,6 +333,7 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
       if (!hasCashout(a, cashoutId) && nonnegative(before.payout.total)) {
         add(a, 'cashouts', 1, true); add(a, 'cashoutMoney', before.payout.total);
         add(a, 'interestMoney', before.payout.interest); add(a, 'level35BonusMoney', before.payout.level35Bonus);
+        if (nonnegative(before.payout.interestCap)) a.highestInterestCap = Math.max(a.highestInterestCap, before.payout.interestCap);
         setCashout(a, cashoutId);
       }
     }
@@ -347,6 +350,9 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
         if (meta.action === 'buy-use' && ['tarot','planet'].indexOf(type) >= 0) {
           add(a, 'consumablesUsed', 1, true); add(a.consumablesUsedByType, type, 1, true);
         }
+        if (meta.action === 'buy-use' && type === 'rune' && identifier(item.id)) {
+          add(a, 'runesUsed', 1, true); add(a.runesUsedByType, item.id, 1, true);
+        }
       });
     } else if (meta.action === 'voucher' && before.phase === 'shop') {
       var v = before.shop.voucher;
@@ -355,8 +361,11 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
       }
     } else if (meta.action === 'pack' && before.phase === 'shop') {
       boughtOffers(before.shop.packs, after.shop.packs, meta.index).forEach(function (p) { add(a, 'packsOpened', 1, true); if (p.price === 0) add(a, 'freePacksOpened', 1, true); });
-    } else if (meta.action === 'reroll' && before.phase === 'shop' && after.phase === 'shop' && JSON.stringify(before) !== JSON.stringify(after)) {
-      add(a, 'rerolls', 1, true); if (before.shop.rerollCost === 0 || meta.momentumReroll === true) add(a, 'freeRerolls', 1, true);
+    } else if ((meta.action === 'reroll' || meta.action === 'rank-free-reroll') && before.phase === 'shop' && after.phase === 'shop' && JSON.stringify(before) !== JSON.stringify(after)) {
+      add(a, 'rerolls', 1, true);
+      var rerollFree = meta.action === 'rank-free-reroll' || before.shop.rerollCost === 0 || meta.momentumReroll === true;
+      if (rerollFree) add(a, 'freeRerolls', 1, true);
+      else if (nonnegative(before.shop.rerollCost)) a.bestRerollCost = Math.max(a.bestRerollCost, before.shop.rerollCost);
     } else if (meta.action === 'reroll-boss' && JSON.stringify(before) !== JSON.stringify(after)) add(a, 'bossRerolls', 1, true);
     else if ((meta.action === 'sell-joker' || meta.action === 'mothim-attack') && removedJokers.length) add(a, 'jokersSold', 1, true);
     else if (meta.action === 'use-consumable' || meta.action === 'sell-consumable') {
@@ -366,9 +375,26 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
         var used = meta.action === 'use-consumable';
         add(a, used ? 'consumablesUsed' : 'consumablesSold', 1, true);
         if (identifier(consumed.type)) add(used ? a.consumablesUsedByType : a.consumablesSoldByType, consumed.type, 1, true);
+        if (used && consumed.type === 'rune' && identifier(consumed.id)) {
+          add(a, 'runesUsed', 1, true); add(a.runesUsedByType, consumed.id, 1, true);
+        }
       }
     }
     compactStats(a);
+    profile.advancedStats = a;
+    return a;
+  }
+  function recordInterest(profile, result) {
+    requireProfile(profile);
+    if (!object(result)) return normalize(profile.advancedStats);
+    var a = normalize(profile.advancedStats), payments = count(result.payments) ? result.payments : 0;
+    if (payments > 0) {
+      var critical = Math.min(payments, count(result.criticalPayments) ? result.criticalPayments : 0);
+      var superCritical = Math.min(critical, count(result.superCriticalPayments) ? result.superCriticalPayments : 0);
+      add(a, 'payoutsNormal', payments - critical, true);
+      add(a, 'payoutsCritical', critical - superCritical, true);
+      add(a, 'payoutsSuperCritical', superCritical, true);
+    }
     profile.advancedStats = a;
     return a;
   }
@@ -477,9 +503,9 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     function panel(title, rows, note) { return '<section class="panel stats-panel"><h3>' + esc(title) + '</h3>' + (note ? '<p class="build-note">' + esc(note) + '</p>' : '') + '<div class="stat-grid">' + rows.join('') + '</div></section>'; }
     function mapRows(map, label, asMoney) { return object(map) ? Object.keys(map).filter(function (key) { return nonnegative(map[key]); }).map(function (key) { return row(label ? label(key) : key, asMoney ? dollar(map[key]) : fmt(map[key])); }) : []; }
     var scope = tracked ? _auxValue("aux.stats.238956e4926f","Tracked since this update · {value1}. Earlier history is not reconstructed.",{value1:(new Date(a.since).toISOString().slice(0,10))}) : _auxValue("aux.stats.bdc5876be85a","Tracked since this update: Not tracked yet. Extended counters have no earlier history.");
-    var html = _auxMarkup(("<div class=\"stats-dashboard"+(rich?' levels-rich-dashboard':'')+"\"><nav class=\"stats-tabs tabbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.stats.66c993f37b71","Statistics sections")+"\">") + sections.map(function (s) {
+    var html = ("<div class=\"stats-dashboard"+(rich?' levels-rich-dashboard':'')+"\"><nav class=\"stats-tabs tabbar\" aria-label=\""+_auxAttribute("aria-label","\"","aux.stats.66c993f37b71","Statistics sections")+"\">") + sections.map(function (s) {
       return '<button type="button" class="tab' + (section === s[0] ? ' active' : '') + '" data-action="stats-section" data-section="' + s[0] + '" aria-pressed="' + (section === s[0]) + '">' + _auxValueHTML(_auxSourceValue(s[1])) + '</button>';
-    }).join('') + '</nav><p class="stats-scope build-note">' + esc(scope) + '</p><div class="stats-section" data-stats-section="' + section + '">');
+    }).join('') + '</nav><p class="stats-scope build-note">' + esc(scope) + '</p><div class="stats-section" data-stats-section="' + section + '">';
     if(rich&&(section==='overview'||section==='insights')){
       var recordedProgress=p.progression,view=null;try{if(typeof PG.progress==='function')view=PG.progress(recordedProgress,rules)}catch(e){/* unknown configured price is not guessed */}
       html+='<div class="levels-rich-stats">'+panel(_auxValue("uiC.stats.rich.fd883050aa99","Recorded progression"),[
@@ -537,8 +563,13 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
         }) : [row(_auxValue("aux.stats.0d86fa361114","Hand levels"),_auxValue("aux.stats.4367a6002fa7","Not tracked"))], _auxValue("aux.stats.14cc53a84eef","Base hand values only, before cards and Jokers."));
       }
     } else if (section === 'economy') {
-      html += panel(_auxValue("aux.stats.273519ce5825","Purchases and shop actions"), [row(_auxValue("aux.stats.72e23fbf60b6","Shelf items bought"),advanced('itemsBought'),_auxValue("aux.stats.8201f2010f84","Includes free items; excludes pack choices.")),row(_auxValue("aux.stats.16381be65021","Paid shelf items"),advanced('paidItemsBought')),row(_auxValue("aux.stats.e18b79042887","Free shelf items"),advanced('freeItemsBought')),row(_auxValue("aux.stats.da404a44a1df","Jokers bought from shelves"),advanced('jokersBought')),row(_auxValue("aux.stats.f4da8bfd6784","Playing cards bought from shelves"),advanced('cardsBought')),row(_auxValue("aux.stats.9bf240f51bbe","Consumables bought from shelves"),advanced('consumablesBought')),row(_auxValue("aux.stats.5276c39a6c9e","Vouchers redeemed"),advanced('vouchersBought')),row(_auxValue("aux.stats.537eb523da07","Free vouchers redeemed"),advanced('freeVouchersBought')),row(_auxValue("aux.stats.360f3fd91194","Packs opened"),advanced('packsOpened')),row(_auxValue("aux.stats.6ab2986b9422","Free packs opened"),advanced('freePacksOpened')),row(_auxValue("aux.stats.067648284854","Shop rerolls"),advanced('rerolls')),row(_auxValue("aux.stats.62f2000d29d5","Free shop rerolls"),advanced('freeRerolls')),row(_auxValue("aux.stats.9b17818024bc","Boss rerolls"),advanced('bossRerolls')),row(_auxValue("aux.stats.a262d9cc4758","Shop visits"),advanced('shopVisits'),_auxValue("aux.stats.afa79269a558","Only entering from cashout or a won run, never returning from a pack.")),row(_auxValue("aux.stats.e53d7876f5d2","Actual shop dollars spent"),advanced('shopDollars',true),_auxValue("aux.stats.14079c8862a7","Successful progression receipts only; not inferred from bank changes."))]);
-      html += panel(_auxValue("aux.stats.921ef6361f09","Income and bank observations"), [row(_auxValue("aux.stats.e56fc2df2cb4","Cashouts collected"),advanced('cashouts')),row(_auxValue("aux.stats.002b02e23a3e","Cashout money collected"),advanced('cashoutMoney',true)),row(_auxValue("aux.stats.07a005b095c3","Interest actually collected"),advanced('interestMoney',true)),row(_auxValue("aux.stats.87bdc4b62480","Level 35 bonus collected"),advanced("level35BonusMoney",true)),row(_auxValue("aux.stats.79fa6aced5fb","After-action peak bank"),advanced('peakMoney',true)),row(_auxValue("aux.stats.e73b1b1a4253","After-action worst debt"),advanced('worstDebt',true)),row(_auxValue("aux.stats.cf3cae55c61d","Historical net profit"),_auxValue("aux.stats.4367a6002fa7","Not tracked"))], _auxValue("aux.stats.1f5b50af7282","After-action observations can miss temporary mid-hand highs and lows. Only collected payout lines count as cashout income."));
+      html += panel(_auxValue("aux.stats.273519ce5825","Purchases and shop actions"), [row(_auxValue("aux.stats.72e23fbf60b6","Shelf items bought"),advanced('itemsBought'),_auxValue("aux.stats.8201f2010f84","Includes free items; excludes pack choices.")),row(_auxValue("aux.stats.16381be65021","Paid shelf items"),advanced('paidItemsBought')),row(_auxValue("aux.stats.e18b79042887","Free shelf items"),advanced('freeItemsBought')),row(_auxValue("aux.stats.da404a44a1df","Jokers bought from shelves"),advanced('jokersBought')),row(_auxValue("aux.stats.f4da8bfd6784","Playing cards bought from shelves"),advanced('cardsBought')),row(_auxValue("aux.stats.9bf240f51bbe","Consumables bought from shelves"),advanced('consumablesBought')),row(_auxValue("aux.stats.5276c39a6c9e","Vouchers redeemed"),advanced('vouchersBought')),row(_auxValue("aux.stats.537eb523da07","Free vouchers redeemed"),advanced('freeVouchersBought')),row(_auxValue("aux.stats.360f3fd91194","Packs opened"),advanced('packsOpened')),row(_auxValue("aux.stats.6ab2986b9422","Free packs opened"),advanced('freePacksOpened')),row(_auxValue("aux.stats.9b17818024bc","Boss rerolls"),advanced('bossRerolls')),row(_auxValue("aux.stats.a262d9cc4758","Shop visits"),advanced('shopVisits'),_auxValue("aux.stats.afa79269a558","Only entering from cashout or a won run, never returning from a pack.")),row(_auxValue("aux.stats.e53d7876f5d2","Actual shop dollars spent"),advanced('shopDollars',true),_auxValue("aux.stats.14079c8862a7","Successful progression receipts only; not inferred from bank changes."))]);
+      html += panel(_auxValue("aux.stats.921ef6361f09","Income and bank observations"), [row(_auxValue("aux.stats.e56fc2df2cb4","Cashouts collected"),advanced('cashouts')),row(_auxValue("aux.stats.002b02e23a3e","Cashout money collected"),advanced('cashoutMoney',true)),row(_auxValue("aux.stats.87bdc4b62480","Level 35 bonus collected"),advanced("level35BonusMoney",true)),row(_auxValue("aux.stats.79fa6aced5fb","After-action peak bank"),advanced('peakMoney',true)),row(_auxValue("aux.stats.e73b1b1a4253","After-action worst debt"),advanced('worstDebt',true)),row(_auxValue("aux.stats.cf3cae55c61d","Historical net profit"),_auxValue("aux.stats.4367a6002fa7","Not tracked"))], _auxValue("aux.stats.1f5b50af7282","After-action observations can miss temporary mid-hand highs and lows. Only collected payout lines count as cashout income."));
+      html += panel(_auxValue("aux.stats.v82.rerollsInterestRunes","Rerolls, interest and runes"), [row(_auxValue("aux.stats.v82.rerollsDone","Rerolls done"),advanced('rerolls')),row(_auxValue("aux.stats.v82.bestRerollCost","Best Reroll Cost"),advanced('bestRerollCost',true)),row(_auxValue("aux.stats.v82.freeRerolls","Free Rerolls used"),advanced('freeRerolls')),row(_auxValue("aux.stats.v82.highestInterestCap","Highest Interest Cap"),advanced('highestInterestCap',true)),row(_auxValue("aux.stats.v82.interestMoney","Money earned from Interest"),advanced('interestMoney',true)),row(_auxValue("aux.stats.v82.runesUsed","Runes used"),advanced('runesUsed')),row(_auxValue("aux.stats.v82.payoutsNormal","Normal Payouts"),advanced('payoutsNormal')),row(_auxValue("aux.stats.v82.payoutsCritical","Critical Payouts"),advanced('payoutsCritical')),row(_auxValue("aux.stats.v82.payoutsSuperCritical","Super Critical Payouts"),advanced('payoutsSuperCritical'))]);
+      if (a) {
+        var runeRows = mapRows(a.runesUsedByType,function(key){return named(E.runes,key);});
+        if (runeRows.length) html += panel(_auxValue("aux.stats.v82.runesByType","Runes used by type"),runeRows);
+      }
       html += panel(_auxValue("aux.stats.a809ec545af5","Items and observed scoring"), [row(_auxValue("aux.stats.1a491be046cd","Jokers sold"),advanced('jokersSold')),row(_auxValue("aux.stats.a765f5388808","Consumables used"),advanced('consumablesUsed')),row(_auxValue("aux.stats.2ab8b654224a","Consumables sold"),advanced('consumablesSold')),row(_auxValue("aux.stats.bd9639b67c6b","Permanent cards created"),advanced('cardsCreated')),row(_auxValue("aux.stats.225da12e7704","Permanent cards destroyed"),advanced('cardsDestroyed')),row(_auxValue("aux.stats.5e6069149c6d","Jokers acquired"),advanced('jokersAcquired'),_auxValue("aux.stats.3e97a77f5a14","Physical active + saved UID union; moving a Joker is not an acquisition.")),row(_auxValue("aux.stats.7612b11e81ab","Jokers removed"),advanced('jokersRemoved')),row(_auxValue("aux.stats.79bc62b1db34","Observed hand scores"),a ? fmt(a.handScores.count) : _auxValue("aux.stats.4367a6002fa7","Not tracked")),row(_auxValue("aux.stats.e783f89d44cd","Observed hand score sum"),a ? fmt(a.handScores.sum) : _auxValue("aux.stats.4367a6002fa7","Not tracked")),row(_auxValue("aux.stats.6b717f56ccda","Average observed hand score"),a && a.handScores.count ? fmt(a.handScores.sum/a.handScores.count) : _auxValue("aux.stats.4367a6002fa7","Not tracked")),row(_auxValue("aux.stats.9c16d749bade","Highest observed Chips"),a ? fmt(a.handScores.bestChips) : _auxValue("aux.stats.4367a6002fa7","Not tracked")),row(_auxValue("aux.stats.ed638741f68f","Highest observed Mult"),a ? fmt(a.handScores.bestMult) : _auxValue("aux.stats.4367a6002fa7","Not tracked"))]);
       if (a) {
         var usedRows = mapRows(a.consumablesUsedByType,function(key){return key + ' used';}).concat(mapRows(a.consumablesSoldByType,function(key){return key + ' sold';}));
@@ -596,5 +627,5 @@ function _auxSetAttribute(element,attribute,key,fallback,params){const text=_aux
     }
     return _auxMarkup(html + '</div></div>');
   }
-  return {create:create, normalize:normalize, validateStored:validateStored, capture:capture, recordAction:recordAction, recordEvents:recordEvents, render:render};
+  return {create:create, normalize:normalize, validateStored:validateStored, capture:capture, recordAction:recordAction, recordInterest:recordInterest, recordEvents:recordEvents, render:render};
 }));

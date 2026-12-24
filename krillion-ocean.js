@@ -2726,7 +2726,12 @@
     }
     const life = raw.lifetime;
     if (life && typeof life === 'object' && !Array.isArray(life)) {
-      for (const k of ['xp', 'gems', 'earned', 'dives', 'best', 'kp']) if (count(life[k])) out.lifetime[k] = life[k];
+      for (const k of ['xp', 'gems', 'earned', 'dives', 'best', 'kp', 'kpInterest', 'interestNormal', 'interestCritical', 'interestSuperCritical', 'rerollsDone', 'freeRerollsUsed', 'bestRerollCost', 'powerupsUsed']) if (count(life[k])) out.lifetime[k] = life[k];
+      if (life.powerupsUsedById && typeof life.powerupsUsedById === 'object' && !Array.isArray(life.powerupsUsedById)) {
+        const usedById = {};
+        for (const id of POWERUP_IDS) if (count(life.powerupsUsedById[id])) usedById[id] = life.powerupsUsedById[id];
+        if (Object.keys(usedById).length) out.lifetime.powerupsUsedById = usedById;
+      }
       if (typeof life.kpFrac === 'number' && Number.isFinite(life.kpFrac) && life.kpFrac >= 0 && life.kpFrac < 1) out.lifetime.kpFrac = life.kpFrac;
       if (count(life.lastActivity)) out.lifetime.lastActivity = life.lastActivity;
       if (typeof life.interestAt === 'number' && Number.isFinite(life.interestAt) && life.interestAt >= 0 && life.interestAt <= Number.MAX_SAFE_INTEGER) out.lifetime.interestAt = life.interestAt;
@@ -2820,6 +2825,11 @@
       if (life.interestRng !== undefined && !(Number.isInteger(life.interestRng) && life.interestRng >= 1 && life.interestRng <= 0xffffffff)) return false;
       if (life.correct !== undefined && !count(life.correct)) return false;
       if (life.bosses !== undefined && !count(life.bosses)) return false;
+      for (const k of ['kpInterest', 'interestNormal', 'interestCritical', 'interestSuperCritical', 'rerollsDone', 'freeRerollsUsed', 'bestRerollCost', 'powerupsUsed']) if (life[k] !== undefined && !count(life[k])) return false;
+      if (life.powerupsUsedById !== undefined) {
+        if (!life.powerupsUsedById || typeof life.powerupsUsedById !== 'object' || Array.isArray(life.powerupsUsedById)) return false;
+        for (const id of Object.keys(life.powerupsUsedById)) if (!POWERUP_IDS.includes(id) || !count(life.powerupsUsedById[id])) return false;
+      }
     }
     if (raw.bucks !== undefined && !halfCount(raw.bucks)) return false;
     if (raw.pets !== undefined && !count(raw.pets)) return false;
@@ -3785,7 +3795,12 @@
     if (!milestone) return { ok: false, reason: 'no shop open' };
     const cost = rerollCost(state);
     if (round2(state.bucks) < cost) return { ok: false, reason: 'not-enough-bucks', cost: cost };
-    const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks - cost), shopRerolls: Math.max(0, Math.floor(Number(state.shopRerolls) || 0)) + 1 }));
+    const life = Object.assign({}, state.lifetime, {
+      rerollsDone: (Number.isSafeInteger(state.lifetime.rerollsDone) ? state.lifetime.rerollsDone : 0) + 1,
+      freeRerollsUsed: (Number.isSafeInteger(state.lifetime.freeRerollsUsed) ? state.lifetime.freeRerollsUsed : 0) + (cost === 0 ? 1 : 0),
+      bestRerollCost: Math.max(Number.isSafeInteger(state.lifetime.bestRerollCost) ? state.lifetime.bestRerollCost : 0, cost)
+    });
+    const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks - cost), shopRerolls: Math.max(0, Math.floor(Number(state.shopRerolls) || 0)) + 1, lifetime: life }));
     return { ok: true, cost: cost, state: next, patch: next, offers: shopOffersFor(next, today, milestone, options), rerolls: next.shopRerolls };
   };
 
@@ -3934,6 +3949,12 @@
     const life = Object.assign({}, state.lifetime, {
       kp: newKp, kpFrac: newFrac, lastActivity: last, interestAt: nextInterestAt
     });
+    if (ticks > 0 && cfg.rateUnits > 0) {
+      life.kpInterest = (Number.isSafeInteger(state.lifetime.kpInterest) ? state.lifetime.kpInterest : 0) + Math.max(0, newKp - state.lifetime.kp);
+      life.interestNormal = (Number.isSafeInteger(state.lifetime.interestNormal) ? state.lifetime.interestNormal : 0) + Math.max(0, ticks - critCount);
+      life.interestCritical = (Number.isSafeInteger(state.lifetime.interestCritical) ? state.lifetime.interestCritical : 0) + Math.max(0, critCount - superCount);
+      life.interestSuperCritical = (Number.isSafeInteger(state.lifetime.interestSuperCritical) ? state.lifetime.interestSuperCritical : 0) + superCount;
+    }
     if (rngChanged || (Number.isInteger(oldRng) && oldRng >= 1 && oldRng <= 0xffffffff)) life.interestRng = rng >>> 0 || 1;
     let next = normalize(Object.assign({}, state, { lifetime: life }));
     const newlyAch = withAchievements(state, next);
@@ -4101,7 +4122,13 @@
     p.used = p.used.concat([id]);
     p.active = { id: id, promptId: promptId };
     pack.powerups = p;
-    const next = normalize(Object.assign({}, state, { divePack: pack }));
+    const usedById = Object.assign({}, state.lifetime.powerupsUsedById || {});
+    usedById[id] = (Number.isSafeInteger(usedById[id]) ? usedById[id] : 0) + 1;
+    const life = Object.assign({}, state.lifetime, {
+      powerupsUsed: (Number.isSafeInteger(state.lifetime.powerupsUsed) ? state.lifetime.powerupsUsed : 0) + 1,
+      powerupsUsedById: usedById
+    });
+    const next = normalize(Object.assign({}, state, { divePack: pack, lifetime: life }));
     return { ok: true, powerup: id, promptId: promptId, patch: next, state: next };
   };
   const skipPrompt = (rawState, promptId, now, opts) => {

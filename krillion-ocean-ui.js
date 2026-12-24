@@ -197,6 +197,7 @@
         collectionPreviewItem: 'Preview {name}',
         collectionRecord: 'Dive record', collectionRecordBest: 'Best depth', collectionRecordDives: 'Dives', collectionRecordCorrect: 'Correct answers',
         collectionRecordBosses: 'Bosses beaten', collectionRecordLevel: 'Krill level', collectionRecordStreak: 'Streak',
+        collectionStats: 'Dive stats', diveRerolls: 'Rerolls done', diveBestReroll: 'Best Reroll Cost', diveFreeRerolls: 'Free Rerolls used', diveHighestCap: 'Highest Interest Cap', diveInterestKp: 'KP earned from interest', diveRunes: 'Dive power-ups used', divePayoutsNormal: 'Normal KP payouts', divePayoutsCritical: 'Critical KP payouts', divePayoutsSuper: 'Super Critical KP payouts', diveNoCap: 'No cap',
         collectionNext: 'Next: {name} · {price}', collectionNextFriend: 'Next friend: {name} · Lv {level}', collectionNextAch: 'Next achievement: {name} · {a} / {b}',
         eventToday: '×{n} today',
         streakPips: 'Streak {n}', eventArt: 'Deep event: {name}', bossCrown: 'Boss',
@@ -335,6 +336,7 @@
         collectionPreviewItem: 'Vista previa de {name}',
         collectionRecord: 'Registro de inmersiones', collectionRecordBest: 'Mejor profundidad', collectionRecordDives: 'Inmersiones', collectionRecordCorrect: 'Aciertos',
         collectionRecordBosses: 'Jefes vencidos', collectionRecordLevel: 'Nivel de Krill', collectionRecordStreak: 'Racha',
+        collectionStats: 'Estadísticas de inmersión', diveRerolls: 'Rerolls hechos', diveBestReroll: 'Mejor coste de reroll', diveFreeRerolls: 'Rerolls gratis usados', diveHighestCap: 'Tope de interés más alto', diveInterestKp: 'KP ganado por interés', diveRunes: 'Power-ups de inmersión usados', divePayoutsNormal: 'Pagos normales de KP', divePayoutsCritical: 'Pagos críticos de KP', divePayoutsSuper: 'Pagos supercríticos de KP', diveNoCap: 'Sin tope',
         collectionNext: 'Siguiente: {name} · {price}', collectionNextFriend: 'Próximo amigo: {name} · Nv {level}', collectionNextAch: 'Próximo logro: {name} · {a} / {b}',
         eventToday: '×{n} hoy',
         streakPips: 'Racha {n}', eventArt: 'Evento profundo: {name}', bossCrown: 'Jefe',
@@ -473,6 +475,7 @@
         collectionPreviewItem: 'Aperçu de {name}',
         collectionRecord: 'Carnet de plongée', collectionRecordBest: 'Meilleure profondeur', collectionRecordDives: 'Plongées', collectionRecordCorrect: 'Bonnes réponses',
         collectionRecordBosses: 'Boss vaincus', collectionRecordLevel: 'Niveau de Krill', collectionRecordStreak: 'Série',
+        collectionStats: 'Statistiques de plongée', diveRerolls: 'Rerolls effectués', diveBestReroll: 'Meilleur coût de reroll', diveFreeRerolls: 'Rerolls gratuits utilisés', diveHighestCap: 'Plafond d’intérêt le plus élevé', diveInterestKp: 'KP gagnés par intérêt', diveRunes: 'Power-ups de plongée utilisés', divePayoutsNormal: 'Paiements normaux de KP', divePayoutsCritical: 'Paiements critiques de KP', divePayoutsSuper: 'Paiements super critiques de KP', diveNoCap: 'Sans plafond',
         collectionNext: 'Suivant : {name} · {price}', collectionNextFriend: 'Ami suivant : {name} · Nv {level}', collectionNextAch: 'Succès suivant : {name} · {a} / {b}',
         eventToday: '×{n} aujourd’hui',
         streakPips: 'Série {n}', eventArt: 'Événement profond : {name}', bossCrown: 'Boss',
@@ -6348,6 +6351,39 @@
       recRow('streak', t('collectionRecordStreak'), num(recStreak));
       recRow('pets', t('petHint'), tf('petCount', { n: num(Math.max(0, Math.floor(Number(safe.pets) || 0))) }));
       body.appendChild(rec);
+      const diveN = (key) => Math.max(0, Math.floor(Number(life[key]) || 0));
+      const statsBox = el('div', 'ko-collection-record ko-collection-stats');
+      statsBox.dataset.ko = 'dive-stats';
+      statsBox.dataset.rerolls = String(diveN('rerollsDone'));
+      statsBox.dataset.bestReroll = String(diveN('bestRerollCost'));
+      statsBox.dataset.freeRerolls = String(diveN('freeRerollsUsed'));
+      statsBox.dataset.kpInterest = String(diveN('kpInterest'));
+      statsBox.dataset.payoutsNormal = String(diveN('interestNormal'));
+      statsBox.dataset.payoutsCritical = String(diveN('interestCritical'));
+      statsBox.dataset.payoutsSuper = String(diveN('interestSuperCritical'));
+      statsBox.dataset.powerups = String(diveN('powerupsUsed'));
+      statsBox.appendChild(el('b', 'ko-record-title', t('collectionStats')));
+      const statRow = (key, label, val) => {
+        const s = el('span', 'ko-record-item', label + ': ' + val);
+        s.dataset.ko = 'dive-stat-item';
+        s.dataset.key = key;
+        statsBox.appendChild(s);
+      };
+      statRow('rerolls', t('diveRerolls'), num(diveN('rerollsDone')));
+      statRow('best-reroll', t('diveBestReroll'), '$' + num(diveN('bestRerollCost')));
+      statRow('free-rerolls', t('diveFreeRerolls'), num(diveN('freeRerollsUsed')));
+      statRow('highest-interest-cap', t('diveHighestCap'), t('diveNoCap'));
+      statRow('interest-kp', t('diveInterestKp'), num(diveN('kpInterest')));
+      statRow('runes', t('diveRunes'), num(diveN('powerupsUsed')));
+      statRow('payouts-normal', t('divePayoutsNormal'), num(diveN('interestNormal')));
+      statRow('payouts-critical', t('divePayoutsCritical'), num(diveN('interestCritical')));
+      statRow('payouts-super', t('divePayoutsSuper'), num(diveN('interestSuperCritical')));
+      const usedById = life.powerupsUsedById && typeof life.powerupsUsedById === 'object' ? life.powerupsUsedById : {};
+      for (const id of ['freeze', 'skip', 'double', 'second-chance']) {
+        const n = Math.max(0, Math.floor(Number(usedById[id]) || 0));
+        if (n > 0) statRow('powerup-' + id, powerupLabel(id), num(n));
+      }
+      body.appendChild(statsBox);
       const progSkins = ownedIn(KO.SKINS, safe.skins || { owned: ['krill'] });
       const progAcc = ownedIn(KO.ACCESSORIES, safe.accessories || { owned: [] });
       const progTrail = ownedIn(KO.TRAILS, safe.trails || { owned: [] });
@@ -8500,6 +8536,7 @@
       ,'.ko-collection-filters .ko-btn{font-size:9px;padding:2px 6px;min-height:0}'
       ,'.ko-collection-sorts{margin:-4px 0 6px}'
       ,'.ko-collection-record{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;border:1px solid #164a6b;background:#041a2b;padding:4px 8px;font-size:9px;line-height:12px;flex:0 0 auto}'
+      ,'.ko-collection-stats{border-color:#1d5d7f;background:#031524}'
       ,'.ko-record-title{color:#ffe89a;font-size:10px;margin-right:2px}'
       ,'.ko-record-item{color:#9fc4e0}'
       ,'.ko-filter-on{background:#0d4a6b!important;border-color:#7fe7ff!important;color:#fff!important}'
