@@ -202,7 +202,7 @@
      for(let l=1;l<=maxLevel;l++)costs.push(Object.freeze(sp?.cost?{gems:sp.cost.gems,stones:sp.cost.stones}:{gems:Math.max(1,Math.round(ST_GEM_BASE[t-1]*ST_COL_MULT[c]*ST_LEVEL_MULT[l-1])),stones:Math.max(1,Math.round(ST_STONE_BASE[t-1]*ST_COL_MULT[c]*ST_LEVEL_MULT[l-1]))}));
      const prefix=maxLevel===1?{en:'One-time unlock: ',es:'Desbloqueo único: ',fr:'Déblocage unique : '}:{en:'Each level: ',es:'Cada nivel: ',fr:'Chaque niveau : '};
      const desc={};
-     for(const loc of ST_LOCALES){const eff=ST_EFFECTS[effect];desc[loc]=prefix[loc]+eff.tpl[loc].replace('{v}',stFmt(value))+(maxLevel===1?'':(loc==='en'?' (max 3 levels).':loc==='es'?' (máx. 3 niveles).':' (max 3 niveaux).'));}
+     for(const loc of ST_LOCALES){const eff=ST_EFFECTS[effect];let text=eff.tpl[loc].replace('{v}',stFmt(value));if(eff.kind==='pp'&&Math.abs(value)===1){if(loc==='en')text=text.replace(' percentage points',' percentage point');else if(loc==='es')text=text.replace(' puntos porcentuales',' punto porcentual');else text=text.replace(' points de pourcentage',' point de pourcentage');}desc[loc]=prefix[loc]+text+(maxLevel===1?'':(loc==='en'?' (max 3 levels).':loc==='es'?' (máx. 3 niveles).':' (max 3 niveaux).'));}
      const name={};
      for(const loc of ST_LOCALES)name[loc]=sp?.name?.[loc]||colName[loc]+' '+ST_ROMAN[t-1];
      const node=Object.freeze({id,branch:b.id,tier:t,col:c+1,effect,value,maxLevel,costs:Object.freeze(costs),name:Object.freeze(name),desc:Object.freeze(desc),prereq:t===1?null:b.id+'-t'+(t-1)+'-c'+(c+1)});

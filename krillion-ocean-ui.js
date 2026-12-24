@@ -4198,7 +4198,8 @@
 
     function layout() {
       if (!overlay) return;
-      let hudBottom = 0;
+      if (document.body) document.body.classList.remove('ko-card-boost');
+      let hudBottomRaw = 0;
       if (hudShown) {
         for (const sel of ['#level-hud', '.topbar', '#rank-hud']) {
           const node = document.querySelector(sel);
@@ -4208,17 +4209,20 @@
           try { cs = window.getComputedStyle(node); } catch (_) {}
           if (cs && (cs.display === 'none' || cs.visibility === 'hidden')) continue;
           const r = node.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) hudBottom = Math.max(hudBottom, r.bottom);
+          if (r.width > 0 && r.height > 0) hudBottomRaw = Math.max(hudBottomRaw, r.bottom);
         }
       }
-      hudBottomPx = Math.max(0, Math.round(hudBottom));
-      overlay.style.setProperty('--ko-hud-bottom', hudBottomPx + 'px');
+      const vh = (window && window.innerHeight) || 800;
       const bar = topbarRefs && topbarRefs.bar;
+      const cardOpen = mode !== 'sink';
+      const boost = cardOpen && hudShown && vh <= 760;
+      if (document.body) document.body.classList.toggle('ko-card-boost', boost);
+      hudBottomPx = Math.max(0, Math.round(boost ? 0 : hudBottomRaw));
+      overlay.style.setProperty('--ko-hud-bottom', hudBottomPx + 'px');
       const br = bar ? bar.getBoundingClientRect() : null;
       topbarBottomPx = br ? Math.max(hudBottomPx, Math.round(br.bottom)) : hudBottomPx;
       const rulerTop = topbarBottomPx + 6;
       overlay.style.setProperty('--ko-ruler-top', rulerTop + 'px');
-      const vh = (window && window.innerHeight) || 800;
       overlay.classList.toggle('ko-tight', (vh - topbarBottomPx) <= 430);
       paintRuler(currentDepth);
       positionPills();
@@ -7634,6 +7638,43 @@
       }
       scenesEl.appendChild(body);
     }
+    function centerScrollSnapshot() {
+      if (!centerEl) return [];
+      const out = [];
+      const counts = new Map();
+      const nodes = [centerEl].concat(Array.prototype.slice.call(centerEl.querySelectorAll('*')));
+      for (const n of nodes) {
+        let top = 0, left = 0;
+        try { top = n.scrollTop || 0; left = n.scrollLeft || 0; } catch (_) { continue; }
+        if (!top && !left) continue;
+        let key;
+        if (n === centerEl) key = 'center';
+        else if (n.dataset && n.dataset.ko) key = 'ko:' + n.dataset.ko;
+        else key = 'cls:' + (typeof n.className === 'string' ? n.className : '') + '|' + n.tagName;
+        const occ = counts.get(key) || 0;
+        counts.set(key, occ + 1);
+        out.push({ key, occ, top, left });
+      }
+      return out;
+    }
+    function restoreCenterScroll(saved) {
+      if (!centerEl || !saved || !saved.length) return;
+      const counts = new Map();
+      const nodes = [centerEl].concat(Array.prototype.slice.call(centerEl.querySelectorAll('*')));
+      for (const n of nodes) {
+        let key;
+        if (n === centerEl) key = 'center';
+        else if (n.dataset && n.dataset.ko) key = 'ko:' + n.dataset.ko;
+        else key = 'cls:' + (typeof n.className === 'string' ? n.className : '') + '|' + n.tagName;
+        const occ = counts.get(key) || 0;
+        counts.set(key, occ + 1);
+        for (const s of saved) {
+          if (s.key === key && s.occ === occ) {
+            try { n.scrollTop = s.top; n.scrollLeft = s.left; } catch (_) {}
+          }
+        }
+      }
+    }
     function paint() {
       if (!overlay) return;
       overlay.classList.remove('ko-boss-pulse');
@@ -7654,6 +7695,22 @@
       paintMascot(st || safe);
       paintRuler(depth);
       paintNarr(depth);
+      const savedScroll = centerEl ? centerScrollSnapshot() : [];
+      let askDraft = null;
+      if (mode === 'ask' && current && centerEl) {
+        const oldInput = centerEl.querySelector('[data-ko="input"]');
+        const oldCard = centerEl.querySelector('[data-ko="ask"]');
+        if (oldInput && oldCard) {
+          askDraft = {
+            prompt: oldCard.dataset.prompt || '',
+            value: oldInput.value,
+            focused: document.activeElement === oldInput,
+            start: (typeof oldInput.selectionStart === 'number') ? oldInput.selectionStart : null,
+            end: (typeof oldInput.selectionEnd === 'number') ? oldInput.selectionEnd : null,
+            dir: oldInput.selectionDirection || 'none'
+          };
+        }
+      }
       if (centerEl) {
         if (mode === 'sink' && sink) {
           centerEl.textContent = '';
@@ -7665,6 +7722,12 @@
           else if (mode === 'shop') centerEl.appendChild(shopView(safe));
           else if (mode === 'end') centerEl.appendChild(endView(safe));
           else if (mode === 'ask' && !current) { mode = 'entry'; centerEl.appendChild(entryView(safe)); }
+          if (savedScroll.length) restoreCenterScroll(savedScroll);
+          if (askDraft) {
+            const newInput = centerEl.querySelector('[data-ko="input"]');
+            const newCard = centerEl.querySelector('[data-ko="ask"]');
+            if (newInput && newCard && (newCard.dataset.prompt || '') === askDraft.prompt && newInput.value !== askDraft.value) newInput.value = askDraft.value;
+          }
         }
       }
       renderDrawer(st || safe);
@@ -7674,10 +7737,21 @@
       renderScenes(st || safe);
       applyMusic(depth);
       layout();
+      if (savedScroll.length) restoreCenterScroll(savedScroll);
       paintPills();
       if (mode === 'ask' && current && (free || clockStarted)) {
         if (clockStarted) paintClock();
         focusInput();
+      }
+      if (askDraft) {
+        const newInput = centerEl ? centerEl.querySelector('[data-ko="input"]') : null;
+        const newCard = centerEl ? centerEl.querySelector('[data-ko="ask"]') : null;
+        if (newInput && newCard && (newCard.dataset.prompt || '') === askDraft.prompt) {
+          if (askDraft.focused) { try { newInput.focus(); } catch (_) {} }
+          if (askDraft.start !== null) {
+            try { newInput.setSelectionRange(askDraft.start, askDraft.end !== null ? askDraft.end : askDraft.start, askDraft.dir || 'none'); } catch (_) {}
+          }
+        }
       }
     }
     let goldenWasOn = false;
@@ -7703,8 +7777,25 @@
     }
 
     /* --- open / close ------------------------------------------------------- */
+    function syncViewport() {
+      if (!overlay) return;
+      try { window.scrollTo(0, 0); } catch (_) {}
+      const vv = (typeof window !== 'undefined') ? window.visualViewport : null;
+      const vw = (vv && vv.width > 0) ? Math.round(vv.width) : ((window && window.innerWidth) || 0);
+      const vh = (vv && vv.height > 0) ? Math.round(vv.height) : ((window && window.innerHeight) || 0);
+      const vt = (vv && typeof vv.offsetTop === 'number') ? Math.max(0, Math.round(vv.offsetTop)) : 0;
+      if (vw > 0) overlay.style.setProperty('--ko-vv-width', vw + 'px');
+      if (vh > 0) overlay.style.setProperty('--ko-vv-height', vh + 'px');
+      overlay.style.setProperty('--ko-vv-top', vt + 'px');
+    }
+    function onViewportChange() {
+      if (!overlay) return;
+      syncViewport();
+      scheduleLayout();
+    }
     function onResize() {
       if (!overlay) return;
+      syncViewport();
       paintSea(currentDepth, statusNow() || undefined);
       const stResize = statusNow();
       if (stResize) paintSceneKrill(stResize);
@@ -7729,6 +7820,12 @@
       if (resizeObserver) { try { resizeObserver.disconnect(); } catch (_) {} resizeObserver = null; }
       if (typeof window !== 'undefined') {
         try { window.removeEventListener('resize', onResize); } catch (_) {}
+        try {
+          if (window.visualViewport) {
+            window.visualViewport.removeEventListener('resize', onViewportChange);
+            window.visualViewport.removeEventListener('scroll', onViewportChange);
+          }
+        } catch (_) {}
       }
       if (overlay) {
         try { document.removeEventListener('keydown', onKey); } catch (_) {}
@@ -7760,8 +7857,10 @@
       free = false; mode = 'entry'; promptNo = 1; currentDepth = 0; lastShare = ''; lastReport = '';
       collectionOpen = false; collectionFilter = 'all'; collectionOwnedOnly = false; collectionPreview = null; collectionSort = 'catalog'; collectionSearch = ''; lastEvent = null;
       skillsOpen = false; skillBranch = 'depth'; skillSelected = ''; skillMsg = ''; skillsFullscreen = false; skillZoom = 0.6; skillPanX = 0; skillPanY = 0; skillFocusPending = false; codexOpen = false; scenesOpen = false; sceneMsg = ''; dailyMsg = ''; missionMsg = '';
+      if (document.documentElement) document.documentElement.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-dive-open');
       if (document.body) document.body.classList.remove('ko-hud-shown');
+      if (document.body) document.body.classList.remove('ko-card-boost');
       try { window.scrollTo(0, prevScroll || 0); } catch (_) {}
       if (had) { try { window.BOWorldMap?.resumeScene?.(); } catch (_) {} }
     }
@@ -7790,6 +7889,8 @@
       document.body.appendChild(overlay);
       hudShown = HUD_ABOVE_DIVE || readHudPref();
       document.body.classList.add('ko-dive-open');
+      if (document.documentElement) document.documentElement.classList.add('ko-dive-open');
+      syncViewport();
       applyHudVisibility();
       applyOceanSpeed();
       startSpeedWatch();
@@ -7817,7 +7918,15 @@
       document.addEventListener('keydown', onAnyInput, true);
       document.addEventListener('touchstart', onAnyInput, true);
       document.addEventListener('wheel', onAnyInput, true);
-      if (typeof window !== 'undefined') window.addEventListener('resize', onResize);
+      if (typeof window !== 'undefined') {
+        window.addEventListener('resize', onResize);
+        try {
+          if (window.visualViewport) {
+            window.visualViewport.addEventListener('resize', onViewportChange);
+            window.visualViewport.addEventListener('scroll', onViewportChange);
+          }
+        } catch (_) {}
+      }
       if (typeof ResizeObserver === 'function') {
         try {
           resizeObserver = new ResizeObserver(() => scheduleLayout());
@@ -7993,11 +8102,12 @@
     style.id = 'krillion-ocean-style';
     style.textContent = [
       /* full screen, safe areas, no modal card or dimmed backdrop */
-      'body.ko-dive-open{overflow:hidden!important}',
+      'html.ko-dive-open,body.ko-dive-open{overflow:hidden!important;height:100%;overscroll-behavior:none}',
+      'html.ko-dive-open{position:relative}',
       /* ·y perf: the home body behind the dive keeps its 100 ms heartbeat and DOM mutations; suspend its paint/layout while the dive is open. HUD/topbar live outside #app. */
       'body.ko-dive-open #app{visibility:hidden!important;content-visibility:hidden!important}',
       '.ko-overlay,.ko-overlay *,.ko-overlay *::before,.ko-overlay *::after{box-sizing:border-box}',
-      '.ko-overlay{position:fixed;inset:0;width:100vw;height:100dvh;z-index:2147483100;overflow:hidden;overflow:clip;background:#04121f;color:#eaf7ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;touch-action:manipulation;isolation:isolate}',
+      '.ko-overlay{position:fixed;left:0;top:var(--ko-vv-top,0px);width:var(--ko-vv-width,100vw);height:var(--ko-vv-height,100dvh);z-index:2147483100;overflow:hidden;overflow:clip;background:#04121f;color:#eaf7ff;font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;touch-action:manipulation;isolation:isolate}',
       '.ko-overlay *{box-sizing:border-box}',
       '.ko-overlay canvas,.ko-dither,.ko-snow,.ko-bubbles,.ko-glow,.ko-waterline{image-rendering:pixelated}',
       /* persistent game HUD above the dive: hidden unless the HUD toggle is on
@@ -8005,6 +8115,7 @@
       'body.ko-dive-open:not(.ko-hud-shown) #level-hud,body.ko-dive-open:not(.ko-hud-shown) #rank-hud,body.ko-dive-open:not(.ko-hud-shown) .topbar{visibility:hidden!important}',
       'body.ko-dive-open.ko-hud-shown #level-hud{z-index:2147483200!important}',
       'body.ko-dive-open.ko-hud-shown #rank-hud{z-index:2147483200!important}',
+      'body.ko-dive-open.ko-card-boost #level-hud,body.ko-dive-open.ko-card-boost #rank-hud,body.ko-dive-open.ko-card-boost .topbar{visibility:hidden!important}',
       'body.ko-dive-open.ko-hud-shown .topbar{position:relative;z-index:2147483200!important}',
       'body.ko-dive-open .topbar{pointer-events:none}',
       'body.ko-dive-open .topbar button,body.ko-dive-open .topbar a,body.ko-dive-open .topbar input,body.ko-dive-open .topbar select,body.ko-dive-open .topbar [role="button"]{pointer-events:auto}',
@@ -8869,6 +8980,7 @@
       ,'@keyframes ko-krillion-pet{0%{transform:scale(1)}25%{transform:scale(1.12) rotate(-3deg)}55%{transform:scale(.96) rotate(3deg)}100%{transform:scale(1)}}'
       ,'.ko-skin-state.ko-bugdex-lock{color:#b6ffb8;border-color:#3f7a1f}'
       ,'@media (prefers-reduced-motion: reduce){.ko-overlay[data-golden="true"] .ko-scene-krill,.ko-scene-krill.ko-krillion-pet{animation:none!important}}'
+      ,'@media (max-width: 520px){.ko-input-row{flex-wrap:wrap;justify-content:stretch}.ko-input-row .ko-input{order:-1;flex:1 1 100%;width:100%;min-width:0;box-sizing:border-box}.ko-input-row .ko-clock{order:0}.ko-input-row .ko-btn{flex:1 1 0;min-width:0}}'
     ].join('\n');
     document.head.appendChild(style);
   }

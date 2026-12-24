@@ -1517,3 +1517,29 @@ body.reduced-motion .faucet-claim-fx,body.motion-off .faucet-claim-fx{display:no
 /* v19-61 instant animations: one switch turns every surface into its final state. */
 body.instant-animations *,body.instant-animations *::before,body.instant-animations *::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}
 body.instant-animations .pack-open,body.instant-animations .pack-ghost,body.instant-animations .fp-levelup-burst,body.instant-animations .fp-levelup-vignette,body.instant-animations #level-celebration,body.instant-animations .fx-floating,body.instant-animations .fx-confetti{display:none!important}
+/* v19-86: keep the relocated checkbox inside its label instead of inheriting the text-input width. */
+#instant-scoring{width:13px;height:13px;margin:0;padding:0;flex:0 0 auto}
+label[for="instant-scoring"]{display:flex;align-items:center;gap:6px;min-width:0}
+label[for="instant-scoring"] [data-i18n="settings.instantScoring.label"]{min-width:0;overflow-wrap:anywhere}
+/* v19-87: read-only Levels overview. All cards stay inside the home column. */
+.levels-board{width:100%;min-width:0}
+.levels-board .section-head{min-width:0}
+.levels-board .section-head p{overflow-wrap:anywhere}
+.levels-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:12px;width:100%;min-width:0}
+.level-card{min-width:0;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--panel,#102832);color:var(--text);overflow:hidden}
+.level-card-head,.level-card-main{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:4px 8px;min-width:0}
+.level-card-head h3{min-width:0;margin:0;font-size:15px;line-height:1.2;overflow-wrap:anywhere}
+.level-card-range{flex:0 0 auto;color:var(--muted);font-size:11px;white-space:nowrap}
+.level-card-main{margin-top:8px}
+.level-card-value{font-size:18px;line-height:1.15;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.level-card-state{color:var(--muted);font-size:11px;font-weight:750;text-transform:uppercase;letter-spacing:.04em}
+.level-meter{width:100%;height:10px;margin:10px 0 8px;overflow:hidden;border:1px solid var(--line);border-radius:999px;background:#071b24}
+.level-meter>span{display:block;height:100%;max-width:100%;border-radius:inherit;background:linear-gradient(90deg,#72d6c9,#f4cf68)}
+.level-card-progress,.level-card-note,.level-card-help{margin:6px 0 0;min-width:0;white-space:normal;overflow-wrap:anywhere}
+.level-card-progress{color:var(--text);font-size:12px;line-height:1.35;font-variant-numeric:tabular-nums}
+.level-card-note{color:#f4cf68;font-size:11px;line-height:1.3}
+.level-card-help{color:var(--muted);font-size:11px;line-height:1.4}
+.level-card.is-locked,.level-card.is-unavailable{border-style:dashed;opacity:.82}
+.level-card.is-locked .level-meter>span,.level-card.is-unavailable .level-meter>span{background:var(--muted)}
+@media(max-width:520px){.levels-grid{gap:9px}.level-card{padding:10px}.level-card-value{font-size:16px}.level-card-range{white-space:normal}}
+@media(min-width:900px){.levels-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
