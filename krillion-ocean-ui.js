@@ -147,6 +147,15 @@
         score: 'DEPTH', promptOf: 'PROMPT {a} OF {b}', practiceChip: 'ENDLESS', quit: 'QUIT',
         soundOn: 'Sound on', soundOff: 'Sound off', gear: 'Settings and krill',
         clockStart: 'CLOCK START', clockHint: 'Start the clock when you are ready.',
+        packTitle: 'DIVE PACK', packHint: 'Wager, power-ups, capsules and your ghost race.', packMessage: 'Dive pack message', packActionFailed: 'The dive pack could not do that. Try again.', packNotEnough: 'Not enough Krilli Bucks',
+        wagerTitle: 'PRE-DIVE WAGER', wagerLabel: 'Stake Krillibucks', wagerPlace: 'PLACE WAGER', wagerCancel: 'CANCEL WAGER', wagerActive: 'Wager {n} ✦ · potential {p} ✦', wagerSettled: 'Wager settled · stake {n} ✦', wagerPotential: 'Win {n} ✦ if every answer is correct', wagerWholeCent: 'Choose a whole-cent wager', wagerUnavailable: 'The wager opens before the first answer.',
+        bagTitle: 'POWER-UP BAG', bagOpen: 'OPEN BAG · {n} ✦', bagReady: 'Bag ready: freeze · skip · double · second chance', bagClosed: 'The bag is closed for this dive.',
+        powerupFreeze: 'FREEZE +10 s', powerupSkip: 'SKIP PROMPT', powerupDouble: 'DOUBLE DEPTH ×2', powerupSecondChance: 'SECOND CHANCE', powerupArmed: '{name} armed for this prompt', powerupUsed: 'Used', powerupOne: 'Only one power-up can be armed per dive.',
+        capsuleTitle: 'KRILL CAPSULES', capsuleOpen: 'OPEN CAPSULE', capsuleCraft: 'CRAFT · {n} fragments', capsuleReady: 'Capsule ready', capsuleFragments: '{n} fragments', capsuleNext: 'Next capsule: {name}', capsuleDuplicate: 'Duplicate → +2 fragments', capsuleEmpty: 'Finish a dive to earn a capsule', capsuleGot: 'Capsule: {name}',
+        ghostTitle: 'GHOST RACE', ghostRecord: 'Personal record {n} m', ghostGap: '{n} m to beat your ghost', ghostAhead: 'Ahead of your ghost!', ghostProgress: '{p}% of your record',
+        goldenTitle: 'GOLDEN QUESTION', goldenLine: 'Correct: +{n} ✦ banked at dive close', goldenPending: 'Golden jackpot pending: +{n} ✦', goldenPaid: 'Golden jackpot paid: +{n} ✦',
+        powerupResult: 'Power-up used: {name}', skipResult: 'Prompt skipped with the power-up', secondChanceResult: 'Second chance rescued the answer', doubleResult: 'Double depth ×2', freezeResult: 'Freeze added +10 s',
+        summaryWager: 'Wager payout: +{n} ✦', summaryGolden: 'Golden jackpot: +{n} ✦', summaryCapsule: 'Capsule ready to open',
         clockStarting: 'CLOCK STARTING IN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'THE CLASSIC DIVE',
         beginDescent: '▼ BEGIN DESCENT ▼', bestLine: 'BEST: {n} m', shopBtn: 'SHOP', hud: 'HUD', hudShow: 'Show HUD', hudHide: 'Hide HUD',
         interestSink: '+{n} Krilli Bucks · cashout interest', sinkPts: '+{n} pts', sinkLine: 'sink {n} m',
@@ -269,6 +278,15 @@
         score: 'PROFUNDIDAD', promptOf: 'PREGUNTA {a} DE {b}', practiceChip: 'SIN FIN', quit: 'SALIR',
         soundOn: 'Sonido activado', soundOff: 'Sonido desactivado', gear: 'Ajustes y krill',
         clockStart: 'INICIAR RELOJ', clockHint: 'Inicia el reloj cuando quieras.',
+        packTitle: 'PACK DE INMERSIÓN', packHint: 'Apuesta, power-ups, cápsulas y carrera con tu fantasma.', packMessage: 'Mensaje del pack de inmersión', packActionFailed: 'El pack de inmersión no pudo hacerlo. Inténtalo de nuevo.', packNotEnough: 'No tienes suficientes Krilli Bucks',
+        wagerTitle: 'APUESTA PREVIA', wagerLabel: 'Apuesta Krillibucks', wagerPlace: 'APOSTAR', wagerCancel: 'CANCELAR APUESTA', wagerActive: 'Apuesta {n} ✦ · posible {p} ✦', wagerSettled: 'Apuesta resuelta · apuesta {n} ✦', wagerPotential: 'Gana {n} ✦ si aciertas todas', wagerWholeCent: 'Elige una apuesta de céntimo entero', wagerUnavailable: 'La apuesta abre antes de la primera respuesta.',
+        bagTitle: 'BOLSA DE POWER-UPS', bagOpen: 'ABRIR BOLSA · {n} ✦', bagReady: 'Bolsa lista: congelar · pasar · doble · segundo intento', bagClosed: 'La bolsa está cerrada en esta inmersión.',
+        powerupFreeze: 'CONGELAR +10 s', powerupSkip: 'PASAR PREGUNTA', powerupDouble: 'DOBLE PROFUNDIDAD ×2', powerupSecondChance: 'SEGUNDO INTENTO', powerupArmed: '{name} preparado para esta pregunta', powerupUsed: 'Usado', powerupOne: 'Solo un power-up puede prepararse por inmersión.',
+        capsuleTitle: 'CÁPSULAS DE KRILL', capsuleOpen: 'ABRIR CÁPSULA', capsuleCraft: 'CREAR · {n} fragmentos', capsuleReady: 'Cápsula lista', capsuleFragments: '{n} fragmentos', capsuleNext: 'Próxima cápsula: {name}', capsuleDuplicate: 'Duplicado → +2 fragmentos', capsuleEmpty: 'Termina una inmersión para ganar una cápsula', capsuleGot: 'Cápsula: {name}',
+        ghostTitle: 'CARRERA FANTASMA', ghostRecord: 'Récord personal {n} m', ghostGap: 'Te faltan {n} m para batir a tu fantasma', ghostAhead: '¡Por delante de tu fantasma!', ghostProgress: '{p}% de tu récord',
+        goldenTitle: 'PREGUNTA DORADA', goldenLine: 'Acierta: +{n} ✦ guardados al cerrar la inmersión', goldenPending: 'Jackpot dorado pendiente: +{n} ✦', goldenPaid: 'Jackpot dorado pagado: +{n} ✦',
+        powerupResult: 'Power-up usado: {name}', skipResult: 'Pregunta pasada con el power-up', secondChanceResult: 'El segundo intento salvó la respuesta', doubleResult: 'Profundidad doble ×2', freezeResult: 'Congelación añadida +10 s',
+        summaryWager: 'Pago de la apuesta: +{n} ✦', summaryGolden: 'Jackpot dorado: +{n} ✦', summaryCapsule: 'Cápsula lista para abrir',
         clockStarting: 'RELOJ EMPIEZA EN {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA INMERSIÓN CLÁSICA',
         beginDescent: '▼ EMPEZAR DESCENSO ▼', bestLine: 'MEJOR: {n} m', shopBtn: 'TIENDA', hud: 'HUD', hudShow: 'Mostrar HUD', hudHide: 'Ocultar HUD',
         interestSink: '+{n} Krilli Bucks · interés al cobrar', sinkPts: '+{n} pts', sinkLine: 'hunde {n} m',
@@ -391,6 +409,15 @@
         score: 'PROFONDEUR', promptOf: 'QUESTION {a} SUR {b}', practiceChip: 'SANS FIN', quit: 'QUITTER',
         soundOn: 'Son activé', soundOff: 'Son désactivé', gear: 'Réglages et krill',
         clockStart: 'DÉMARRER LE CHRONO', clockHint: 'Lance le chrono quand tu veux.',
+        packTitle: 'PACK DE PLONGÉE', packHint: 'Pari, power-ups, capsules et course avec ton fantôme.', packMessage: 'Message du pack de plongée', packActionFailed: 'Le pack de plongée n’a pas pu le faire. Réessaie.', packNotEnough: 'Pas assez de Krilli Bucks',
+        wagerTitle: 'PARI AVANT PLONGÉE', wagerLabel: 'Miser des Krillibucks', wagerPlace: 'FAIRE LE PARI', wagerCancel: 'ANNULER LE PARI', wagerActive: 'Pari {n} ✦ · gain possible {p} ✦', wagerSettled: 'Pari réglé · mise {n} ✦', wagerPotential: 'Gagne {n} ✦ si toutes les réponses sont justes', wagerWholeCent: 'Choisis un pari en centime entier', wagerUnavailable: 'Le pari s’ouvre avant la première réponse.',
+        bagTitle: 'SAC DE POWER-UPS', bagOpen: 'OUVRIR LE SAC · {n} ✦', bagReady: 'Sac prêt : freeze · skip · double · deuxième chance', bagClosed: 'Le sac est fermé pour cette plongée.',
+        powerupFreeze: 'FREEZE +10 s', powerupSkip: 'PASSER LA QUESTION', powerupDouble: 'DOUBLE PROFONDEUR ×2', powerupSecondChance: 'DEUXIÈME CHANCE', powerupArmed: '{name} prêt pour cette question', powerupUsed: 'Utilisé', powerupOne: 'Un seul power-up peut être préparé par plongée.',
+        capsuleTitle: 'CAPSULES DE KRILL', capsuleOpen: 'OUVRIR LA CAPSULE', capsuleCraft: 'FABRIQUER · {n} fragments', capsuleReady: 'Capsule prête', capsuleFragments: '{n} fragments', capsuleNext: 'Capsule suivante : {name}', capsuleDuplicate: 'Doublon → +2 fragments', capsuleEmpty: 'Termine une plongée pour gagner une capsule', capsuleGot: 'Capsule : {name}',
+        ghostTitle: 'COURSE FANTÔME', ghostRecord: 'Record personnel {n} m', ghostGap: '{n} m pour battre ton fantôme', ghostAhead: 'Devant ton fantôme !', ghostProgress: '{p}% de ton record',
+        goldenTitle: 'QUESTION DORÉE', goldenLine: 'Juste : +{n} ✦ mis en réserve à la fin', goldenPending: 'Jackpot doré en attente : +{n} ✦', goldenPaid: 'Jackpot doré payé : +{n} ✦',
+        powerupResult: 'Power-up utilisé : {name}', skipResult: 'Question passée avec le power-up', secondChanceResult: 'La deuxième chance a sauvé la réponse', doubleResult: 'Profondeur double ×2', freezeResult: 'Freeze ajouté +10 s',
+        summaryWager: 'Gain du pari : +{n} ✦', summaryGolden: 'Jackpot doré : +{n} ✦', summaryCapsule: 'Capsule prête à ouvrir',
         clockStarting: 'CHRONO DANS {n}', brand: 'KRILLION UNLIMITED', brandSub: 'LA PLONGÉE CLASSIQUE',
         beginDescent: '▼ COMMENCER LA DESCENTE ▼', bestLine: 'MEILLEUR : {n} m', shopBtn: 'BOUTIQUE', hud: 'HUD', hudShow: 'Afficher le HUD', hudHide: 'Masquer le HUD',
         interestSink: '+{n} Krilli Bucks · intérêts au retrait', sinkPts: '+{n} pts', sinkLine: 'plonge {n} m',
@@ -709,7 +736,7 @@
     let timer = null, ticker = null, freezeTimer = null, freezeFlashTimer = null, sinkTimer = null, sinkAnimTimer = null, countdownTimer = null, clockCountdown = 0, toastTimer = null, layoutRaf = null, resizeObserver = null, prevScroll = 0, speedTimer = null;
     let mode = 'entry', free = false, current = null, queue = [], qpos = 0, promptNo = 1;
     let closing = null, oops = null, levelNote = null, ballastNote = null, lastAnswerResult = null, duplicateMsg = null, duplicateSeen = 0;
-    let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3;
+    let refusedMsg = null, verdict = null, verdictTimer = null, air = 3, airMax = 3, packMsg = '';
     let divePrompts = [], diveAnswered = {};
     let clockStarted = false, clockPrompt = null, clockEnd = 0, clockTotal = KO.TIMER_MS, clockRefs = { clock: null, num: null, segs: [], freeze: null, frost: null, flakes: null }, clockTick = 0, clockFreezeCount = 0, clockPromptPos = 0, clockFreezeUntil = 0;
     let comboBreakTimer = null, lastCombo = 0;
@@ -4299,6 +4326,236 @@
       if (gap > 0 && Number(st && st.record && st.record.today) > 0) return { active: false, text: tf('recordGap', { n: num(gap) }) };
       return null;
     }
+    function powerupLabel(id) {
+      const key = id === 'freeze' ? 'powerupFreeze' : id === 'skip' ? 'powerupSkip' : id === 'double' ? 'powerupDouble' : id === 'second-chance' ? 'powerupSecondChance' : '';
+      return key ? t(key) : String(id || '');
+    }
+    function capsuleItemName(item) {
+      if (!item) return '';
+      const list = typeof KO.capsuleItems === 'function' ? KO.capsuleItems() : [];
+      const found = list.find((x) => x && x.kind === item.kind && x.id === item.id);
+      return found ? (locName(found) || found.id) : String(item.id || item.kind || '');
+    }
+    function packFailure(r) {
+      const reason = r && r.reason;
+      packMsg = reason === 'not enough Krilli Bucks' ? t('packNotEnough') : reason === 'choose a whole-cent wager' ? t('wagerWholeCent') : t('packActionFailed');
+      paint();
+    }
+    function divePackAction(name, args, message) {
+      const h = host();
+      if (!h || typeof h[name] !== 'function') { packMsg = t('noHost'); paint(); return null; }
+      let r = null;
+      try { r = h[name].apply(h, args || []); } catch (_) { r = null; }
+      if (!r || r.ok !== true) { packFailure(r); return r; }
+      packMsg = typeof message === 'function' ? message(r) : (message || '');
+      paint();
+      return r;
+    }
+    function packPromptId(st, promptId) {
+      if (promptId) return promptId;
+      const list = st && Array.isArray(st.prompts) ? st.prompts : [];
+      const led = ledger();
+      const next = list.find((p) => p && !led[p.id]);
+      return next ? next.id : (list[0] && list[0].id) || '';
+    }
+    /* The pack is deliberately a collapsible card: the original dive remains
+       compact on small phones, while every new control has a stable data-ko
+       hook for keyboard, touch and browser regression tests. */
+    function divePackPanel(st, promptId, interactive) {
+      const details = el('details', 'ko-dive-pack');
+      details.dataset.ko = 'dive-pack';
+      details.dataset.interactive = interactive ? 'true' : 'false';
+      details.appendChild(el('summary', 'ko-dive-pack-summary', t('packTitle')));
+      const body = el('div', 'ko-dive-pack-body');
+      body.appendChild(el('p', 'ko-soft ko-pack-hint', t('packHint')));
+      if (packMsg) {
+        const msg = el('p', 'ko-pack-message', packMsg);
+        msg.dataset.ko = 'pack-message';
+        msg.setAttribute('role', 'status');
+        body.appendChild(msg);
+      }
+      const pack = (st && st.divePack) || {};
+      const wager = pack.wager || {};
+      const bag = pack.powerups || {};
+      const capsules = pack.capsules || {};
+      const golden = pack.golden || {};
+      const answered = Number(st && st.answered) || 0;
+      const canWager = interactive && !free && answered === 0 && Number(st && st.remaining) > 0;
+      const targetPrompt = packPromptId(st, promptId);
+
+      const wagerBox = el('div', 'ko-pack-box ko-wager-box');
+      wagerBox.dataset.ko = 'wager-panel';
+      wagerBox.appendChild(el('b', 'ko-pack-title', t('wagerTitle')));
+      if (wager.active) {
+        const amount = Number(wager.amount) || 0;
+        const potential = Number(wager.potential) || amount * 2;
+        const line = el('p', 'ko-pack-line', tf('wagerActive', { n: fmtBucks(amount), p: fmtBucks(potential) }));
+        line.dataset.ko = 'wager-active';
+        line.dataset.stake = String(amount);
+        line.dataset.potential = String(potential);
+        wagerBox.appendChild(line);
+        if (canWager) wagerBox.appendChild(button(t('wagerCancel'), 'wager-cancel', 'ko-btn ko-pack-button', () => { divePackAction('chooseWager', [0], ''); }));
+      } else if (wager.settled && Number(wager.amount) > 0) {
+        const line = el('p', 'ko-pack-line', tf('wagerSettled', { n: fmtBucks(Number(wager.amount) || 0) }));
+        line.dataset.ko = 'wager-settled';
+        wagerBox.appendChild(line);
+      } else if (canWager) {
+        const row = el('div', 'ko-pack-row');
+        const input = el('input', 'ko-pack-input');
+        input.type = 'number';
+        input.min = '0';
+        input.step = '0.01';
+        input.inputMode = 'decimal';
+        input.placeholder = t('wagerLabel');
+        input.setAttribute('aria-label', t('wagerLabel'));
+        input.dataset.ko = 'wager-input';
+        const potential = el('p', 'ko-soft');
+        potential.dataset.ko = 'wager-potential';
+        const updatePotential = () => {
+          const value = Number(input.value);
+          potential.textContent = tf('wagerPotential', { n: value > 0 ? fmtBucks(value * 2) : '—' });
+        };
+        input.addEventListener('input', () => { packMsg = ''; updatePotential(); });
+        row.appendChild(input);
+        const place = button(t('wagerPlace'), 'wager-place', 'ko-btn ko-pack-button ko-primary', () => {
+          const value = Number(input.value);
+          if (!Number.isFinite(value) || value <= 0 || Math.abs(value * 100 - Math.round(value * 100)) > 1e-7) {
+            packMsg = t('wagerWholeCent'); paint(); return;
+          }
+          divePackAction('chooseWager', [value], (r) => tf('wagerActive', { n: fmtBucks(r.stake || value), p: fmtBucks(r.potential || value * 2) }));
+        });
+        row.appendChild(place);
+        wagerBox.appendChild(row);
+        wagerBox.appendChild(potential);
+        updatePotential();
+      } else if (interactive) {
+        wagerBox.appendChild(el('p', 'ko-soft', t('wagerUnavailable')));
+      }
+      body.appendChild(wagerBox);
+
+      const bagBox = el('div', 'ko-pack-box ko-bag-box');
+      bagBox.dataset.ko = 'powerup-bag';
+      bagBox.dataset.open = bag.bagOpen ? 'true' : 'false';
+      bagBox.appendChild(el('b', 'ko-pack-title', t('bagTitle')));
+      if (!bag.bagOpen) {
+        bagBox.appendChild(el('p', 'ko-soft', t('bagClosed')));
+        if (interactive) {
+          const cost = Number(bag.bagCost) || 5;
+          const open = button(tf('bagOpen', { n: fmtBucks(cost) }), 'powerup-open', 'ko-btn ko-pack-button', () => {
+            divePackAction('openPowerupBag', [], (r) => tf('bagReady'));
+          });
+          open.disabled = Number(st && st.bucks) < cost || Number(st && st.remaining) <= 0;
+          bagBox.appendChild(open);
+        }
+      } else {
+        bagBox.appendChild(el('p', 'ko-pack-line', t('bagReady')));
+        const row = el('div', 'ko-powerup-row');
+        const owned = Array.isArray(bag.owned) ? bag.owned : [];
+        const used = Array.isArray(bag.used) ? bag.used : [];
+        const active = bag.active || {};
+        for (const id of owned) {
+          const isUsed = used.indexOf(id) >= 0;
+          const isActive = active.id === id;
+          const b = button(powerupLabel(id) + (isActive ? ' ✓' : ''), 'powerup-' + id, 'ko-btn ko-powerup' + (isActive ? ' ko-powerup-active' : ''), () => {
+            const h = host();
+            if (!h || typeof h.usePowerup !== 'function') { packMsg = t('noHost'); paint(); return; }
+            let r = null;
+            try { r = h.usePowerup(id, targetPrompt); } catch (_) { r = null; }
+            if (!r || r.ok !== true) { packFailure(r); return; }
+            packMsg = tf('powerupArmed', { name: powerupLabel(id) });
+            if (id === 'skip' && mode === 'ask' && current && current.id === targetPrompt) {
+              if (!clockStarted) startClock();
+              passNow();
+            } else paint();
+          });
+          b.dataset.powerup = id;
+          b.dataset.used = isUsed ? 'true' : 'false';
+          b.dataset.active = isActive ? 'true' : 'false';
+          b.disabled = !interactive || !targetPrompt || isUsed || (!!active.id && !isActive);
+          row.appendChild(b);
+        }
+        bagBox.appendChild(row);
+        if (active.id) bagBox.appendChild(el('p', 'ko-pack-line', tf('powerupArmed', { name: powerupLabel(active.id) })));
+        else bagBox.appendChild(el('p', 'ko-soft', t('powerupOne')));
+      }
+      body.appendChild(bagBox);
+
+      const capsuleBox = el('div', 'ko-pack-box ko-capsule-box');
+      capsuleBox.dataset.ko = 'capsule-panel';
+      capsuleBox.appendChild(el('b', 'ko-pack-title', t('capsuleTitle')));
+      const fragmentLine = el('p', 'ko-pack-line', tf('capsuleFragments', { n: num(Number(capsules.fragments) || 0) }));
+      fragmentLine.dataset.ko = 'capsule-fragments';
+      fragmentLine.dataset.fragments = String(Number(capsules.fragments) || 0);
+      capsuleBox.appendChild(fragmentLine);
+      if (Number(capsules.ready) > 0) {
+        const ready = el('p', 'ko-pack-line', t('capsuleReady'));
+        ready.dataset.ko = 'capsule-ready';
+        capsuleBox.appendChild(ready);
+      }
+      if (capsules.next) capsuleBox.appendChild(el('p', 'ko-soft', tf('capsuleNext', { name: capsuleItemName(capsules.next) })));
+      if (interactive) {
+        const row = el('div', 'ko-pack-row');
+        if (Number(capsules.ready) > 0) {
+          row.appendChild(button(t('capsuleOpen'), 'capsule-open', 'ko-btn ko-pack-button', () => {
+            divePackAction('openCapsule', [], (r) => r.capsule && r.capsule.duplicate ? t('capsuleDuplicate') : tf('capsuleGot', { name: capsuleItemName(r.capsule) }));
+          }));
+        }
+        const craftCost = Number(capsules.craftCost) || 3;
+        if (Number(capsules.fragments) >= craftCost) {
+          row.appendChild(button(tf('capsuleCraft', { n: num(craftCost) }), 'capsule-craft', 'ko-btn ko-pack-button', () => {
+            divePackAction('craftCapsule', [], (r) => tf('capsuleGot', { name: capsuleItemName(r.capsule) }));
+          }));
+        }
+        if (row.childNodes.length) capsuleBox.appendChild(row);
+      } else if (Number(capsules.ready) <= 0) capsuleBox.appendChild(el('p', 'ko-soft', t('capsuleEmpty')));
+      body.appendChild(capsuleBox);
+
+      const ghost = (st && st.ghost) || {};
+      const ghostBox = el('div', 'ko-pack-box ko-ghost-box');
+      ghostBox.dataset.ko = 'ghost-race';
+      ghostBox.dataset.record = String(Number(ghost.record) || 0);
+      ghostBox.dataset.depth = String(Number(ghost.depth) || 0);
+      ghostBox.dataset.gap = String(Number(ghost.gap) || 0);
+      ghostBox.dataset.ahead = ghost.ahead ? 'true' : 'false';
+      ghostBox.appendChild(el('b', 'ko-pack-title', t('ghostTitle')));
+      ghostBox.appendChild(el('p', 'ko-pack-line', tf('ghostRecord', { n: num(Number(ghost.record) || 0) })));
+      const ghostLine = ghost.ahead ? t('ghostAhead') : tf('ghostGap', { n: num(Number(ghost.gap) || 0) });
+      const gl = el('p', 'ko-pack-line', ghostLine);
+      gl.dataset.ko = 'ghost-gap';
+      ghostBox.appendChild(gl);
+      const pct = Math.max(0, Math.min(100, Math.round((Number(ghost.progress) || 0) * 100)));
+      const progress = el('p', 'ko-pack-line', tf('ghostProgress', { p: num(pct) }));
+      progress.dataset.ko = 'ghost-progress';
+      progress.dataset.progress = String(pct);
+      ghostBox.appendChild(progress);
+      const track = el('div', 'ko-pack-track');
+      const fill = el('i', 'ko-pack-fill');
+      fill.style.width = pct + '%';
+      track.appendChild(fill);
+      ghostBox.appendChild(track);
+      body.appendChild(ghostBox);
+
+      if (Number(golden.pending) > 0) {
+        const gp = el('p', 'ko-pack-line ko-golden-pending', tf('goldenPending', { n: fmtBucks(Number(golden.pending) || 0) }));
+        gp.dataset.ko = 'golden-pending';
+        gp.dataset.bucks = String(Number(golden.pending) || 0);
+        body.appendChild(gp);
+      }
+      details.appendChild(body);
+      return details;
+    }
+    function packSummaryNotes(st, c) {
+      const out = [];
+      const wager = c && c.wager;
+      if (wager && wager.settled) out.push({ ko: 'summary-wager', text: tf('summaryWager', { n: fmtBucks(Number(wager.payout) || 0) }), dataset: { payout: String(Number(wager.payout) || 0), stake: String(Number(wager.stake) || 0) } });
+      const golden = c && c.golden;
+      if (golden && (golden.hit || Number(golden.paid) > 0)) {
+        const amount = Number(golden.paid) || Number(golden.bucks) || 0;
+        out.push({ ko: 'summary-golden', text: tf('summaryGolden', { n: fmtBucks(amount) }), dataset: { bucks: String(amount) } });
+      }
+      if (c && Number(c.capsuleReady) > 0) out.push({ ko: 'summary-capsule', text: t('summaryCapsule'), dataset: { ready: String(Number(c.capsuleReady) || 0) } });
+      return out;
+    }
     function entryView(st) {
       const wrap = el('div', 'ko-card ko-entry');
       wrap.dataset.ko = 'entry';
@@ -4336,6 +4593,7 @@
       recLine.dataset.today = String(Number(rec.today) || 0);
       recLine.dataset.best = String(Number(rec.best) || 0);
       wrap.appendChild(recLine);
+      if (!free) wrap.appendChild(divePackPanel(st, null, true));
       const cbInfo = comebackInfo(st);
       if (cbInfo) {
         const cbLine = el('p', 'ko-soft ko-comeback-note', cbInfo.text);
@@ -4549,6 +4807,20 @@
       prompt.dataset.ko = 'prompt';
       card.appendChild(prompt);
       card.appendChild(el('p', 'ko-hint', t('hint')));
+      if (!free && st && st.golden && st.golden.active && st.golden.promptId === current.id) {
+        const golden = el('div', 'ko-golden-question', tf('goldenLine', { n: fmtBucks(st.golden.bucks || 0) }));
+        golden.dataset.ko = 'golden-question';
+        golden.dataset.prompt = current.id;
+        golden.dataset.bucks = String(Number(st.golden.bucks) || 0);
+        card.appendChild(golden);
+      }
+      if (!free && st && st.divePack && st.divePack.powerups && st.divePack.powerups.active && st.divePack.powerups.active.id && st.divePack.powerups.active.promptId === current.id) {
+        const active = st.divePack.powerups.active;
+        const armed = el('div', 'ko-powerup-active ko-pack-line', tf('powerupArmed', { name: powerupLabel(active.id) }));
+        armed.dataset.ko = 'powerup-active';
+        armed.dataset.powerup = active.id;
+        card.appendChild(armed);
+      }
       const frLine = !free ? friendsLine(st && st.friends) : null;
       if (frLine) card.appendChild(frLine);
       if (levelNote) card.appendChild(el('p', 'ko-levelup', levelNote));
@@ -4578,6 +4850,7 @@
       if (!alertMsg) err.hidden = true;
       card.appendChild(err);
       wrap.appendChild(card);
+      if (!free && !clockStarted) wrap.appendChild(divePackPanel(st, current.id, true));
       if (!free && !clockStarted) {
         const startWrap = el('div', 'ko-start-wrap');
         const count = el('div', 'ko-clock-count', tf('clockStarting', { n: String(clockCountdown > 0 ? clockCountdown : COUNTDOWN_START) }));
@@ -4596,6 +4869,8 @@
           clock.dataset.ko = 'clock';
           clock.setAttribute('role', 'timer');
           clock.setAttribute('aria-label', t('timer'));
+          const packActive = st && st.divePack && st.divePack.powerups && st.divePack.powerups.active;
+          if (packActive && packActive.id && packActive.promptId === current.id) clock.dataset.powerup = packActive.id;
           const segs = [];
           for (let i = 0; i < CLOCK_SEGMENTS; i += 1) {
             const seg = el('i', 'ko-clock-seg');
@@ -4953,6 +5228,7 @@
         }
         const evBanner = lastEvent ? eventBanner(lastEvent) : null;
         if (evBanner) wrap.appendChild(evBanner);
+        appendResultNotes(wrap, resultNotesFor(v.result));
         return wrap;
       }
       const sc = v.soClose || (v.promptId ? soCloseFor(v.result, v.promptId, v.typed || '', v.timedOut === true, v.promptText || '') : null);
@@ -5028,6 +5304,7 @@
         sn.dataset.blocked = 'true';
         wrap.appendChild(sn);
       }
+      appendResultNotes(wrap, resultNotesFor(v.result));
       return wrap;
     }
     function endView(st) {
@@ -5069,6 +5346,13 @@
         }
       }
       wrap.appendChild(rewards);
+      if (!free) for (const note of packSummaryNotes(st, c)) {
+        const line = el('p', 'ko-end-pack-note', note.text);
+        line.dataset.ko = note.ko;
+        if (note.dataset) for (const k of Object.keys(note.dataset)) line.dataset[k] = String(note.dataset[k]);
+        wrap.appendChild(line);
+      }
+      if (!free) wrap.appendChild(divePackPanel(st, null, true));
       if (!free) {
         const recBroken = c.recordBroken === true;
         const recordNow = Number(c.recordNow || (st && st.record && st.record.best) || depth) || 0;
@@ -6320,6 +6604,12 @@
       if (inv > 1) clockTotal = Math.max(1000, Math.round(clockTotal / inv));
       clockEnd = Date.now() + clockTotal;
       clockTick = 0; clockFreezeCount = 0; clockFreezeUntil = 0;
+      const packActive = st && st.divePack && st.divePack.powerups && st.divePack.powerups.active;
+      if (packActive && packActive.id === 'freeze' && packActive.promptId === current.id) {
+        clockFreezeCount = 1;
+        clockFreezeUntil = Date.now() + 1000;
+        freezeFlashTimer = setTimeout(() => { freezeFlashTimer = null; clockFreezeUntil = 0; paintClock(); }, 1000);
+      }
       paintClock();
       ticker = setInterval(paintClock, 200);
       timer = setTimeout(() => { timer = null; timeUp(); }, clockTotal);
@@ -6414,7 +6704,7 @@
     }
     function openModes() {
       stopClock(); stopSink(); stopVerdict(); sink = null; verdict = null;
-      mode = 'entry'; free = false; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null;
+      mode = 'entry'; free = false; current = null; clockStarted = false; duplicateMsg = null; refusedMsg = null; packMsg = '';
       lastEvent = null;
       paint();
     }
@@ -6445,7 +6735,7 @@
       divePrompts = (st.prompts || []).slice();
       diveAnswered = Object.assign({}, ledger());
       accepted = new Set(); runAnswers = []; runDepth = st.depth || 0; freeDepth = 0; freeCount = 0;
-      closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false;
+      closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null; clockStarted = false; packMsg = '';
       air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       lastEvent = null; clearAchievementToast();
@@ -6459,7 +6749,7 @@
       free = true; freeDepth = 0; freeCount = 0; runDepth = 0;
       divePrompts = []; diveAnswered = {};
       queue = KO.unlimitedOrder(); qpos = 0;
-      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null;
+      accepted = new Set(); runAnswers = []; closing = null; oops = null; levelNote = null; ballastNote = null; duplicateMsg = null; refusedMsg = null; packMsg = '';
       clockStarted = false; air = airMax; verdict = null;
       sink = null; stopClock(); stopSink(); stopVerdict(); drawerOpen = false;
       lastEvent = null; clearAchievementToast();
@@ -6769,7 +7059,24 @@
       if (r.recordBroken === true) out.push({ ko: 'record-flash', text: tf('recordBrokenLine', { n: num(Number(r.recordNow) || Number(r.bestDepth) || 0) }), dataset: { record: String(Number(r.recordNow) || 0) } });
       if (r.comeback === true) out.push({ ko: 'comeback-note', text: tf('comebackHit', { pct: num(Math.round((Number(r.comebackPct) || 0) * 100)) }), dataset: { active: 'true' } });
       if (r.shieldBlocked === true) out.push({ ko: 'shield-note', text: t('shieldBlocked'), dataset: { blocked: 'true' } });
+      if (r.powerup && r.powerup.id) out.push({ ko: 'powerup-result', text: tf('powerupResult', { name: powerupLabel(r.powerup.id) }), dataset: { powerup: String(r.powerup.id) } });
+      if (r.skipped === true) out.push({ ko: 'skip-result', text: t('skipResult'), dataset: { skipped: 'true' } });
+      if (r.golden && r.golden.hit) {
+        const paid = Number(r.golden.paid) || 0;
+        const pending = Number(r.golden.pending) || 0;
+        out.push({ ko: 'golden-result', text: paid > 0 ? tf('goldenPaid', { n: fmtBucks(paid) }) : tf('goldenPending', { n: fmtBucks(pending || Number(r.golden.bucks) || 0) }), dataset: { hit: 'true', paid: String(paid), pending: String(pending) } });
+      }
+      if (r.wager && r.wager.settled) out.push({ ko: 'wager-result', text: tf('summaryWager', { n: fmtBucks(Number(r.wager.payout) || 0) }), dataset: { payout: String(Number(r.wager.payout) || 0), stake: String(Number(r.wager.stake) || 0) } });
+      if (r.finished && Number(r.capsuleReady) > 0) out.push({ ko: 'capsule-result', text: t('summaryCapsule'), dataset: { ready: String(Number(r.capsuleReady) || 0) } });
       return out;
+    }
+    function appendResultNotes(wrap, notes) {
+      for (const note of notes || []) {
+        const rn = el('p', 'ko-result-note', note.text);
+        rn.dataset.ko = note.ko;
+        if (note.dataset) for (const k of Object.keys(note.dataset)) rn.dataset[k] = String(note.dataset[k]);
+        wrap.appendChild(rn);
+      }
     }
     function finishAnswer(r, timedOut, afterSink) {
       if (r && !free) { levelNote = levelNoteFor(r); ballastNote = ballastNoteFor(r); }
@@ -8097,6 +8404,25 @@
       ,'.ko-set-chip[hidden]{display:none}'
       ,'.ko-result-note{margin:2px 0;color:#ffe89a;font-size:10px;line-height:13px}'
       ,'.ko-result-notes{margin:2px 0;color:#ffe89a;font-size:10px;line-height:13px}'
+      ,'.ko-dive-pack{pointer-events:auto;margin:7px 0;border:1px solid #164a6b;border-radius:4px;background:#041a2b;color:#eaf7ff;font-size:10px;line-height:13px}'
+      ,'.ko-dive-pack-summary{cursor:pointer;padding:5px 7px;color:#ffe89a;font-weight:700;letter-spacing:.04em;user-select:none}'
+      ,'.ko-dive-pack-body{padding:0 7px 7px}'
+      ,'.ko-pack-hint{margin:3px 0 6px}'
+      ,'.ko-pack-message{margin:3px 0 6px;color:#9fe8ff}'
+      ,'.ko-pack-box{margin:5px 0;padding:5px 6px;border:1px solid #164a6b;background:#062235}'
+      ,'.ko-pack-title{display:block;margin-bottom:3px;color:#ffe89a;font-size:10px;line-height:13px}'
+      ,'.ko-pack-line{margin:3px 0;color:#eaf7ff}'
+      ,'.ko-pack-row{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:4px 0}'
+      ,'.ko-pack-button{padding:3px 6px;font-size:9px;line-height:12px}'
+      ,'.ko-pack-input{width:105px;min-width:0;padding:3px 5px;border:1px solid #2f8f7f;background:#02101c;color:#eaf7ff;font:inherit;font-size:10px}'
+      ,'.ko-powerup-row{display:flex;gap:4px;flex-wrap:wrap;margin:4px 0}'
+      ,'.ko-powerup{padding:3px 5px;font-size:9px;line-height:12px}'
+      ,'.ko-powerup-active{border-color:#ffe14d!important;color:#ffe89a!important;box-shadow:0 0 0 1px #ffe14d44}'
+      ,'.ko-pack-track{height:5px;margin-top:4px;border:1px solid #164a6b;background:#02101c;overflow:hidden}'
+      ,'.ko-pack-fill{display:block;height:100%;background:#7fe7ff}'
+      ,'.ko-golden-question{margin:5px 0;padding:4px 6px;border:1px solid #ffe14d;background:#2a1a06;color:#ffe89a;font-size:10px;line-height:13px;box-shadow:0 0 5px #ffe14d44}'
+      ,'.ko-golden-pending{color:#ffe89a}'
+      ,'.ko-end-pack-note{margin:3px 0;color:#ffe89a;font-size:10px;line-height:13px}'
       ,'.ko-oceanic-wave{display:inline-flex;gap:2px;margin-left:5px;vertical-align:middle}'
       ,'.ko-oceanic-wave i{display:block;width:3px;height:7px;border-radius:1px;background:#7fe7ff;transform-origin:50% 100%;animation:ko-oceanic-wave calc(.9s * var(--ko-dur,1)) ease-in-out infinite}'
       ,'.ko-oceanic-wave i:nth-child(2){animation-delay:calc(.15s * var(--ko-dur,1))}'

@@ -2336,7 +2336,72 @@
     });
   };
   /* ------------------------------------------------------------ the state -- */
-  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto', addict: emptyAddict() });
+  /* v19-78 keeps the first five Krill Dive ideas in one additive record.
+     The rest of the dive ledger is deliberately untouched: old saves read as
+     an empty pack and validate through the same legacy migration path. */
+  const DIVE_PACK_VERSION = 1;
+  const POWERUP_IDS = Object.freeze(['freeze', 'skip', 'double', 'second-chance']);
+  const POWERUP_BAG_COST = 5;
+  const POWERUP_FREEZE_MS = 10000;
+  const CAPSULE_CRAFT_COST = 3;
+  const GOLDEN_BUCKS = 25;
+  /* The jackpot is a wallet bonus, not another divisor in the old dive
+     economy.  Existing depth/KP/gem/interest contracts remain byte-stable. */
+  const GOLDEN_GEMS = 0;
+  const GOLDEN_KP = 0;
+  const emptyPowerupActive = () => ({ id: '', promptId: '' });
+  const emptyGolden = () => ({ date: '', dive: 0, amount: 0 });
+  const emptyDivePack = () => ({
+    version: DIVE_PACK_VERSION,
+    wager: { date: '', dive: 0, amount: 0, settled: true },
+    powerups: { date: '', dive: 0, owned: [], used: [], active: emptyPowerupActive() },
+    capsules: { ready: 0, opened: 0, fragments: 0 },
+    golden: emptyGolden()
+  });
+  const packCount = (v) => Number.isSafeInteger(v) && v >= 0 && v <= 1000000000;
+  const packMoney = (v) => typeof v === 'number' && Number.isFinite(v) && v >= 0 && v <= 1000000 && Math.abs(Math.round(v * 100) - v * 100) < 1e-7;
+  const packDate = (v) => typeof v === 'string' && (v === '' || /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const normalizeDivePack = (raw) => {
+    const out = emptyDivePack();
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== DIVE_PACK_VERSION) return out;
+    const wager = raw.wager;
+    if (wager && typeof wager === 'object' && !Array.isArray(wager)) {
+      if (packDate(wager.date)) out.wager.date = wager.date;
+      if (packCount(wager.dive)) out.wager.dive = wager.dive;
+      if (packMoney(wager.amount)) out.wager.amount = wager.amount;
+      out.wager.settled = wager.settled !== false;
+      if (!out.wager.date || !out.wager.dive || out.wager.amount <= 0) out.wager.settled = true;
+    }
+    const powerups = raw.powerups;
+    if (powerups && typeof powerups === 'object' && !Array.isArray(powerups)) {
+      if (packDate(powerups.date)) out.powerups.date = powerups.date;
+      if (packCount(powerups.dive)) out.powerups.dive = powerups.dive;
+      if (Array.isArray(powerups.owned)) out.powerups.owned = POWERUP_IDS.filter((id) => powerups.owned.includes(id));
+      if (Array.isArray(powerups.used)) out.powerups.used = POWERUP_IDS.filter((id) => powerups.used.includes(id) && out.powerups.owned.includes(id));
+      const active = powerups.active;
+      if (active && typeof active === 'object' && !Array.isArray(active) && out.powerups.used.includes(active.id) && typeof active.promptId === 'string') {
+        out.powerups.active = { id: active.id, promptId: active.promptId.slice(0, 200) };
+      }
+      if (!out.powerups.date || !out.powerups.dive || out.powerups.owned.length === 0) {
+        out.powerups.used = []; out.powerups.active = emptyPowerupActive();
+      }
+    }
+    const capsules = raw.capsules;
+    if (capsules && typeof capsules === 'object' && !Array.isArray(capsules)) {
+      if (packCount(capsules.ready)) out.capsules.ready = capsules.ready;
+      if (packCount(capsules.opened)) out.capsules.opened = capsules.opened;
+      if (packCount(capsules.fragments)) out.capsules.fragments = capsules.fragments;
+    }
+    const golden = raw.golden;
+    if (golden && typeof golden === 'object' && !Array.isArray(golden)) {
+      if (packDate(golden.date)) out.golden.date = golden.date;
+      if (packCount(golden.dive)) out.golden.dive = golden.dive;
+      if (packMoney(golden.amount)) out.golden.amount = golden.amount;
+      if (!out.golden.date || !out.golden.dive || out.golden.amount <= 0) out.golden = emptyGolden();
+    }
+    return out;
+  };
+  const EMPTY = () => ({ version: VERSION, date: '', answered: {}, xp: 0, gems: 0, depth: 0, answers: 0, correct: 0, krillion: 0, skins: { owned: ['krill'], equipped: 'krill' }, lifetime: { xp: 0, gems: 0, earned: 0, dives: 0, best: 0, kp: 0 }, vouchers: [], jokers: [], shopSeen: [], seen: [], order: [], bucks: 0, accessories: { owned: [], equipped: NONE }, trails: { owned: [], equipped: NONE }, dive: 1, cursor: 0, skills: { version: 1, levels: {}, spent: 0 }, daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] }, scene: 'auto', addict: emptyAddict(), divePack: emptyDivePack() });
   const count = (v) => Number.isSafeInteger(v) && v >= 0;
   const readCosmetic = (rawObj, table, outObj) => {
     if (!rawObj || typeof rawObj !== 'object' || Array.isArray(rawObj)) return;
@@ -2476,10 +2541,12 @@
     }
     if (typeof raw.scene === 'string' && (raw.scene === 'auto' || (SCENE_BY_ID[raw.scene] && sceneUnlocked(out, raw.scene)))) out.scene = raw.scene;
     out.addict = normalizeAddict(raw.addict);
+    out.divePack = normalizeDivePack(raw.divePack);
     return out;
   };
   const validate = (raw) => {
     if (!raw || typeof raw !== 'object' || Array.isArray(raw) || raw.version !== VERSION) return false;
+    if (raw.divePack !== undefined && (!raw.divePack || typeof raw.divePack !== 'object' || Array.isArray(raw.divePack))) return false;
     if (raw.date !== '' && !/^\d{4}-\d{2}-\d{2}$/.test(String(raw.date))) return false;
     if (!raw.skins || typeof raw.skins !== 'object' || !Array.isArray(raw.skins.owned) || !raw.skins.owned.includes('krill')) return false;
     if (typeof raw.skins.equipped !== 'string' || !SKIN_BY_ID[raw.skins.equipped]) return false;
@@ -2634,6 +2701,7 @@
     const legacyDaily = raw.daily === undefined;
     const legacyScene = raw.scene === undefined;
     const legacyAddict = raw.addict === undefined;
+    const legacyPack = raw.divePack === undefined;
     /* A record written before the v19-30 prompt bank can still carry answers
        for prompts that no longer exist in PROMPT_BY_ID.  Those old ids are no
        longer part of the bank: drop them, re-derive today's counters from the
@@ -2674,6 +2742,7 @@
     if (legacyDaily) current = Object.assign({}, current, { daily: { version: 1, count: 0, lastDay: '', best: 0, claimed: [] } });
     if (legacyScene) current = Object.assign({}, current, { scene: 'auto' });
     if (legacyAddict) current = Object.assign({}, current, { addict: emptyAddict() });
+    if (legacyPack) current = Object.assign({}, current, { divePack: emptyDivePack() });
     if (legacyPrompts) {
       const kept = {};
       for (const id of Object.keys(current.answered)) if (PROMPT_BY_ID[id]) kept[id] = current.answered[id];
@@ -2688,7 +2757,7 @@
        appends at the end.  Put those fields in canonical order before the
        exact-shape comparison so an old dive still validates; any extra field
        stays at the end and still fails the comparison. */
-    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene || legacyAddict) {
+    if (legacy || legacyWallet || legacyDive || legacyShop || legacyPrompts || legacyOrder || legacySkills || legacyDaily || legacyScene || legacyAddict || legacyPack) {
       const ordered = {};
       const base = EMPTY();
       for (const k of Object.keys(base)) if (Object.prototype.hasOwnProperty.call(current, k)) ordered[k] = current[k];
@@ -3607,6 +3676,196 @@
     const changed = JSON.stringify(next) !== JSON.stringify(state);
     return { ok: true, patch: next, state: next, changed: changed, wasAsleep: wasAsleep, asleep: false, lastActivity: at, interestAt: interestAt };
   };
+  /* ------------------------------------------------------- v19-78 dive pack -- */
+  const activePowerupFor = (state, promptId, today) => {
+    const p = state && state.divePack && state.divePack.powerups;
+    if (!p || !p.active || !p.active.id) return null;
+    if (today && p.date !== today) return null;
+    if (p.date !== state.date || p.dive !== state.dive) return null;
+    if (promptId && p.active.promptId !== promptId) return null;
+    return p.active;
+  };
+  const resetPackForDive = (state, today, dive) => {
+    const pack = normalizeDivePack(state.divePack);
+    pack.wager = emptyDivePack().wager;
+    pack.powerups = { date: today, dive: dive, owned: [], used: [], active: emptyPowerupActive() };
+    pack.golden = emptyGolden();
+    return pack;
+  };
+  const goldenForShelf = (today, shelf) => {
+    if (!Array.isArray(shelf) || shelf.length === 0) return null;
+    return shelf[hashDate('golden-question|' + today) % shelf.length] || null;
+  };
+  const goldenFor = (rawState, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    const fresh = state.date !== today;
+    const dayCount = dayPromptsFor(state, levelFor(state.lifetime.kp));
+    const cursor = fresh ? 0 : state.cursor;
+    const shelf = !fresh && validPromptList(state.order, true)
+      ? orderShelf(state.order, cursor, dayCount)
+      : ((fresh || cursor === 0) ? dayShelf(today, dayCount) : classicShelf(today, cursor, dayCount));
+    return goldenForShelf(today, shelf);
+  };
+  const ghostFor = (rawState, now) => {
+    const state = normalize(rawState);
+    const fresh = state.date !== dayKey(now);
+    const record = Math.max(0, Number(state.lifetime.best) || 0);
+    const depth = fresh ? 0 : Math.max(0, Number(state.depth) || 0);
+    return Object.freeze({
+      record: record, depth: depth, gap: Math.max(0, record - depth),
+      ahead: depth > record,
+      progress: record > 0 ? Math.max(0, Math.min(1, depth / record)) : (depth > 0 ? 1 : 0)
+    });
+  };
+  const packView = (rawState, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    const fresh = state.date !== today;
+    const pack = state.divePack;
+    const wagerActive = !fresh && pack.wager.date === today && pack.wager.dive === state.dive && !pack.wager.settled && pack.wager.amount > 0;
+    const bagActive = !fresh && pack.powerups.date === today && pack.powerups.dive === state.dive && pack.powerups.owned.length > 0;
+    const active = bagActive ? pack.powerups.active : emptyPowerupActive();
+    return Object.freeze({
+      wager: Object.freeze({
+        date: pack.wager.date, dive: pack.wager.dive, amount: pack.wager.amount,
+        settled: pack.wager.settled, active: wagerActive,
+        potential: wagerActive ? round2(pack.wager.amount * 2) : 0
+      }),
+      powerups: Object.freeze({
+        date: pack.powerups.date, dive: pack.powerups.dive,
+        owned: Object.freeze(pack.powerups.owned.slice()), used: Object.freeze(pack.powerups.used.slice()),
+        active: Object.freeze({ id: active.id, promptId: active.promptId }),
+        bagOpen: bagActive, bagCost: POWERUP_BAG_COST, freezeMs: POWERUP_FREEZE_MS
+      }),
+      capsules: Object.freeze({
+        ready: pack.capsules.ready, opened: pack.capsules.opened, fragments: pack.capsules.fragments, craftCost: CAPSULE_CRAFT_COST,
+        next: (() => { const item = capsuleItemFor(state); return item ? Object.freeze({ kind: item.kind, id: item.id, duplicate: ownsCapsuleItem(state, item) }) : null; })()
+      }),
+      golden: Object.freeze({ date: pack.golden.date, dive: pack.golden.dive, pending: pack.golden.amount })
+    });
+  };
+  const chooseWager = (rawState, amount, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (state.date !== today) return { ok: false, reason: 'start the dive first' };
+    const dayCount = dayPromptsFor(state, levelFor(state.lifetime.kp));
+    const answeredCount = Object.keys(state.answered).length;
+    if (answeredCount >= dayCount) return { ok: false, reason: 'start the next dive first' };
+    const pack = normalizeDivePack(state.divePack);
+    const old = pack.wager;
+    const oldActive = old.date === today && old.dive === state.dive && !old.settled && old.amount > 0;
+    if (answeredCount > 0 && !oldActive) return { ok: false, reason: 'wager before the first answer' };
+    const value = typeof amount === 'number' ? amount : NaN;
+    if (value === 0) {
+      if (!oldActive || answeredCount > 0) return { ok: false, reason: 'this wager cannot be cancelled' };
+      pack.wager = emptyDivePack().wager;
+      const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks + old.amount), divePack: pack }));
+      return { ok: true, amount: 0, refund: old.amount, patch: next, state: next };
+    }
+    if (!packMoney(value) || value <= 0) return { ok: false, reason: 'choose a whole-cent wager' };
+    if (oldActive) return { ok: false, reason: 'a wager is already active' };
+    if (value > state.bucks) return { ok: false, reason: 'not enough Krilli Bucks' };
+    pack.wager = { date: today, dive: state.dive, amount: value, settled: false };
+    const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks - value), divePack: pack }));
+    return { ok: true, amount: value, stake: value, potential: round2(value * 2), patch: next, state: next };
+  };
+  const openPowerupBag = (rawState, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (state.date !== today) return { ok: false, reason: 'start the dive first' };
+    const dayCount = dayPromptsFor(state, levelFor(state.lifetime.kp));
+    if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'this dive is closed' };
+    const old = state.divePack.powerups;
+    if (old.date === today && old.dive === state.dive && old.owned.length > 0) return { ok: false, reason: 'the bag is already open' };
+    if (state.bucks < POWERUP_BAG_COST) return { ok: false, reason: 'not enough Krilli Bucks' };
+    const pack = normalizeDivePack(state.divePack);
+    pack.powerups = { date: today, dive: state.dive, owned: POWERUP_IDS.slice(), used: [], active: emptyPowerupActive() };
+    const next = normalize(Object.assign({}, state, { bucks: round2(state.bucks - POWERUP_BAG_COST), divePack: pack }));
+    return { ok: true, cost: POWERUP_BAG_COST, items: POWERUP_IDS.slice(), patch: next, state: next };
+  };
+  const usePowerup = (rawState, id, promptId, now) => {
+    const state = normalize(rawState);
+    const today = dayKey(now);
+    if (!POWERUP_IDS.includes(id)) return { ok: false, reason: 'no such power-up' };
+    if (state.date !== today || typeof promptId !== 'string' || !promptId) return { ok: false, reason: 'choose a prompt first' };
+    const dayCount = dayPromptsFor(state, levelFor(state.lifetime.kp));
+    if (Object.keys(state.answered).length >= dayCount || state.answered[promptId]) return { ok: false, reason: 'that prompt is already spent' };
+    const shelf = validPromptList(state.order, true)
+      ? orderShelf(state.order, state.cursor, dayCount)
+      : ((state.cursor === 0) ? dayShelf(today, dayCount) : classicShelf(today, state.cursor, dayCount));
+    if (!shelf.some((prompt) => prompt.id === promptId)) return { ok: false, reason: 'that prompt is not on today\'s shelf' };
+    const pack = normalizeDivePack(state.divePack);
+    const p = pack.powerups;
+    if (p.date !== today || p.dive !== state.dive || !p.owned.includes(id)) return { ok: false, reason: 'open the power-up bag first' };
+    if (p.used.includes(id)) return { ok: false, reason: 'that power-up is already used' };
+    if (p.active.id) return { ok: false, reason: 'finish the active power-up prompt first' };
+    p.used = p.used.concat([id]);
+    p.active = { id: id, promptId: promptId };
+    pack.powerups = p;
+    const next = normalize(Object.assign({}, state, { divePack: pack }));
+    return { ok: true, powerup: id, promptId: promptId, patch: next, state: next };
+  };
+  const skipPrompt = (rawState, promptId, now, opts) => {
+    const state = normalize(rawState);
+    let active = activePowerupFor(state, promptId, dayKey(now));
+    if (!active || active.id !== 'skip') {
+      const armed = usePowerup(state, 'skip', promptId, now);
+      if (!armed.ok) return armed;
+      return answer(armed.patch, promptId, '', now, Object.assign({}, opts || {}, { timeout: true, skip: true }));
+    }
+    return answer(state, promptId, '', now, Object.assign({}, opts || {}, { timeout: true, skip: true }));
+  };
+  const capsuleItems = () => [
+    ...SKINS.filter((s) => s.id !== 'krill').map((s) => ({ kind: 'skin', id: s.id, name: s.name })),
+    ...ACCESSORIES.map((s) => ({ kind: 'accessory', id: s.id, name: s.name })),
+    ...TRAILS.map((s) => ({ kind: 'trail', id: s.id, name: s.name }))
+  ];
+  const ownsCapsuleItem = (state, item) => item.kind === 'skin' ? state.skins.owned.includes(item.id) : item.kind === 'accessory' ? state.accessories.owned.includes(item.id) : state.trails.owned.includes(item.id);
+  const capsuleItemFor = (state) => {
+    const items = capsuleItems();
+    if (!items.length) return null;
+    const at = hashDate('capsule|' + state.date + '|' + state.dive + '|' + state.divePack.capsules.opened) % items.length;
+    return items[at];
+  };
+  const withCapsuleItem = (state, item) => {
+    const next = Object.assign({}, state);
+    if (item.kind === 'skin') next.skins = { owned: state.skins.owned.concat([item.id]), equipped: state.skins.equipped };
+    else if (item.kind === 'accessory') next.accessories = { owned: state.accessories.owned.concat([item.id]), equipped: state.accessories.equipped };
+    else next.trails = { owned: state.trails.owned.concat([item.id]), equipped: state.trails.equipped };
+    return next;
+  };
+  const openCapsule = (rawState, now) => {
+    const state = normalize(rawState);
+    const pack = normalizeDivePack(state.divePack);
+    if (pack.capsules.ready <= 0) return { ok: false, reason: 'close a dive to earn a capsule' };
+    const item = capsuleItemFor(state);
+    if (!item) {
+      pack.capsules.ready -= 1; pack.capsules.opened += 1; pack.capsules.fragments += 2;
+      const fallback = normalize(Object.assign({}, state, { divePack: pack }));
+      return { ok: true, capsule: { kind: 'fragments', id: '', duplicate: true, fragments: 2 }, patch: fallback, state: fallback };
+    }
+    const duplicate = ownsCapsuleItem(state, item);
+    pack.capsules.ready -= 1; pack.capsules.opened += 1;
+    let nextState = Object.assign({}, state, { divePack: pack });
+    if (duplicate) pack.capsules.fragments += 2;
+    else nextState = withCapsuleItem(nextState, item);
+    const next = normalize(nextState);
+    return { ok: true, capsule: { kind: item.kind, id: item.id, duplicate: duplicate, fragments: duplicate ? 2 : 0 }, patch: next, state: next };
+  };
+  const craftCapsule = (rawState, kind, id) => {
+    const state = normalize(rawState);
+    const pack = normalizeDivePack(state.divePack);
+    if (pack.capsules.fragments < CAPSULE_CRAFT_COST) return { ok: false, reason: 'need three capsule fragments' };
+    const items = capsuleItems();
+    const item = kind && id ? items.find((x) => x.kind === kind && x.id === id) : items.find((x) => !ownsCapsuleItem(state, x));
+    if (!item) return { ok: false, reason: 'no locked cosmetic to craft' };
+    if (ownsCapsuleItem(state, item)) return { ok: false, reason: 'you already own that cosmetic' };
+    pack.capsules.fragments -= CAPSULE_CRAFT_COST;
+    const next = normalize(withCapsuleItem(Object.assign({}, state, { divePack: pack }), item));
+    return { ok: true, capsule: { kind: item.kind, id: item.id, crafted: true }, patch: next, state: next };
+  };
+
   const status = (rawState, now, opts) => {
     const options = opts || {};
     const state = normalize(rawState);
@@ -3667,7 +3926,8 @@
     const zone = fresh ? ZONE_BY_ID.sunlit : zoneActiveFor(state, depth);
     const zoneHazard = zone.hazard ? HAZARD_BY_ID[zone.hazard] : null;
     const zoneTimerCutMs = zoneHazard && zoneHazard.effect === 'timerMs' ? Math.abs(zoneHazard.value) : 0;
-    const effectiveTimerMs = Math.max(1000, timerMs + effectiveFriendBuff.timerMs - timerPenaltyMs - zoneTimerCutMs);
+    const packPowerup = !fresh && !closed ? activePowerupFor(state, null, today) : null;
+    const effectiveTimerMs = Math.max(1000, timerMs + effectiveFriendBuff.timerMs - timerPenaltyMs - zoneTimerCutMs + (packPowerup && packPowerup.id === 'freeze' ? POWERUP_FREEZE_MS : 0));
     const streak = state.streak || 0;
     const patternFeatured = patternOfDay(today);
     const patternActive = patternUnlocked(state);
@@ -3719,6 +3979,8 @@
       have: kp - kpFloorFor(level), span: KP_THRESHOLDS[nextLevel - 2] - kpFloorFor(level),
       cost: KP_THRESHOLDS[nextLevel - 2] - kpFloorFor(level)
     });
+    const goldenPrompt = goldenForShelf(today, day);
+    const packStatus = packView(state, now);
     return Object.freeze({
       version: VERSION, today: today, fresh: fresh === true, prompts: day, mode: modeOf(state),
       dive: dive, divesToday: fresh ? 0 : Math.max(0, dive - 1 + (closed ? 1 : 0)), cursor: cursor,
@@ -3772,6 +4034,9 @@
         claimable: dailyClaim ? Object.freeze({ day: dailyClaim.day, kp: dailyClaim.kp, gems: dailyClaim.gems, bucks: dailyClaim.bucks }) : null
       }),
       record: Object.freeze({ best: recordBest, today: todayDepth, gap: Math.max(0, recordBest - todayDepth) }),
+      ghost: ghostFor(state, now),
+      divePack: packStatus,
+      golden: goldenPrompt ? Object.freeze({ promptId: goldenPrompt.id, bucks: GOLDEN_BUCKS, gems: GOLDEN_GEMS, kp: GOLDEN_KP, active: !fresh && !closed && !answered[goldenPrompt.id] }) : null,
       today: Object.freeze({ depth: todayDepth, bestStreak: todayStreak, correct: todayCorrect, quick: todayBase.quick || 0 }),
       milestone: Object.freeze({
         step: MILESTONE_STEP, paid: Object.freeze(milestonePaid), next: milestoneNext, prev: milestonePrev, pct: milestonePct,
@@ -3855,13 +4120,16 @@
     if (state.answered[promptId]) return { ok: false, reason: 'you already dived this one today' };
     if (Object.keys(state.answered).length >= dayCount) return { ok: false, reason: 'all the prompts a day are the dive' };
     const found = answerRarity(prompt.pool, options.locale, typed);
-    const timedOut = options.timeout === true;
+    const packPowerup = activePowerupFor(state, promptId, today);
+    const rescuePowerup = !!(packPowerup && packPowerup.id === 'second-chance');
+    const skipPowerup = !!(packPowerup && packPowerup.id === 'skip');
+    const timedOut = options.timeout === true || options.skip === true || skipPowerup;
     /* A listed answer keeps its own tier.  An unlisted answer is no longer a
        miss: its local weirdness score chooses a depth band.  A timeout still
        stays on the surface and banks nothing. */
     const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
-    if (weird && weird.gibberish) return { ok: false, reason: 'not accepted', staleDay: staleDay };
-    const paidRarity = timedOut || !typed ? null : (found || weird.rarity);
+    if (weird && weird.gibberish && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
+    const paidRarity = timedOut || !typed ? null : (found || (rescuePowerup ? 'common' : (weird ? weird.rarity : null)));
     const isCorrect = paidRarity !== null;
     const promptPos = shelfNow.findIndex((p) => p.id === promptId) + 1;
     const event = deepEventFor(today, promptPos, dayCount);
@@ -3870,7 +4138,7 @@
     const prevRec = prevPrompt ? state.answered[prevPrompt.id] : null;
     const oldmapActive = !!(prevRec && prevRec.event && prevRec.event.type === 'oldmap');
     const rewardRarity = oldmapActive && paidRarity ? 'legendary' : paidRarity;
-    const baseDepth = paidRarity === null ? 0 : (oldmapActive ? Math.max(RARITIES[paidRarity].m, RARITIES.legendary.m) : (found ? RARITIES[found].m : weird.depth));
+    const baseDepth = paidRarity === null ? 0 : (oldmapActive ? Math.max(RARITIES[paidRarity].m, RARITIES.legendary.m) : (found ? RARITIES[found].m : (rescuePowerup ? RARITIES.common.m : (weird ? weird.depth : RARITIES.common.m))));
     const streakBefore = state.streak || 0;
     const streakAfter = isCorrect ? streakBefore + 1 : 0;
     const zone = zoneActiveFor(state, state.depth);
@@ -3902,6 +4170,7 @@
     if (petFx && Number(petFx.critPct) > 0) critPct = Math.min(100, critPct + Number(petFx.critPct));
     const crit = baseDepth > 0 && critFor(today, promptId, typed, critPct);
     let depthMult = 1;
+    if (packPowerup && packPowerup.id === 'double') depthMult *= 2;
     if (vouchers.includes('planktonic') && paidRarity === 'common') depthMult *= 1.2;
     if (jokers.includes('rare-is-good') && paidRarity === 'rare') depthMult *= 1.25;
     if (jokers.includes('deep-diver') && baseDepth >= 150) depthMult *= 1.15;
@@ -3996,6 +4265,7 @@
        earns them.  The model clamps leftMs to the prompt's base timer; missing
        leftMs (old callers, timeouts, wrong answers) pays 0. */
     let timerBaseMs = buffs.timerMs + Math.round((Number(fx.timerMs) || 0) + (Number(fx.levelBreathMs) || 0) * Math.floor(levelBefore / 10));
+    if (packPowerup && packPowerup.id === 'freeze') timerBaseMs += POWERUP_FREEZE_MS;
     if (zoneHazard && zoneHazard.effect === 'timerMs') timerBaseMs = Math.max(1000, timerBaseMs + zoneHazard.value);
     const leftKnown = options.leftMs !== undefined && options.leftMs !== null && Number.isFinite(Number(options.leftMs));
     const leftMs = leftKnown ? Math.max(0, Math.min(timerBaseMs, Number(options.leftMs))) : 0;
@@ -4118,13 +4388,25 @@
         const rec = next.answered[id];
         return n + (rec.correct === true && rec.rarity === 'common' ? 1 : 0);
       }, 0) : 0;
-    const gems = Math.floor((Math.floor(rewardDepth * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems + Math.floor(Number(fx.gemBankFlat) || 0) * Math.floor(rewardDepth / 1000);
+    const goldenPrompt = goldenForShelf(today, shelfNow);
+    const goldenHit = !!(isCorrect && goldenPrompt && goldenPrompt.id === promptId);
+    const goldenBucks = goldenHit ? GOLDEN_BUCKS : 0;
+    const goldenGems = goldenHit ? GOLDEN_GEMS : 0;
+    const goldenKp = goldenHit ? GOLDEN_KP : 0;
+    let goldenPayout = 0;
+    kpEarn += goldenKp;
+    const gems = Math.floor((Math.floor(rewardDepth * GEM_PER_METRE) + krillion) * gemMult * gemVoucherMult) + gemCollectorGems + planktonPearlGems + Math.floor(Number(fx.gemBankFlat) || 0) * Math.floor(rewardDepth / 1000) + goldenGems;
     const kpAfter = kpBefore + kpEarn + eventKp;
     const levelAfter = levelFor(kpAfter);
     const dayCountAfter = dayPromptsFor(next, levelAfter);
     next.answers = answers; next.correct = correct; next.krillion = krillion;
     next.xp = totalXp; next.depth = best; next.gems = state.gems; next.bucks = state.bucks;
     next.lifetime.kp = kpAfter;
+    if (goldenHit) {
+      const goldenPack = normalizeDivePack(next.divePack);
+      goldenPack.golden = { date: today, dive: state.dive, amount: round2(goldenPack.golden.amount + goldenBucks) };
+      next.divePack = normalizeDivePack(goldenPack);
+    }
     /* The dive closes the moment its last slot fills.  The ledger is the
        answered map under today's date, so replaying the same save answers the
        same prompts and closes once: the reward cannot be taken twice.  A
@@ -4166,6 +4448,20 @@
     });
     patch.lifetime.kp = kpAfter;
     patch.streak = streakAfter;
+    if (packPowerup) {
+      const clearedPack = normalizeDivePack(patch.divePack);
+      clearedPack.powerups.active = emptyPowerupActive();
+      patch.divePack = normalizeDivePack(clearedPack);
+      next.divePack = patch.divePack;
+    }
+    if (finished) {
+      const closingPack = normalizeDivePack(patch.divePack);
+      closingPack.capsules.ready = Math.min(1000000000, closingPack.capsules.ready + 1);
+      goldenPayout = closingPack.golden.amount;
+      if (goldenPayout > 0) closingPack.golden = emptyGolden();
+      patch.divePack = normalizeDivePack(closingPack);
+      next.divePack = patch.divePack;
+    }
     if (dailyAfter !== dailyBefore) patch.daily = dailyAfter;
     if (setId === 'reefs-are-good' && reefPassed > 0) patch.reefJellies = reefJellies;
     if (pearlyNext) patch.pearly = pearlyNext;
@@ -4189,10 +4485,10 @@
       patch.lifetime.dives = state.lifetime.dives + 1;
       patch.lifetime.best = Math.max(state.lifetime.best, best);
       patch.gems = patch.lifetime.gems;
-    } else if (onceGems || lootGems) {
-      patch.gems = state.gems + onceGems + lootGems;
-      patch.lifetime.gems = state.gems + onceGems + lootGems;
-      patch.lifetime.earned = state.lifetime.earned + onceGems + lootGems;
+    } else if (onceGems || lootGems || goldenGems) {
+      patch.gems = state.gems + onceGems + lootGems + goldenGems;
+      patch.lifetime.gems = state.gems + onceGems + lootGems + goldenGems;
+      patch.lifetime.earned = state.lifetime.earned + onceGems + lootGems + goldenGems;
     }
     /* Depth bucks are paid once, when the daily dive closes: one for every
        full 200 m of the deepest answer.  Dive interest is different: it was
@@ -4211,10 +4507,25 @@
     const bonusDateToday = finished && state.bonusDate !== today;
     const bonusBucks = bonusDateToday ? round2(payout * (1 + (Number(fx.dailyBonusPct) || 0))) : 0;
     const totalPayout = payout + bonusBucks;
-    const totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout + petBossBucks + petShopBucks + petCorrectBucks);
+    let totalBucks = round2(walletMid + eventBucks + treasureBucks + totalPayout + petBossBucks + petShopBucks + petCorrectBucks + goldenPayout);
     const petBucks = round2(petFinishBucks + petInterestBucks + petShopBucks + petBossBucks + petCorrectBucks);
+    let wagerPayout = 0, wagerWon = false, wagerStake = 0;
+    const wagerState = state.divePack.wager;
+    const wagerActive = wagerState.date === today && wagerState.dive === state.dive && !wagerState.settled && wagerState.amount > 0;
+    if (wagerActive) {
+      wagerStake = wagerState.amount;
+      if (finished) {
+        wagerWon = Object.keys(next.answered).every((id) => next.answered[id].correct === true);
+        wagerPayout = wagerWon ? round2(wagerState.amount * 2) : 0;
+        const settledPack = normalizeDivePack(patch.divePack);
+        settledPack.wager.settled = true;
+        patch.divePack = normalizeDivePack(settledPack);
+        next.divePack = patch.divePack;
+      }
+    }
+    if (wagerPayout > 0) totalBucks = round2(totalBucks + wagerPayout);
     if (bonusDateToday) patch.bonusDate = today;
-    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || milestoneBucks > 0 || lootBucks > 0 || cashInterest > 0 || petBucks > 0) {
+    if (finished || treaoceanBucks || onceBucks || eventBucks || speedBucks || treasureBucks > 0 || milestoneBucks > 0 || lootBucks > 0 || cashInterest > 0 || petBucks > 0 || goldenPayout > 0 || wagerPayout > 0) {
       patch.bucks = totalBucks;
       next.bucks = totalBucks;
     }
@@ -4237,7 +4548,7 @@
       quick: { date: today, dive: state.dive, count: quickUsedAfter },
       comeback: comebackAfter,
       drops: state.addict.drops + (loot ? 1 : 0),
-      jackpots: state.addict.jackpots + (loot && loot.type === 'jackpot' ? 1 : 0)
+      jackpots: state.addict.jackpots + (loot && loot.type === 'jackpot' ? 1 : 0) + (goldenHit ? 1 : 0)
     });
     patch.addict = addictAfter;
     next.addict = addictAfter;
@@ -4256,14 +4567,19 @@
     if (newlyAch.length || Array.isArray(state.achievements)) patch.achievements = prevAch.concat(newlyAch);
     return {
       ok: true, correct: isCorrect, timedOut: timedOut,
+      skipped: skipPowerup || options.skip === true,
+      powerup: packPowerup ? Object.freeze({ id: packPowerup.id, promptId: packPowerup.promptId }) : null,
+      golden: Object.freeze({ promptId: goldenPrompt ? goldenPrompt.id : null, hit: goldenHit, bucks: goldenBucks, pending: patch.divePack.golden.amount, paid: goldenPayout, gems: goldenGems, kp: goldenKp }),
+      wager: Object.freeze({ active: wagerActive, stake: wagerStake, won: wagerWon, payout: wagerPayout, settled: wagerActive && finished === true }),
+      capsuleReady: patch.divePack.capsules.ready,
       petFx: petFx ? Object.freeze(Object.assign({}, petFx)) : null, petBucks: petBucks,
       rarity: paidRarity || prompt.rarity, answerRarity: found,
       weird: weird !== null, weirdScore: weird ? weird.score : 0,
       weirdBand: weird ? weird.band : null, listed: found !== null,
       promptRarity: prompt.rarity, depth: depth, crit: crit, ballast: ballast, bestDepth: best, xp: xp,
-      gems: (finished ? gems : 0) + onceGems + lootGems, gemsToday: gems + onceGems + lootGems, gemsDepth: gems, gemsLoot: lootGems,
+      gems: (finished ? gems : 0) + onceGems + lootGems + (finished ? 0 : goldenGems), gemsToday: gems + onceGems + lootGems, gemsDepth: gems, gemsLoot: lootGems, goldenGems: goldenGems,
       gemsCollector: gemCollectorGems, gemsPlankton: planktonPearlGems, bonus: finished ? bonus : 0,
-      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest + petBossBucks + petShopBucks + petCorrectBucks + milestoneBucks + lootBucks), bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
+      bucks: round2((finished ? totalPayout : 0) + treaoceanBucks + onceBucks + eventBucks + speedBucks + treasureBucks + cashInterest + petBossBucks + petShopBucks + petCorrectBucks + milestoneBucks + lootBucks + goldenPayout + wagerPayout), goldenBucks: goldenBucks, goldenPaid: goldenPayout, wagerPayout: wagerPayout, bucksBase: baseBucks, bucksInterest: diveInterestTotal, interest: cashInterest, cashInterest: cashInterest, bucksGills: gills, bucksDividend: bucksDividend, bucksBalance: totalBucks,
       treasureBucks: treasureBucks, treasures: treasures.map((t) => ({ depth: t.depth, bucks: t.bucks })), perfectBucks: perfectBucks,
       milestoneBucks: milestoneBucks, milestoneKp: milestoneKp, milestones: milestoneRowsOut.map((m) => Object.freeze(m)),
       loot: loot ? Object.freeze({ type: loot.type, bucks: loot.bucks, gems: loot.gems, kp: loot.kp }) : null,
@@ -4283,7 +4599,7 @@
       treaoceanBucks: treaoceanBucks, once: once, onceXp: onceXp, onceGems: onceGems, onceBucks: onceBucks, onceCoins: onceCoins,
       seepingCoins: seepingCoins, coins: onceCoins + seepingCoins, faucetCutMs: faucetCutMs, critChancePct: critPct, fx: Object.freeze(fx), jokerLevels: jokerLevelsOut,
       totalXp: totalXp + (finished ? bonus : 0), finished: finished, dayPrompts: dayCountAfter,
-      kp: kpEarn, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
+      kp: kpEarn, kpGolden: goldenKp, kpEvent: eventKp, kpTotal: kpAfter, levelBefore: levelBefore, levelAfter: levelAfter,
       levelUp: levelAfter > levelBefore, unlocked: unlocked,
       boss: boss, bossMult: boss ? 2 : 1, streak: streakAfter, streakBefore: streakBefore, streakMult: streakMult,
       combo: streakAfter, comboMult: streakMult, comboBroken: isCorrect === false && streakBefore >= 3,
@@ -4323,13 +4639,15 @@
     const state = normalize(rawState);
     const today = dayKey(now);
     const hadOrder = validPromptList(state.order, true);
+    const abandonedWager = state.divePack.wager.date === today && state.divePack.wager.dive === state.dive && !state.divePack.wager.settled && state.divePack.wager.amount > 0;
     if (state.date !== today) {
       if (hadOrder) {
         let ensured = ensureOrder(state, now).state;
-        if (state.streak !== undefined) ensured = normalize(Object.assign({}, ensured, { streak: 0 }));
+        if (state.streak !== undefined) ensured = normalize(Object.assign({}, ensured, { streak: 0, divePack: resetPackForDive(ensured, today, 1) }));
+        else ensured = normalize(Object.assign({}, ensured, { divePack: resetPackForDive(ensured, today, 1) }));
         return { ok: true, fresh: true, dive: 1, cursor: 0, patch: ensured, state: ensured };
       }
-      const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [] });
+      const patch = Object.assign({}, state, { date: today, dive: 1, cursor: 0, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], divePack: resetPackForDive(state, today, 1) });
       delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
       return { ok: true, fresh: true, dive: 1, cursor: 0, patch: patch, state: normalize(patch) };
@@ -4350,16 +4668,16 @@
       }
       const shelf = orderShelf(order, cursor, count);
       seen = markSeenList(seen, shelf.map((p) => p.id));
-      const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order, bucks: round2(state.bucks - diveCost) });
+      const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], seen: seen, order: order, bucks: round2(state.bucks - diveCost), divePack: resetPackForDive(state, today, dive) });
       delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels; delete patch.jokerLevels;
       if (state.streak !== undefined) patch.streak = 0;
-      return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: normalize(patch), state: normalize(patch) };
+      return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, wagerAbandoned: abandonedWager, patch: normalize(patch), state: normalize(patch) };
     }
     const cursor = (state.cursor + count) % PROMPTS.length;
-    const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], bucks: round2(state.bucks - diveCost) });
+    const patch = Object.assign({}, state, { dive: dive, cursor: cursor, answered: {}, xp: 0, correct: 0, krillion: 0, depth: 0, answers: 0, vouchers: [], jokers: [], shopSeen: [], bucks: round2(state.bucks - diveCost), divePack: resetPackForDive(state, today, dive) });
     delete patch.shieldUsedDive; delete patch.abyssCutDive; delete patch.lavaSinks; delete patch.shopRerolls; delete patch.jokerLevels;
     if (state.streak !== undefined) patch.streak = 0;
-    return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, patch: patch, state: normalize(patch) };
+    return { ok: true, fresh: false, dive: dive, cursor: cursor, diveCost: diveCost, wagerAbandoned: abandonedWager, patch: patch, state: normalize(patch) };
   };
   const buy = (rawState, skinId) => {
     const state = normalize(rawState);
@@ -4553,6 +4871,11 @@
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
     poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
     skinById: (id) => SKIN_BY_ID[id] || null, accessoryById: (id) => ACCESSORY_BY_ID[id] || null, trailById: (id) => TRAIL_BY_ID[id] || null, paletteFor: paletteFor,
+    DIVE_PACK_VERSION: DIVE_PACK_VERSION, POWERUP_IDS: POWERUP_IDS, POWERUP_BAG_COST: POWERUP_BAG_COST, POWERUP_FREEZE_MS: POWERUP_FREEZE_MS,
+    CAPSULE_CRAFT_COST: CAPSULE_CRAFT_COST, GOLDEN_BUCKS: GOLDEN_BUCKS, GOLDEN_GEMS: GOLDEN_GEMS, GOLDEN_KP: GOLDEN_KP,
+    normalizeDivePack: normalizeDivePack, emptyDivePack: emptyDivePack, packView: packView, ghostFor: ghostFor, goldenFor: goldenFor,
+    chooseWager: chooseWager, openPowerupBag: openPowerupBag, usePowerup: usePowerup, skipPrompt: skipPrompt,
+    capsuleItems: capsuleItems, openCapsule: openCapsule, craftCapsule: craftCapsule,
     normalize: normalize, validate: validate, migrate: migrate, status: status, answer: answer, fail: fail, nextDive: nextDive, buy: buy, equip: equip,
     buyAccessory: buyAccessory, equipAccessory: equipAccessory, buyTrail: buyTrail, equipTrail: equipTrail, buyCosmetic: buyCosmetic, equipCosmetic: equipCosmetic,
     exchange: exchange,
