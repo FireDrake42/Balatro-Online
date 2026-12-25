@@ -114,21 +114,20 @@ const BLACK_FRIDAY=Object.freeze({
  function earnMaterials(kind,levels,random,boost){
   check(typeof random==='function','an injected random source is required');
   check(kind==='normal'||kind==='steel'||kind==='gold'||kind==='stone','unknown card kind');
-  const lv=levels&&own(levels,'gems')?levels.gems:0;
+  const lv=levels&&own(levels,'gems')?levels.gems:0,stoneLv=levels&&own(levels,'stones')?levels.stones:0;
   check(nat(lv)&&lv<=MAX_LEVEL,'invalid gems level');
+  check(nat(stoneLv)&&stoneLv<=MAX_LEVEL,'invalid stones level');
   const out={gems:0,stones:0,clusters:0};
   const add=k=>{const n=Number(boost&&boost[k]);return Number.isFinite(n)&&n>0?Math.min(PERCENT,n):0;};
   const gemBoost=add('gemDropPct'),stoneBoost=add('stoneDropPct'),clusterBoost=add('clusterDropPct');
   const roll=()=>{const r=random();check(typeof r==='number'&&r>=0&&r<1,'random source must return [0,1)');return r*PERCENT;};
   // Stones: project 8 tier bonuses replace the flat 20% once built.
-  if(kind==='stone'){
-   const tier=STONES_IN_CARDS.tiers[lv]||STONES_IN_CARDS.tiers[1];
-   let hit=false;
-   for(const chance of tier.bonus){if(roll()<chance){hit=true;break;}}
-   if(!hit&&stoneBoost>0&&roll()<stoneBoost)hit=true;
-   if(hit||EARN.stoneAlways===1)out.stones+=1;
-  }else{
-   if(roll()<Math.min(PERCENT,EARN.stones.percent+stoneBoost))out.stones+=1;
+  // One Stone at most per card. Later tiers are second chances after a miss;
+  // the Skill Tree bonus raises the first roll only. A Stone card needs no roll.
+  if(kind==='stone')out.stones+=EARN.stoneAlways;
+  else{
+   const tiers=stoneLv?STONES_IN_CARDS.tiers[stoneLv].bonus:[EARN.stones.percent];
+   if(tiers.some((chance,i)=>roll()<Math.min(PERCENT,chance+(i?0:stoneBoost))))out.stones+=1;
   }
   // Gems: base chance per card kind, raised by project 9.
   const table=GEMS_IN_DECK.perLevel[lv||1];
@@ -154,22 +153,25 @@ const BLACK_FRIDAY=Object.freeze({
   check(level(level_),'invalid project level');
   return (1+0.1*level_)/DISCOUNT_PERCENT[level_];
  }
- // Returns the discounts that apply to one shop purchase. `stage` picks which
- // roll is being asked for: first, second (level 3+), buyTwo (level 4+),
- // third (level 5, only after the first two already applied).
- function shopDiscounts(level_,random,prior){
-  check(typeof random==='function','an injected random source is required');
-  const lv=level(level_)?level_:1,table=BLACK_FRIDAY.perLevel[lv],applied=prior||[];
-  check(Array.isArray(applied),'prior discounts must be a list');
-  const roll=()=>{const r=random();check(typeof r==='number'&&r>=0&&r<1,'random source must return [0,1)');return r;};
-  const out=[];
-  if(!applied.includes('first')&&roll()<discountChance(lv))out.push('first');
-  if(table.second>0&&!applied.includes('second')&&roll()<table.second/100)out.push('second');
-  if(table.buyTwo>0&&!applied.includes('buyTwo')&&roll()<table.buyTwo/100)out.push('buyTwo');
-  const bothFirstTwo=applied.includes('first')&&applied.includes('second');
-  if(table.third>0&&bothFirstTwo&&!applied.includes('third')&&roll()<table.third/100)out.push('third');
-  return Object.freeze(out);
+ // One roll per shop offer, when it is created. `pick(n)` is a uniform integer
+ // below n. `second` can hit without `first`; `third` needs both.
+ const HITS=Object.freeze(['first','second','third']),DEAL_PERCENT=Object.freeze({second:50,third:40});
+ function dealRolls(level_,pick){
+  check(level(level_)&&typeof pick==='function','invalid Black Friday roll');
+  const table=BLACK_FRIDAY.perLevel[level_],under=percent=>percent>0&&pick(100000)<Math.round(percent*1000);
+  const hits=[];
+  if(under(discountChance(level_)*100))hits.push('first');
+  if(under(table.second))hits.push('second');
+  if(hits.length===2&&under(table.third))hits.push('third');
+  return Object.freeze(hits);
  }
+ function buyTwoRoll(level_,pick){check(level(level_)&&typeof pick==='function','invalid Black Friday roll');const p=BLACK_FRIDAY.perLevel[level_].buyTwo;return p>0&&pick(100000)<Math.round(p*1000);}
+ function dealPossible(level_,hits){
+  if(!level(level_)||!Array.isArray(hits)||!hits.length||hits.join()!==HITS.filter(h=>hits.includes(h)).join())return false;
+  const table=BLACK_FRIDAY.perLevel[level_];
+  return (!hits.includes('second')||table.second>0)&&(!hits.includes('third')||table.third>0&&hits.length===3);
+ }
+ const dealPercents=(level_,hits)=>hits.map(h=>h==='first'?discountPercent(level_):DEAL_PERCENT[h]);
  // Discounts compound: 8 -> 4 -> 2.40. `percents` are the percentages off.
  function applyDiscounts(cents,percents){
   check(nat(cents),'invalid price');
@@ -179,5 +181,5 @@ const BLACK_FRIDAY=Object.freeze({
   return value;
  }
 
- return Object.freeze({MIN_LEVEL,MAX_LEVEL,MATERIALS,EARN,CLUSTER_VALUE,STONES_IN_CARDS,GEMS_IN_DECK,BLACK_FRIDAY,COSTS,GROWTH,DISCOUNT_PERCENT,priceAt,priceLabel,affordable,spend,earnMaterials,discountPercent,discountChance,shopDiscounts,applyDiscounts});
+ return Object.freeze({MIN_LEVEL,MAX_LEVEL,MATERIALS,EARN,CLUSTER_VALUE,STONES_IN_CARDS,GEMS_IN_DECK,BLACK_FRIDAY,COSTS,GROWTH,DISCOUNT_PERCENT,priceAt,priceLabel,affordable,spend,earnMaterials,discountPercent,discountChance,dealRolls,buyTwoRoll,dealPossible,dealPercents,applyDiscounts});
 });

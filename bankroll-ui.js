@@ -21,7 +21,7 @@
   }
   const priceLabel=price=>globalThis.BOBankrollStage2.priceLabel(price);
   const mounted=new WeakSet(),safeMounted=new WeakSet(),tierClasses=new WeakMap(),tokens=new WeakMap(),plans=new WeakMap(),receipts=new WeakSet();
-  let cancelControl=null;
+  let cancelControl=null,upgrade=null;
   let binding=null,interval=null,bank=null,opened=false,pending=null,clock=null,waiting=null,uncertain=false,feedback='',cancelMotion=null,passiveAt=-Infinity,generation=0,cueSerial=0,fxSuspended=false;
    let buildSoundAt=-Infinity,buildSoundJob='',shinyAt=-Infinity,shinyUntil=0,shinyTimer=null;
   const markup=()=>`<section class="bankroll-pet" data-bankroll-pet aria-label="Bankroll"><button type="button" class="bankroll-toggle" data-bankroll-toggle aria-expanded="false" aria-controls="bankroll-builds"><img src="bankroll-portrait.jpg" width="320" height="180" alt=""><span><b class="bankroll-name" data-bankroll-name>Bankroll</b><br><small data-bankroll-projects-toggle>${tr('bankroll.ui.projects','Build projects')}</small></span></button><p data-bankroll-status role="timer" aria-live="off"></p><p data-bankroll-mood hidden></p><section id="bankroll-builds" data-bankroll-builds aria-labelledby="bankroll-build-title" hidden><h3 id="bankroll-build-title" data-bankroll-build-title>${tr('bankroll.ui.projects','Build projects')}</h3><p data-bankroll-costs>${tr('bankroll.ui.costs','Costs Gems and Stones · one build at a time')}</p><p data-bankroll-menu-status role="status"></p><ul>${ids.map(id=>`<li><button type="button" data-bankroll-start="${id}"><span class="bankroll-project-name" data-bankroll-project-label>${projectName(id)}</span><small data-bankroll-current-${id}></small><small data-bankroll-next-${id}></small></button></li>`).join('')}</ul><div data-bankroll-cancel-area></div><button type="button" data-bankroll-check hidden>${tr('bankroll.ui.check','Check completion')}</button></section></section><div class="bankroll-interest" data-bankroll-interest hidden><p data-bankroll-payout></p><div class="bankroll-rail" data-bankroll-rail aria-hidden="true"></div><p data-bankroll-ticks></p></div><section class="bankroll-interest-enhanced" data-bankroll-interest-panel aria-label="${tr('bankroll.ui.interestAria','Fictional Money interest')}" hidden><p data-bankroll-interest-advice></p><div class="bankroll-interest-earned" data-bankroll-interest-progress role="progressbar" aria-label="${tr('bankroll.ui.progressAria','Interest earned toward current cap')}" aria-valuemin="0" aria-valuemax="100" hidden><span data-bankroll-interest-fill aria-hidden="true"></span></div><p data-bankroll-interest-figure></p><p data-bankroll-interest-streak></p></section>`;
@@ -98,9 +98,33 @@
    txt(cancelControl.el,tr('bankroll.cancel.button','Cancel Building {project} · {note}',{project:projectName(v.active.project),note}));
    flag(cancelControl.el,'disabled',disabled||refund===undefined);
   }
-  const expected=v=>({expectedRevision:v.revision,...(v.expectedVersion===3?{expectedVersion:3}:{})});
+  // Projects 8-10 change the save format once. Before the first one, one plain
+  // notice says so; nothing is written or paid until its own button is pressed.
+  const needsNotice=(v,id)=>v.expectedVersion!==4&&model.upgradeProjects?.includes(id)===true;
+  function clearUpgrade(){upgrade?.el.remove();upgrade=null;}
+  function paintUpgrade(target,d,v,disabled){
+   const k=scope(d);
+   if(!upgrade)return;
+   if(!opened||v.active||upgrade.bank!==target||!same(k,upgrade.scope)||upgrade.revision!==v.revision||!needsNotice(v,upgrade.id)||!upgrade.el.isConnected){clearUpgrade();return;}
+   const project=projectName(upgrade.id);
+   txt(upgrade.title,tr('bankroll.upgrade.title','Before you start {project}',{project}));
+   txt(upgrade.text,tr('bankroll.upgrade.text','After this build starts, older versions of the game cannot open this save. Keep using this version or a newer one. Your progress stays the same.'));
+   txt(upgrade.yes,tr('bankroll.upgrade.yes','Start {project}',{project})+' · '+priceLabel(buildPrice(upgrade.id,v.nextLevels[upgrade.id])));
+   txt(upgrade.no,tr('bankroll.upgrade.no','Not now'));
+   flag(upgrade.yes,'disabled',disabled||projectButton(target,upgrade.id)?.disabled!==false);
+  }
+  function askUpgrade(d,v,id){
+   clearUpgrade();const button=projectButton(bank,id),doc=bank.ownerDocument,el=doc.createElement('div');
+   el.className='bankroll-upgrade';el.dataset.bankrollUpgrade=id;el.setAttribute('role','group');
+   const title=doc.createElement('b'),text=doc.createElement('p'),yes=doc.createElement('button'),no=doc.createElement('button');
+   title.id='bankroll-upgrade-title';text.id='bankroll-upgrade-text';el.setAttribute('aria-labelledby',title.id);el.setAttribute('aria-describedby',text.id);
+   yes.type=no.type='button';yes.dataset.bankrollUpgradeYes='';no.dataset.bankrollUpgradeNo='';
+   el.append(title,text,yes,no);button.after(el);
+   upgrade={el,title,text,yes,no,id,bank,scope:scope(d),revision:v.revision};feedback='';paint(d,v);yes.focus?.({preventScroll:true});el.scrollIntoView?.({block:'nearest'});return true;
+  }
+  const expected=v=>({expectedRevision:v.revision,...(v.expectedVersion?{expectedVersion:v.expectedVersion}:{})});
   function suspend(){
-   clearCancel();
+   clearCancel();clearUpgrade();
    stopInterval();stopMotion();clearTiers(bank);fxSuspended=true;pending?.abort();opened=false;generation++;
    clearAdvice(bank);clearQuip(bank);
    flag(n(bank,'builds'),'hidden',true);attr(n(bank,'toggle'),'aria-expanded','false');
@@ -226,7 +250,7 @@
   function paint(d,v){
    const target=host.bank(),visible=!!v&&d.bankAllowed===true&&target&&!target.hidden;
    if(bank!==target){stopMotion();clearPerks(bank);clearQuip(bank);bank=target;}
-   if(!visible){clearCancel();stopMotion();opened=false;if(mounted.has(target)){clearPerks(target);clearShiny(target);}paintQuip(target,d);return;}
+   if(!visible){clearCancel();clearUpgrade();stopMotion();opened=false;if(mounted.has(target)){clearPerks(target);clearShiny(target);}paintQuip(target,d);return;}
    if(!mounted.has(target)){
     const quip=n(target,'quip');
     // Unlock the project UI above the existing line without moving its Text.
@@ -283,6 +307,7 @@
      (!opened?'':!priced?tr('bankroll.project.materialsUnavailable',' (materials unavailable)'):afford?'':tr('bankroll.project.notEnough',' (not enough materials)')));
    }
    paintCancel(target,d,v,!!pending||paused||!writable);
+   paintUpgrade(target,d,v,disabled);
    const check=n(target,'check');flag(check,'hidden',!due||waiting!==v.job||paused);flag(check,'disabled',!writable||!!pending);
    txt(n(target,'menu-status'),paused?tr('bankroll.menu.paused','Saving is paused. Reload safely.'):pending?tr('bankroll.menu.confirming','Confirming with the save…'):feedback||(!writable?tr('bankroll.menu.controlsPaused','Build controls are paused for this view.'):''));
    flag(n(target,'builds'),'hidden',!opened);attr(n(target,'toggle'),'aria-expanded',String(opened));
@@ -331,7 +356,7 @@
    if(event?.isTrusted!==true)return false;
    const d=host.get(),v=inspect(d);if(!v?.eligible||!d.visible||!d.bankAllowed||!bank||bank.hidden||host.bank()!==bank)return false;
    const el=event.target?.closest?.('button');
-   if(el&&el===n(bank,'toggle')){opened=!opened;if(opened){waiting=null;feedback='';}return opened?pulse():(paint(d,v),true);}
+   if(el&&el===n(bank,'toggle')){opened=!opened;if(opened){waiting=null;feedback='';}else clearUpgrade();return opened?pulse():(paint(d,v),true);}
    if(!opened||!el||el.disabled)return false;
    if(el===cancelControl?.el){
     const record=cancelControl;
@@ -339,9 +364,17 @@
     return send(d,v,{kind:'cancel',...expected(v),expectedJob:record.job},el);
    }
    if(el===n(bank,'check')){waiting=null;return pulse();}
+   if(upgrade&&(el===upgrade.no||el===upgrade.yes)){
+    const u=upgrade,go=el===u.yes;
+    if(!same(u.scope,scope(d))||u.bank!==bank||u.revision!==v.revision||v.active||!needsNotice(v,u.id)||v.nextLevels[u.id]===null){clearUpgrade();return false;}
+    clearUpgrade();
+    if(!go){projectButton(bank,u.id)?.focus?.({preventScroll:true});paint(d,v);return true;}
+    return send(d,v,{kind:'start',project:u.id,...expected(v),confirmUpgrade:true});
+   }
    const id=el.dataset.bankrollStart;
    if(!ids.includes(id)||el!==projectButton(bank,id)||v.active||v.nextLevels[id]===null)return false;
-   return send(d,v,{kind:'start',project:id,...expected(v)});
+   if(needsNotice(v,id))return askUpgrade(d,v,id);
+   clearUpgrade();return send(d,v,{kind:'start',project:id,...expected(v)});
   }
   function key(event){
    if(event?.isTrusted!==true||event.key!=='Escape'||!opened||!bank||!(event.target?.closest?.(selector('pet'))===n(bank,'pet')||event.target?.closest?.(selector('builds'))===n(bank,'builds')))return;

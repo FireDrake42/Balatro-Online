@@ -34,6 +34,24 @@
    (authenticCents===600?'fake399':'fake90'):TIERS[draw(crypto,tier===5?4:TIERS.length)];
   return {version:1,outcome};
  }
+ // ---- Black Friday Deals: a second, independent mark on the same offers ----
+ const rules=()=>typeof module==='object'&&module.exports?require('./bankroll-stage2.js'):globalThis.BOBankrollStage2;
+ function dealsLevel(profile){
+  try{return BR&&plain(profile)&&field(profile,'bankroll')?BR.view(profile,0).levels.deals:0;}
+  catch(_){return 0;}
+ }
+ const exactly=(o,keys)=>plain(o)&&Reflect.ownKeys(o).length===keys.length&&keys.every(k=>field(o,k));
+ function validDeal(d){
+  return exactly(d,['version','level','hits'])&&d.version===1&&Array.isArray(d.hits)&&Object.getPrototypeOf(d.hits)===Array.prototype&&Reflect.ownKeys(d.hits).length===d.hits.length+1&&rules().dealPossible(d.level,d.hits);
+ }
+ function rollDeal(crypto,level){const hits=rules().dealRolls(level,n=>draw(crypto,n));return hits.length?{version:1,level,hits:hits.slice()}:null;}
+ // One rounding for all of its percentages together: $8 -> $4 -> $2.40.
+ function dealCents(cents,d){
+  check(centsOK(cents)&&validDeal(d),'invalid Black Friday offer');
+  const off=rules().dealPercents(d.level,d.hits);return rounded(cents,off.reduce((n,p)=>n*(100-p),1),100**off.length);
+ }
+ function validBuyTwo(d){return exactly(d,['version','level','paid','used'])&&d.version===1&&Number.isInteger(d.level)&&d.level>=1&&d.level<=5&&rules().BLACK_FRIDAY.perLevel[d.level].buyTwo>0&&[0,1,2].includes(d.paid)&&typeof d.used==='boolean'&&(!d.used||d.paid===2);}
+ function rollBuyTwo(crypto,level){return rules().buyTwoRoll(level,n=>draw(crypto,n))?{version:1,level,paid:0,used:false}:null;}
  // Round exactly once, to the nearest cent; positive ties move up.
  function rounded(cents,num,den){const d=BigInt(den);return Number((2n*BigInt(cents)*BigInt(num)+d)/(2n*d));}
  function quote(authenticCents,offer){
@@ -64,5 +82,5 @@
   check(at(b,common)===at({units:intended,scale},common),'exact Bank debit exceeds balance precision');
   return result;
  }
- return Object.freeze({KEY,enabled,level,valid,realPercent,roll,quote,debit});
+ return Object.freeze({KEY,enabled,level,valid,realPercent,roll,quote,debit,dealsLevel,validDeal,rollDeal,dealCents,validBuyTwo,rollBuyTwo});
 });

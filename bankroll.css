@@ -333,3 +333,15 @@ button.btn.bankroll-real-discount[data-action]{
  .stv-detail{padding:8px 10px;max-height:38vh}
  .stv-detail-buy{width:100%}
 }
+
+/* One-time save notice before the first of projects 8-10, and the shop deal line. */
+[data-bankroll-builds] .bankroll-upgrade{margin:6px 0;padding:10px;border:2px solid var(--br-accent,#8ee2b4);border-radius:8px;background:#10261f;color:#f6fff9}
+.bankroll-upgrade p{margin:6px 0 8px;line-height:1.4}
+[data-bankroll-builds] .bankroll-upgrade button{display:block;width:100%;min-height:44px;margin-top:6px}
+.black-friday-deal{margin:8px 0;padding:8px 12px;border:1px solid #8ee2b4;border-radius:8px;background:#142923;color:#d2ffda;font-weight:700}
+@media(forced-colors:active){[data-bankroll-builds] .bankroll-upgrade,.black-friday-deal{background:Canvas;color:CanvasText;border-color:currentColor}}
+button.btn [data-black-friday]{min-width:0;justify-content:center}
+@media(max-width:520px){
+ button.btn.bankroll-real-discount:has([data-black-friday]){flex-direction:column;padding-inline:6px}
+ [data-black-friday]>span{white-space:normal}
+}
