@@ -307,6 +307,8 @@
   add('amber_termites','Original amber termite beside a glowing drop','bug-species','#d2a05d','amber_termites');
   add('six_legion','Original legion of six ants in two rows','bug-species','#9fb18d','six_legion');
   add('royal_termite','Original crowned royal termite on a royal dais','bug-species','#b5a0c2','royal_termite');
+  add('snow_bee','Original snow bee with pale wings and six-flake winter marks','bug-species','#b9d9e4','snow_bee');
+  add('gift_beetle','Original gift beetle with a red ribbon and a gold coin','bug-species','#c77d78','gift_beetle');
   add('copper_kettle','Copper kettle with a curved spout and rising steam','copper-kettle','#c9916a');
   add('velvet_rope','Coiled velvet rope with two gold tassels','velvet-rope','#b06d82');
   add('prism_slipper','Glass slipper splitting a beam into rainbow shards','prism-slipper','#9fb9d4');
@@ -775,6 +777,8 @@
     amber_termites:function(a){return bugTermite(a,{cy:78})+path('M94 30q12 2 10 14q-2 12-14 10q-10-2-8-14q2-12 12-10Z','url(#gold)',ink,1.8)+circle(94,44,3,'#fff1af');},
     six_legion:function(a){var s='',i;for(i=0;i<6;i++)s+=ant(24+(i%3)*40,58+Math.floor(i/3)*38,.72,'url(#black)');return s+path('M20 110H108','none',a,2)+studs([[20,110,1.4],[108,110,1.4]],pale);},
     royal_termite:function(a){return bCrown(64,38,a)+bugTermite(a,{cy:82,plate:true})+path('M24 108H104M34 114H94','none','#c5a2b4',2)+studs([[28,108,1.5],[100,108,1.5]],pale);},
+    snow_bee:function(a){return bugWasp(a,{span:28,band:'#e8f4f2'})+path('M22 26l6-6 6 6-6 6ZM102 28l6-6 6 6-6 6ZM94 48l5-5 5 5-5 5Z','url(#glass)',ink,1.5)+path('M30 104q34 8 68 0','none','#f4fbfd',2);},
+    gift_beetle:function(a){return bugBeetle(a,{rx:28,ry:26,cy:78,mark:'spots'})+rect(58,48,12,62,1,'url(#gold)',ink,1.2)+path('M64 48Q34 50 38 30Q46 18 64 48Q82 16 92 30Q96 50 64 48Z','url(#red)',ink,1.8)+bCoin(96,98,11);},
   });
 
   function bugSpecies(id,a){var r=BUG_RECIPES[id];return r?r(a||'#9cb98c'):bugBeetle(a||'#9cb98c',{});}

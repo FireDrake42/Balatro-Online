@@ -79,6 +79,7 @@
         right: 'Right!', wrong: 'Not in these waters.', missed: 'Too slow.',
         answer: 'Your answer', noAnswer: 'not answered', submit: 'Answer',
         xp: 'XP', gems: 'Ocean Gems', best: 'Best depth', today: 'Today',
+        snowballTitle: 'Snowball of memories', snowballBody: 'Your deepest dive so far: {n} m.', snowballEmpty: 'No dives recorded yet.',
         depthBonus: 'Depth bonus', total: 'Dive complete', saved: 'Saved to your profile',
         closed: 'All of today\u2019s prompts dived. Come back tomorrow for a new sea.',
         classic: 'Classic', endless: 'Endless',
@@ -218,6 +219,7 @@
         right: '¡Correcto!', wrong: 'No está en estas aguas.', missed: 'Demasiado lento.',
         answer: 'Tu respuesta', noAnswer: 'sin responder', submit: 'Responder',
         xp: 'XP', gems: 'Gemas del Océano', best: 'Récord de profundidad', today: 'Hoy',
+        snowballTitle: 'Bola de nieve de recuerdos', snowballBody: 'Tu inmersión más profunda hasta hoy: {n} m.', snowballEmpty: 'Aún no hay inmersiones registradas.',
         depthBonus: 'Bonus por profundidad', total: 'Inmersión completada', saved: 'Guardado en tu perfil',
         closed: 'Has buceado todas las preguntas de hoy. Vuelve mañana a un mar nuevo.',
         classic: 'Clásico', endless: 'Sin fin',
@@ -357,6 +359,7 @@
         right: 'Bravo !', wrong: 'Pas dans ces eaux.', missed: 'Trop lent.',
         answer: 'Ta réponse', noAnswer: 'sans réponse', submit: 'Répondre',
         xp: 'XP', gems: 'Gemmes de l’Océan', best: 'Meilleure profondeur', today: 'Aujourd’hui',
+        snowballTitle: 'Boule de neige des souvenirs', snowballBody: 'Ta plus profonde plongée jusqu’ici : {n} m.', snowballEmpty: 'Aucune plongée enregistrée pour le moment.',
         depthBonus: 'Bonus de profondeur', total: 'Plongée terminée', saved: 'Sauvegardé dans ton profil',
         closed: 'Toutes les questions du jour sont plongées. Reviens demain pour une mer nouvelle.',
         classic: 'Classique', endless: 'Sans fin',
@@ -988,14 +991,16 @@
       playDiveCue('blub', { ratio: depthRatio(currentDepth) });
       return true;
     }
-    let krillPetAt = 0;
+    let krillPetAt = 0, krillPetFailed = false;
     function petKrillTap() {
+      krillPetFailed = false;
       const now = Date.now();
       if (now - krillPetAt < 1500) return false;
       const h = host();
       if (!h || typeof h.pet !== 'function') return false;
       let res = null;
-      try { res = h.pet(); } catch (_) { res = null; }
+      try { res = h.pet(); } catch (error) { krillPetFailed = true; res = { ok: false, message: t('writeFail') }; }
+      if (res && res.ok === false) { krillPetFailed = true; showToast(res.message || t('writeFail')); return false; }
       if (!res || !res.ok) return false;
       krillPetAt = now;
       const k = ocean && ocean.krill;
@@ -1013,7 +1018,9 @@
       if (e && typeof e.stopPropagation === 'function') e.stopPropagation();
       if (!overlay) return;
       if (asleepNow) wakeKrill();
-      if (petKrillTap()) { paint(); return; }
+      const petted = petKrillTap();
+      if (petted) { paint(); return; }
+      if (krillPetFailed) return;
       blubKrill();
     }
     function onAnyInput(e) {
@@ -1582,6 +1589,25 @@
        It can wear any accessory (default: the equipped one from the saved
        state) on the same pixel grid, with three rows of headroom for ears
        and hats.  Every avatar and shop preview goes through this painter. -- */
+    /* Reindeer is still the one Krill sprite.  These pixels are painted into
+       that same canvas (not a second mascot), with enough headroom for the
+       antlers and a high-contrast nose at both avatar and scene sizes. */
+    function paintReindeerDetails(skinId, P) {
+      if (skinId !== 'reindeer') return;
+      const antlers = [
+        [10, -2, '#f4c39c'], [11, -2, '#f4c39c'], [12, -2, '#f4c39c'],
+        [11, -1, '#f4c39c'], [12, -1, '#f4c39c'], [12, 0, '#b9855e'],
+        [12, 1, '#b9855e'], [13, 0, '#f4c39c'], [14, -1, '#f4c39c'],
+        [15, -2, '#f4c39c'], [17, -2, '#f4c39c'], [18, -2, '#f4c39c'],
+        [19, -2, '#f4c39c'], [18, -1, '#f4c39c'], [18, 0, '#b9855e'],
+        [18, 1, '#b9855e'], [17, 0, '#f4c39c'], [16, -1, '#f4c39c'],
+        [15, -2, '#f4c39c']
+      ];
+      for (const [x, y, colour] of antlers) P(x, y, colour);
+      // A dark rim keeps the red nose legible against the pale muzzle.
+      for (const [x, y] of [[19, 4], [20, 4], [21, 4], [19, 5], [19, 6], [20, 6], [21, 6]]) P(x, y, '#7a1f1f');
+      P(20, 4, '#ff8a80'); P(20, 5, '#ff3b30'); P(21, 5, '#ff3b30'); P(20, 6, '#ff3b30'); P(21, 6, '#ff3b30');
+    }
     function paintKrill(box, cell, skinId, accId) {
       const st = statusNow();
       const id = skinId || (st ? st.skins.equipped : 'krill');
@@ -1616,6 +1642,8 @@
             ctx.fillRect(x * step, (y + padTop) * step, step, step);
           }
         }
+        paintReindeerDetails(id, (x, y, col) => { ctx.fillStyle = col; ctx.fillRect(x * step, (y + padTop) * step, step, step); });
+        if (id === 'reindeer') canvas.dataset.reindeerFeatures = 'antlers-red-nose';
         if (palette.crown) {
           const at2 = KO.SPRITE.crownAt;
           for (let y = 0; y < palette.crown.length; y += 1) {
@@ -1874,6 +1902,8 @@
             px(spriteCtx, ox + x, bodyTop + y, palette.colors[ch] || palette.colors['1']);
           }
         }
+        paintReindeerDetails(skinId, (x, y, col) => px(spriteCtx, ox + x, bodyTop + y, col));
+        if (skinId === 'reindeer') kr.sprite.dataset.reindeerFeatures = 'antlers-red-nose';
         if (palette.crown) {
           const at = KO.SPRITE.crownAt;
           for (let y = 0; y < KO.SPRITE.crown.length; y += 1) {
@@ -2439,6 +2469,10 @@
       if (ditherData) dither.style.backgroundImage = 'url(' + ditherData + ')';
       sea.appendChild(dither);
       overlay.appendChild(sea);
+      const iceCrystals = el('div', 'ko-ice-crystals');
+      iceCrystals.setAttribute('aria-hidden', 'true');
+      for (let i = 0; i < 4; i += 1) iceCrystals.appendChild(el('span', 'ko-ice-crystal ko-ice-crystal-' + i));
+      overlay.appendChild(iceCrystals);
 
       const world = el('div', 'ko-world');
       world.style.height = WORLD_VH + 'vh';
@@ -3837,7 +3871,10 @@
       if (!ocean) return;
       const ratio = depthRatio(depth);
       const d = clamp(Number(depth) || 0, 0, MAX_DEPTH);
-      const bands = seaMix(ratio);
+      const ice = d >= 1000;
+      const iceStrength = ice ? clamp(1 - (d - 1000) / 6000, 0.35, 1) : 0;
+      const paleBands = [[198, 234, 248], [184, 224, 242], [170, 214, 236], [156, 204, 230], [142, 194, 224], [128, 184, 218], [114, 174, 212], [100, 164, 206]];
+      const bands = seaMix(ratio).map((band, i) => band.map((value, k) => Math.round(value + (paleBands[i][k] - value) * iceStrength)));
       ocean.bands.forEach((band, i) => {
         const col = 'rgb(' + bands[i].join(',') + ')';
         if (seaCache.bands[i] === col) return;
@@ -3901,6 +3938,7 @@
       const rayL = ray * lively.ray;
       const depthS = String(Math.round(depth));
       if (overlay.dataset.depth !== depthS) overlay.dataset.depth = depthS;
+      overlay.classList.toggle('ko-ice-biome', ice);
       const murkS = ratio.toFixed(3);
       if (overlay.dataset.murk !== murkS) overlay.dataset.murk = murkS;
       if (overlay.dataset.livelyLevel !== String(lively.level)) overlay.dataset.livelyLevel = String(lively.level);
@@ -4226,6 +4264,83 @@
       overlay.classList.toggle('ko-tight', (vh - topbarBottomPx) <= 430);
       paintRuler(currentDepth);
       positionPills();
+      positionSceneForPrompt();
+      syncKrillionVisibility();
+    }
+    function positionSceneForPrompt() {
+      const kr = ocean && ocean.krill && ocean.krill.root;
+      if (!overlay || !kr) return;
+      kr.hidden = false;
+      const baseTop = currentKrillTopVh + 'vh';
+      if (mode !== 'ask') {
+        kr.style.top = baseTop;
+        return;
+      }
+      const card = centerEl && centerEl.querySelector('.ko-prompt-card');
+      if (!card) {
+        kr.style.top = baseTop;
+        return;
+      }
+      const overlayRect = overlay.getBoundingClientRect();
+      const cardRect = card.getBoundingClientRect();
+      const sceneRect = kr.getBoundingClientRect();
+      const sceneHeight = sceneRect.height;
+      if (sceneHeight <= 1) {
+        kr.style.top = baseTop;
+        return;
+      }
+      const viewportHeight = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+      const bar = centerEl.querySelector('.ko-dive-bar');
+      const barRect = bar && bar.getBoundingClientRect();
+      const pack = centerEl.querySelector('.ko-dive-pack');
+      const packSummary = centerEl.querySelector('.ko-dive-pack-summary');
+      const packRect = pack && pack.getBoundingClientRect();
+      const packSummaryRect = packSummary && packSummary.getBoundingClientRect();
+      const bottomLimit = Math.min(
+        viewportHeight - overlayRect.top - 8,
+        barRect ? barRect.top - overlayRect.top - 8 : viewportHeight - overlayRect.top - 8
+      );
+      const basePx = currentKrillTopVh / 100 * viewportHeight - overlayRect.top;
+      const candidates = [
+        cardRect.bottom - overlayRect.top + 12,
+        ...(packRect ? [packRect.bottom - overlayRect.top + 12] : []),
+        basePx,
+        cardRect.top - overlayRect.top - 12 - sceneHeight
+      ];
+      const obstacles = [card, pack, packSummary].filter((node) => !!node).map((node) => node.getBoundingClientRect()).filter((rect) => rect.width > 0 && rect.height > 0);
+      const overlapsObstacle = (top, rect) => {
+        const sceneTop = overlayRect.top + top;
+        return sceneRect.left < rect.right && sceneRect.right > rect.left &&
+          sceneTop < rect.bottom && sceneTop + sceneHeight > rect.top;
+      };
+      const fits = (top) => top >= 0 && top + sceneHeight <= bottomLimit && !obstacles.some((rect) => overlapsObstacle(top, rect));
+      const top = candidates.find(fits);
+      if (top === undefined) {
+        /* A very tall card can leave no safe column.  Show the single dock
+           mascot instead of allowing either Krillion to cover the prompt. */
+        kr.hidden = true;
+        return;
+      }
+      kr.style.top = top + 'px';
+    }
+    function sceneKrillOnScreen() {
+      const kr = ocean && ocean.krill && ocean.krill.root;
+      if (!overlay || !kr || kr.hidden) return false;
+      try {
+        const cs = window.getComputedStyle(kr);
+        if (cs.display === 'none' || cs.visibility === 'hidden' || cs.visibility === 'collapse') return false;
+        if (typeof kr.checkVisibility === 'function' && !kr.checkVisibility({ checkVisibilityCSS: true })) return false;
+      } catch (_) {}
+      const r = kr.getBoundingClientRect();
+      const vw = window.innerWidth || (document.documentElement && document.documentElement.clientWidth) || 0;
+      const vh = window.innerHeight || (document.documentElement && document.documentElement.clientHeight) || 0;
+      return r.width > 1 && r.height > 1 && r.right > 0 && r.bottom > 0 && r.left < vw && r.top < vh;
+    }
+    function syncKrillionVisibility() {
+      if (!mascotEl) return;
+      const sceneVisible = sceneKrillOnScreen();
+      mascotEl.hidden = sceneVisible;
+      if (overlay) overlay.dataset.sceneKrillOnScreen = sceneVisible ? 'true' : 'false';
     }
     function scheduleLayout() {
       if (layoutRaf !== null) return;
@@ -4714,6 +4829,21 @@
       if (c && Number(c.capsuleReady) > 0) out.push({ ko: 'summary-capsule', text: t('summaryCapsule'), dataset: { ready: String(Number(c.capsuleReady) || 0) } });
       return out;
     }
+    function snowballRecords(st, rec) {
+      const life = (st && st.lifetime) || {};
+      const rows = [];
+      const add = (kind, label, value, unit) => {
+        const number = Number(value);
+        if (Number.isFinite(number) && number > 0) rows.push({ kind, label, value: Math.round(number), unit: unit || '' });
+      };
+      /* Only genuine save records belong here.  Milestone targets and the
+         current-day answer ledger are progress/goals, not personal records. */
+      add('best', t('collectionRecordBest'), Math.max(Number(life.best) || 0, Number(rec && rec.best) || 0), ' m');
+      add('streak', t('streakMax') + ' · ' + t('today'), st && st.today && st.today.bestStreak);
+      add('dives', t('collectionRecordDives'), life.dives);
+      add('correct', t('collectionRecordCorrect'), life.correct);
+      return rows;
+    }
     function entryView(st) {
       const wrap = el('div', 'ko-card ko-entry');
       wrap.dataset.ko = 'entry';
@@ -4751,6 +4881,25 @@
       recLine.dataset.today = String(Number(rec.today) || 0);
       recLine.dataset.best = String(Number(rec.best) || 0);
       wrap.appendChild(recLine);
+      const memory = el('div', 'ko-card ko-snowball-memory');
+      memory.dataset.ko = 'snowball-memory';
+      memory.dataset.bestDepth = String(Number(st.lifetime && st.lifetime.best) || Number(rec.best) || 0);
+      memory.appendChild(el('div', 'ko-snowball-title', t('snowballTitle')));
+      const marks = snowballRecords(st, rec);
+      memory.dataset.bestMarks = marks.map((mark) => mark.value).join(',');
+      const markBox = el('div', 'ko-snowball-marks');
+      for (const record of marks) {
+        const mark = el('span', 'ko-snowball-mark');
+        mark.dataset.ko = 'snowball-mark'; mark.dataset.kind = record.kind; mark.dataset.value = String(record.value);
+        if (record.kind === 'best') mark.dataset.depth = String(record.value);
+        mark.setAttribute('aria-label', record.label + ': ' + num(record.value) + record.unit);
+        mark.appendChild(el('span', 'ko-snowball-label', record.label));
+        mark.appendChild(el('b', 'ko-snowball-value', num(record.value) + record.unit));
+        markBox.appendChild(mark);
+      }
+      if (marks.length) memory.appendChild(markBox);
+      else memory.appendChild(el('p', 'ko-soft ko-snowball-empty', t('snowballEmpty')));
+      wrap.appendChild(memory);
       if (!free) wrap.appendChild(divePackPanel(st, null, true));
       const cbInfo = comebackInfo(st);
       if (cbInfo) {
@@ -7737,6 +7886,7 @@
       renderScenes(st || safe);
       applyMusic(depth);
       layout();
+      syncKrillionVisibility();
       if (savedScroll.length) restoreCenterScroll(savedScroll);
       paintPills();
       if (mode === 'ask' && current && (free || clockStarted)) {
@@ -8180,6 +8330,10 @@
       /* fixed pixel layers */
       '.ko-vig{position:absolute;inset:0;pointer-events:none;z-index:2;background:linear-gradient(to bottom,transparent 0 58%,#00120e33 58% 72%,#00120e77 72% 85%,#00120ebb 85% 94%,#00120ee6 94% 100%);opacity:var(--ko-vig,0)}',
       '.ko-eyes{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-eye,0)}',
+      '.ko-ice-biome{box-shadow:inset 0 0 70px #d9f5ff44}',
+      '.ko-ice-biome .ko-band{filter:none}.ko-ice-biome .ko-dither{opacity:.08}.ko-ice-biome .ko-ocean-layer{opacity:.12!important}.ko-ice-biome .ko-life{opacity:.18}.ko-ice-biome .ko-vig{opacity:.12!important}.ko-ice-biome .ko-snow,.ko-ice-biome .ko-bubbles,.ko-ice-biome .ko-glow,.ko-ice-biome .ko-rays{opacity:.08!important}.ko-ice-crystals{display:none}.ko-ice-biome .ko-ice-crystals{display:block;position:absolute;inset:0;z-index:2;pointer-events:none}.ko-ice-crystal{position:absolute;width:34px;height:110px;background:linear-gradient(135deg,#f4fcffbb,#b9edff55);clip-path:polygon(50% 0,100% 38%,72% 100%,28% 100%,0 38%);opacity:.55}.ko-ice-crystal-0{left:1%;top:8%;transform:rotate(-18deg)}.ko-ice-crystal-1{left:5%;top:32%;width:24px;height:80px;transform:rotate(12deg)}.ko-ice-crystal-2{right:1%;top:18%;transform:scaleX(-1) rotate(-15deg)}.ko-ice-crystal-3{right:5%;top:48%;width:24px;height:80px;transform:scaleX(-1) rotate(10deg)}',
+      '.ko-snowball-memory{border:1px solid #c9edf055;background:linear-gradient(135deg,#d9f5ff22,#ffffff08)}',
+      '.ko-snowball-title{font-weight:800;color:#d9f5ff}.ko-snowball-marks{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;margin-top:9px;min-height:0}.ko-snowball-mark{display:inline-flex;align-items:baseline;justify-content:flex-start;gap:5px;max-width:100%;min-width:58px;padding:4px 7px;border:1px solid #b9edff77;border-radius:5px;background:#d9f5ff18;color:#eafaff;font-size:11px;font-weight:700;white-space:normal;text-align:left}.ko-snowball-label{font-weight:600;color:#c8e9f5}.ko-snowball-value{font-weight:800;color:#fff;white-space:nowrap}.ko-snowball-empty{margin:8px 0 0}',
       '.ko-eye{position:absolute;width:28px;height:16px;image-rendering:pixelated;animation:ko-breathe calc(3.2s * var(--ko-dur,1)) steps(4) infinite alternate}',
       '.ko-eye-l{left:5%;top:72%}.ko-eye-r{right:6%;top:22%;width:36px;height:20px}',
       '.ko-rays{position:absolute;inset:0;pointer-events:none;z-index:2;opacity:var(--ko-ray,0);background:repeating-linear-gradient(104deg,transparent 0 6%,rgba(190,240,255,.11) 6% 8%,transparent 8% 15%)}',
@@ -8952,6 +9106,7 @@
       ,'.ko-overlay .ko-entry-head .ko-avatar,.ko-overlay .ko-drawer .ko-avatar{filter:drop-shadow(0 0 4px var(--ko-aura,#5ad1c8)) drop-shadow(0 0 12px var(--ko-aura,#5ad1c8))}'
       ,'.ko-panel-shield{margin-left:auto;margin-right:4px}'
       ,'.ko-mascot-dock{position:absolute;left:max(50px,calc(env(safe-area-inset-left) + 50px));bottom:max(6px,env(safe-area-inset-bottom));z-index:9;width:104px;height:48px;display:flex;align-items:flex-end;justify-content:center;pointer-events:none;overflow:visible}'
+      ,'.ko-mascot-dock[hidden]{display:none!important}'
       ,'.ko-mascot-aura{position:absolute;left:50%;top:50%;width:96px;height:44px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(ellipse at center,var(--ko-aura,#7fe7ff) 0%,transparent 72%);opacity:.85;filter:blur(2px);box-shadow:0 0 18px 6px var(--ko-aura,#7fe7ff);z-index:0}'
       ,'.ko-mascot-dock.ko-mascot-rainbow .ko-mascot-aura{background:conic-gradient(from 0deg,#ff4d4d,#ff9f1c,#ffe14d,#4dff88,#4dd2ff,#7a5cff,#ff4fd8,#ff4d4d);box-shadow:0 0 18px 6px #ff4fd8}'
       ,'.ko-mascot-sprite-box{position:relative;z-index:1;display:flex;align-items:flex-end;justify-content:center;height:42px;max-width:92px}'

@@ -50,6 +50,7 @@ function normalize(value){
  if(!object(value))return create();
  for(const a of [value.active,...(Array.isArray(value.history)?value.history:[]),...(object(value.receipts)?Object.values(value.receipts):[])])if(a){if(!stakeReceipt(a))return {...create(),blockedReason:'Prediction stake provenance needs recovery. No payment was made.'};try{predictionDuration(a);predictionSymbol(a)}catch(e){return {...create(),blockedReason:'Prediction duration or symbol provenance needs recovery. No payment was made.'}}}
  const s=copy(value);
+ if(s.graph&&Array.isArray(s.graph.candles))s.graph.candles=s.graph.candles.map(row=>{if(!object(row))return row;const clean={...row};delete clean.volume;return clean;});
  if(s.version!==1||!time(s.revision)||!Array.isArray(s.history)||!object(s.receipts))return {...create(),blockedReason:'Market save is unreadable. Export a backup before resetting progress.'};
  s.blockedReason=typeof s.blockedReason==='string'?s.blockedReason:'';
  if(s.active){const a=s.active;try{requireThat(identifier(a.id)&&identifier(a.runId)&&['call','put'].includes(a.direction)&&stakeReceipt(a)&&time(a.startedAt)&&a.deadlineAt===a.startedAt+predictionDuration(a)&&time(a.serverDeadlineAt),'Unreadable pending prediction.');priceUnits(a.entryPrice)}catch(e){s.blockedReason='Pending prediction save needs recovery. No new prediction or automatic payment is allowed.'}}
@@ -63,9 +64,11 @@ function validateFreshQuote(q,now,symbol=SYMBOL){baseQuote(q,symbol);requireThat
 function validateChart(graph,symbol,now){
  requireThat(supportsSymbol(symbol)&&object(graph)&&graph.source===SOURCE&&graph.symbol===symbol&&graph.interval==='1m'&&time(graph.observedAt)&&time(graph.serverTime)&&time(now)&&now-graph.observedAt>=-1000&&now-graph.observedAt<=75000&&Math.abs(graph.serverTime-graph.observedAt)<=10000,'Recent Binance chart unavailable.');
  const rows=graph.candles;requireThat(Array.isArray(rows)&&rows.length>=2&&rows.length<=60&&rows.at(-1)?.closeTime===Math.floor(graph.serverTime/60000)*60000-1,'Binance chart is stale or incomplete.');
- rows.forEach((row,i)=>{requireThat(object(row)&&time(row.openTime)&&row.openTime%60000===0&&row.closeTime===row.openTime+59999&&(!i||row.openTime===rows[i-1].openTime+60000),'Binance chart is stale or incomplete.');priceUnits(row.close)});
- return true;
-}
+  rows.forEach((row,i)=>{
+   requireThat(object(row)&&time(row.openTime)&&row.openTime%60000===0&&row.closeTime===row.openTime+59999&&(!i||row.openTime===rows[i-1].openTime+60000),'Binance chart is stale or incomplete.');priceUnits(row.close);
+  });
+  return true;
+ }
 function validHalf(x){return Number.isFinite(x)&&Number.isSafeInteger(x*2)}
 function centUnits(value){
  const units=Math.round(value*100),nearest=units/100;
@@ -109,6 +112,13 @@ function settle(state,run,p){
 function awaitData(state,id,error,now){if(!state.active||state.active.id!==id||state.blockedReason)return state;const s=next(state);s.active.dataError=String(error||'Historical deadline data unavailable.').slice(0,240);s.active.lastAttemptAt=now;return s}
 function forfeit(state,reason,now){if(!state.active)return state;requireThat(typeof reason==='string'&&reason.trim().length>0&&time(now),'A readable forfeit reason is required.');const s=next(state),a=s.active,receipt={...a,status:'forfeited',payout:0,endPrice:null,settledAt:now,reason};s.active=null;s.history.push(receipt);s.receipts[a.id]=copy(receipt);return s}
 function graphEligible(state,bossesWon){requireThat(time(bossesWon),'Invalid cumulative Boss count.');return !state.blockedReason&&(!state.graph||Math.floor(bossesWon/2)>state.graph.threshold)}
-function recordGraph(state,graph,bossesWon){requireThat(graphEligible(state,bossesWon),'Graph refresh is not eligible.');requireThat(object(graph)&&graph.source===SOURCE&&graph.symbol===SYMBOL&&Array.isArray(graph.candles)&&graph.candles.length>=2&&time(graph.observedAt),'Invalid public chart data.');const s=next(state);s.graph={...copy(graph),threshold:Math.floor(bossesWon/2)};return s}
+ function recordGraph(state,graph,bossesWon){
+  requireThat(graphEligible(state,bossesWon),'Graph refresh is not eligible.');requireThat(object(graph)&&graph.source===SOURCE&&graph.symbol===SYMBOL&&Array.isArray(graph.candles)&&graph.candles.length>=2&&time(graph.observedAt),'Invalid public chart data.');
+  const saved=copy(graph);
+  /* Volume is a presentation-only Binance field.  Keep it in the UI cache,
+     never in the market save, receipt, history, or accounting state. */
+  if(Array.isArray(saved.candles))saved.candles=saved.candles.map(row=>{if(!object(row))return row;const clean={...row};delete clean.volume;return clean;});
+  const s=next(state);s.graph={...saved,threshold:Math.floor(bossesWon/2)};return s
+ }
 return Object.freeze({SOURCE,SYMBOL,SYMBOLS,MULTI_LEVEL,DURATION_MS,MULTI_DURATION_MS,QUOTE_MAX_AGE_MS,supportsSymbol,multiUnlocked,hasMultiTerms,durationFor,predictionDuration,predictionSymbol,maxStake,stakeReceipt,create,normalize,recover,status,deadlineOpenTime,comparePrices,measureChange,validateFreshQuote,validateChart,applyBalance,start,settle,awaitData,forfeit,graphEligible,recordGraph});
 });

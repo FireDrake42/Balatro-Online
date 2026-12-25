@@ -3084,6 +3084,7 @@
     { id: 'magma', rarity: 'legendary', price: 460, crown: true, name: { en: 'Vent Magma', es: 'Magma hidrotermal', fr: 'Magma hydrothermal' }, colors: { '1': '#ff5a2b', '2': '#8f1b06', '3': '#4a0d02', '4': '#fff4d0', '5': '#180700', '6': '#ffb14d', '7': '#ff8a4c', '8': '#ffdd33' } },
     { id: 'krillion', rarity: 'krillion', price: 900, crown: true, name: { en: 'Krillion Prime', es: 'Krillion Prime', fr: 'Krillion Prime' }, colors: { '1': '#ffe14d', '2': '#c98b00', '3': '#5e3d00', '4': '#fffdf7', '5': '#241600', '6': '#fff3b0', '7': '#ffee9c', '8': '#ff4fd8' } },
     { id: 'bug', rarity: 'common', price: 0, crown: false, bugdex: 12, name: { en: 'Bug Krill', es: 'Krill Bicho', fr: 'Krill Insecte' }, colors: { '1': '#7ac13f', '2': '#3f7a1f', '3': '#234a10', '4': '#fffdf7', '5': '#101f08', '6': '#d6ffb8', '7': '#c2f09a', '8': '#ffe066' } }
+    ,{ id: 'reindeer', rarity: 'common', price: 75, crown: false, name: { en: 'Reindeer Krillion', es: 'Krillion Reno', fr: 'Krillion Renne' }, colors: { '1': '#b94b3f', '2': '#74251f', '3': '#351311', '4': '#fffdf7', '5': '#1b1110', '6': '#ffe0b8', '7': '#f4c39c', '8': '#f5f2e8' } }
   ]);
   const SKIN_BY_ID = {};
   for (const s of SKINS) SKIN_BY_ID[s.id] = s;

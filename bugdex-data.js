@@ -413,3 +413,393 @@
     bump: bump
   });
 }));
+
+/*
+ * v19-92 seasonal layer.  This is deliberately separate from BUGS: the
+ * original 24-bug collection remains byte-for-byte data and keeps its 24/24
+ * counter.  Seasonal records are string IDs in profile.discovery.surprise2,
+ * an additive field accepted by both the legacy and current save readers.
+ */
+(function (root, factory) {
+  var api = factory(root);
+  if (typeof module === 'object' && module.exports) {
+    module.exports = Object.assign({}, module.exports, { surprise2: api });
+  } else {
+    root.BOSurprise2 = api;
+  }
+}(typeof window !== 'undefined' ? window :
+  (typeof globalThis !== 'undefined' ? globalThis : this), function (root) {
+  'use strict';
+
+  var TRANSLATIONS = {
+    'en-US': {
+      'surprise2.snow.label': 'Cover snow',
+      'surprise2.snow.description': 'Optional animated snow on the cover. It is off outside 25 December–6 January and costs nothing with Instant animations or reduced motion.',
+      'surprise2.snow.disabledOutside': 'Snow is available only from 25 December to 6 January.',
+      'surprise2.snow.saved': 'Cover snow setting saved.',
+      'surprise2.gift.button': '🎁 Open Christmas gift',
+      'surprise2.gift.claimed': 'Christmas gift opened today',
+      'surprise2.gift.title': 'Christmas gift',
+      'surprise2.gift.reward': 'You found {amount} Krilli Bucks!',
+      'surprise2.gift.date': 'One gift per day, 25 December–6 January.',
+      'surprise2.gift.close': 'Keep playing',
+      'surprise2.gift.saveFailed': 'The gift could not be saved. Export your progress, then reload.',
+      'surprise2.gift.outside': 'The Christmas gift opens from 25 December to 6 January.',
+      'surprise2.deck.button': 'Christmas card back (Red Deck cosmetic)',
+      'surprise2.deck.description': 'A red/green snowflake back for the Red Deck. This changes only the card-back appearance.',
+      'surprise2.deck.active': 'Christmas card back is on for the Red Deck.',
+      'surprise2.deck.saved': 'Christmas card-back cosmetic saved.',
+      'surprise2.deck.disabledOutside': 'The Christmas card back is available only from 25 December to 6 January.',
+      'surprise2.pets.title': 'Festive bug showcase',
+      'surprise2.pets.description': 'Four festive bugs wearing Santa hats. The Bugdex counter stays at 24/24.',
+      'surprise2.pet.ladybug.name': 'Ladybug',
+      'surprise2.pet.snowbee.name': 'Snow Bee',
+      'surprise2.pet.stagbeetle.name': 'Stag Beetle',
+      'surprise2.pet.caterpillar.name': 'Caterpillar',
+      'surprise2.gift.pet': '{name} joined the festive showcase!',
+      'surprise2.milestones.title': 'Christmas milestones',
+      'surprise2.milestone.notice': 'Christmas milestone: {name}',
+      'surprise2.milestone.earned': 'Earned',
+      'surprise2.milestone.locked': 'Not yet earned',
+      'surprise2.milestone.first.name': 'First gift',
+      'surprise2.milestone.first.description': 'Open your first Christmas gift.',
+      'surprise2.milestone.trio.name': 'Gift trio',
+      'surprise2.milestone.trio.description': 'Open three Christmas gifts.',
+      'surprise2.milestone.week.name': 'Gift week',
+      'surprise2.milestone.week.description': 'Open gifts on seven different days.',
+      'surprise2.milestone.pets.name': 'Festive friends',
+      'surprise2.milestone.pets.description': 'Collect all four festive bugs.',
+      'surprise2.milestone.snow.name': 'Snow on the cover',
+      'surprise2.milestone.snow.description': 'Turn on optional cover snow.',
+      'surprise2.milestone.back.name': 'Christmas card back',
+      'surprise2.milestone.back.description': 'Enable the Christmas Red Deck cosmetic.'
+    },
+    es: {
+      'surprise2.snow.label': 'Nieve en la portada',
+      'surprise2.snow.description': 'Nieve animada opcional en la portada. Está apagada fuera del 25 de diciembre al 6 de enero y no cuesta nada con Animaciones instantáneas o movimiento reducido.',
+      'surprise2.snow.disabledOutside': 'La nieve está disponible del 25 de diciembre al 6 de enero.',
+      'surprise2.snow.saved': 'Opción de nieve de la portada guardada.',
+      'surprise2.gift.button': '🎁 Abrir regalo navideño',
+      'surprise2.gift.claimed': 'Regalo navideño de hoy abierto',
+      'surprise2.gift.title': 'Regalo navideño',
+      'surprise2.gift.reward': '¡Has encontrado {amount} Krilli Bucks!',
+      'surprise2.gift.date': 'Un regalo al día, del 25 de diciembre al 6 de enero.',
+      'surprise2.gift.close': 'Seguir jugando',
+      'surprise2.gift.saveFailed': 'No se pudo guardar el regalo. Exporta tu progreso y luego recarga.',
+      'surprise2.gift.outside': 'El regalo navideño está disponible del 25 de diciembre al 6 de enero.',
+      'surprise2.deck.button': 'Dorso navideño (cosmético de la baraja roja)',
+      'surprise2.deck.description': 'Un dorso rojo y verde con copos para la baraja roja. Solo cambia la apariencia del dorso.',
+      'surprise2.deck.active': 'El dorso navideño está activado para la baraja roja.',
+      'surprise2.deck.saved': 'Cosmético de dorso navideño guardado.',
+      'surprise2.deck.disabledOutside': 'El dorso navideño está disponible del 25 de diciembre al 6 de enero.',
+      'surprise2.pets.title': 'Vitrina de bichos navideños',
+      'surprise2.pets.description': 'Cuatro bichos navideños con gorro de Papá Noel. El contador del Bugdex sigue en 24/24.',
+      'surprise2.pet.ladybug.name': 'Mariquita',
+      'surprise2.pet.snowbee.name': 'Abeja de nieve',
+      'surprise2.pet.stagbeetle.name': 'Escarabajo ciervo',
+      'surprise2.pet.caterpillar.name': 'Oruga',
+      'surprise2.gift.pet': '¡{name} se unió a la vitrina navideña!',
+      'surprise2.milestones.title': 'Hitos navideños',
+      'surprise2.milestone.notice': 'Hito navideño: {name}',
+      'surprise2.milestone.earned': 'Conseguido',
+      'surprise2.milestone.locked': 'Aún no conseguido',
+      'surprise2.milestone.first.name': 'Primer regalo',
+      'surprise2.milestone.first.description': 'Abre tu primer regalo navideño.',
+      'surprise2.milestone.trio.name': 'Trío de regalos',
+      'surprise2.milestone.trio.description': 'Abre tres regalos navideños.',
+      'surprise2.milestone.week.name': 'Semana de regalos',
+      'surprise2.milestone.week.description': 'Abre regalos en siete días distintos.',
+      'surprise2.milestone.pets.name': 'Amigos festivos',
+      'surprise2.milestone.pets.description': 'Consigue los cuatro bichos festivos.',
+      'surprise2.milestone.snow.name': 'Nieve en la portada',
+      'surprise2.milestone.snow.description': 'Activa la nieve opcional de la portada.',
+      'surprise2.milestone.back.name': 'Dorso navideño',
+      'surprise2.milestone.back.description': 'Activa el cosmético de dorso de la baraja roja.'
+    },
+    fr: {
+      'surprise2.snow.label': 'Neige sur la couverture',
+      'surprise2.snow.description': 'Neige animée facultative sur la couverture. Elle est désactivée hors de la période du 25 décembre au 6 janvier et ne coûte rien avec les animations instantanées ou le mouvement réduit.',
+      'surprise2.snow.disabledOutside': 'La neige est disponible du 25 décembre au 6 janvier.',
+      'surprise2.snow.saved': 'Réglage de la neige sur la couverture enregistré.',
+      'surprise2.gift.button': '🎁 Ouvrir le cadeau de Noël',
+      'surprise2.gift.claimed': 'Cadeau de Noël d’aujourd’hui ouvert',
+      'surprise2.gift.title': 'Cadeau de Noël',
+      'surprise2.gift.reward': 'Vous avez trouvé {amount} Krilli Bucks !',
+      'surprise2.gift.date': 'Un cadeau par jour, du 25 décembre au 6 janvier.',
+      'surprise2.gift.close': 'Continuer à jouer',
+      'surprise2.gift.saveFailed': 'Le cadeau n’a pas pu être enregistré. Exportez votre progression, puis rechargez.',
+      'surprise2.gift.outside': 'Le cadeau de Noël est disponible du 25 décembre au 6 janvier.',
+      'surprise2.deck.button': 'Dos de Noël (cosmétique du Deck rouge)',
+      'surprise2.deck.description': 'Un dos rouge et vert avec des flocons pour le Deck rouge. L’apparence du dos seulement change.',
+      'surprise2.deck.active': 'Le dos de Noël est activé pour le Deck rouge.',
+      'surprise2.deck.saved': 'Cosmétique du dos de Noël enregistré.',
+      'surprise2.deck.disabledOutside': 'Le dos de Noël est disponible du 25 décembre au 6 janvier.',
+      'surprise2.pets.title': 'Vitrine d’insectes de Noël',
+      'surprise2.pets.description': 'Quatre insectes de Noël avec un bonnet du Père Noël. Le compteur du Bugdex reste à 24/24.',
+      'surprise2.pet.ladybug.name': 'Coccinelle',
+      'surprise2.pet.snowbee.name': 'Abeille des neiges',
+      'surprise2.pet.stagbeetle.name': 'Lucane cerf-volant',
+      'surprise2.pet.caterpillar.name': 'Chenille',
+      'surprise2.gift.pet': '{name} a rejoint la vitrine de Noël !',
+      'surprise2.milestones.title': 'Jalons de Noël',
+      'surprise2.milestone.notice': 'Jalon de Noël : {name}',
+      'surprise2.milestone.earned': 'Obtenu',
+      'surprise2.milestone.locked': 'Pas encore obtenu',
+      'surprise2.milestone.first.name': 'Premier cadeau',
+      'surprise2.milestone.first.description': 'Ouvrez votre premier cadeau de Noël.',
+      'surprise2.milestone.trio.name': 'Trio de cadeaux',
+      'surprise2.milestone.trio.description': 'Ouvrez trois cadeaux de Noël.',
+      'surprise2.milestone.week.name': 'Semaine de cadeaux',
+      'surprise2.milestone.week.description': 'Ouvrez des cadeaux sept jours différents.',
+      'surprise2.milestone.pets.name': 'Amis festifs',
+      'surprise2.milestone.pets.description': 'Collectez les quatre insectes festifs.',
+      'surprise2.milestone.snow.name': 'Neige sur la couverture',
+      'surprise2.milestone.snow.description': 'Activez la neige facultative sur la couverture.',
+      'surprise2.milestone.back.name': 'Dos de Noël',
+      'surprise2.milestone.back.description': 'Activez le cosmétique de dos du Deck rouge.'
+    }
+  };
+
+  function esc(value) {
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function (ch) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+  function dateKey(date) {
+    var d = date instanceof Date ? date : new Date(date || Date.now());
+    return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  }
+  function inSeason(date) {
+    var d = date instanceof Date ? date : new Date(date || Date.now());
+    var month = d.getMonth(), day = d.getDate();
+    return month === 11 && day >= 25 || month === 0 && day <= 6;
+  }
+  function ids(profile) {
+    var discovery = profile && profile.discovery;
+    var list = discovery && discovery.surprise2;
+    if (!Array.isArray(list)) return [];
+    return list.filter(function (id) { return typeof id === 'string'; });
+  }
+  function hasId(profile, id) { return ids(profile).indexOf(id) !== -1; }
+  function withId(profile, id, enabled) {
+    var list = ids(profile).filter(function (item) { return item !== id; });
+    if (enabled) list.push(id);
+    return list;
+  }
+  function setIds(profile, list) {
+    if (!profile.discovery || typeof profile.discovery !== 'object' || Array.isArray(profile.discovery)) profile.discovery = {};
+    profile.discovery.surprise2 = Array.isArray(list) ? list.slice() : [];
+    return profile;
+  }
+  var PETS = [
+    { id: 'pet:ladybug', name: 'Ladybug', nameKey: 'surprise2.pet.ladybug.name', art: 'ladybug' },
+    { id: 'pet:snowbee', name: 'Snow Bee', nameKey: 'surprise2.pet.snowbee.name', art: 'snowbee' },
+    { id: 'pet:stagbeetle', name: 'Stag Beetle', nameKey: 'surprise2.pet.stagbeetle.name', art: 'stagbeetle' },
+    { id: 'pet:caterpillar', name: 'Caterpillar', nameKey: 'surprise2.pet.caterpillar.name', art: 'caterpillar' }
+  ];
+  function deckEnabled(profile, date) {
+    return inSeason(date) && hasId(profile, 'deck:christmas');
+  }
+  function petForDate(date) {
+    var d = date instanceof Date ? date : new Date(date || Date.now());
+    var day = d.getMonth() === 11 ? d.getDate() - 25 : 7 + d.getDate();
+    return PETS[((day % PETS.length) + PETS.length) % PETS.length];
+  }
+  function petArt(pet) {
+    // Seasonal showcase art is deliberately separate from the original Bugdex
+    // recipes.  Each bug keeps its own silhouette, legs, antennae and wings;
+    // the Santa hat and scarf are shared only as cosmetic accessories.
+    var hat = '<g transform="translate(32 9) scale(.82)"><path d="M-15 13 0-8 15 13Z" fill="#c83248" stroke="#27364a" stroke-width="2" stroke-linejoin="round"/><path d="M-17 12Q0 6 17 12L15 19Q0 13-15 19Z" fill="#fff7e8" stroke="#27364a" stroke-width="2"/><circle cx="0" cy="-8" r="4" fill="#fff7e8" stroke="#27364a" stroke-width="2"/></g>';
+    var scarf = '<path d="M17 44Q32 51 47 44" fill="none" stroke="#e34b5f" stroke-width="5" stroke-linecap="round"/><path d="M43 46l9 12-7 3-5-13Z" fill="#e34b5f" stroke="#27364a" stroke-width="1.5"/>';
+    var open = '<svg viewBox="0 0 64 64" aria-hidden="true" focusable="false">';
+    var close = '</svg>';
+    if (pet.art === 'ladybug') return open +
+      '<g fill="none" stroke="#27364a" stroke-width="2" stroke-linecap="round"><path d="M20 29 10 23M19 36 7 36M21 43 11 50M44 29 54 23M45 36 57 36M43 43 53 50"/><path d="M25 19 20 10M39 19 44 10"/></g>' +
+      '<ellipse cx="32" cy="35" rx="18" ry="17" fill="#d94b55" stroke="#27364a" stroke-width="2"/><path d="M32 19v31" stroke="#27364a" stroke-width="2"/><circle cx="24" cy="31" r="4" fill="#27364a"/><circle cx="40" cy="31" r="4" fill="#27364a"/><circle cx="24" cy="43" r="3" fill="#27364a"/><circle cx="40" cy="43" r="3" fill="#27364a"/><circle cx="32" cy="22" r="9" fill="#27364a"/><circle cx="29" cy="20" r="2" fill="#fff"/><circle cx="35" cy="20" r="2" fill="#fff"/>' + hat + scarf + close;
+    if (pet.art === 'snowbee') return open +
+      '<g fill="#d9f5ff" fill-opacity=".8" stroke="#27364a" stroke-width="1.5"><ellipse cx="19" cy="25" rx="11" ry="7" transform="rotate(-30 19 25)"/><ellipse cx="45" cy="25" rx="11" ry="7" transform="rotate(30 45 25)"/></g>' +
+      '<g fill="none" stroke="#27364a" stroke-width="2" stroke-linecap="round"><path d="M21 35 10 39M20 42 12 49M43 35 54 39M44 42 52 49M25 20 20 11M39 20 44 11"/></g>' +
+      '<ellipse cx="32" cy="36" rx="17" ry="15" fill="#ffd85e" stroke="#27364a" stroke-width="2"/><path d="M20 29h24M18 37h28M21 45h22" stroke="#27364a" stroke-width="5"/><circle cx="32" cy="22" r="9" fill="#ffd85e" stroke="#27364a" stroke-width="2"/><circle cx="29" cy="21" r="2" fill="#27364a"/><circle cx="35" cy="21" r="2" fill="#27364a"/>' + hat + scarf + close;
+    if (pet.art === 'stagbeetle') return open +
+      '<g fill="none" stroke="#27364a" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M23 27 12 18 8 7M12 18 5 16M41 27 52 18 56 7M52 18 59 16"/><path d="M20 37 8 34M20 44 9 51M44 37 56 34M44 44 55 51"/></g>' +
+      '<path d="M20 29Q32 17 44 29L42 48Q32 57 22 48Z" fill="#76513b" stroke="#27364a" stroke-width="2"/><path d="M32 22v29M23 31l7 4M41 31l-7 4" fill="none" stroke="#b9855e" stroke-width="2"/><circle cx="32" cy="23" r="10" fill="#3d302b" stroke="#27364a" stroke-width="2"/><circle cx="28" cy="22" r="2" fill="#fff"/><circle cx="36" cy="22" r="2" fill="#fff"/><path d="M25 18Q19 12 17 7M39 18Q45 12 47 7" fill="none" stroke="#27364a" stroke-width="2"/>' + hat + scarf + close;
+    var caterpillarHat = hat.replace('translate(32 9) scale(.82)', 'translate(51 11) scale(.68)');
+    var caterpillarScarf = '<path d="M41 34Q47 39 54 34" fill="none" stroke="#e34b5f" stroke-width="4" stroke-linecap="round"/><path d="M52 37l6 11-6 2-4-11Z" fill="#e34b5f" stroke="#27364a" stroke-width="1.3"/>';
+    return open +
+      '<g fill="none" stroke="#27364a" stroke-width="2" stroke-linecap="round"><path d="M8 48 5 55M17 45 14 53M26 42 23 51M35 39 33 48M47 20 45 13M54 20 57 13"/></g>' +
+      '<g fill="#8ed36b" stroke="#27364a" stroke-width="2"><ellipse cx="7" cy="43" rx="4.8" ry="7" transform="rotate(-15 7 43)"/><ellipse cx="17" cy="40" rx="4.8" ry="7" fill="#76bd59" transform="rotate(-15 17 40)"/><ellipse cx="27" cy="37" rx="4.8" ry="7" transform="rotate(-15 27 37)"/><ellipse cx="37" cy="34" rx="4.8" ry="7" fill="#76bd59" transform="rotate(-15 37 34)"/></g>' +
+      '<circle cx="50" cy="28" r="8.5" fill="#8ed36b" stroke="#27364a" stroke-width="2"/><circle cx="47" cy="26" r="2" fill="#27364a"/><circle cx="54" cy="26" r="2" fill="#27364a"/>' + caterpillarHat + caterpillarScarf + close;
+  }
+  function snowEnabled(profile, date) {
+    return inSeason(date) && hasId(profile, 'snow:on');
+  }
+  function giftClaim(profile, date) {
+    var key = dateKey(date);
+    if (!inSeason(date)) return { ok: false, reason: 'outside-season' };
+    var giftId = 'gift:' + key;
+    var latest = '';
+    ids(profile).forEach(function (id) {
+      var match = /^gift:(\d{4}-\d{2}-\d{2})$/.exec(id);
+      if (match && match[1] > latest) latest = match[1];
+    });
+    // A later receipt is also a clock-rewind fence: never pay an earlier
+    // seasonal date after the device clock moves backwards.
+    if (hasId(profile, giftId) || latest && key <= latest) return { ok: false, reason: 'already-claimed', giftId: giftId, latestGiftId: latest ? 'gift:' + latest : undefined };
+    var pet = petForDate(date);
+    var next = withId(profile, pet.id, true);
+    if (next.indexOf(giftId) < 0) next.push(giftId);
+    return { ok: true, giftId: giftId, dateKey: key, amount: 5, petId: pet.id, petName: pet.name, petNameKey: pet.nameKey, ids: next };
+  }
+  function giftCount(profile) {
+    var seen = {};
+    ids(profile).forEach(function (id) {
+      var match = /^gift:(\d{4}-\d{2}-\d{2})$/.exec(id);
+      if (match) seen[match[1]] = true;
+    });
+    return Object.keys(seen).length;
+  }
+  var MILESTONES = [
+    { id: 'surprise2_first_gift', nameKey: 'surprise2.milestone.first.name', name: 'First gift', descriptionKey: 'surprise2.milestone.first.description', description: 'Open your first Christmas gift.', test: function (profile) { return giftCount(profile) >= 1; } },
+    { id: 'surprise2_three_gifts', nameKey: 'surprise2.milestone.trio.name', name: 'Gift trio', descriptionKey: 'surprise2.milestone.trio.description', description: 'Open three Christmas gifts.', test: function (profile) { return giftCount(profile) >= 3; } },
+    { id: 'surprise2_gift_week', nameKey: 'surprise2.milestone.week.name', name: 'Gift week', descriptionKey: 'surprise2.milestone.week.description', description: 'Open gifts on seven different days.', test: function (profile) { return giftCount(profile) >= 7; } },
+    { id: 'surprise2_four_pets', nameKey: 'surprise2.milestone.pets.name', name: 'Festive friends', descriptionKey: 'surprise2.milestone.pets.description', description: 'Collect all four festive bugs.', test: function (profile) { return PETS.every(function (pet) { return hasId(profile, pet.id); }); } },
+    { id: 'surprise2_snow_on', nameKey: 'surprise2.milestone.snow.name', name: 'Snow on the cover', descriptionKey: 'surprise2.milestone.snow.description', description: 'Turn on optional cover snow.', test: function (profile) { return hasId(profile, 'snow:on'); } },
+    { id: 'surprise2_christmas_back', nameKey: 'surprise2.milestone.back.name', name: 'Christmas card back', descriptionKey: 'surprise2.milestone.back.description', description: 'Enable the Christmas Red Deck cosmetic.', test: function (profile) { return hasId(profile, 'deck:christmas'); } }
+  ];
+  function milestoneStatus(profile) {
+    // Seasonal milestones are cosmetic receipts in the additive discovery
+    // list. They must never enter profile.achievements: that list feeds the
+    // existing Achievement XP/receipt pipeline.
+    var existing = ids(profile).filter(function (id) { return id.indexOf('milestone:surprise2_') === 0; }).map(function (id) { return id.slice('milestone:'.length); });
+    var earned = [], newIds = [];
+    MILESTONES.forEach(function (milestone) {
+      var already = existing.indexOf(milestone.id) !== -1;
+      var met = !!milestone.test(profile || {});
+      if (already || met) earned.push(milestone.id);
+      if (met && !already) newIds.push(milestone.id);
+    });
+    return { earned: earned, newIds: newIds };
+  }
+  function milestonesHTML(profile, date, text) {
+    text = text || function (key, fallback, params) { return fallbackText('en-US', key, fallback, params); };
+    var earned = milestoneStatus(profile).earned;
+    return '<section class="surprise2-milestones" data-surprise2-milestones data-season-date="' + esc(dateKey(date)) + '"><h3>' + esc(text('surprise2.milestones.title', 'Christmas milestones')) + '</h3><div class="surprise2-milestone-grid">' + MILESTONES.map(function (milestone) {
+      var unlocked = earned.indexOf(milestone.id) !== -1;
+      return '<article data-surprise2-milestone="' + esc(milestone.id) + '" data-earned="' + (unlocked ? 'true' : 'false') + '"><h4>' + esc(text(milestone.nameKey, milestone.name)) + '</h4><p>' + esc(text(milestone.descriptionKey, milestone.description)) + '</p><span class="surprise2-milestone-state">' + esc(text(unlocked ? 'surprise2.milestone.earned' : 'surprise2.milestone.locked', unlocked ? 'Earned' : 'Not yet earned')) + '</span></article>';
+    }).join('') + '</div></section>';
+  }
+  function giftJingle(options) {
+    options = options || {};
+    var context = options.context, destination = options.destination || context && context.destination;
+    if (!context || !destination || !context.createOscillator || !context.createGain) return false;
+    var now = Number(context.currentTime) || 0;
+    var frequencies = [659.25, 783.99, 987.77, 1046.50, 1318.51, 1567.98];
+    var gain = context.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    frequencies.forEach(function (frequency, index) {
+      var oscillator = context.createOscillator(), start = now + index * 0.11;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, start);
+      oscillator.connect(gain);
+      oscillator.start(start);
+      oscillator.stop(start + 0.16);
+    });
+    gain.connect(destination);
+    gain.gain.exponentialRampToValueAtTime(0.12, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.95);
+    return true;
+  }
+  function fallbackText(lang, key, fallback, params) {
+    var value = TRANSLATIONS[lang] && TRANSLATIONS[lang][key] || fallback || key;
+    Object.keys(params || {}).forEach(function (name) {
+      value = String(value).split('{' + name + '}').join(String(params[name]));
+    });
+    return value;
+  }
+  function settingsHTML(profile, date, text) {
+    text = text || function (key, fallback, params) { return fallbackText('en-US', key, fallback, params); };
+    var season = inSeason(date), enabled = snowEnabled(profile, date), deck = deckEnabled(profile, date);
+    return '<section class="surprise2-settings" data-surprise2-settings><label for="surprise2-snow"><input id="surprise2-snow" type="checkbox" data-surprise2-snow ' + (enabled ? 'checked' : '') + (season ? '' : ' disabled') + '> <span data-i18n="surprise2.snow.label">' + esc(text('surprise2.snow.label', 'Cover snow')) + '</span></label><p class="build-note" data-i18n="surprise2.snow.description">' + esc(text('surprise2.snow.description', 'Optional animated snow on the cover.')) + '</p>' + (season ? '' : '<p class="build-note" data-surprise2-snow-outside>' + esc(text('surprise2.snow.disabledOutside', 'Snow is available only from 25 December to 6 January.')) + '</p>') + '<label for="surprise2-deck"><input id="surprise2-deck" type="checkbox" data-surprise2-deck ' + (deck ? 'checked' : '') + (season ? '' : ' disabled') + '> <span data-i18n="surprise2.deck.button">' + esc(text('surprise2.deck.button', 'Christmas card back (Red Deck cosmetic)')) + '</span></label><p class="build-note" data-i18n="surprise2.deck.description">' + esc(text('surprise2.deck.description', 'A red/green snowflake back for the Red Deck. This changes only the card-back appearance.')) + '</p>' + (season ? '' : '<p class="build-note">' + esc(text('surprise2.deck.disabledOutside', 'The Christmas card back is available only from 25 December to 6 January.')) + '</p>') + '</section>';
+  }
+  function petsShowcaseHTML(profile, date, text) {
+    text = text || function (key, fallback, params) { return fallbackText('en-US', key, fallback, params); };
+    var found = ids(profile);
+    return '<section class="surprise2-pets-showcase" data-surprise2-pets><div class="eyebrow" data-i18n="surprise2.pets.title">' + esc(text('surprise2.pets.title', 'Festive bug showcase')) + '</div><p class="build-note" data-i18n="surprise2.pets.description">' + esc(text('surprise2.pets.description', 'Four festive bugs wearing Santa hats.')) + '</p><div class="surprise2-pet-grid">' + PETS.map(function (pet) {
+      var has = found.indexOf(pet.id) !== -1;
+      return '<article class="surprise2-pet-card' + (has ? ' found' : '') + '" data-surprise2-pet="' + esc(pet.id) + '" data-found="' + (has ? '1' : '0') + '"><div class="surprise2-pet-art">' + (has ? petArt(pet) : '<span aria-hidden="true">?</span>') + '</div><h3>' + esc(has ? text(pet.nameKey, pet.name) : '???') + '</h3></article>';
+    }).join('') + '</div></section>';
+  }
+  function giftModalHTML(result, options) {
+    options = options || {};
+    var text = options.text || function (key, fallback, params) { return fallbackText('en-US', key, fallback, params); };
+    var animated = options.animated !== false;
+    var petName = result.petName || result.petId;
+    if (result.petNameKey) petName = text(result.petNameKey, petName);
+    return '<section class="surprise2-gift-reward' + (animated ? ' surprise2-gift-opening' : '') + '" data-surprise2-gift-reward><div class="surprise2-gift-art" aria-hidden="true">🎁</div><p>' + esc(text('surprise2.gift.reward', 'You found {amount} Krilli Bucks!', { amount: result.amount })) + '</p>' + (result.petId ? '<p class="surprise2-gift-pet">' + esc(text('surprise2.gift.pet', '{name} joined the festive showcase!', { name: petName })) + '</p>' : '') + '<p class="build-note">' + esc(text('surprise2.gift.date', 'One gift per day, 25 December–6 January.')) + '</p><div class="sheet-actions"><button type="button" class="btn primary" data-action="close-modal">' + esc(text('surprise2.gift.close', 'Keep playing')) + '</button></div></section>';
+  }
+  function paint(host) {
+    if (!host || !host.profile || typeof document === 'undefined') return;
+    var now = host.now || new Date(), season = inSeason(now), snow = snowEnabled(host.profile, now) && !host.reduced;
+    document.body.classList.toggle('surprise2-snow', snow);
+    document.body.classList.toggle('surprise2-deck-christmas', deckEnabled(host.profile, now) && host.deckId === 'red');
+    var oldSnow = document.getElementById('surprise2-cover-snow');
+    if (oldSnow) oldSnow.remove();
+    var hero = document.querySelector('#app .hero');
+    if (hero && snow) {
+      var layer = document.createElement('div');
+      layer.id = 'surprise2-cover-snow'; layer.className = 'surprise2-cover-snow'; layer.setAttribute('aria-hidden', 'true');
+      for (var i = 0; i < 14; i++) {
+        var flake = document.createElement('span'); flake.className = 'surprise2-flake'; flake.textContent = '❄';
+        flake.style.left = (3 + (i * 37) % 94) + '%'; flake.style.animationDelay = (-(i % 7) * 0.65) + 's'; flake.style.animationDuration = (5 + (i % 4)) + 's';
+        layer.appendChild(flake);
+      }
+      hero.appendChild(layer);
+    }
+    var oldGift = document.querySelector('[data-surprise2-gift]');
+    if (oldGift) oldGift.remove();
+    var buttons = hero && hero.querySelector('.hero-buttons');
+    if (!buttons || !season) return;
+    var claimed = !giftClaim(host.profile, now).ok;
+    var gift = document.createElement('button');
+    gift.type = 'button'; gift.className = 'btn ghost small surprise2-gift-button'; gift.setAttribute('data-action', 'surprise2-gift'); gift.setAttribute('data-surprise2-gift', '1');
+    gift.disabled = claimed;
+    gift.textContent = claimed ? '✓ ' + (host.text ? host.text('surprise2.gift.claimed', 'Christmas gift opened today') : 'Christmas gift opened today') : (host.text ? host.text('surprise2.gift.button', '🎁 Open Christmas gift') : '🎁 Open Christmas gift');
+    buttons.appendChild(gift);
+  }
+  function installStyle() {
+    if (typeof document === 'undefined' || typeof document.getElementById !== 'function' || typeof document.createElement !== 'function' || document.getElementById('surprise2-styles')) return;
+    var style = document.createElement('style'); style.id = 'surprise2-styles';
+    style.textContent = '.surprise2-settings{margin:12px 0}.surprise2-settings label{display:flex!important;align-items:flex-start;gap:8px;width:100%;cursor:pointer}.surprise2-settings label input{width:13px;height:13px;margin:2px 0 0;padding:0;flex:0 0 auto}.surprise2-settings label span{display:inline-flex;flex:1 1 auto;line-height:1.35;cursor:pointer}.surprise2-gift-button{margin-top:8px}.surprise2-cover-snow{position:absolute;inset:0;overflow:hidden;pointer-events:none;z-index:0}.surprise2-snow .hero-copy,.surprise2-snow .hero-art{position:relative;z-index:1}.surprise2-flake{position:absolute;top:-24px;color:#eaf8ff;opacity:.75;pointer-events:none;animation:surprise2-snowfall linear infinite;text-shadow:0 0 5px #fff}.surprise2-gift-art{display:inline-block;font-size:64px;line-height:1;transform:none;opacity:1}.surprise2-gift-opening .surprise2-gift-art{animation:surprise2-gift-pop .7s ease-out both}body.instant-animations .surprise2-gift-art,body.reduced-motion .surprise2-gift-art,body.motion-off .surprise2-gift-art{animation:none!important;transform:none!important;opacity:1!important;font-size:64px!important;line-height:1!important}.surprise2-deck-christmas .playing-card.card-back{background:repeating-linear-gradient(45deg,#b82f3c 0,#b82f3c 8px,#176b45 8px,#176b45 16px)!important;border-color:#f4f0d8!important;color:#fff!important}.surprise2-deck-christmas .playing-card.card-back .card-back-glyph{display:none}.card-back-snowflakes{display:none}.surprise2-deck-christmas .playing-card.card-back .card-back-snowflakes{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;margin:auto;transform:translateY(-16px);color:#fff}.card-back-snowflakes svg{display:block;width:20px;height:20px;flex:0 0 auto;fill:none;stroke:#fff;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 1px 0 #176b45)}@media(max-width:390px){.card-back-snowflakes svg{width:13px;height:13px}.surprise2-deck-christmas .playing-card.card-back .card-back-snowflakes{transform:translateY(-14px)}}.surprise2-pets-showcase{margin-top:20px}.surprise2-pet-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}.surprise2-pet-card{padding:10px;border:1px solid #8899aa;border-radius:10px;text-align:center}.surprise2-pet-card.found{border-color:#e5c65a;background:#ffffff12}.surprise2-pet-art{display:flex;align-items:center;justify-content:center;min-height:109px}.surprise2-pet-art svg{width:109px;height:109px}.surprise2-milestones{margin-top:26px;padding-top:18px;border-top:1px solid #ffffff18}.surprise2-milestones h3{margin:0 0 12px}.surprise2-milestone-grid{gap:10px}.surprise2-milestone-grid article{padding:12px;border:1px solid #526575;border-radius:10px;background:#102431aa}.surprise2-milestone-grid article[data-earned="false"]{border-style:dashed;border-color:#718391;background:#09182266;opacity:.72;filter:grayscale(.35)}.surprise2-milestone-state{display:inline-block;margin-top:6px;font-size:12px;font-weight:700;color:#d1dbe3}.surprise2-milestone-grid [data-earned="false"] .surprise2-milestone-state{color:#b5c1ca}.surprise2-milestone-grid [data-earned="true"]{border-color:#e5c65a;background:#e5c65a12;opacity:1;filter:none}.surprise2-milestone-grid [data-earned="true"] .surprise2-milestone-state{color:#f4d97a}.surprise2-snowball{padding:14px;border:1px solid #b9d9e8;border-radius:12px}.surprise2-ice-biome{filter:saturate(.7) hue-rotate(155deg)}@keyframes surprise2-snowfall{to{transform:translateY(110vh) rotate(180deg)}}@keyframes surprise2-gift-pop{0%{transform:scale(.3) rotate(-15deg);opacity:0}70%{transform:scale(1.15) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}}@media(prefers-reduced-motion:reduce){.surprise2-flake,.surprise2-gift-opening .surprise2-gift-art{animation:none!important}}';
+    (document.head || document.body).appendChild(style);
+  }
+  function installTranslations() {
+    var catalogs = root && root.BOI18nCatalogs;
+    if (!catalogs) return;
+    ['en-US', 'es', 'fr'].forEach(function (lang) {
+      if (!catalogs[lang]) return;
+      catalogs[lang] = Object.assign({}, catalogs[lang], TRANSLATIONS[lang]);
+    });
+  }
+  installTranslations(); installStyle();
+  return Object.freeze({
+    version: 'v19-92-surprise2-b4',
+    translations: TRANSLATIONS,
+    dateKey: dateKey,
+    inSeason: inSeason,
+    ids: ids,
+    hasId: hasId,
+    withId: withId,
+    setIds: setIds,
+    snowEnabled: snowEnabled,
+    deckEnabled: deckEnabled,
+    petsShowcaseHTML: petsShowcaseHTML,
+    giftClaim: giftClaim,
+    MILESTONES: MILESTONES,
+    milestoneStatus: milestoneStatus,
+    milestonesHTML: milestonesHTML,
+    giftJingle: giftJingle,
+    settingsHTML: settingsHTML,
+    giftModalHTML: giftModalHTML,
+    paint: paint
+  });
+}));

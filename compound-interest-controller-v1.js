@@ -8,7 +8,7 @@
  function create(api){
   const W=api.work,locks=root.navigator?.locks;
   if(!root.BONativeObservedWork.isNative(W))throw Error('Original Compound Interest observation required.');
-  let running=false,paused=false,parked=false,destroyed=false,timer=null,pending=null,error='',epoch=0,advertisement=null,grant=null,decay=null;
+  let running=false,paused=false,parked=false,destroyed=false,timer=null,pending=null,error='',epoch=0,advertisement=null,grant=null,decay=null,commitInFlight=false;
   const visible=()=>!parked&&root.document.visibilityState==='visible';
   const featureEnabled=()=>typeof api.featureEnabled==='function'?api.featureEnabled()!==false:true;
   const power=()=>!paused&&featureEnabled()&&api.enabled()===true;
@@ -53,7 +53,7 @@
    const remainingWork=target-work,boostMs=valid&&ms>50?root.BOGameSpeed.info(p.gameSpeed,s.at).activeRemainingMs:0,boostWork=Math.min(remainingWork,boostMs*3000);
    const off=!featureEnabled(),pausedNow=!power()||!visible()||!running||api.busy(),pausedBy=off?'feature':!visible()?'hidden':api.busy()?'busy':(!running||paused)?'idle':!power()?'feature':'';
    const rows=q?.last?.rows||[];
-   return {active,blocked,reason,paused:pausedNow,off,pausedBy,pending:pending!==null,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at),lastAward:rows.reduce((sum,row)=>sum+row.award,0),lastOceanic:rows.filter(row=>row.oceanic===true).length,lastSuperCritical:rows.filter(row=>row.superCritical===true).length,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
+   return {active,blocked,reason,paused:pausedNow,off,pausedBy,pending:pending!==null,commitInFlight,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at),lastAward:rows.reduce((sum,row)=>sum+row.award,0),lastOceanic:rows.filter(row=>row.oceanic===true).length,lastSuperCritical:rows.filter(row=>row.superCritical===true).length,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
   }
   function cue(q){
    const s=W.reading(),v=q&&s.valid&&s.at>=q.at?P.project(q.anchor,s.at):null;
@@ -76,7 +76,11 @@
    if(!kind)return ok('not-due');
    const t=W.lease();if(!t)return ok('no-lease');
    const d=W.details(t),origin=api.capture(),e=epoch,reset=api.resetWitness();let durable=false,debited=false;
-   const fence=()=>{if(e!==epoch||!visible()||!power()||!durable&&!W.age(t))throw stale();};
+    // A transfer sheet owns the raw-save witness from file choice through
+    // confirmation. Re-check the existing busy/phase fence before every native
+    // acceptance so an already-leased Compound Interest pay cannot write into
+    // that witness; cancelling the sheet makes the next scheduler pass eligible.
+    const fence=()=>{if(e!==epoch||!visible()||api.busy()||!power()||!durable&&!W.age(t))throw stale();};
    const req=Object.freeze({
     fence,preflight:()=>checkFence({reset}),
     admit(at){fence();if(!W.assert(t)||at<d.at||at-d.at>2500||q&&at<=q.at)return null;return {kind,amount:d.amount};},
@@ -84,7 +88,8 @@
     durable(){durable=true;},
     confirm(result,raw){if(!durable||debited)throw Error('Compound Interest publication does not match one original debt.');W.consume(t,result.consumedWork,result.switched,raw);debited=true;api.confirmed(result);}
    });
-   const out=await api.commit(req,origin);
+    commitInFlight=true;let out;
+    try{out=await api.commit(req,origin);}finally{commitInFlight=false;}
    if(!out.committed)return ok('not-accepted');
    if(!debited)throw Error('Compound Interest confirmed without retiring the original work.');
    if(e===epoch&&visible()){api.paint();await publish(reset,e);}
@@ -114,7 +119,7 @@
   function show(){if(parked)W.reset();parked=false;visibility();}
   function destroy(){stop();destroyed=true;W.reset();root.document.removeEventListener('visibilitychange',visibility);root.removeEventListener('pagehide',hide);root.removeEventListener('pageshow',show);}
   root.document.addEventListener('visibilitychange',visibility);root.addEventListener('pagehide',hide);root.addEventListener('pageshow',show);
-  return Object.freeze({status,heartbeat,start,stop,destroy,assertFenceCurrent:checkFence,ownsLease:()=>null,isPending:()=>pending!==null,resetAnchor:()=>W.reset(),reset:()=>{W.reset();start();return ok('reset');},setPaused(value){if(typeof value!=='boolean'||error||destroyed||pending)return {ok:false,code:'blocked',reason:error||'Compound Interest is finishing.'};paused=value;decay=null;W.hold();return {ok:true,paused};}});
+  return Object.freeze({status,heartbeat,start,stop,destroy,assertFenceCurrent:checkFence,ownsLease:()=>null,isPending:()=>pending!==null,isCommitInFlight:()=>commitInFlight,resetAnchor:()=>W.reset(),reset:()=>{W.reset();start();return ok('reset');},setPaused(value){if(typeof value!=='boolean'||error||destroyed||pending)return {ok:false,code:'blocked',reason:error||'Compound Interest is finishing.'};paused=value;decay=null;W.hold();return {ok:true,paused};}});
  }
  root.BOCompoundInterestController=Object.freeze({create});
 })(typeof globalThis!=='undefined'?globalThis:this);

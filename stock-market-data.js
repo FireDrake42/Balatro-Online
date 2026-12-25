@@ -33,11 +33,22 @@ function create(options={}){
   return clocks.get(signal);
  }
  function serverAt(c,at){return c.serverTime+(at-c.observedAt)}
- function candle(row,interval){
+ function candle(row,interval,withVolume=false){
   if(!Array.isArray(row)||row.length<7||!Number.isSafeInteger(row[0])||row[0]<0||row[0]%interval!==0||row[6]!==row[0]+interval-1)throw new Error('Binance returned the wrong candle timestamp.');
   for(const value of row.slice(1,5))M.comparePrices(value,value);
   if(M.comparePrices(row[3],row[1])>0||M.comparePrices(row[1],row[2])>0||M.comparePrices(row[3],row[4])>0||M.comparePrices(row[4],row[2])>0)throw new Error('Binance returned an invalid candle range.');
-  return {openTime:row[0],closeTime:row[6],open:row[1],high:row[2],low:row[3],close:row[4]};
+  const result={openTime:row[0],closeTime:row[6],open:row[1],high:row[2],low:row[3],close:row[4]};
+  if(withVolume){
+   // Volume is presentation-only. A malformed optional field must not discard
+   // the candle (or prevent the default close-price line from rendering).
+   try{
+    const raw=row[5];
+    if((typeof raw==='string'||typeof raw==='number')&&String(raw).trim()!==''){
+     const volume=Number(raw);if(Number.isFinite(volume)&&volume>=0)result.volume=raw;
+    }
+   }catch(_){/* Missing or malformed volume is simply unavailable. */}
+  }
+  return result;
  }
  async function second(c,openTime,kind,symbol,signal){
   const rows=await request('/api/v3/klines',{symbol,interval:'1s',startTime:openTime,endTime:openTime+999,limit:1},signal);
@@ -50,7 +61,7 @@ function create(options={}){
  async function graph(symbol=M.SYMBOL,signal){
   assertSymbol(symbol);
   const c=await clock(signal),endTime=Math.floor(c.serverTime/60000)*60000-1,rows=await request('/api/v3/klines',{symbol,interval:'1m',endTime,limit:60},signal);
-  if(!Array.isArray(rows)||rows.length<2||rows.length>60)throw new Error('Recent Binance chart candles unavailable.');const candles=rows.map(row=>candle(row,60000)),observedAt=now();
+  if(!Array.isArray(rows)||rows.length<2||rows.length>60)throw new Error('Recent Binance chart candles unavailable.');const candles=rows.map(row=>candle(row,60000,true)),observedAt=now();
   if(candles.at(-1).closeTime!==endTime||observedAt-c.observedAt>timeoutMs||candles.some((row,i)=>i>0&&row.openTime!==candles[i-1].openTime+60000))throw new Error('Binance chart is stale or incomplete.');
   return {source:M.SOURCE,symbol,interval:'1m',candles,observedAt,serverTime:serverAt(c,observedAt)};
  }

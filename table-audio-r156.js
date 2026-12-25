@@ -2029,6 +2029,12 @@
       return true;
     } catch (_) { return false; }
   }
+  function giftJingle() {
+    if (!unlocked || !graph || !context || context.state !== 'running' || !fxEnabled() || hidden()) return false;
+    try {
+      return !!root.BOSurprise2?.giftJingle?.({ context, destination: graph.fxBus });
+    } catch (_) { return false; }
+  }
   function cancelEffects() {
     quietPokerSamples();
     cancelKind(graph, 'fx', false);
@@ -2364,6 +2370,6 @@
     } catch (error) { disposeGraph(offlineGraph); return Promise.reject(error); }
   }
 
-  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, setMusicDepthGain, pokerSelect, pokerUnselect, pokerLevelUp, pokerLevelUpProfile, pokerLevelUpPlan, pokerLevelUpTiers:POKER_LEVEL_UP_TIERS, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
+  root.BOAudio = Object.freeze({chiptuneTracks:CHIP_TRACKS, configure, unlock, sfx, giftJingle, gameEffect, pokerSample, moneyGain, moneyLoss:bankrollMoneyLoss, setScene, setMusicDepthGain, pokerSelect, pokerUnselect, pokerLevelUp, pokerLevelUpProfile, pokerLevelUpPlan, pokerLevelUpTiers:POKER_LEVEL_UP_TIERS, cancelEffects, status, bossMusicStatus, close, setExternalMusicActive,
     tracks: TRACKS, tracksForPlayerLevel, renderOffline });
 })(typeof window !== 'undefined' ? window : globalThis);

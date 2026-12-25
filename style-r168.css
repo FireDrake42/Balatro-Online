@@ -1519,8 +1519,8 @@ body.instant-animations *,body.instant-animations *::before,body.instant-animati
 body.instant-animations .pack-open,body.instant-animations .pack-ghost,body.instant-animations .fp-levelup-burst,body.instant-animations .fp-levelup-vignette,body.instant-animations #level-celebration,body.instant-animations .fx-floating,body.instant-animations .fx-confetti{display:none!important}
 /* v19-86: keep the relocated checkbox inside its label instead of inheriting the text-input width. */
 #instant-scoring{width:13px;height:13px;margin:0;padding:0;flex:0 0 auto}
-label[for="instant-scoring"]{display:flex;align-items:center;gap:6px;min-width:0}
-label[for="instant-scoring"] [data-i18n="settings.instantScoring.label"]{min-width:0;overflow-wrap:anywhere}
+label[for="instant-scoring"]{display:flex!important;flex-direction:row;flex-wrap:nowrap;align-items:center;gap:6px;width:100%;min-width:0;cursor:pointer}
+label[for="instant-scoring"] [data-i18n="settings.instantScoring.label"]{display:inline-flex;flex:1 1 auto;min-width:0;line-height:1.3;overflow-wrap:anywhere;cursor:pointer}
 /* v19-87: read-only Levels overview. All cards stay inside the home column. */
 .levels-board{width:100%;min-width:0}
 .levels-board .section-head{min-width:0}

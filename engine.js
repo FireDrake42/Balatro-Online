@@ -1092,8 +1092,11 @@
   // v19-90 Brood Pack: a closed eight-Joker pool. The original pool remains
   // deliberately unchanged so old packs cannot leak these exclusive Jokers.
   var BUG2_JOKER_IDS=['brood_queen','silk_six','golden_termites','honeycomb_weaver','midnight_beetle','amber_termites','six_legion','royal_termite'];
+  // The seasonal Jokers are ordinary shop roster entries, not members of the
+  // closed Bug or Brood pools. Keeping them out of ALL_BUG_JOKER_IDS preserves
+  // the Bug set's swarm semantics and its 82-member roster.
   var ALL_BUG_JOKER_IDS=BUG_JOKER_IDS.concat(BUG2_JOKER_IDS);
-  // One predicate for the whole set: the packs are the only legal source.
+  // One predicate for the closed Bug sets: their packs are the only legal source.
   function isBugJoker(id){return ALL_BUG_JOKER_IDS.indexOf(id)>=0;}
   J('stag_beetle','Stag Beetle','uncommon',6,'Each Steel card held in hand gives +30 Chips and +2 Mult. Red Seals and Mime retrigger it.');
   J('dragonfly','Dragonfly','uncommon',6,'Starts at +0 Mult. Each Flush played permanently adds +2 Mult. Copies score the current Mult without extra growth.');
@@ -1199,6 +1202,11 @@
   J('amber_termites','Amber Termites','rare',9,'+10 Chips for each Chitin card in your full deck and +1 Mult for each Bug Joker you own.');
   J('six_legion','Six Legion','uncommon',7,'+1 hand each round.');
   J('royal_termite','Royal Termites','uncommon',7,'+20 Chips and +1 Mult for each remaining hand.');
+  // v19-92 seasonal Jokers. Snow Bee is a per-card rank-6 effect, like the
+  // existing face-card Jokers; Gift Beetle keeps its boss-win counter on the
+  // existing Joker instance.
+  J('snow_bee','Snow Bee','uncommon',6,'Each played 6 gives +6 Mult when scored.');
+  J('gift_beetle','Gift Beetle','uncommon',6,'At cash out, earn $1, plus $1 for each Boss Blind defeated (max $10).');
   // Not a bug Joker: it is the Mario Kart World rubber band. It pays inside the
   // hand loop through jokerScaling, so a copy (Blueprint, Brainstorm) pays too.
   J('mkw_rubber_band','MKW Rubber Band','rare',8,'You race 7 rivals: +1 Mult, plus +1 for each rival still ahead. Rivals gain every hand, so a weak hand drops you back.');
@@ -1254,7 +1262,7 @@
   // competition; live same-event Perkeo selection pool; established frozen native
   // Loyalty clock on blocked/debuffed hands; synchronous round-end fresh Mime
   // bindings (no interactive animation/repositioning window added).
-  var COPY_INCOMPATIBLE=('four_fingers credit_card chaos_the_clown delayed_gratification pareidolia egg splash sixth_sense shortcut cloud_nine rocket midas_mask gift_card turtle_bean to_the_moon juggler drunkard golden_joker trading_card mr_bones troubadour smeared_joker showman merry_andy oops_all_sixes invisible_joker satellite astronomer chicot mothim big_credit_card exp_joker lucky_joker cinema_night koopa_troopa_joker potion_seller_joker fairy_joker super_critical_joker seanced_joker random_stuff boss_disabling_joker gift bat_joker destroyer bank_interest hot_dog rolling_dice deadly_roulette pickaxe_joker eelecktrik_joker business_account emerald_joker business_documents dialga para_biddybud sdrawkcab_rekoj frenzy_joker music_joker ad_watcher').split(' ');
+  var COPY_INCOMPATIBLE=('four_fingers credit_card chaos_the_clown delayed_gratification pareidolia egg splash sixth_sense shortcut cloud_nine rocket midas_mask gift_card turtle_bean to_the_moon juggler drunkard golden_joker trading_card mr_bones troubadour smeared_joker showman merry_andy oops_all_sixes invisible_joker satellite astronomer chicot mothim big_credit_card exp_joker lucky_joker cinema_night koopa_troopa_joker potion_seller_joker fairy_joker super_critical_joker seanced_joker random_stuff boss_disabling_joker gift gift_beetle bat_joker destroyer bank_interest hot_dog rolling_dice deadly_roulette pickaxe_joker eelecktrik_joker business_account emerald_joker business_documents dialga para_biddybud sdrawkcab_rekoj frenzy_joker music_joker ad_watcher').split(' ');
   var COPY_INDEPENDENT=('joker jolly_joker zany_joker mad_joker crazy_joker droll_joker sly_joker wily_joker clever_joker devious_joker crafty_joker half_joker joker_stencil banner mystic_summit loyalty_card misprint steel_joker abstract_joker gros_michel supernova ride_the_bus blackboard runner ice_cream blue_joker constellation green_joker cavendish card_sharp red_card madness square_joker vampire hologram erosion fortune_teller stone_joker lucky_cat bull flash_card popcorn spare_trousers ramen castle campfire acrobat swashbuckler throwback glass_joker flower_pot wee_joker seeing_double hit_the_road the_duo the_trio the_family the_order the_tribe stuntman drivers_license bootstraps canio yorick ceremonial_dagger obelisk').split(' ');
   COPY_INDEPENDENT=COPY_INDEPENDENT.concat(['binary_joker','cookie_clicker','beetle_joker','adder','the_army','hi_card','cons_mult_joker','eternal_campfire','the_ocean','currency_joker','goomba','dry_bones','piranha_plant','sidestepper','cheep_cheep','snowman','fish_bone','cataquack']);
   COPY_INDEPENDENT=COPY_INDEPENDENT.concat(['dragonfly','caterpillar','queen_ant']);
@@ -1272,7 +1280,7 @@
   COPY_INCOMPATIBLE.push('nabbit','stingby','wiggler','penguin','pokey','coin_coffer','swoop');
   var COPY_EVENTS={
     onPlay:('space_joker dna to_do_list vagabond').split(' '),
-    scored:('greedy_joker lusty_joker wrathful_joker gluttonous_joker eight_ball fibonacci scary_face even_steven odd_todd scholar business_card hiker photograph walkie_talkie smiley_face golden_ticket rough_gem bloodstone arrowhead onyx_agate triboulet ancient_joker the_idol critical_joker octo_joker bullseye').split(' '),
+    scored:('greedy_joker lusty_joker wrathful_joker gluttonous_joker eight_ball fibonacci scary_face even_steven odd_todd scholar business_card hiker photograph walkie_talkie smiley_face snow_bee golden_ticket rough_gem bloodstone arrowhead onyx_agate triboulet ancient_joker the_idol critical_joker octo_joker bullseye').split(' '),
      playedRetrigger:('hack sock_and_buskin hanging_chad seltzer dusk gluttonous_joker high_quality_water').split(' '),
     held:('raised_fist baron shoot_the_moon reserved_parking stag_beetle').split(' '),
     heldRetrigger:['mime'],roundEnd:['mime'],
@@ -2604,6 +2612,7 @@
     lusty_joker:{mult:3,card:'Hearts',kind:'suit'},
     wrathful_joker:{mult:3,card:'Spades',kind:'suit'},
     gluttonous_joker:{mult:3,card:'Clubs',kind:'suit'},
+    snow_bee:{mult:6,card:'6s',kind:'rank'},
     scary_face:{chips:30,card:'face cards',kind:'rank'},
     smiley_face:{mult:5,card:'face cards',kind:'rank'},
     even_steven:{mult:4,card:'even ranks',kind:'rank'},
@@ -2614,6 +2623,10 @@
     photograph:{xmult:2,card:'first face card',kind:'rank'},
     baron:{xmult:1.5,card:'each King held',kind:'rank'}
   };
+  function giftBeetleBosses(j) {
+    var counter = Number(j && j.counter);
+    return Number.isFinite(counter) ? Math.max(0, Math.min(9, Math.floor(counter))) : 0;
+  }
   var JOKER_SCALE={
     sidestepper:{chips:function(j){return 4*(j.counter||0);},mult:function(j){return 4*(j.counter||0);}},
     cataquack:{mult:function(j){return 5*(j.counter||0);}},
@@ -2650,6 +2663,7 @@
     eternal_campfire:{xmult:function(j,s){return hasFairy(s)?j.counter:1;}},
     caterpillar:{pick:function(j){return j.counter>=3?{xmult:2}:{mult:1+(j.counter||0)};}},
     rocket:{money:function(j){return j.counter;}},
+    gift_beetle:{money:function(j){return Math.min(10,1+giftBeetleBosses(j));}},
     turtle_bean:{handsize:function(j){return j.counter;}},
     koopa_troopa_joker:{handsize:function(j){return j.counter;}},
     brood_comb:{handsize:function(){return 2;}},
@@ -3553,7 +3567,8 @@
           case 'even_steven':if(ranked&&[2,4,6,8,10].indexOf(c.rank)>=0)M(PER_CARD_JOKER.even_steven.mult,label);break;case 'odd_todd':if(ranked&&[14,3,5,7,9].indexOf(c.rank)>=0)C(PER_CARD_JOKER.odd_todd.chips,label);break;
            case 'scholar':if(ranked&&c.rank===14){C(PER_CARD_JOKER.scholar.chips,label);M(4,label);}break;case 'business_card':if(face(s,c)&&favorableChance(s,2))addMoney(s,2);break;
           case 'hiker':if(s.deckId!=='yanma'){c.bonusChips=(c.bonusChips||0)+5;lines.push(label+': card permanently gains +5 Chips');}break;case 'photograph':if(c===firstFace)X(PER_CARD_JOKER.photograph.xmult,label);break;
-          case 'walkie_talkie':if(ranked&&(c.rank===10||c.rank===4)){C(10,label);M(4,label);}break;case 'smiley_face':if(face(s,c))M(PER_CARD_JOKER.smiley_face.mult,label);break;
+           case 'walkie_talkie':if(ranked&&(c.rank===10||c.rank===4)){C(10,label);M(4,label);}break;case 'smiley_face':if(face(s,c))M(PER_CARD_JOKER.smiley_face.mult,label);break;
+           case 'snow_bee':if(ranked&&c.rank===6)M(PER_CARD_JOKER.snow_bee.mult,label);break;
            case 'golden_ticket':if(c.enhancement==='gold')addMoney(s,4);break;case 'rough_gem':if(suit(c,'D',s))addMoney(s,1);break;case 'bloodstone':if(suit(c,'H',s)&&favorableChance(s,2))X(1.5,label);break;
           case 'arrowhead':if(suit(c,'S',s))C(50,label);break;case 'onyx_agate':if(suit(c,'C',s))M(7,label);break;
           // Native banks observe actual triggers; copies only read the final bank.
@@ -4120,7 +4135,7 @@
       if(SIX_CONVERT[j.id]&&activeAtCashout(j)){var sixLeft=Math.max(0,SIX_CONVERT[j.id][1]-(j.counter||0)),sixMade=sixLeft>0?sixConvert(s,Math.min(sixLeft,SIX_CONVERT[j.id][0])):0;if(sixMade){j.counter=(j.counter||0)+sixMade;note(s,label+' turned '+sixMade+(sixMade===1?' card':' cards')+' into sixes.');}}
       if(BUG_COIN[j.id]&&activeAtCashout(j)){var bugCoinChitin=bugChitinCount(s);if(bugCoinChitin)pay(label,Math.min(BUG_COIN[j.id][1],BUG_COIN[j.id][0]*bugCoinChitin));}
       if(j.id==='golden_termites'&&activeAtCashout(j)){var goldenSixes=s.cards.filter(function(c){return c.rank===6&&c.enhancement!=='stone';}).length;if(goldenSixes)pay(label,Math.min(8,goldenSixes));}
-      switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,jokerScaling(s,j).money);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'mire_snail':if(activeAtCashout(j))pay(label,Math.min(3,s.discards));break;case 'red_ribbon':if(activeAtCashout(j))pay(label,Math.min(3,s.hands));break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
+      switch(j.id){case 'gift':if(activeAtCashout(j))pay(label,1);break;case 'gift_beetle':if(boss){var bossCount=giftBeetleBosses(j);if(bossCount<9)j.counter=bossCount+1;}if(activeAtCashout(j))pay(label,Math.min(10,1+giftBeetleBosses(j)));break;case 'delayed_gratification':if(activeAtCashout(j)&&s.roundDiscards===0)pay(label,2*s.discards);break;case 'golden_joker':if(activeAtCashout(j))pay(label,4);break;case 'cloud_nine':if(activeAtCashout(j))pay(label,s.cards.filter(function(c){return c.rank===9&&c.enhancement!=='stone';}).length);break;case 'rocket':if(boss)j.counter+=2;if(activeAtCashout(j))pay(label,jokerScaling(s,j).money);break;case 'satellite':if(activeAtCashout(j))pay(label,Object.keys(s.planetTypes).length);break;case 'egg':j.sellBonus+=3;break;case 'gift_card':s.jokers.concat(s.consumables).forEach(function(x){x.sellBonus=(x.sellBonus||0)+1;});break;case 'turtle_bean':j.counter--;break;case 'popcorn':j.counter-=4;break;case 'gros_michel':if(!j.eternal&&chance(s,6)){j.remove=true;s.grosMichelExtinct=true;note(s,'Gros Michel went extinct.');}break;case 'cavendish':if(!j.eternal&&chance(s,1000))j.remove=true;break;case 'campfire':if(boss)j.counter=1;break;case 'mail_in_rebate':j.targetRank=int(s,13)+2;break;case 'castle':j.targetSuit=pick(s,SUITS);break;case 'ancient_joker':j.targetSuit=pick(s,SUITS.filter(function(whichSuit){return whichSuit!==j.targetSuit;}));break;case 'the_idol':retargetIdol(s,j);break;case 'caterpillar':j.counter++;break;case 'firefly':var chitin=s.cards.filter(function(c){return c.enhancement==='chitin';}).length;if(activeAtCashout(j)&&chitin)pay(label,Math.min(6,chitin));break;case 'invisible_joker':j.counter++;break;case 'mire_snail':if(activeAtCashout(j))pay(label,Math.min(3,s.discards));break;case 'red_ribbon':if(activeAtCashout(j))pay(label,Math.min(3,s.hands));break;case 'to_do_list':j.targetHand=pick(s,availableHandKeys(s));break;}});
     payJoker=null;s.jokers.forEach(function(j){if(j.perishable){j.perishTally=Math.max(0,(j.perishTally===undefined?5:j.perishTally)-1);if(j.perishTally===0)j.permanentDisabled=true;}});
     s.jokers=s.jokers.filter(function(j){return j.eternal||!j.remove&&!((j.id==='popcorn'||j.id==='turtle_bean')&&j.counter<=0);});
     if(boss){s.tags=s.tags.filter(function(t){if(t.id==='investment'){pay('Investment Tag',25);return false;}return true;});if(s.deckId==='anaglyph'){grantTag(s,'double',true);if(enhanced)grantTag(s,'double',true);}}
