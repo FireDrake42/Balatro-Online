@@ -3420,7 +3420,7 @@
     }
     return 0;
   }
-  function scoreHand(s,cards,r,bindings,frenzyContext,batteryChips,modifierCap,emeraldCards,thornVictims) {
+  function scoreHand(s,cards,r,bindings,frenzyContext,batteryChips,modifierCap,emeraldCards,thornVictims,vibrava) {
     // These are physical Play effects, not copyable or repeatable scoring hooks.
     var liveAcquisitions=!practiceRuns.has(s)&&!isTutorialRun(s),emerald=liveAcquisitions&&has(s,'emerald_joker'),paper=liveAcquisitions&&has(s,'business_documents');
     var scoringTriggers=0,scoringCards=[],actualLevel=frenzyContext?frenzyContext.actualLevel:undefined,permanent=permanentCrit(s,actualLevel);
@@ -3536,11 +3536,14 @@
         if(j.id==='hanging_chad'&&scoredIndex===0)triggers+=2;
         if(j.id==='echo_joker'&&scoredIndex===0)triggers++;
       });
+      // Vibrava: one own roll per scoring card, so its repeat can never chain.
+      var beforeVibrava=triggers;if(vibrava&&vibrava.model.hits(vibrava.level,s.seed,s.stats.handsPlayed,c.id,scoredIndex))triggers++;
       if(roundBoss==='fusebox'&&triggers>2){triggers=2;bossScore('trigger-limit','limited this card to 2 scoring triggers');}
       // Only this physical scoring loop charges Frenzy. Keep at most one row
       // per selected/scoring card, not an unbounded per-retrigger receipt list.
       var scoringRow=frenzyContext||eel||practiceRuns.has(s)?{cardId:c.id,firstTrigger:scoringTriggers+1,triggers:0}:null;if(scoringRow)scoringCards.push(scoringRow);
        function trigger(t){
+        if(vibrava&&t)vibrava.retriggers++;
         if(scoringRow){check(scoringTriggers<Number.MAX_SAFE_INTEGER,'Physical scoring-trigger count is exhausted.');scoringTriggers++;scoringRow.triggers++;}
         var label=(RANK_NAMES[c.rank]||c.rank)+' '+SUIT_NAMES[c.suit]+(levelOn&&c.cardLevel?' Lv'+c.cardLevel:'')+(t?' retrigger':'');var baseChips=c.enhancement==='stone'?(newBoss==='quartz_sieve'?40:50):rankChips(c);if(c.enhancement==='stone'&&newBoss==='quartz_sieve')bossScore('stone-chip-loss','Stone starts at 40 base Chips');
         if(eel){
@@ -3639,6 +3642,7 @@
         }});
         yanmaNativeEngine.trigger(s,c,suit(c,'C',s),practiceRuns.has(s));
        }
+       if(vibrava&&triggers>beforeVibrava){vibrava.own++;lines.push('Vibrava: retriggers '+describeCard(c).split('\n')[0]);}
        for(var t=0;t<triggers;t++)trigger(t);
        if(scoringRow&&ordinals)ordinals.push({...scoringRow});
        if(extraPass&&!(roundBoss==='fusebox'&&triggers>=2))extraPass.push(function(){
@@ -4215,7 +4219,7 @@
     if(s.jokers.length>=summary(s).jokerSlots||s.jokerReserve?.length){explain('Para-BiddyBud: no free Joker slot. No $33 was charged.');return;}
     var reward=randomJoker(s,'legendary');addJoker(s,reward.id);addMoney(s,-33);explain('Para-BiddyBud created '+reward.name+' · −$33.');
   }
-  function play(s,ids,options,battery,adderHidden,answers) {yanmaNativeEngine.begin(s,practiceRuns.has(s));let yanmaCompleted=false;try{const result=(function(){
+  function play(s,ids,options,battery,adderHidden,answers,vibravaLevel) {yanmaNativeEngine.begin(s,practiceRuns.has(s));let yanmaCompleted=false;try{const result=(function(){
     // Legacy two-argument callers never gain Frenzy scoring authority from a
     // cached run level. The app supplies the actual profile level and one clock.
     var context=null,actualLevel;if(options!==undefined){check(Frenzy,'Load the Frenzy model before the engine.');context=Frenzy.context(options);actualLevel=context.actualLevel;if(context.actualLevel<33&&!physicalJoker(s,'eelecktrik_joker')&&!s.chargeFrenzy&&!s.dialgaBurst)context=null;}
@@ -4248,7 +4252,11 @@
      progressEvent(s,'hand-play',cards.length,cards.length===8?{cards:8}:cards.length===7?{cards:7,dolphin:true}:cards.length===6&&(actualLevel??s.playerLevel??0)<35?{cards:6,sagaSix:true}:{cards:cards.length});
     if(activeBoss(s,'ox')&&r.key===s.oxHand){if(raceCash(s)>0)r.bossTriggered=true;if(raceCash(s)!==0)recordBossEffect(s,'ox','bank-reset');emptyRunCash(s);}if(activeBoss(s,'tooth')){addMoney(s,-cards.length);recordBossEffect(s,'tooth','played-card-loss');}
     var emeraldCards=[],thornVictims=new Set();
-    s.lastResult=forbidden?{name:r.name,key:r.key,handLevel:s.levels[r.key],chips:0,mult:0,total:0,lines:[forbidden,'Hand consumed: scores 0.']}:scoreHand(s,cards,r,handBindings,context,finalBatteryChips(battery,actualLevel),cardModifierCap(actualLevel),emeraldCards,thornVictims);
+    // The app passes the level from the saved profile, frozen here for the whole hand.
+    // Practice, tutorial and callers without a level never have Vibrava.
+    var vibravaModel=globalThis.BOVibrava,vibrava=vibravaModel&&vibravaModel.percent(vibravaLevel)&&!practiceRuns.has(s)&&!isTutorialRun(s)&&!isLabMarked(s)?{model:vibravaModel,level:vibravaLevel,own:0,retriggers:0}:null;
+    s.lastResult=forbidden?{name:r.name,key:r.key,handLevel:s.levels[r.key],chips:0,mult:0,total:0,lines:[forbidden,'Hand consumed: scores 0.']}:scoreHand(s,cards,r,handBindings,context,finalBatteryChips(battery,actualLevel),cardModifierCap(actualLevel),emeraldCards,thornVictims,vibrava);
+    if(vibrava&&vibrava.retriggers)s.lastResult.vibrava={level:vibrava.level,own:vibrava.own,retriggers:vibrava.retriggers};
     if(forbidden&&Foods)Foods.score(s,foodView(s,cards,r.indices.map(function(i){return cards[i];}),s.hand.filter(function(c){return cards.indexOf(c)<0;}),r,false),0,0);
     if(forbidden&&context){s.lastResult.scoringTriggers=0;s.lastResult.scoringCards=[];s.lastResult.frenzy=commitFrenzy(s,context,0,[]);}
     if(s.deckId==='negative'){var negTotal=s.lastResult.total,negDivided=Math.floor(negTotal/10);s.lastResult.lines=s.lastResult.lines.concat(['Negative Deck: score ÷10 ('+negTotal+' → '+negDivided+').']);s.lastResult.total=negDivided;}

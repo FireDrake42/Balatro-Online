@@ -2689,7 +2689,7 @@ function updatePassiveMoneyButtonForPaint(){
  passiveMoneyPaintInputs=inputs;
  try{updatePassiveMoneyButton()}catch(error){passiveMoneyPaintInputs=null;throw error}
 }
-function refreshProgressPresentation(){if(surveyViewActive()||cardProjection?.state?.dealing)return false;syncDisplayViews();window.BOPowerSettingsUI?.paint(document,profile,prefs);syncLevel20Polish();syncLevel34Shine();syncGamePolish61();syncCleanGameUI();window.BOAudio?.configure(effectiveAudioPrefs());refreshMusicStatus();window.BOLevelUI?.refresh();potions?.refresh();window.BOLevelUI?.applyTheme(prefs);applyPersonalImages();applyPersonalText();refreshCustomImageControls();refreshTextAppearanceControls();refreshUsernameControls();refreshPlayerIdentity();syncAudioButton();updatePassiveButton();updatePassiveMoneyButtonForPaint();syncLevel41Light();if($('#theme-select'))$('#theme-select').disabled=!playerBuffs().themes;refreshMusicOptions();if(typeof renderDialogEmerald==='function')renderDialogEmerald();decorateMoney($('#level-hud'));decorateMoney($('#dialog-body'));emerald?.updateOnRender?.();presentBlackjackSpeech();presentChillSpeech();presentPokerSpeech();paintExpansionBars();queueMicrotask(showMaximumLevel);return true}
+function refreshProgressPresentation(){if(surveyViewActive()||cardProjection?.state?.dealing)return false;syncDisplayViews();window.BOPowerSettingsUI?.paint(document,profile,prefs);syncLevel20Polish();syncLevel34Shine();syncGamePolish61();syncCleanGameUI();window.BOAudio?.configure(effectiveAudioPrefs());refreshMusicStatus();window.BOLevelUI?.refresh();potions?.refresh();window.BOLevelUI?.applyTheme(prefs);applyPersonalImages();applyPersonalText();refreshCustomImageControls();refreshTextAppearanceControls();refreshUsernameControls();refreshPlayerIdentity();syncAudioButton();updatePassiveButton();updatePassiveMoneyButtonForPaint();syncLevel41Light();if($('#theme-select'))$('#theme-select').disabled=!playerBuffs().themes;refreshMusicOptions();if(typeof renderDialogEmerald==='function')renderDialogEmerald();decorateMoney($('#level-hud'));decorateMoney($('#dialog-body'));emerald?.updateOnRender?.();vibravaAnnounce();presentBlackjackSpeech();presentChillSpeech();presentPokerSpeech();paintExpansionBars();queueMicrotask(showMaximumLevel);return true}
 function syncRunOptions(){if(!run)return;const mode=prefs.handSortMode==='suit'?'suit':prefs.handSortMode==='random'?'random':'rank',deal=playerLevel()>=10&&prefs.level10Deal===true;if(E.setHandSort&&run.handSortMode!==mode)E.setHandSort(run,mode);if(E.setLevel10Deal&&run.level10Deal!==deal)E.setLevel10Deal(run,deal)}
 function movingPanelsReady(continuing=false){if(!viewAllowed('movingMode')||playerLevel()<10||page!=='game'||!run||animating||cloudBusy||cloudRestoring||saveReadBlocked||slotBusy||customImageBusy||cloudPending||cloudClient?.status().pending||cloudClient?.status().recovery?.active||surveyViewActive()||surveys?.status().pending||dailyStreak?.status().pending||dailyTasks?.status().pending||!continuing&&interest?.status().pending)return false;try{assertEconomyWritable();return true}catch(_){return false}}
 function saveFunpackCosmetics(patch){
@@ -2743,7 +2743,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-94';
+const BUILD_STAMP='v19-95';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -4364,7 +4364,7 @@ function petScorePopupFor(run,evaluation,cards,eventStart){
  return any?out:null;
 }
 function playHand(ids,answers){
-  return act(()=>{petScorePop=null;const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=cards.length===5?E.evaluate(cards):null;const eventStart=Array.isArray(run.progressEvents)?run.progressEvents.length:0;E.play(run,ids||nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden(),answers);petScorePop=petScorePopupFor(run,evaluation,cards,eventStart);collectMaterials();if(evaluation?.key==='straight_flush'&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation?.key==='flush'&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play');
+  return act(()=>{petScorePop=null;const cards=run.hand.filter(c=>selected.includes(String(c.id)));const evaluation=cards.length===5?E.evaluate(cards):null;const eventStart=Array.isArray(run.progressEvents)?run.progressEvents.length:0;E.play(run,ids||nativeIds(),{actualLevel:playerLevel(),now:coreActionNow()},{emeraldLevel:ER.progress(profile,playerLevel()).level,batteryPercent:deviceBattery.percent()},adderHidden(),answers,window.BOVibrava?.view(profile).level);window.BOVibrava?.credit(profile,run.lastResult?.vibrava?.retriggers);petScorePop=petScorePopupFor(run,evaluation,cards,eventStart);collectMaterials();if(evaluation?.key==='straight_flush'&&new Set(cards.map(c=>c.rank)).size===5&&cards.every(c=>c.rank>=10))run._uiRoyal=true;if(evaluation?.key==='flush'&&cards.every(c=>c.enhancement==='wild'))run._uiFlushed=true;selected=[]},'play');
 }
 
  function canAfford(price){return Number.isFinite(price)&&price>=0&&(E.kartLive(run)?run.kart.coins>=Kart.shopCoins(Math.round(price*100)):run.money-price>=-E.creditLimit(run))}
@@ -4885,6 +4885,43 @@ function petGamePanelSync(){
  host.innerHTML=view.html;
  host.dataset.petPanelSig=view.sig;
 }
+/* v19-95: Vibrava, always present. Everything shown is derived from the saved
+ * total and the saved hand result, so a reload shows exactly the same card. */
+let vibravaSeen='',vibravaFreshUntil=0;
+const vibravaNumber=n=>window.BOI18nAuthored?.numberText?.(String(n),{group:true})??String(n);
+function vibravaPanelView(){
+ const V=window.BOVibrava;
+ if(!V||!profile||page!=='game'||!run||run.abandoned||tutorialActive()||storyEndingActive())return null;
+ const v=V.view(profile),last=V.lastHand(run.lastResult);
+ return {v,last,levelUp:!!last&&v.level>last.level,hand:[run._uiId||'',run.stats?.handsPlayed||0].join('|')};
+}
+function vibravaSpeech({v,last,levelUp}){
+ const n=vibravaNumber,percent=n(v.percent);
+ if(levelUp)return viewText('vibrava.say.level','I reached level {level}! My chance is now {percent}%.',{level:n(v.level),percent});
+ if(last?.own===1)return viewText('vibrava.say.own.one','Bzzz! I made a card score again!');
+ if(last?.own)return viewText('vibrava.say.own.many','Bzzz! I made {count} cards score again!',{count:n(last.own)});
+ if(last?.retriggers===1)return viewText('vibrava.say.seen.one','Nice retrigger! I counted it.');
+ if(last)return viewText('vibrava.say.seen.many','Nice! I counted {count} retriggers.',{count:n(last.retriggers)});
+ return (run.stats?.handsPlayed||0)%2?viewText('vibrava.say.idle.count','I count every card that scores again.'):viewText('vibrava.say.idle.chance','Every card that scores has a {percent}% chance to score again!',{percent});
+}
+function vibravaPanelHTML(){
+ const view=vibravaPanelView();if(!view)return '';
+ const {v,last,levelUp}=view,n=vibravaNumber,t=(key,fallback,params)=>esc(viewText(key,fallback,params));
+ const bar=v.max?t('vibrava.vxp.max','MAX level'):t('vibrava.vxp.next','{vxp} / {next} VXP',{vxp:n(v.vxp),next:n(v.next)});
+ const badge=(levelUp?`<strong class="vibrava-badge" data-vibrava-level-up>${t('vibrava.badge.level','Level up!')}</strong>`:'')+(last?.own?`<strong class="vibrava-badge" data-vibrava-own="${last.own}">${t('vibrava.badge.own','Retrigger ×{count}',{count:n(last.own)})}</strong>`:'');
+ return `<section class="vibrava-card${Date.now()<vibravaFreshUntil?' vibrava-fresh':''}" data-vibrava-level="${v.level}" aria-label="Vibrava"><img class="vibrava-portrait" src="vibrava-portrait.jpg" width="84" height="84" alt="Vibrava" decoding="async"><div class="vibrava-body"><p class="vibrava-bubble" data-vibrava-speech>${esc(vibravaSpeech(view))}</p><div class="vibrava-head"><h3>Vibrava</h3><span class="vibrava-level">${t('vibrava.level','Lv {level} / {max}',{level:n(v.level),max:n(window.BOVibrava.MAX_LEVEL)})}</span><span class="vibrava-chance">${t('vibrava.chance','{percent}% retrigger chance',{percent:n(v.percent)})}</span>${badge}</div><div class="vibrava-bar" role="progressbar" aria-label="VXP" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${Math.floor(v.progress)}" aria-valuetext="${bar}"><i style="width:${v.progress}%"></i></div><p class="vibrava-facts"><span data-vibrava-vxp>${bar}</span><span data-vibrava-total>${t('vibrava.total','Total retriggers: {count}',{count:n(v.vxp)})}</span>${last?`<span data-vibrava-last>${t('vibrava.last','Last hand: +{count} VXP ({own} from Vibrava)',{count:n(last.retriggers),own:n(last.own)})}</span>`:''}</p></div></section>`;
+}
+/* After a paint: announce a newly saved hand once. The first paint of a run only
+ * remembers where it is, so a reload or a slot change never repeats a cheer. */
+function vibravaAnnounce(){
+ const host=document.querySelector('[data-vibrava-host]'),view=host&&vibravaPanelView();if(!view||view.hand===vibravaSeen)return;
+ const same=vibravaSeen.split('|')[0]===view.hand.split('|')[0];vibravaSeen=view.hand;
+ if(!same||!view.last||!(view.last.own||view.levelUp))return;
+ vibravaFreshUntil=Date.now()+1400;host.firstElementChild?.classList.add('vibrava-fresh');
+ if(!view.levelUp)return;
+ const text=viewText('vibrava.toast.level','Vibrava reached level {level}! Retrigger chance: {percent}%',{level:vibravaNumber(view.v.level),percent:vibravaNumber(view.v.percent)});
+ setTimeout(()=>{BOAudio?.sfx('poker_level_up');toast(text);},900);
+}
 function petBanScreenHTML(){
  const P=petPets();if(!P||!profile)return '';
  const now=Date.now(),c=profile.petConduct||{},until=Number(c.bannedUntil)||0,forever=c.forever===true;
@@ -4981,7 +5018,7 @@ function petTick(){
   }
  }catch(_){}
 }
-function renderGame(){if(E.kartGrid(run))return kartGridHTML();const petPanel=petGamePanelView();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}<div class="pet-game-panel-host" data-game-pet-panel-host data-pet-panel-sig="${esc(petPanel.sig)}">${petPanel.html}</div>${tableControls()}</div></div>`}
+function renderGame(){if(E.kartGrid(run))return kartGridHTML();const petPanel=petGamePanelView();return `<div class="game-grid${playerLevel()>=3?' clean-table':''}"${E.kartLive(run)?' data-kart-track':''}>${sidebar()}<div class="table-column">${kartGoHTML()}${kartRaceControls()}${abandonedReviewHTML()}${foodRunStrip()}${jokerTray()}${stageDDialgaHTML()}${tagTray()}${movingPhaseHTML()}<div class="vibrava-host" data-vibrava-host>${vibravaPanelHTML()}</div>${consumables()}${run.phase==='shop'?(surveys?.shopHTML()||''):''}<div class="pet-game-panel-host" data-game-pet-panel-host data-pet-panel-sig="${esc(petPanel.sig)}">${petPanel.html}</div>${tableControls()}</div></div>`}
 /* A pack replaces the shop in the same flow, so the page keeps the shop's scroll
  * and the shorter panel is clamped to the top — where the full-width level HUD
  * covers its header (the title and `Skip remaining`) and the fixed rank panel

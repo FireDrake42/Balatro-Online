@@ -1479,6 +1479,28 @@ body[data-deck="yanma"] .deck-tile.active{border-color:#ef6b68;box-shadow:0 0 0 
 .pet-acc-equip select{flex:1 1 auto;min-width:0;min-height:34px}
 @media(max-width:520px){.pet-game-panel{justify-content:center}.pet-game-card{width:100%}.pet-accessory-grid{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}}
 @media (prefers-reduced-motion:reduce){.pet-score-pop{transition:none!important;animation:none!important}}
+/* v19-95 Vibrava: in the page flow under the hand, so it can never cover the table or Rank. */
+.vibrava-host:empty{display:none}
+.vibrava-host{margin:10px 0}
+.vibrava-card{display:flex;align-items:center;gap:12px;min-width:0;padding:10px 12px;border:1px solid #4f8f4a;border-radius:14px;background:linear-gradient(120deg,#17361f,#12303a);color:#f6f0d8}
+.vibrava-portrait{flex:0 0 84px;width:84px;height:84px;border:2px solid #7fd069;border-radius:12px;object-fit:cover;background:#fff}
+.vibrava-body{flex:1 1 auto;min-width:0;display:grid;gap:6px}
+.vibrava-bubble{position:relative;justify-self:start;max-width:100%;margin:0;padding:6px 10px;border:1px solid #7fd069;border-radius:12px;background:#0f2a1b;font-size:13px;line-height:1.35;overflow-wrap:anywhere}
+.vibrava-bubble::before{content:'';position:absolute;left:-6px;top:50%;width:9px;height:9px;background:#0f2a1b;border-left:1px solid #7fd069;border-bottom:1px solid #7fd069;transform:translateY(-50%) rotate(45deg)}
+.vibrava-head{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;font-size:12px}
+.vibrava-head h3{margin:0;font-size:15px}
+.vibrava-level{color:#ffe4a0;font-weight:800}
+.vibrava-chance{color:#b9f4d2;font-weight:700}
+.vibrava-badge{padding:2px 9px;border-radius:999px;background:#ffd95c;color:#2b2205;font-size:12px}
+.vibrava-bar{height:9px;border-radius:999px;background:#08161d;overflow:hidden}
+.vibrava-bar i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7fd069,#f4e36a)}
+.vibrava-facts{display:flex;flex-wrap:wrap;gap:2px 14px;margin:0;font-size:12px;line-height:1.4;color:#d5e6dc;font-variant-numeric:tabular-nums}
+@media(max-width:520px){.vibrava-card{align-items:flex-start;gap:10px;padding:9px}.vibrava-portrait{flex-basis:60px;width:60px;height:60px}.vibrava-bubble::before{top:22px}}
+@keyframes vibrava-glow{0%,100%{box-shadow:0 0 0 0 #ffd95c00}30%{box-shadow:0 0 0 4px #ffd95ccc}}
+@keyframes vibrava-hop{0%,100%{transform:none}30%{transform:translateY(-6px) rotate(-5deg)}60%{transform:translateY(0) rotate(4deg)}}
+.vibrava-fresh{animation:vibrava-glow 1.2s ease-out}
+.vibrava-fresh .vibrava-portrait{animation:vibrava-hop .6s ease-in-out 2}
+@media (prefers-reduced-motion:reduce){.vibrava-fresh,.vibrava-fresh .vibrava-portrait{animation:none}}
 body.clean-game-ui #app .clean-table .clean-controls .clean-pets-group{flex:1 1 100%;align-items:center;gap:8px;padding:6px 8px}
 .clean-pets-row{display:flex;align-items:center;flex-wrap:nowrap;gap:6px;min-width:0;max-width:100%}
 .clean-pet{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:3px 8px 3px 4px;border:1px solid #2b4f60;border-radius:999px;background:#0b202a;color:#ffe4a0;font-size:11px;font-weight:750;line-height:1.2;max-width:100%;min-width:0}
