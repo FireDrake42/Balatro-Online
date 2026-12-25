@@ -319,6 +319,8 @@
    const soft=!!error&&error.storageFull===true&&error.intact!==false;
    const mustPause=!soft&&(attempted||uncertain);
    const result=Object.assign(new Error(message+(mustPause?' Saving is paused in this tab; reload to inspect before retrying.':'')),{attempted,reloadRequired:mustPause});
+   if(error&&typeof error.code==='string')result.code=error.code;
+   if(error&&error.prewrite===true)result.prewrite=true;
    if(soft)Object.assign(result,{storageFull:true,intact:true,reloadRequired:false});
    if(mustPause){paused=true;reason=result.message;if(typeof onPause==='function'){try{onPause(result);}catch(_){/* Never let a UI callback erase the original uncertainty. */}}}
    throw result;

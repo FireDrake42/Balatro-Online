@@ -44,7 +44,8 @@ return v}
  // Other sources (including historical CI replay) retain their original law.
  function decimal(n){const [digits,exponent='0']=String(amount(n===0?0:n)).split('e'),[whole,part='']=digits.split('.');return [BigInt(whole+part),Number(exponent)-part.length]}
  function represented(n,e){return amount(Number(n+'e'+e))}
- function stakeXp10(n){check(Number.isInteger(n)&&n>=10&&n<=19,'invalid Stake XP tenths snapshot');return n}
+ // White..Opal = engine stakes xpTenths 10+index (11 stakes: 10..20).
+ function stakeXp10(n){check(Number.isInteger(n)&&n>=10&&n<=20,'invalid Stake XP tenths snapshot');return n}
  function stakeAward(base,factors,n){let [value,power]=decimal(base);for(const factor of factors){const [x,e]=decimal(factor);value*=x;power+=e}return represented(value*BigInt(stakeXp10(n)),power-1)}
  function stakeBalance(a,b,debit=false){const [x,p]=decimal(a),[y,q]=decimal(b),e=Math.min(p,q);return represented(x*10n**BigInt(p-e)+(debit?-y:y)*10n**BigInt(q-e),e)}
  function stakeSource(s,n){stakeXp10(n);const match=s.kind==='balatro'&&/^balatro:(.+):([1-9][0-9]*)$/s.exec(s.id);check(match&&Number.isSafeInteger(Number(match[2])),'Stake arithmetic requires a Balatro receipt');return match}

@@ -20,3 +20,29 @@
 .level-interest-plot .ig-choice-guide{stroke:#92a99e;stroke-dasharray:4 4}.level-interest-plot .ig-line{stroke:#8fe0ba;stroke-width:3}
 .level-interest-cards article+article .ig-line{stroke:#ffd488}.level-interest-status:empty{display:none}
 @media(max-width:540px){.level-interest-cards{grid-template-columns:1fr}.level-interest-plot{max-width:320px;margin:auto}}
+
+/* v19-93: one big number, one thick line, everything technical folded into Details.
+*/
+#interest-graphs-panel{font-size:17px}
+#interest-graphs-panel button,#interest-graphs-panel summary{font-family:inherit;font-size:18px;font-weight:700}
+.ig-head{align-items:center}.ig-dialog .ig-head h2{font-family:inherit;letter-spacing:0;margin:0}
+.ig-dialog .ig-tabs{margin-top:14px;padding-bottom:14px}
+#interest-graphs-panel .ig-tabs button[aria-selected=true]{background:#1f7a4d;color:#fff;border:2px solid #8df0b4}
+.ig-dialog .ig-read-status{font-size:16px;margin:14px 0 0}
+#interest-graphs-panel .ig-big{margin:16px 0 0;font-size:clamp(28px,4.6vw,42px);font-weight:800;line-height:1.15;color:#b9ff9a}
+#interest-graphs-panel .ig-sub{margin:4px 0 0;font-size:18px;line-height:1.4;color:#d5e4da}
+#interest-graphs-panel .ig-each{margin:8px 0 0;font-size:20px;font-weight:700;line-height:1.35;color:#fff}
+.ig-dialog .ig-next{font-family:inherit;font-size:20px;letter-spacing:0;margin:18px 0 0}
+.ig-dialog .ig-figure{margin:14px 0;padding:8px}
+.ig-dialog .ig-figure text{font:600 16px system-ui,-apple-system,sans-serif;fill:#e6f3e8}
+.ig-dialog .ig-figure .ig-last{font-size:20px;font-weight:800;fill:#fff;paint-order:stroke;stroke:#0a1914;stroke-width:5px}
+.ig-dialog .ig-line{stroke:#7dff8a;stroke-width:5;stroke-linejoin:round}.ig-dialog .ig-line.ig-gap{stroke-dasharray:3 10;stroke-width:4}
+.ig-area{fill:#7dff8a;opacity:.18}.ig-dialog .ig-dot{fill:#fff;stroke:#1f7a4d;stroke-width:3}
+.ig-dialog .ig-empty{font-size:18px;padding:34px 18px}.ig-dialog .ig-empty strong{font-size:22px;color:#fff}
+.ig-more{border-top:1px solid #42604e}.ig-more>summary{padding:12px 0;cursor:pointer;line-height:1.4}
+.ig-more .ig-native-payout{margin:4px 0 14px}.ig-more .ig-native-payout[hidden]{display:none}.ig-more .ig-native-payout>p,.ig-more p{font-size:16px;color:#d5e4da}
+.ig-more table{width:100%;border-collapse:collapse;margin:0 0 14px}.ig-more th,.ig-more td{padding:9px 6px;border-bottom:1px solid #355646;text-align:left;font-size:16px}.ig-more td{text-align:right}.ig-more thead th:last-child{text-align:right}
+@media(max-width:640px){#interest-graphs-panel .ig-tabs button{font-size:17px;padding:9px 5px}}
+/* The player's own font stays on titles, tabs and buttons. Where digits matter (5/S, 2/8 look
+   alike in pixel faces) this panel alone uses a plain face, over the theme/custom !important. */
+body[class] #interest-graphs-panel :is(.ig-big,.ig-each,.ig-figure svg text,.ig-native-payout p,.ig-more td,.ig-more th),body #interest-graphs-panel :is(.ig-big,.ig-each,.ig-figure svg text,.ig-native-payout p,.ig-more td,.ig-more th){font-family:system-ui,-apple-system,"Segoe UI",sans-serif!important}

@@ -126,7 +126,7 @@
   clusterDropPct:{kind:'pp',tpl:{en:'+{v} percentage points to Cluster chance when a Gem drops',es:'+{v} puntos porcentuales a la probabilidad de racimo cuando cae una gema',fr:'+{v} points de pourcentage au taux de grappe quand une gemme tombe'}},
   shopDiscountPct:{kind:'pct',tpl:{en:'+{v}% off shop prices',es:'+{v}% de descuento en precios de tienda',fr:'+{v}% de réduction sur les prix de la boutique'}},
   rerollDiscountPct:{kind:'pct',tpl:{en:'+{v}% off shop rerolls',es:'+{v}% de descuento al relanzar la tienda',fr:'+{v}% de réduction sur les relances de la boutique'}},
-  xpPct:{kind:'pct',tpl:{en:'+{v}% Player XP from hands and passive play',es:'+{v}% de XP de jugador por manos y juego pasivo',fr:'+{v}% d’XP de joueur par mains et jeu passif'}},
+  xpPct:{kind:'pct',tpl:{en:'+{v}% Player XP from run actions and Passive XP (not Compound Interest)',es:'+{v}% de XP de jugador por acciones de la partida y XP pasiva (no el interés compuesto)',fr:'+{v}% d’XP de joueur pour les actions de partie et l’XP passive (pas les intérêts composés)'}},
   startMoney:{kind:'flat',tpl:{en:'+{v} starting money on every new run',es:'+{v} de dinero inicial en cada partida nueva',fr:'+{v} d’argent de départ à chaque nouvelle partie'}},
   interestCap:{kind:'flat',tpl:{en:'+{v} to the interest cap',es:'+{v} al límite de intereses',fr:'+{v} au plafond des intérêts'}},
   handSize:{kind:'flat',tpl:{en:'+{v} card in hand size',es:'+{v} carta de tamaño de mano',fr:'+{v} carte de taille de main'}},

@@ -107,7 +107,7 @@
     if(six)return modeField(e,'sagaSix')&&e.sagaSix===true&&e.kind==='hand-play'&&e.cards===6&&e.baseXp===6;
     return e.kind!=='hand-play'||e.cards!==7;
   }
-  function validStakeXpReceipt(event) {return validSagaXpReceipt(event)&&(!event||!Object.prototype.hasOwnProperty.call(event,'stakeXp10')||modeField(event,'stakeXp10')&&Number.isInteger(event.stakeXp10)&&event.stakeXp10>=10&&event.stakeXp10<=19);}
+  function validStakeXpReceipt(event) {return validSagaXpReceipt(event)&&(!event||!Object.prototype.hasOwnProperty.call(event,'stakeXp10')||modeField(event,'stakeXp10')&&Number.isInteger(event.stakeXp10)&&event.stakeXp10>=stakes[0].xpTenths&&event.stakeXp10<=stakes[stakes.length-1].xpTenths);}
   function isBossRush(s) {return !!s&&s.version===2&&s.runMode&&s.runMode.id==='boss-rush';}
   function kartControllers(s) {
     var found=[];
@@ -191,8 +191,31 @@
       return true;
     }catch(_){return false;}
   }
+  // Diagnostic only: the name of the first failing sub-check (never save data).
+  var lastRunVersionFailure='';
   function validateRunVersion(s) {
-    try{if('krillNegativeSeq' in s&&(!modeField(s,'krillNegativeSeq')||s.deckId!=='krill'||!Number.isSafeInteger(s.krillNegativeSeq)||s.krillNegativeSeq<0))return false;if('world' in s&&!worldRecord(s.world))return false;if('difficulty' in s&&['easy','normal','advanced'].indexOf(s.difficulty)<0)return false;if('companionPet' in s&&['none','mothling','beetle'].indexOf(s.companionPet)<0)return false;if(!validateRunMode(s)||!validStudyRun(s)||!validMomentum(s)||!validRankRoundBudget(s)||!validRankBossSkip(s)||!validRankShop(s)||!validStageAJokers(s)||!validStageA2Jokers(s)||!validStageDJokers(s)||!validSagaJokers(s))return false;inspectBankrollOffers(s);inspectBankrollInterest(s);validateRunCurrenciesAndCardLayers(s);return true;}catch(_){return false;}
+    lastRunVersionFailure='';
+    function fail(name){lastRunVersionFailure=name;return false;}
+    try{
+      if('krillNegativeSeq' in s&&(!modeField(s,'krillNegativeSeq')||s.deckId!=='krill'||!Number.isSafeInteger(s.krillNegativeSeq)||s.krillNegativeSeq<0))return fail('krillNegativeSeq');
+      if('world' in s&&!worldRecord(s.world))return fail('world');
+      if('difficulty' in s&&['easy','normal','advanced'].indexOf(s.difficulty)<0)return fail('difficulty');
+      if('companionPet' in s&&['none','mothling','beetle'].indexOf(s.companionPet)<0)return fail('companionPet');
+      if(!validateRunMode(s))return fail('runMode');
+      if(!validStudyRun(s))return fail('study');
+      if(!validMomentum(s))return fail('momentum');
+      if(!validRankRoundBudget(s))return fail('rankRoundBudget');
+      if(!validRankBossSkip(s))return fail('rankBossSkip');
+      if(!validRankShop(s))return fail('rankShop');
+      if(!validStageAJokers(s))return fail('stageA');
+      if(!validStageA2Jokers(s))return fail('stageA2');
+      if(!validStageDJokers(s))return fail('stageD');
+      if(!validSagaJokers(s))return fail('saga');
+      try{inspectBankrollOffers(s);}catch(_){return fail('bankrollOffers');}
+      try{inspectBankrollInterest(s);}catch(_){return fail('bankrollInterest');}
+      try{validateRunCurrenciesAndCardLayers(s);}catch(_){return fail('currenciesCards');}
+      return true;
+    }catch(_){return fail(lastRunVersionFailure||'exception');}
   }
   // Optional classic-RUN data only. An absent field is exactly zero charge;
   // 100 is a trigger, not a stored meter state. No migration or external receipt.
@@ -897,7 +920,7 @@
   J('ice_cream','Ice Cream','common',5,'Starts at +100 Chips; loses 5 Chips after each played hand. Disappears at 0.');
   J('dna','DNA','rare',8,'If first hand of the round is a single card, permanently copy that card into your hand and deck.');
   J('splash','Splash','common',3,'Every played card counts in scoring, not only the poker hand.');
-  J('blue_joker','Blue Joker','common',5,'+2 Chips per card remaining in the draw pile.');
+  J('blue_joker','Blue Joker','common',5,'+2 Chips per card in your whole deck.');
   J('sixth_sense','Sixth Sense','uncommon',6,'If first hand is a single 6, destroy it and create a Spectral card if there is room.');
   J('constellation','Constellation','uncommon',6,'Starts at X1 Mult; gains X0.1 whenever you use a Planet.');
   J('hiker','Hiker','uncommon',5,'Every scoring card permanently gains +5 Chips each time it triggers.');
@@ -1990,12 +2013,13 @@
     if(s.difficulty==='advanced')event.modeXpMultiplier=1.5;
     if(s.potions)event.potionXpMultiplier=potionEffects(s).xpMultiplier;
     var poker=pokerContexts.get(s);if(poker)event.pokerXpMultiplier=poker.pokerXpMultiplier;
-    if(xpMultiplier(s)!==1)event.jokerXpMultiplier=xpMultiplier(s);
+    // Exp Jokers x the Skill Tree XP bonus, frozen now: a later purchase or respec never changes this event.
+    var xpFactor=playerXpMultiplier(s);if(xpFactor!==1)event.jokerXpMultiplier=xpFactor;
     s.progressEvents.push(event);
   }
-  // A unified UID order retains parked positions, including interleaved Negative
-  // items. Reconcile current active reordering, then bench rightmost ordinary
-  // items; restoring objects never invokes acquire, sale, creation or game RNG.
+  // No Joker is ever benched. Every owned Joker stays active, even above the
+  // current limit (as in vanilla): the limit only blocks buying more. Parked
+  // entries from older saves return to the active row on their own.
   function rebalanceJokers(s) {
     if(s.progressionEnabled!==true)return;
     if(s.jokerReserve===undefined)s.jokerReserve=[];
@@ -2005,13 +2029,9 @@
     all.forEach(function(j){if(!seen[j.uid]){order.push(j.uid);seen[j.uid]=true;}});
     var activeIds={},keep={},cursor=0;active.forEach(function(j){activeIds[j.uid]=true;keep[j.uid]=true;});
     order=order.map(function(id){return activeIds[id]?active[cursor++].uid:id;});
-    reserve.forEach(function(j){if(j.edition==='negative')keep[j.uid]=true;});
-    var ordinary=active.filter(function(j){return j.edition!=='negative';}),capacity=nonnegativeSlots(s);
-    while(ordinary.length>capacity)delete keep[ordinary.pop().uid];
-    var used=Object.keys(keep).filter(function(id){return byUid[id].edition!=='negative';}).length;
-    order.forEach(function(id){if(!keep[id]&&used<capacity){keep[id]=true;if(byUid[id].edition!=='negative')used++;}});
+    reserve.forEach(function(j){keep[j.uid]=true;});
     s.jokers=order.filter(function(id){return keep[id];}).map(function(id){return byUid[id];});
-    s.jokerReserve=order.filter(function(id){return !keep[id];}).map(function(id){return byUid[id];});s.jokerReserveOrder=order;
+    s.jokerReserve=[];s.jokerReserveOrder=order;
   }
   /* ---- Study Deck ---------------------------------------------------------
      Every playing card carries one permanent Spanish-History question from the
@@ -2444,7 +2464,7 @@
     try{ownedPlayCheck(null,!scope,'native PLAY lacks its private registered model action');const result=atomic(play).apply(this,arguments);completed=true;return result;}finally{yanmaNativeEngine.leaveAction(run,scope,completed)}
   }
   function atomic(fn) {return function(s){
-    check(!isLabMarked(s),'Practice reports cannot be used as a real run.');check(validateRunVersion(s),'This save version/mode is not supported.');check(validateRunEvolution(s),'Joker evolution needs attention. No run was changed.');validateFrenzy(s);validateLegacyWallet(s);validatePassiveMoney(s);validateFoods(s);check(validateDeckProfile(s),'Deck starting profile needs attention. No run was changed.');var args=Array.prototype.slice.call(arguments,1),next=clone(s),effects=[];bossEffectActions.set(next,effects);if(pokerContexts.has(s))pokerContexts.set(next,pokerContexts.get(s));if(tutorialContexts.has(s))tutorialContexts.set(next,tutorialContexts.get(s));if(practiceRuns.has(s))practiceRuns.add(next);if(bankrollSources.has(s))bankrollSources.set(next,bankrollSources.get(s));
+    check(!isLabMarked(s),'Practice reports cannot be used as a real run.');check(validateRunVersion(s),'This save version/mode is not supported'+(lastRunVersionFailure?' ('+lastRunVersionFailure+')':'')+'.');check(validateRunEvolution(s),'Joker evolution needs attention. No run was changed.');validateFrenzy(s);validateLegacyWallet(s);validatePassiveMoney(s);validateFoods(s);check(validateDeckProfile(s),'Deck starting profile needs attention. No run was changed.');var args=Array.prototype.slice.call(arguments,1),next=clone(s),effects=[];bossEffectActions.set(next,effects);if(pokerContexts.has(s))pokerContexts.set(next,pokerContexts.get(s));if(tutorialContexts.has(s))tutorialContexts.set(next,tutorialContexts.get(s));if(practiceRuns.has(s))practiceRuns.add(next);if(bankrollSources.has(s))bankrollSources.set(next,bankrollSources.get(s));
      const auth=interestActions.get(s),priorLedger=auth&&bankrollInterestLedger(s),priorRefreshes=auth?.refreshes;
       const physical=auth&&(fn===play&&auth.action==='play'||fn===startBlind&&auth.action==='start-blind'||fn===cashout&&auth.action==='cashout'||fn===discard&&auth.action==='discard'||fn===useConsumable&&auth.action==='use-consumable'||fn===abandon&&auth.action==='confirm-abandon-run'||fn===drinkPotion&&auth.action==='confirm-drink');
       const roundAction=fn===discard||fn===useConsumable?rankRoundActions.get(s):null,rankPhysical=roundAction&&(fn===discard?roundAction.action==='discard':roundAction.action==='use-consumable');
@@ -2457,7 +2477,7 @@
       pruneSagaLinks(next);
       sortHand(next,fn===setPotionState||fn===setPlayerLevel||fn===setCoinUnlocks||fn===setLevel10Deal||fn===abandon||fn===moveHandCard||fn===sellHoney,fn===setHandSort);
     }finally{bossEffectActions.delete(next);pokerContexts.delete(next);tutorialContexts.delete(next);practiceRuns.delete(next);bankrollSources.delete(next);interestActions.delete(next);}
-    check(validateRunVersion(next),'Run version/mode transition needs attention. No run was changed.');
+    check(validateRunVersion(next),'Run version/mode transition needs attention'+(lastRunVersionFailure?' ('+lastRunVersionFailure+')':'')+'. No run was changed.');
     if(auth){
        const ledger=bankrollInterestLedger(next);
        if(priorLedger!==ledger){
@@ -2680,7 +2700,7 @@
       case 'stone_joker':var stone=cards.filter(function(c){return c.enhancement==='stone';}).length;return {counter:stone,chips:25*stone};
       case 'bull':var cash=Math.max(0,raceCash(s));return {counter:cash,chips:2*cash};
       case 'throwback':var skips=s.skips||0;return {counter:skips,xmult:1+0.25*skips};
-      case 'blue_joker':var draw=(s.drawPile||[]).length;return {counter:draw,chips:2*draw};
+      case 'blue_joker':return {counter:cards.length,chips:2*cards.length};
       case 'erosion':var lost=Math.max(0,(s.startingDeckSize||0)-cards.length);return {counter:lost,mult:4*lost};
       case 'queen_ant':var extra=Math.floor(Math.max(0,cards.length-52)/4);return {counter:extra,xmult:1+0.25*extra};
       default:return null;
@@ -3724,7 +3744,7 @@
         
         case 'big_spender':M(Math.floor(Math.max(0,-raceCash(s))/5),label);break;
         case 'triplet_rhythm':if(cards.length===3&&cards.every(function(c){return c.rank===3&&c.enhancement!=='stone';}))X(3,label);break;
-        case 'blackboard':if(held.every(function(c){return suit(c,'S',s)||suit(c,'C',s);}))X(3,label);break;case 'blue_joker':C(2*s.drawPile.length,label);break;
+        case 'blackboard':if(held.every(function(c){return suit(c,'S',s)||suit(c,'C',s);}))X(3,label);break;case 'blue_joker':C(2*s.cards.length,label);break;
         
         
         
@@ -3832,10 +3852,14 @@
   // a materials roll must never shift future card draws or break a saved run. The
   // value is a hash of the card, round and hand, so a replay of the same hand
   // reports the same materials instead of farming a reload.
-  function materialsRoll(s,card,r,index){
-    var str=(card&&card.uid!=null?String(card.uid):card&&card.id!=null?String(card.id):'?')+'|'+(s&&s.round!=null?s.round:0)+'|'+(r&&r.key?r.key:'?')+'|'+index;
+  function materialsRoll(s,card,r,index,salt){
+    var str=(card&&card.uid!=null?String(card.uid):card&&card.id!=null?String(card.id):'?')+'|'+(s&&s.round!=null?s.round:0)+'|'+(r&&r.key?r.key:'?')+'|'+index+(salt?'|'+salt:'');
     var h=2166136261;
     for(var i=0;i<str.length;i++){h^=str.charCodeAt(i);h=Math.imul(h,16777619)>>>0;}
+    // FNV alone leaves consecutive salts correlated (the last character is the
+    // only difference), so mix the bits before turning them into a roll: each
+    // Stone/Gem/Cluster roll of one card must be independent of the others.
+    h^=h>>>16;h=Math.imul(h,2246822507)>>>0;h^=h>>>13;h=Math.imul(h,3266489909)>>>0;h=(h^(h>>>16))>>>0;
     return h/4294967296;
   }
   function scoreMaterials(s,scored,r){
@@ -3846,7 +3870,7 @@
     for(var i=0;i<scored.length;i++){
       var c=scored[i];if(!c||c.debuffed)continue;
       var kind=c.enhancement==='stone'?'stone':c.enhancement==='steel'?'steel':c.enhancement==='gold'?'gold':'normal';
-      var got=MaterialsRules.earnMaterials(kind,levels,function(){return materialsRoll(s,c,r,i);},{gemDropPct:sk.gemDropPct||0,stoneDropPct:sk.stoneDropPct||0,clusterDropPct:sk.clusterDropPct||0});
+      var rollSalt=0,got=MaterialsRules.earnMaterials(kind,levels,function(){return materialsRoll(s,c,r,i,rollSalt++);},{gemDropPct:sk.gemDropPct||0,stoneDropPct:sk.stoneDropPct||0,clusterDropPct:sk.clusterDropPct||0});
       total.gems+=got.gems;total.stones+=got.stones;total.clusters+=got.clusters;
     }
     return total.gems||total.stones||total.clusters?total:null;
@@ -4161,7 +4185,7 @@
   function rescueBones(s) {return s.score>=s.target/4&&s.jokers.find(function(j){return j.id==='mr_bones'&&isJokerActive(j);});}
   function consumeFairy(s) {var j=activeFairy(s);return !!j&&destroyJoker(s,j);}
   function markBlindLoss(s) {s.phase='lost';s.heat=0;delete s.kartFinish;if(s.momentum)delete s.momentum;clearCinemaVouchers(s);resetEternalCampfire(s);snapshotRoundDeal(s,'loss');if(kartOpen(s))exitKart(s,false);}
-  function abandon(s) {phase(s,['select','play','cashout','shop','pack'],true);if(s.phase==='play')snapshotRoundDeal(s,'loss');if(interestOwn(s.payout,'bankrollInterest'))abandonMarkedInterest(s);if(kartOpen(s))exitKart(s,false);retireRankInterest(s);delete s.rankShop;delete s.kartFinish;s.phase='lost';if(s.momentum)delete s.momentum;clearCinemaVouchers(s);resetEternalCampfire(s);s.abandoned=true;note(s,'Run abandoned at Ante '+s.ante+'.');}
+  function abandon(s) {phase(s,['select','play','cashout','shop','pack'],true);if(s.phase==='play')snapshotRoundDeal(s,'loss');if(interestOwn(s.payout,'bankrollInterest'))abandonMarkedInterest(s);if(kartOpen(s))exitKart(s,false);retireRankInterest(s);delete s.rankShop;if(s.rankBossSkip&&s.rankBossSkip.spent!==true)delete s.rankBossSkip;delete s.kartFinish;s.phase='lost';if(s.momentum)delete s.momentum;clearCinemaVouchers(s);resetEternalCampfire(s);s.abandoned=true;note(s,'Run abandoned at Ante '+s.ante+'.');}
   function canContinueBlind(s) {return s.hands>0&&(s.hand.length>0||s.drawPile.length>0);}
   function maybeLose(s,playedMomentumDelta) {
     if(canContinueBlind(s))return;

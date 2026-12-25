@@ -1543,3 +1543,7 @@ label[for="instant-scoring"] [data-i18n="settings.instantScoring.label"]{display
 .level-card.is-locked .level-meter>span,.level-card.is-unavailable .level-meter>span{background:var(--muted)}
 @media(max-width:520px){.levels-grid{gap:9px}.level-card{padding:10px}.level-card-value{font-size:16px}.level-card-range{white-space:normal}}
 @media(min-width:900px){.levels-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+/* Casino tables: the Rank panel and name badge keep their place at the top of the page
+   but scroll away with it, so they never cover a table. */
+body:has(#app :is(#emerald-blackjack-table,.emerald-chill-table,#emerald-poker-table,#emerald-strict-poker-table,.emerald-slots)) #rank-hud,
+body:not(.bo-survey-page):has(#app :is(#emerald-blackjack-table,.emerald-chill-table,#emerald-poker-table,#emerald-strict-poker-table,.emerald-slots)) #player-username-badge.local-badge{position:absolute}

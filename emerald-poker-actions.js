@@ -77,7 +77,7 @@
      // Price the hand from its original pre-hand level, but let the genuine
      // Player source activate ALL3 before installing the authentic v2 suffix.
      
-     if(rawXp>0){const expected=rawXp*PG.earnedXpMultiplier(next.progression.level)*cfg.pokerXpMultiplier;capacity(next.progression,expected);xpResult=PG.addEarnedXp(next.progression,rawXp,'emerald-poker:'+receipt.roundId,cfg);check(xpResult&&!xpResult.duplicate&&xpResult.awardedXp===expected,'The native Poker XP award could not be confirmed.');}
+     if(rawXp>0){const expected=rawXp*PG.earnedXpMultiplier(next.progression.level)*cfg.pokerXpMultiplier*PG.deckXpMultiplier(cfg)*PG.modeXpMultiplier(cfg);capacity(next.progression,expected);xpResult=PG.addEarnedXp(next.progression,rawXp,'emerald-poker:'+receipt.roundId,cfg);check(xpResult&&!xpResult.duplicate&&xpResult.awardedXp===expected,'The native Poker XP award could not be confirmed.');}
      next.pokerLevelRewards=R.creditPoker(c.profile.pokerLevelRewards,source,proposal.state,coinNumerator,PG.costPolicy(next.progression));check(json(next.pokerLevelRewards.bonus)===json(preview.bonus)&&next.pokerLevelRewards.coinCreditsMilli===preview.coinCreditsMilli,'The cost policy cannot change this already-priced hand reward.');
      const friendship=next.emeraldFriendship;
      next.emeraldFriendship=F.completePoker(friendship,{roundId:receipt.roundId,completedRounds:receipt.completedRounds,fp:rewards.fp},friendship.revision).state;

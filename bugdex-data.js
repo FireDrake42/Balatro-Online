@@ -125,24 +125,24 @@
       art: svg('<path d="M14 22 L6 12 L10 24 Z M34 22 L42 12 L38 24 Z" stroke="#4a6b1c" stroke-width="2.5" fill="#7aa832"/><ellipse cx="24" cy="28" rx="8" ry="12" fill="#7aa832"/><circle cx="24" cy="14" r="5.5" fill="#5a8a22"/><path d="M22 9 L12 4 M26 9 L36 4" stroke="#5a8a22" stroke-width="2" stroke-linecap="round"/><path d="M24 18 V40" stroke="#4a6b1c" stroke-width="2"/>')
     },
     {
-      id: 'snail', kind: 'snail',
-      name: { en: 'Snail', es: 'Caracol', fr: 'Escargot' },
+      id: 'snail', kind: 'atlas_moth',
+      name: { en: 'Atlas Moth', es: 'Polilla Atlas', fr: 'Papillon Atlas' },
       fact: {
-        en: 'A snail’s shell grows with it for life, and it can sleep inside for months when it is dry.',
-        es: 'La concha del caracol crece con él toda su vida y puede dormir dentro durante meses si hay sequía.',
-        fr: 'La coquille de l’escargot grandit avec lui toute sa vie, et il peut y dormir des mois quand il fait sec.'
+        en: 'Atlas moths are among the largest moths in the world, and their wing tips look like snake heads to scare predators.',
+        es: 'La polilla Atlas está entre las polillas más grandes del mundo, y la punta de sus alas parece una cabeza de serpiente para asustar a los depredadores.',
+        fr: 'Le papillon Atlas compte parmi les plus grands papillons du monde, et le bout de ses ailes imite une tête de serpent pour effrayer les prédateurs.'
       },
-      art: svg('<path d="M8 36 H40 Q40 40 36 40 H12 Q8 40 8 36 Z" fill="#d9b38c"/><path d="M10 36 Q6 26 12 22 L16 28" fill="#d9b38c"/><circle cx="26" cy="24" r="13" fill="#b97a4a"/><path d="M26 24 m0 -8 a8 8 0 1 1 -7 4" stroke="#7a4a22" stroke-width="2.5" fill="none" stroke-linecap="round"/><path d="M10 22 L7 14 M13 22 L15 13" stroke="#d9b38c" stroke-width="2" stroke-linecap="round"/><circle cx="7" cy="13" r="1.8" fill="#2b1c10"/><circle cx="15" cy="12" r="1.8" fill="#2b1c10"/>')
+      art: svg('<path d="M24 22 Q10 8 4 16 Q6 28 22 30 Z" fill="#b5673a"/><path d="M24 22 Q38 8 44 16 Q42 28 26 30 Z" fill="#b5673a"/><path d="M24 28 Q12 34 8 42 Q18 42 24 34 Z" fill="#d08a55"/><path d="M24 28 Q36 34 40 42 Q30 42 24 34 Z" fill="#d08a55"/><ellipse cx="24" cy="28" rx="4" ry="8" fill="#6b3f22"/><circle cx="24" cy="19" r="4" fill="#6b3f22"/><path d="M22 16 Q18 10 15 8 M26 16 Q30 10 33 8" stroke="#6b3f22" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="11" cy="19" r="2.4" fill="#f4d9a8"/><circle cx="37" cy="19" r="2.4" fill="#f4d9a8"/><path d="M4 16 Q1 18 3 21 M44 16 Q47 18 45 21" stroke="#e2965f" stroke-width="2.4" fill="none" stroke-linecap="round"/><circle cx="4.6" cy="16.6" r=".8" fill="#2b1c10"/><circle cx="43.4" cy="16.6" r=".8" fill="#2b1c10"/>')
     },
     {
-      id: 'spider', kind: 'spider',
-      name: { en: 'Jumping Spider', es: 'Araña saltadora', fr: 'Araignée sauteuse' },
+      id: 'spider', kind: 'antlion',
+      name: { en: 'Antlion', es: 'Hormiga león', fr: 'Fourmi-lion' },
       fact: {
-        en: 'Jumping spiders have four big front eyes and can pounce several times their own body length.',
-        es: 'Las arañas saltadoras tienen cuatro ojos grandes delante y pueden saltar varias veces su propio tamaño.',
-        fr: 'Les araignées sauteuses ont quatre grands yeux à l’avant et peuvent bondir sur plusieurs fois leur taille.'
+        en: 'Antlion larvae dig cone-shaped pits in the sand and wait at the bottom for ants to slip in.',
+        es: 'Las larvas de hormiga león excavan embudos en la arena y esperan en el fondo a que las hormigas resbalen.',
+        fr: 'Les larves de fourmi-lion creusent des entonnoirs dans le sable et attendent au fond que les fourmis glissent.'
       },
-      art: svg('<path d="M16 24 L6 18 M16 28 L5 28 M17 32 L7 38 M32 24 L42 18 M32 28 L43 28 M31 32 L41 38" stroke="#2a2340" stroke-width="2.5" stroke-linecap="round"/><circle cx="24" cy="30" r="11" fill="#4a3d7a"/><circle cx="24" cy="17" r="6" fill="#2a2340"/><circle cx="21" cy="15" r="2" fill="#fff"/><circle cx="27" cy="15" r="2" fill="#fff"/><circle cx="21" cy="15" r="1" fill="#111"/><circle cx="27" cy="15" r="1" fill="#111"/><circle cx="21" cy="10" r="1.4" fill="#fff"/><circle cx="27" cy="10" r="1.4" fill="#fff"/>')
+      art: svg('<path d="M17 24 L10 19 L6 21 M15 30 L7 31 L4 35 M16 36 L10 41 L9 45 M31 24 L38 19 L42 21 M33 30 L41 31 L44 35 M32 36 L38 41 L39 45" stroke="#b98248" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="24" cy="32" rx="10.5" ry="12.5" fill="#c98a4b"/><path d="M15.5 26 Q24 29.5 32.5 26 M13.8 31.5 Q24 35 34.2 31.5 M15.4 37 Q24 40.5 32.6 37" stroke="#9a6430" stroke-width="1.4" fill="none" stroke-linecap="round"/><path d="M20.5 13.5 Q12.5 8.5 20.5 2 M27.5 13.5 Q35.5 8.5 27.5 2" stroke="#f0cf96" stroke-width="1.7" fill="none" stroke-linecap="round"/><path d="M17.2 9.4 L20 9.2 M30.8 9.4 L28 9.2" stroke="#f0cf96" stroke-width="1.2" stroke-linecap="round"/><rect x="18" y="12.5" width="12" height="7.5" rx="2.6" fill="#e0a868"/><circle cx="19.8" cy="15.2" r="1.1" fill="#2b1c10"/><circle cx="28.2" cy="15.2" r="1.1" fill="#2b1c10"/>')
     },
     {
       id: 'luna_moth', kind: 'luna_moth',
@@ -245,14 +245,14 @@
       art: svg('<path d="M13 24 L6 20 M13 29 L6 33 M35 24 L42 20 M35 29 L42 33" stroke="#8a7a5a" stroke-width="2" stroke-linecap="round"/><ellipse cx="24" cy="28" rx="9" ry="11" fill="#e0d2b0"/><path d="M17 24 H31 M17 30 H31" stroke="#b8a682" stroke-width="2"/><circle cx="24" cy="15" r="5.5" fill="#c9b78f"/><path d="M21 11 L17 6 M27 11 L31 6" stroke="#8a7a5a" stroke-width="2.2" stroke-linecap="round"/>')
     },
     {
-      id: 'scorpion', kind: 'scorpion',
-      name: { en: 'Scorpion', es: 'Escorpión', fr: 'Scorpion' },
+      id: 'scorpion', kind: 'bombardier_beetle',
+      name: { en: 'Bombardier Beetle', es: 'Escarabajo bombardero', fr: 'Scarabée bombardier' },
       fact: {
-        en: 'Scorpions glow under ultraviolet light, so researchers can find them at night with a torch.',
-        es: 'Los escorpiones brillan bajo luz ultravioleta, así que se pueden encontrar de noche con una linterna especial.',
-        fr: 'Les scorpions brillent sous la lumière ultraviolette, ce qui permet de les repérer la nuit avec une lampe spéciale.'
+        en: 'A bombardier beetle blasts a boiling-hot chemical spray from its abdomen to scare off attackers.',
+        es: 'El escarabajo bombardero lanza un chorro químico ardiendo desde su abdomen para ahuyentar a los atacantes.',
+        fr: 'Le scarabée bombardier projette un jet chimique brûlant depuis son abdomen pour faire fuir les attaquants.'
       },
-      art: svg('<path d="M16 26 L8 22 M16 30 L8 34 M32 26 L40 22 M32 30 L40 34" stroke="#8a5a1c" stroke-width="2" stroke-linecap="round"/><path d="M14 26 Q6 24 6 18 Q6 14 10 14 M34 26 Q42 24 42 18 Q42 14 38 14" stroke="#c98a2a" stroke-width="3" fill="none" stroke-linecap="round"/><ellipse cx="24" cy="28" rx="9" ry="8" fill="#c98a2a"/><circle cx="24" cy="20" r="5" fill="#8a5a1c"/><path d="M24 36 Q34 40 34 44 Q30 46 28 42 Q26 38 26 36" stroke="#8a5a1c" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M22 38 L20 44 L24 44 L24 38 M26 38 L28 44 L24 44" fill="#8a5a1c"/>')
+      art: svg('<path d="M15 21 L11 14 L8 12 M22 19 L22 11 L25 8 M28 20 L32 13 L36 12 M15 29 L11 36 L8 38 M22 31 L22 39 L25 42 M28 30 L32 37 L36 38" stroke="#f0a05c" stroke-width="1.9" fill="none" stroke-linecap="round" stroke-linejoin="round"/><path d="M6 22.5 Q3 18 1.5 14 M6 27.5 Q3 32 1.5 36" stroke="#f0a05c" stroke-width="1.5" fill="none" stroke-linecap="round"/><ellipse cx="25" cy="25" rx="10.5" ry="7.5" fill="#4f7fb8" stroke="#a9cdf2" stroke-width="1.3"/><path d="M15 25 H35.5" stroke="#a9cdf2" stroke-width="1.1"/><rect x="10.5" y="20.5" width="6" height="9" rx="2.6" fill="#e0702c"/><circle cx="8" cy="25" r="3.8" fill="#e0702c"/><circle cx="6.8" cy="23.2" r=".9" fill="#1a1410"/><circle cx="6.8" cy="26.8" r=".9" fill="#1a1410"/><path d="M36.5 25 L46 19.5 Q47.5 25 46 30.5 Z" fill="#f5c542" opacity=".55"/><circle cx="39.5" cy="25" r="1.3" fill="#fff3c0"/><circle cx="43" cy="22.6" r="1.6" fill="#f5c542"/><circle cx="43.4" cy="27.2" r="1.7" fill="#f5c542"/><circle cx="46" cy="25" r="1.3" fill="#fff3c0"/>')
     },
     {
       id: 'water_strider', kind: 'water_strider',

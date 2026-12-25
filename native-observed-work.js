@@ -1,15 +1,17 @@
 /* Native private foreground work. No elapsed/amount arguments, storage, timer,
  * reward, global clock replacement, or authority from caller-owned receipts.
- * At most 2500 REAL ms are retained; one drain is at most 2500 logical ms.
- * 2500 REAL in an actual GS window admits 3750 logical, retaining the tail. */
+ * At most 7.5 REAL seconds are retained; one drain is at most 10,000,000 units.
+ * A slow foreground commit keeps accruing (one sample gap up to 6000 REAL ms,
+ * credited in <=2500 ms policy slices); a glitch never discards banked work. */
 (function(root){'use strict';
  const brands=new WeakSet(),wall=Date.now.bind(Date),mono=performance.now.bind(performance);
  const check=(ok,message)=>{if(!ok)throw Error('Native observed work: '+message)};
  const sum=q=>q.reduce((n,s)=>n+s.left,0),real=q=>q.reduce((n,s)=>n+s.realLeft,0);
- // Separate integer clock for the new, longer periods. Never widen the other
- // consumers' 2500 ms gap, lease or retention, or count time while awaiting a lock.
+ // Separate integer clock for the new, longer periods. The other consumers keep
+ // their 2500 ms gap, lease and retention. A committed payment keeps the
+ // foreground anchor alive so a slow save cannot pause or discard its own work.
  function compound(source){
-  const P=root.BOCompoundInterestPolicy,RETAIN_US=7500000,MAX_LEASE=10000000;
+  const P=root.BOCompoundInterestPolicy,RETAIN_US=7500000,MAX_LEASE=10000000,GAP_MS=6000,LEASE_MS=10000;
   const tokens=new WeakMap();let binding=null,anchor=null,queue=[],work=0,realSixths=0,version=0,failed=false,high=null,clockOK=true;
   const clocks=()=>({at:wall(),mt:mono()});
   const same=(a,b)=>a&&b&&a.owner===b.owner&&a.epoch===b.epoch&&a.key===b.key&&a.profile===b.profile&&a.run===b.run&&a.settingsRaw===b.settingsRaw;
@@ -31,7 +33,7 @@
   function observed(){
    if(failed)return false;
    const t=clock(),c=source();
-   if(!t){reset();return false;}
+   if(!t){anchor=null;return false;}
    if(!c?.eligible){anchor=null;return false;}
    if(binding&&!exact(binding,c)){
     if(!same(binding,c))clear();
@@ -41,14 +43,25 @@
     const dt=elapsed(before,t),dw=t.at-before.at;
     // Date.now's integer quantum can span several monotonic samples.
     if(dt!==null&&dw===0&&dt<2)return false;
-    if(!(dt>0&&dt<=2500&&dw>0)){clear();anchor={...t,c};return false;}
+    // A gap costs at most its own excess beyond GAP_MS: a slow foreground commit
+    // keeps the work it earned, and a clock glitch never discards the queue.
+    if(!(dt>0&&dw>0)){anchor={...t,c};return false;}
+    const credit=dt<=GAP_MS?dt:2500;
     anchor={...t,c};
    const win=c.gameSpeed;if(win!==undefined)check(root.BOGameSpeed?.validate(win),'whole native Game Speed receipt required');
    // Last accepted event time is not a payout clock. Each sample overlaps the
-   // actual committed window, then counts only whole real microseconds.
-   for(const [us,factor] of P.segments(Math.floor(dt*1000),before.at,t.at,win,c.ms)){
-    const n=Math.min(us,Math.floor((RETAIN_US*6-realSixths)/6));if(!n)break;
-    const units=n*factor,last=queue[queue.length-1];if(last?.factor===factor)last.left+=units;else queue.push({left:units,factor});work+=units;realSixths+=n*6;
+   // actual committed window, then counts only whole real microseconds. A long
+   // honest foreground gap is credited as consecutive policy-bounded slices.
+   let used=0;
+   while(used<credit&&realSixths<RETAIN_US*6){
+    const slice=Math.min(2500,credit-used),us=Math.floor(slice*1000);
+    const from=before.at+Math.round(dw*used/dt),to=before.at+Math.round(dw*(used+slice)/dt);
+    if(!(us>0&&to>from&&to-from<=2550))break;
+    for(const [n,factor] of P.segments(us,from,to,win,c.ms)){
+     const take=Math.min(n,Math.floor((RETAIN_US*6-realSixths)/6));if(!take)break;
+     const units=take*factor,last=queue[queue.length-1];if(last?.factor===factor)last.left+=units;else queue.push({left:units,factor});work+=units;realSixths+=take*6;
+    }
+    used+=slice;
    }
    return true;
   }
@@ -57,9 +70,9 @@
    check(arguments.length===0,'lease takes no public amount');const t=clock(),c=source(),amount=Math.min(MAX_LEASE,work);
    if(failed||!t||!c?.eligible||binding&&!exact(binding,c))return null;
    const token=Object.freeze({}),details=Object.freeze({amount,at:t.at,mono:t.mt});tokens.set(token,{t,c,v:version,details});
-   anchor=null;return token;
+   return token;
   }
-  function age(token){const e=tokens.get(token),t=clock(),dt=t&&e?elapsed(e.t,t):null;return !failed&&e?.v===version&&dt!==null&&dt<=2500?e:null;}
+  function age(token){const e=tokens.get(token),t=clock(),dt=t&&e?elapsed(e.t,t):null;return !failed&&e?.v===version&&dt!==null&&dt<=LEASE_MS?e:null;}
   function details(token){const e=tokens.get(token);check(e?.v===version,'private original lease required');return e.details;}
   function assert(token){const e=age(token),c=source({nativeTransaction:true});return !!(e&&c?.eligible&&exact(e.c,c)&&work>=e.details.amount);}
   function hold(){anchor=null;}
@@ -68,9 +81,8 @@
    check(e&&e.v===version&&c?.eligible&&same(e.c,c)&&c.profileRaw===raws.profile&&c.runRaw===raws.run&&c.settingsRaw===raws.settings&&Number.isSafeInteger(units)&&units>=0&&units<=e.details.amount&&work>=units,'confirmed Compound Interest debt lost its source');
    tokens.delete(token);version++;let left=units;while(left){const s=queue[0],n=Math.min(left,s.left);s.left-=n;left-=n;realSixths-=n*(6/s.factor);if(!s.left)queue.shift();}work-=units;
    if(switched){queue=[];work=realSixths=0;}binding=c;
-   // Do not admit work while a shared advertisement is still outstanding.
-   // The next sample starts at the end of that wait, not at the pre-lock sample.
-   anchor=null;
+   // Keep the foreground anchor: the committed wait is honest foreground time and
+   // the next sample credits it once, bounded by GAP_MS and the retention cap.
   }
   function confirmed(proof){
    if(failed||!binding||!proof||!exact(binding,proof.before)||!same(binding,proof.after)||!proof.take())return false;

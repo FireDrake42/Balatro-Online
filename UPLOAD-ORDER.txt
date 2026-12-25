@@ -1,40 +1,47 @@
 BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
 
- 1. stock-market.css
- 2. style-r168.css
- 3. bugdex-data.js
- 4. compound-interest-controller-v1.js
- 5. engine.js
- 6. i18n-en-US.js
- 7. i18n-es.js
- 8. i18n-fr.js
- 9. joker-art.js
-10. krillion-ocean-ui.js
-11. krillion-ocean.js
-12. motion-r172.js
-13. native-feature-transaction.js
-14. stock-market-data.js
-15. stock-market-ui.js
-16. stock-market.js
-17. table-app-r172.js
-18. table-audio-r156.js
-19. combo-lab.html
-20. manual-recovery.html
-21. originalgames/circuit-weaver.html
-22. originalgames/crystal-catch.html
-23. originalgames/dodge-slimes.html
-24. originalgames/dragon-drill.html
-25. originalgames/emerald-clicker.html
-26. originalgames/honey-hop.html
-27. originalgames/idle-dice.html
-28. originalgames/lantern-guard.html
-29. originalgames/money-idle-maker.html
-30. originalgames/mossbound-critters.html
-31. originalgames/prism-stack.html
-32. originalgames/rocket-hit.html
-33. originalgames/snake.html
-34. originalgames/star-harbor.html
-35. version.json
-36. index.html   <-- LAST, ALWAYS
+ 1. emerald-slots.css
+ 2. interest-graphs.css
+ 3. style-r168.css
+ 4. bankroll.js
+ 5. bugdex-data.js
+ 6. compound-interest-controller-v1.js
+ 7. daily-tasks-ui-r168.js
+ 8. emerald-asset.js
+ 9. emerald-blackjack-ui.js
+10. emerald-chill-actions.js
+11. emerald-chill-ui.js
+12. emerald-poker-actions.js
+13. emerald-poker-ui.js
+14. emerald-poker.js
+15. emerald-slots-ui.js
+16. engine.js
+17. i18n-en-US.js
+18. i18n-es.js
+19. i18n-fr.js
+20. interest-graphs-r168.js
+21. native-feature-transaction.js
+22. native-observed-work.js
+23. progression.js
+24. table-app-r172.js
+25. xp-cost-policy.js
+26. combo-lab.html
+27. manual-recovery.html
+28. originalgames/circuit-weaver.html
+29. originalgames/crystal-catch.html
+30. originalgames/dodge-slimes.html
+31. originalgames/dragon-drill.html
+32. originalgames/emerald-clicker.html
+33. originalgames/honey-hop.html
+34. originalgames/idle-dice.html
+35. originalgames/lantern-guard.html
+36. originalgames/money-idle-maker.html
+37. originalgames/mossbound-critters.html
+38. originalgames/prism-stack.html
+39. originalgames/rocket-hit.html
+40. originalgames/snake.html
+41. originalgames/star-harbor.html
+42. version.json
+43. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.

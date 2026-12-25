@@ -66,7 +66,7 @@
    W.sample();
    if(!eligible()){W.hold();decay=null;return ok('ineligible');}
    const p=live(),q=p.compoundInterest,base=P.interval(p.progression.level);if(base===null){W.reset();return ok('locked');}
-   const r=W.reading();if(!r.valid||q&&r.at<q.at){W.reset();decay=null;return ok('clock');}
+   const r=W.reading();if(!r.valid||q&&r.at<q.at){W.hold();decay=null;return ok('clock');}
     const existing=q?.anchor.ms??base,bank=p.progression.xp,change=existing>base&&(W.amount()===0||!(bank>0));
     if(bank>0&&!change)W.observe();else W.reset();
    cue(q);
@@ -83,7 +83,7 @@
     const fence=()=>{if(e!==epoch||!visible()||api.busy()||!power()||!durable&&!W.age(t))throw stale();};
    const req=Object.freeze({
     fence,preflight:()=>checkFence({reset}),
-    admit(at){fence();if(!W.assert(t)||at<d.at||at-d.at>2500||q&&at<=q.at)return null;return {kind,amount:d.amount};},
+    admit(at){fence();if(!W.assert(t)||at<d.at||at-d.at>10000||q&&at<=q.at)return null;return {kind,amount:d.amount};},
     beforeWrite(){fence();if(!W.assert(t))throw stale();},
     durable(){durable=true;},
     confirm(result,raw){if(!durable||debited)throw Error('Compound Interest publication does not match one original debt.');W.consume(t,result.consumedWork,result.switched,raw);debited=true;api.confirmed(result);}

@@ -142,3 +142,6 @@
   .emerald-slots *, .emerald-slots *::before, .emerald-slots *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
 [data-reduced-motion="true"] .emerald-slots *, .reduced-motion .emerald-slots *, .emerald-slots[data-reduced-motion="true"] * { animation: none !important; transition: none !important; }
+
+/* v19-93: shared portrait, so the frame's plate shows the companion's own name and level. */
+.emerald-slots .slots-companion .emerald-framed-portrait { width: 150px; max-width: 100%; margin: 0 auto 8px; }
