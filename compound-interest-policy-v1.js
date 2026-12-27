@@ -12,6 +12,9 @@
  ]);
  const bands=Object.freeze([[1000,10,5e9],[750,15,4e9],[500,20,3e9],[250,40,2.5e9],[0,100,1e9]].map(([low,slope,floor])=>[low,Object.freeze({slope,floor})]));
  const check=(v,m)=>{if(!v)throw Error('Compound Interest: '+m);};
+ /* v19-96 Momentumous pace. Integer steps, so every browser replays the same work.
+  * PACE[k] is the interval share, in 1e-8, k payments past the streak start. */
+ const PACE_ONE=100000000,PACE=[PACE_ONE];while(PACE[PACE.length-1]>PACE_ONE*.4)PACE.push(Math.floor(PACE[PACE.length-1]*999/1000));Object.freeze(PACE);
  const time=n=>Number.isSafeInteger(n)&&n>=0&&n<=MAX_AT, rate=n=>Number.isSafeInteger(n)&&n>=MIN_RATE&&n<=INITIAL;
  function interval(level){check(Number.isInteger(level)&&level>=1&&level<=100,'actual Player level required');return level<20?null:MS[level-20];}
  function cadence(ms){return MS.includes(ms);}
@@ -29,6 +32,17 @@
  }
  function next(a,at,ms=a.ms,world=a.world){const p=project(a,at);check(p.valid,'clock is before the confirmed rate anchor');return anchor(at,ms,p.units,world==='ocean'?'ocean':undefined);}
  function target(ms){check(cadence(ms),'invalid base interval for payout work');return ms*2000;}
+ /* Work for the payment that follows `streak` earlier ones. speed is 0 (off), 200 or 250 percent. */
+ function pace(streak,start,speed){
+  check(Number.isSafeInteger(streak)&&streak>=0&&Number.isSafeInteger(start)&&start>=0&&[0,200,250].includes(speed),'invalid streak pace');
+  return speed===0?PACE_ONE:Math.max(PACE_ONE*100/speed,PACE[Math.min(PACE.length-1,Math.max(0,streak+1-start))]);
+ }
+ function pacedTarget(ms,streak,start,speed){return Math.ceil(target(ms)*pace(streak,start,speed)/PACE_ONE);}
+ /* Independent fork that also mixes the payment ordinal: below Lv50 the ordinary cursor does not move. */
+ function lucky(rng,seq,chance){
+  let x=(rng^Math.imul(seq>>>0,0x9e3779b1)^0x3c6ef372)>>>0;
+  for(;;){x=(x+0x9e3779b9)>>>0;let h=Math.imul(x^(x>>>16),0x85ebca6b);h=Math.imul(h^(h>>>13),0xc2b2ae35);h=(h^(h>>>16))>>>0;if(h<4294000000)return h%1000000<chance;}
+ }
  const workFactor=(ms,boosted)=>boosted&&ms>50?3:2;
  const fraction=units=>units/1e14;
  function crit(level){interval(level);return level<50?{chance:0,factor:1}:level<62?{chance:(Math.floor((level-50)/2)+1)/100,factor:2}:{chance:.1,factor:3};}
@@ -53,5 +67,5 @@
   const d=to-from,left=Math.ceil(us*Math.max(0,window.startedAt-from)/d),right=Math.floor(us*Math.min(d,window.activeUntil-from)/d);
   return right<=left?[[us,2]]:[[left,2],[right-left,3],[us-right,2]].filter(([n])=>n>0);
  }
- return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,slopeFor,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,oceanic,time,rate,ROYAL_TIER:12,OCEANIC_RATE:500,SUPER_CRIT_ROYAL_RATE:500});
+ return Object.freeze({MAX_AT,INITIAL,MIN_RATE,interval,cadence,band,slopeFor,anchor,project,next,target,workFactor,fraction,segments,crit,draw,superCrit,oceanic,time,rate,PACE_ONE,pace,pacedTarget,lucky,ROYAL_TIER:12,OCEANIC_RATE:500,SUPER_CRIT_ROYAL_RATE:500});
 });

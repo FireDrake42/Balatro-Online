@@ -8,7 +8,7 @@
  function create(api){
   const W=api.work,locks=root.navigator?.locks;
   if(!root.BONativeObservedWork.isNative(W))throw Error('Original Compound Interest observation required.');
-  let running=false,paused=false,parked=false,destroyed=false,timer=null,pending=null,error='',epoch=0,advertisement=null,grant=null,decay=null,commitInFlight=false;
+  let running=false,paused=false,parked=false,destroyed=false,timer=null,pending=null,error='',epoch=0,advertisement=null,grant=null,decay=null,commitInFlight=false,wantUpgrade=null;
   const visible=()=>!parked&&root.document.visibilityState==='visible';
   const featureEnabled=()=>typeof api.featureEnabled==='function'?api.featureEnabled()!==false:true;
   const power=()=>!paused&&featureEnabled()&&api.enabled()===true;
@@ -45,15 +45,17 @@
    if(!visible()||e!==epoch){next.release();return;}
    const previous=advertisement;advertisement=next;previous?.release();
   }
+  /* Owning an Interest node already needed a yes, so a reload cannot lose it. */
+  function accepted(p){return wantUpgrade!==null&&wantUpgrade===api.consentKey()||Object.keys(p.bankrollSkillTree?.levels??{}).some(id=>id.startsWith('interest-'));}
   function status(){
    const p=live(),lvl=p.progression.level,q=p.compoundInterest,ms=q?.anchor.ms??P.interval(lvl),s=W.reading(),active=ms!==null&&eligible(),bank=p.progression.xp;
    const valid=!!q&&s.valid&&s.at>=q.at,projection=q?P.project(q.anchor,Math.max(q.at,s.at??q.at)):null,rateUnits=ms===null?0:projection?.units??P.INITIAL;
-   const target=ms===null?0:P.target(ms),work=bank>0?Math.min(target,W.amount()):0;
+   const plan=q?root.BOCompoundInterestReceipt.plan(p):null,target=ms===null?0:plan?plan.work:P.target(ms),work=bank>0?Math.min(target,W.amount()):0;
    const blocked=!!error||!canWrite(),reason=error||api.saveStatus()?.reason||(!locks?.request?'Safe Compound Interest requires supported Web Locks.':'');
    const remainingWork=target-work,boostMs=valid&&ms>50?root.BOGameSpeed.info(p.gameSpeed,s.at).activeRemainingMs:0,boostWork=Math.min(remainingWork,boostMs*3000);
    const off=!featureEnabled(),pausedNow=!power()||!visible()||!running||api.busy(),pausedBy=off?'feature':!visible()?'hidden':api.busy()?'busy':(!running||paused)?'idle':!power()?'feature':'';
    const rows=q?.last?.rows||[];
-   return {active,blocked,reason,paused:pausedNow,off,pausedBy,pending:pending!==null,commitInFlight,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at),lastAward:rows.reduce((sum,row)=>sum+row.award,0),lastOceanic:rows.filter(row=>row.oceanic===true).length,lastSuperCritical:rows.filter(row=>row.superCritical===true).length,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
+   return {active,blocked,reason,paused:pausedNow,off,pausedBy,pending:pending!==null,commitInFlight,intervalMs:ms,remainingMs:remainingWork/2000,estimatedRemainingMs:boostWork/3000+(remainingWork-boostWork)/2000,fill:target?work/target:0,rateUnits,rateXp:ms===null?0:api.quote(bank*P.fraction(rateUnits),p,s.at)*(plan?.factor??1),batchPayments:plan?.count??1,paceMs:ms===null?null:ms*(plan?.share??P.PACE_ONE)/P.PACE_ONE,pace:P.PACE_ONE/(plan?.share??P.PACE_ONE),momentum:(plan?.terms?.speed??0)>0,streak:plan?.streak??0,streakStart:plan?.start??0,hot:plan?.hot===true,upgraded:plan?.upgraded===true,canUpgrade:!!q&&plan.upgraded===false&&!accepted(p),lastLucky:rows.filter(row=>row.lucky===true).length,lastAward:rows.reduce((sum,row)=>sum+row.award,0),lastOceanic:rows.filter(row=>row.oceanic===true).length,lastSuperCritical:rows.filter(row=>row.superCritical===true).length,floorAt:projection?.floorAt??null,floorRemainingMs:projection?.remainingMs??null,decaying:valid&&!!projection?.decaying,clockValid:s.valid&&(!q||s.at>=q.at),anchored:!!q,at:s.at,seq:q?.seq??0,revision:q?.rev??0};
   }
   function cue(q){
    const s=W.reading(),v=q&&s.valid&&s.at>=q.at?P.project(q.anchor,s.at):null;
@@ -72,7 +74,7 @@
    cue(q);
    // Fresh documents and zero work have no old deadline to carry forward.
    // A nonempty original cycle retains its old work target across level-ups.
-    const kind=!q?'activate':change?'shift':bank>0&&W.amount()>=P.target(existing)?'pay':null;
+    const kind=!q?'activate':change?'shift':accepted(p)&&q.version<root.BOCompoundInterestReceipt.BRANCH_VERSION?'upgrade':bank>0&&W.amount()>=root.BOCompoundInterestReceipt.due(p)?'pay':null;
    if(!kind)return ok('not-due');
    const t=W.lease();if(!t)return ok('no-lease');
    const d=W.details(t),origin=api.capture(),e=epoch,reset=api.resetWitness();let durable=false,debited=false;
@@ -86,7 +88,7 @@
     admit(at){fence();if(!W.assert(t)||at<d.at||at-d.at>10000||q&&at<=q.at)return null;return {kind,amount:d.amount};},
     beforeWrite(){fence();if(!W.assert(t))throw stale();},
     durable(){durable=true;},
-    confirm(result,raw){if(!durable||debited)throw Error('Compound Interest publication does not match one original debt.');W.consume(t,result.consumedWork,result.switched,raw);debited=true;api.confirmed(result);}
+    confirm(result,raw){if(!durable||debited)throw Error('Compound Interest publication does not match one original debt.');W.consume(t,result.consumedWork,result.switched,raw);debited=true;if(kind==='upgrade')wantUpgrade=null;api.confirmed(result);}
    });
     commitInFlight=true;let out;
     try{out=await api.commit(req,origin);}finally{commitInFlight=false;}
@@ -105,6 +107,8 @@
     }).finally(()=>{if(pending===promise)pending=null;if(e===epoch&&eligible()&&state()&&live().progression.xp>0){try{W.observe();}catch(err){fail(err);}}});
    pending=promise;return promise;
   }
+  /* Called only by the player's own answer to the one-time notice. */
+  function upgrade(answer){if(answer!==true||error||destroyed||!state())return false;wantUpgrade=api.consentKey();return wantUpgrade!==null;}
   function schedule(delay=0){
    if(timer!==null||!running||!visible()||destroyed||error)return;
    timer=root.setTimeout(async()=>{
@@ -119,7 +123,7 @@
   function show(){if(parked)W.reset();parked=false;visibility();}
   function destroy(){stop();destroyed=true;W.reset();root.document.removeEventListener('visibilitychange',visibility);root.removeEventListener('pagehide',hide);root.removeEventListener('pageshow',show);}
   root.document.addEventListener('visibilitychange',visibility);root.addEventListener('pagehide',hide);root.addEventListener('pageshow',show);
-  return Object.freeze({status,heartbeat,start,stop,destroy,assertFenceCurrent:checkFence,ownsLease:()=>null,isPending:()=>pending!==null,isCommitInFlight:()=>commitInFlight,resetAnchor:()=>W.reset(),reset:()=>{W.reset();start();return ok('reset');},setPaused(value){if(typeof value!=='boolean'||error||destroyed||pending)return {ok:false,code:'blocked',reason:error||'Compound Interest is finishing.'};paused=value;decay=null;W.hold();return {ok:true,paused};}});
+  return Object.freeze({status,heartbeat,upgrade,start,stop,destroy,assertFenceCurrent:checkFence,ownsLease:()=>null,isPending:()=>pending!==null,isCommitInFlight:()=>commitInFlight,resetAnchor:()=>W.reset(),reset:()=>{W.reset();start();return ok('reset');},setPaused(value){if(typeof value!=='boolean'||error||destroyed||pending)return {ok:false,code:'blocked',reason:error||'Compound Interest is finishing.'};paused=value;decay=null;W.hold();return {ok:true,paused};}});
  }
  root.BOCompoundInterestController=Object.freeze({create});
 })(typeof globalThis!=='undefined'?globalThis:this);

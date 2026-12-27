@@ -363,7 +363,7 @@ async function nativeGameSpeedActivate(intent=window.BONativePlayerXP.current())
 function awardNativeGameSpeedButton(intent){return intent.button?.dataset.action==='game-speed'?nativeGameSpeedActivate(intent):nativeRewardHost.button(intent);}
 async function commandNativeGameSpeed(){
  const intent=window.BONativePlayerXP.current();if(!intent)return false;
- try{return intent.levelAtIntent>=60?intent.reward?.committed===true:await nativeGameSpeedActivate(intent);}catch(error){nativeRewardUnavailable(error);return false;}
+ try{return await nativeGameSpeedActivate(intent);}catch(error){nativeRewardUnavailable(error);return false;}
 }
 async function nativeFaucetGameSpeedHeartbeat(){
  if(!nativeGSState||nativeGSFaucetBusy)return;const cap=nativeGSState.faucet;let token,id;nativeGSFaucetBusy=true;
@@ -1106,7 +1106,7 @@ async function requestSettingsSave(){
 // An explicit Settings change, not a save timer or a performance grant.
 let instantSettingsBusy=false;
 function instantActionsEnabled(){return prefs.instantActions===true;}
-function instantActionsHTML(){const on=instantActionsEnabled();return '<section id="settings-instant-actions" data-i18n-aria-label="settings.instant.section" aria-label="Action performance"><button type="button" class="btn ghost small" id="instant-actions" aria-describedby="instant-actions-description instant-actions-status" aria-pressed="'+on+'"'+(settingsSaveBlocked()?' disabled':'')+' data-i18n="'+(on?'settings.instant.on':'settings.instant.off')+'">Instant actions: '+(on?'ON':'OFF')+'</button><p class="build-note" id="instant-actions-description" data-i18n="settings.instant.description">OFF: each move saves before its result appears. ON: Play, Discard, Cash Out, packs and Play Blind show one read-only preview before confirming the same save. Closing the tab before confirmation may lose that one move. Separate Button XP or earlier payments may already be saved. No preview rewards are banked.</p><p class="build-note" id="instant-actions-status" role="status" aria-live="polite"></p></section>';}
+function instantActionsHTML(){const on=instantActionsEnabled();return '<section id="settings-instant-actions" data-i18n-aria-label="settings.instant.section" aria-label="Action performance"><button type="button" class="btn ghost small" id="instant-actions" aria-describedby="instant-actions-description instant-actions-status" aria-pressed="'+on+'"'+(settingsSaveBlocked()?' disabled':'')+' data-i18n="'+(on?'settings.instant.on':'settings.instant.off')+'">Instant actions: '+(on?'ON':'OFF')+'</button><p class="build-note" id="instant-actions-description" data-i18n="settings.instant.description">OFF: each move saves before its result appears. ON: Play, Discard, Cash Out, packs and Play Blind show one read-only preview before confirming the same save. Closing the tab before confirmation may lose that one move. Earlier payments may already be saved. No preview rewards are banked.</p><p class="build-note" id="instant-actions-status" role="status" aria-live="polite"></p></section>';}
 function bindInstantActions(){
  const body=$('#dialog-body'),el=body?.querySelector('#instant-actions'),status=body?.querySelector('#instant-actions-status');if(!el||!status||el.disabled)return;
  const owner=writerGuard,epoch=nativeRewardEpoch(),assertControl=()=>{
@@ -2743,7 +2743,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-95';
+const BUILD_STAMP='v19-96';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -3690,9 +3690,9 @@ function showWelcomeSplash(){
 }
 
 const SKILL_UI_COPY={
-  en:{title:'Skill Tree',subtitle:'Spend Gems and Stones on permanent perks for every run.',materials:'Materials',respec:'Respec · 50% back',respecTitle:'Respec the whole tree?',respecBody:'All skill levels reset and 50% of the Gems and Stones spent are returned. This cannot be undone.',confirm:'Respec tree',cancel:'Cancel',close:'Close',locked:'Requires the previous tier',maxed:'Maxed',buy:'Buy',insufficient:'Not enough materials',owned:'Owned',level:'Level',available:'Available',need:'Need',failed:'The skill could not be saved. Materials were returned.',spent:'Spent',progress:'Progress',fullscreen:'Fullscreen',exitFullscreen:'Close fullscreen',backToPanel:'Back to panel',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomReset:'Reset view',treeControls:'Tree view controls',points:'pts',cost:'Cost',tier:'Tier',selectHint:'Tap a node to read its effect and cost.'},
-  es:{title:'Árbol de habilidades',subtitle:'Gasta gemas y piedras en mejoras permanentes para cada partida.',materials:'Materiales',respec:'Reiniciar · 50 % devuelto',respecTitle:'¿Reiniciar todo el árbol?',respecBody:'Todos los niveles de habilidad se reinician y se devuelve el 50 % de las gemas y piedras gastadas. No se puede deshacer.',confirm:'Reiniciar árbol',cancel:'Cancelar',close:'Cerrar',locked:'Requiere el nivel anterior',maxed:'Al máximo',buy:'Comprar',insufficient:'No hay materiales suficientes',owned:'Conseguidas',level:'Nivel',available:'Disponible',need:'Faltan',failed:'No se pudo guardar la habilidad. Se devolvieron los materiales.',spent:'Gastado',progress:'Progreso',fullscreen:'Pantalla completa',exitFullscreen:'Cerrar pantalla completa',backToPanel:'Volver al panel',zoomIn:'Acercar',zoomOut:'Alejar',zoomReset:'Restablecer vista',treeControls:'Controles del árbol',points:'pts',cost:'Coste',tier:'Tramo',selectHint:'Toca un nodo para ver su efecto y su coste.'},
-  fr:{title:'Arbre de compétences',subtitle:'Dépensez des gemmes et des pierres pour des bonus permanents à chaque partie.',materials:'Matériaux',respec:'Réinitialiser · 50 % rendu',respecTitle:'Réinitialiser tout l’arbre ?',respecBody:'Tous les niveaux de compétence sont remis à zéro et 50 % des gemmes et pierres dépensées sont rendues. Action irréversible.',confirm:'Réinitialiser l’arbre',cancel:'Annuler',close:'Fermer',locked:'Niveau précédent requis',maxed:'Maximum',buy:'Acheter',insufficient:'Matériaux insuffisants',owned:'Acquis',level:'Niveau',available:'Disponible',need:'Il manque',failed:'La compétence n’a pas pu être sauvegardée. Les matériaux ont été rendus.',spent:'Dépensé',progress:'Progression',fullscreen:'Plein écran',exitFullscreen:'Quitter le plein écran',backToPanel:'Retour au panneau',zoomIn:'Zoom avant',zoomOut:'Zoom arrière',zoomReset:'Réinitialiser la vue',treeControls:'Contrôles de l’arbre',points:'pts',cost:'Coût',tier:'Palier',selectHint:'Touchez un nœud pour voir son effet et son coût.'}
+  en:{offerTitle:'Before you turn this on',offerText:'After this, older versions of the game cannot open this save. Keep using this version or a newer one. Your progress stays the same.',offerCopy:'Want a spare copy first? Use Export Progress, then come back here.',offerYes:'Turn on',offerBuy:'Turn on and buy',offerNo:'Not now',offerExport:'Export Progress',offerBanner:'Your Skill Tree bonuses can also raise Compound Interest.',offerOn:'Turned on. New interest payments use your Skill Tree bonuses.',offerOpen:'See how',offerFailed:'This could not be turned on just now. Nothing was changed.',title:'Skill Tree',subtitle:'Spend Gems and Stones on permanent perks for every run.',materials:'Materials',respec:'Respec · 50% back',respecTitle:'Respec the whole tree?',respecBody:'All skill levels reset and 50% of the Gems and Stones spent are returned. This cannot be undone.',confirm:'Respec tree',cancel:'Cancel',close:'Close',locked:'Requires the previous tier',maxed:'Maxed',buy:'Buy',insufficient:'Not enough materials',owned:'Owned',level:'Level',available:'Available',need:'Need',failed:'The skill could not be saved. Materials were returned.',spent:'Spent',progress:'Progress',fullscreen:'Fullscreen',exitFullscreen:'Close fullscreen',backToPanel:'Back to panel',zoomIn:'Zoom in',zoomOut:'Zoom out',zoomReset:'Reset view',treeControls:'Tree view controls',points:'pts',cost:'Cost',tier:'Tier',selectHint:'Tap a node to read its effect and cost.'},
+  es:{offerTitle:'Antes de activarlo',offerText:'Después de esto, las versiones antiguas del juego no podrán abrir esta partida. Sigue usando esta versión o una más nueva. Tu progreso no cambia.',offerCopy:'¿Quieres una copia antes? Usa Exportar progreso y vuelve aquí.',offerYes:'Activar',offerBuy:'Activar y comprar',offerNo:'Ahora no',offerExport:'Exportar progreso',offerBanner:'Tu árbol de habilidades también puede aumentar el interés compuesto.',offerOn:'Activado. Los nuevos pagos de interés usan tu árbol de habilidades.',offerOpen:'Ver cómo',offerFailed:'No se pudo activar ahora. No se ha cambiado nada.',title:'Árbol de habilidades',subtitle:'Gasta gemas y piedras en mejoras permanentes para cada partida.',materials:'Materiales',respec:'Reiniciar · 50 % devuelto',respecTitle:'¿Reiniciar todo el árbol?',respecBody:'Todos los niveles de habilidad se reinician y se devuelve el 50 % de las gemas y piedras gastadas. No se puede deshacer.',confirm:'Reiniciar árbol',cancel:'Cancelar',close:'Cerrar',locked:'Requiere el nivel anterior',maxed:'Al máximo',buy:'Comprar',insufficient:'No hay materiales suficientes',owned:'Conseguidas',level:'Nivel',available:'Disponible',need:'Faltan',failed:'No se pudo guardar la habilidad. Se devolvieron los materiales.',spent:'Gastado',progress:'Progreso',fullscreen:'Pantalla completa',exitFullscreen:'Cerrar pantalla completa',backToPanel:'Volver al panel',zoomIn:'Acercar',zoomOut:'Alejar',zoomReset:'Restablecer vista',treeControls:'Controles del árbol',points:'pts',cost:'Coste',tier:'Tramo',selectHint:'Toca un nodo para ver su efecto y su coste.'},
+  fr:{offerTitle:'Avant d’activer',offerText:'Après cela, les anciennes versions du jeu ne pourront plus ouvrir cette sauvegarde. Continuez avec cette version ou une plus récente. Votre progression ne change pas.',offerCopy:'Envie d’une copie avant ? Utilisez Exporter la progression, puis revenez ici.',offerYes:'Activer',offerBuy:'Activer et acheter',offerNo:'Pas maintenant',offerExport:'Exporter la progression',offerBanner:'Votre arbre de compétences peut aussi augmenter les intérêts composés.',offerOn:'Activé. Les nouveaux paiements d’intérêts utilisent votre arbre de compétences.',offerOpen:'Voir comment',offerFailed:'Activation impossible pour le moment. Rien n’a été modifié.',title:'Arbre de compétences',subtitle:'Dépensez des gemmes et des pierres pour des bonus permanents à chaque partie.',materials:'Matériaux',respec:'Réinitialiser · 50 % rendu',respecTitle:'Réinitialiser tout l’arbre ?',respecBody:'Tous les niveaux de compétence sont remis à zéro et 50 % des gemmes et pierres dépensées sont rendues. Action irréversible.',confirm:'Réinitialiser l’arbre',cancel:'Annuler',close:'Fermer',locked:'Niveau précédent requis',maxed:'Maximum',buy:'Acheter',insufficient:'Matériaux insuffisants',owned:'Acquis',level:'Niveau',available:'Disponible',need:'Il manque',failed:'La compétence n’a pas pu être sauvegardée. Les matériaux ont été rendus.',spent:'Dépensé',progress:'Progression',fullscreen:'Plein écran',exitFullscreen:'Quitter le plein écran',backToPanel:'Retour au panneau',zoomIn:'Zoom avant',zoomOut:'Zoom arrière',zoomReset:'Réinitialiser la vue',treeControls:'Contrôles de l’arbre',points:'pts',cost:'Coût',tier:'Palier',selectHint:'Touchez un nœud pour voir son effet et son coût.'}
 };
 function skillLocale(){const raw=window.BOTranslation?.getLocale?.()||window.BOI18n?.getLocale?.()||'en-US';return raw==='es'?'es':raw==='fr'?'fr':'en';}
 function skillUi(){return SKILL_UI_COPY[skillLocale()];}
@@ -3700,7 +3700,7 @@ function skillModel(){return window.BOBankrollSkillTree||window.BOBankroll?.Skil
 function skillView(){return window.BOBankrollSkillTreeView||window.BOBankroll?.SkillTreeView||null;}
 function skillState(){try{return skillModel().read(profile?.bankrollSkillTree)}catch(_){return skillModel()?.empty?.()||{version:1,levels:{}}}}
 function skillSetProfile(value){if(value===undefined)delete profile.bankrollSkillTree;else profile.bankrollSkillTree=value;}
-const SKILL_GLYPHS={gemDropPct:'◆',stoneDropPct:'●',clusterDropPct:'✧',shopDiscountPct:'⌂',rerollDiscountPct:'↻',xpPct:'✦',startMoney:'$',interestCap:'%',handSize:'▤',handsPerRound:'♠',discardsPerRound:'↺',jokerSlots:'★',consumableSlots:'⚗',startHandLevels:'⬆',rankPct:'▲',rankFaceBonus:'♛',rankBossBonus:'☠',rankAceBonus:'A',rankFlatBonus:'＋',rankRetrigger:'∞'};
+const SKILL_GLYPHS={gemDropPct:'◆',stoneDropPct:'●',clusterDropPct:'✧',shopDiscountPct:'⌂',rerollDiscountPct:'↻',xpPct:'✦',startMoney:'$',interestCap:'%',handSize:'▤',handsPerRound:'♠',discardsPerRound:'↺',jokerSlots:'★',consumableSlots:'⚗',startHandLevels:'⬆',rankPct:'▲',rankFaceBonus:'♛',rankBossBonus:'☠',rankAceBonus:'A',rankFlatBonus:'＋',rankRetrigger:'∞',interestXpPct:'✚',interestLuckyPct:'☘',interestMoneyPct:'$',interestMomentum:'»',interestStreakPct:'♨',interestSpeedCap:'⚡',interestHeadStart:'⚑'};
 function skillGlyph(node){return SKILL_GLYPHS[node.effect]||'◆';}
 function skillTreeHTML(){
   const model=skillModel(),view=skillView(),ui=skillUi(),loc=skillLocale();if(!model||!view)return '<p>'+esc(ui.failed)+'</p>';
@@ -3727,7 +3727,8 @@ function skillTreeHTML(){
   });
   const headerHtml=`<div class="skill-head"><p>${esc(ui.subtitle)}</p><div class="skill-materials"><span class="tiny-label">${esc(ui.materials)}</span><strong><span class="mat-gems">◆ ${fmt(held.gems)}</span> <span class="mat-stones">● ${fmt(held.stones)}</span></strong></div></div><div class="skill-branches">${tabs}</div>`;
   const footerHtml=`<div class="skill-foot"><span>${esc(ui.progress)}: ${summary.owned}/${model.NODE_COUNT} · ${esc(ui.spent)} ◆ ${fmt(summary.spent.gems)} ● ${fmt(summary.spent.stones)}</span><button class="btn ghost small" data-action="skill-respec" ${summary.owned===0||skillBusy?'disabled':''}>${esc(ui.respec)}</button></div>`;
-  const noticeHtml=skillNotice?`<p class="skill-notice" role="status">${esc(skillNotice)}</p>`:'';
+  const offerHtml=interest?.status()?.canUpgrade&&model.fxFor(state).xpPct>0?`<p class="skill-notice skill-interest-offer"><span>${esc(ui.offerBanner)}</span><button class="btn small" data-action="interest-boost-offer">${esc(ui.offerOpen)}</button></p>`:'';
+  const noticeHtml=offerHtml+(skillNotice?`<p class="skill-notice" role="status">${esc(skillNotice)}</p>`:'');
   return view.render({id:'main-skill',actionPrefix:'skill-',nodeAction:'',selected:skillSelected,branches:branchViews,cols:5,rows:model.TIERS,zoom:skillZoom,pan:{x:skillPanX,y:skillPanY},fullscreen:skillFullscreen,ui:{zoomIn:ui.zoomIn,zoomOut:ui.zoomOut,zoomReset:ui.zoomReset,fullscreen:ui.fullscreen,exitFullscreen:ui.exitFullscreen,backToPanel:ui.backToPanel,points:ui.points,emptyHint:ui.selectHint,tier:ui.tier,level:ui.level},toolbarLabel:ui.treeControls,headerHtml,noticeHtml,footerHtml,rootAttrs:`data-skill-branch="${active.id}"`});
 }
   function skillRoot(){return document.querySelector('#dialog-body [data-skill-tree]');}
@@ -3753,11 +3754,24 @@ function skillTreeHTML(){
   const play=()=>{try{return audio.sfx('perk',opts)}catch(_){return false}};
   if(play()===false&&typeof audio.unlock==='function'){try{const pending=audio.unlock();if(pending&&typeof pending.then==='function')pending.then(ok=>{if(ok)play()}).catch(()=>{});}catch(_){}}
  }
+ /* One yes covers both: the interest record and the first Interest node. */
+ let interestAccepted=null,interestOfferNode='';
+ /* A yes belongs to one save slot and never carries into another. */
+ function interestConsentKey(){try{const m=slotStore.read();return m.active+':'+m.slots[m.active-1].generation}catch(_){return null}}
+ function interestBoostOn(){return interestAccepted!==null&&interestAccepted===interestConsentKey()||interest?.status()?.upgraded===true||Object.keys(skillState().levels).some(id=>id.startsWith('interest-'));}
+ function openInterestOffer(id){
+  const ui=skillUi();interestOfferNode=typeof id==='string'?id:'';
+  modal(ui.offerTitle,`<section id="interest-offer"><p>${esc(ui.offerText)}</p><p>${esc(ui.offerCopy)}</p><div class="sheet-actions"><button class="btn primary" data-action="interest-boost-yes">${esc(interestOfferNode?ui.offerBuy:ui.offerYes)}</button><button class="btn ghost" data-action="interest-boost-export">${esc(ui.offerExport)}</button><button class="btn ghost" data-action="interest-boost-no">${esc(ui.offerNo)}</button></div></section>`);
+ }
+ function showInterestBranch(){openSkillTree();skillBranch='interest';refreshSkillModal({focusBranch:'interest'});}
+ function acceptInterestOffer(){const id=interestOfferNode;interestOfferNode='';const on=interest?.status()?.upgraded===true||interest?.upgrade(true)===true;showInterestBranch();/* Never say it is on, or sell the node, when the record did not take the yes. */if(!on){toast(skillUi().offerFailed);return}interestAccepted=interestConsentKey();if(id)skillBuy(id);else toast(skillUi().offerOn);}
+ function declineInterestOffer(){const id=interestOfferNode;interestOfferNode='';if(id)showInterestBranch();else closeModal();}
  function skillBuy(id){
   const model=skillModel(),store=materialsOwner(),ui=skillUi(),loc=skillLocale();if(!model||!store||!profile||skillBusy)return;
   const state=skillState(),read=store.safeRead();if(!read.ok){toast(read.message||ui.insufficient);return}
   const check=model.canBuy(state,id,{gems:read.state.gems,stones:read.state.stones});
   if(!check.ok){toast(check.reason==='locked'?ui.locked:check.reason==='max'?ui.maxed:ui.insufficient);return}
+  if(!interestBoostOn()&&model.node(id)?.branch==='interest'){openInterestOffer(id);return}
   const next=model.buy(state,id,{gems:read.state.gems,stones:read.state.stones});if(!next.ok){toast(ui.insufficient);return}
   try{window.BOAudio?.unlock?.()}catch(_){}
   const prev=profile.bankrollSkillTree;skillBusy=true;skillNotice='';refreshSkillModal();
@@ -5114,7 +5128,8 @@ function patchHandSelection(card,id){
  // speech delivery key is read from live state; no remount or renewed turn.
  return true;
 }
- function renderCashout(){const payout=run.payout||{lines:[],total:0},kart=E.kartLive(run),amount=n=>kart?kartCoinText(2*n):'$'+fmt(n);return `<section class="panel win-glow bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="cashout"><div class="eyebrow">${E.isBossRush(run)?rushLabel('rush.defeated'):run.kart?.stage==='flagged'?'Finish line':'Blind defeated'}</div><h2 style="margin-top:12px">A well-played hand.</h2>${roundMostPlayedHTML()}<p style="color:var(--muted)">${fmt(run.score)} points scored</p>${payout.lines.map(l=>`<div class="cashout-line"><span>${esc(l.label)}</span><strong>${amount(l.amount)}</strong></div>`).join('')}<div class="cashout-line total"><span>${kart?'Payout before purse cap':'Your payout'}</span><strong>${amount(payout.total)}</strong></div>${payout.rentalCost?`<p class="inline-note">Rental fees: ${amount(payout.rentalCost)} already charged to ${kart?'your purse':'your bank'}. They will not be deducted again at cash out.</p>`:''}${btn('Cash out →','cashout','primary')}</div></section>`}
+ function interestBonusNote(){const b=E.interestBonusLine?.(run);return b?`<p class="inline-note" data-interest-bonus>${esc(viewScalarText('uiC.interest.cashoutBonus','Interest includes +{amount} from Money Interest nodes (+{pct}%).',{amount:'$'+fmt(b.amount),pct:fmt(b.pct)}))}</p>`:''}
+ function renderCashout(){const payout=run.payout||{lines:[],total:0},kart=E.kartLive(run),amount=n=>kart?kartCoinText(2*n):'$'+fmt(n);return `<section class="panel win-glow bo-casino-surface"><span class="bo-casino-sheen" aria-hidden="true"></span><div class="cashout"><div class="eyebrow">${E.isBossRush(run)?rushLabel('rush.defeated'):run.kart?.stage==='flagged'?'Finish line':'Blind defeated'}</div><h2 style="margin-top:12px">A well-played hand.</h2>${roundMostPlayedHTML()}<p style="color:var(--muted)">${fmt(run.score)} points scored</p>${payout.lines.map(l=>`<div class="cashout-line"><span>${esc(l.label)}</span><strong>${amount(l.amount)}</strong></div>`).join('')}<div class="cashout-line total"><span>${kart?'Payout before purse cap':'Your payout'}</span><strong>${amount(payout.total)}</strong></div>${interestBonusNote()}${payout.rentalCost?`<p class="inline-note">Rental fees: ${amount(payout.rentalCost)} already charged to ${kart?'your purse':'your bank'}. They will not be deducted again at cash out.</p>`:''}${btn('Cash out →','cashout','primary')}</div></section>`}
 function foodSlotStamp(){slotStore.assertCurrent();const m=slotStore.read();return JSON.stringify([m.active,m.slots[m.active-1].generation]);}
 function isFoodBarOpen(){return page==='game'&&playerLevel()>=60&&run?.phase==='shop'&&foodBarContext?.run===run&&foodBarContext.round===run.round&&foodBarContext.slot===foodSlotStamp();}
 function foodHost(){if(!foodBarHost)foodBarHost=window.BOFoodBar.createHost({get:()=>({run,profile,owner:writerGuard,level:playerLevel(),eligible:isFoodBarOpen()&&!animating&&!surveyViewActive()&&!cloudRestoring&&!document.hidden}),stamp:()=>JSON.stringify([foodSlotStamp(),cloudSerial,economyResetSignature,page,run?._uiId,run?.round]),assertWritable:assertEconomyWritable,read:bank=>localStorage.getItem(({run:SAVE,profile:PROFILE,settings:SETTINGS})[bank]),reduce:(next,id,level)=>E.buyFood(next,id,level),validate:next=>window.BOFoods.validate(next.foods),write:next=>store(SAVE,next),apply:next=>{Object.keys(run).forEach(k=>delete run[k]);Object.assign(run,next);return true},pause:pauseNativeRunSave,changed:()=>render()});return foodBarHost;}
@@ -5440,6 +5455,7 @@ function viewDeck(){if(!run)return;deckView=run.phase==='play'?'remaining':'full
 // Render cost is measured, never changed: the FPS readout can then show how
 // long the last table rebuild took instead of guessing why it feels slow.
 function render(tableBootProbe){
+ packClosePaint();
  /* v19-26·q: a synchronous paint cannot change what it verifies, so the slot
   * store may reuse one positive verdict inside it. begin() sits inside the outer
   * try so the closing end() is unavoidable even if the badge or a painter throws,
@@ -6505,7 +6521,7 @@ const handlers={
 'gold-buy':requestGoldPurchase,'gold-buy-use':requestGoldPurchase,'gold-buy-voucher':requestGoldPurchase,'gold-open-pack':requestGoldPurchase,'gold-reroll':requestGoldPurchase,
  'reroll-boss':()=>requestRunPurchase('boss'),'choose-pack':el=>act(()=>E.choosePack(run,Number(el.dataset.index)),'purchase'),'skip-pack':()=>act(()=>E.choosePack(run,-1)),
 'mothim-attack':attackMothim,'move-joker':el=>act(()=>{const index=ownedJokerIndex(el),direction=Number(el.dataset.dir);E.moveJoker(run,index,direction);inspectJoker(index+direction,'owned')}),'sell-joker':openJokerSale,'confirm-sell-joker':el=>act(()=>{E.sellJoker(run,ownedJokerIndex(el));closeModal()},'purchase',{action:'sell-joker'}),'sell-honey':sellHoneyFromControl,'retire-kart':openKartRetire,'confirm-retire-kart':finishKartRetire,
-'start-daily':startDaily,'set-difficulty':el=>setDifficulty(el.dataset.difficulty),'set-pet':el=>{const id=['none','mothling','beetle'].includes(el.dataset.pet)?el.dataset.pet:'none';const next={...prefs,companionPet:id};try{if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))throw new Error('Companion pet saving was not confirmed.');prefs=next;refreshPetControls();toast(viewCopy('uiC.pets.title','Companion Pet')+': '+viewName(id==='mothling'?'Mothling':id==='beetle'?'Hive Beetle':'No pet'));}catch(error){toast(error.message)}},'open-fusion':openFusion,'open-skill-tree':openSkillTree,'skill-branch':el=>{skillBranch=el.dataset.branch||'fortune';skillSelected='';refreshSkillModal({focusBranch:skillBranch});},'skill-buy':el=>skillBuy(el.dataset.node),'skill-zoom-in':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-in');},'skill-zoom-out':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-out');},'skill-zoom-reset':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-reset');},'skill-fullscreen':()=>{skillFullscreen=true;refreshSkillModal();},'skill-fullscreen-close':()=>{skillFullscreen=false;refreshSkillModal();},'skill-respec':openSkillRespec,'skill-respec-confirm':skillRespecConfirm,'confirm-fusion':el=>{if(!run||run.deckId==='critical'){toast(viewCopy('uiC.fusion.critical','Critical Deck cannot fuse Jokers.'));return}const cost=E.fusionCost(run),gems=fusionGems();if(gems<cost){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}const store=materialsOwner();if(!store){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}const a=el.dataset.a,b=el.dataset.b;store.spend({gems:cost,stones:0},{at:Date.now(),kind:'joker-fusion'}).then(result=>{if(!result.ok){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}let ok=false;try{ok=act(()=>{E.fuseJokers(run,a,b)},'',{action:'confirm-fusion'})===true}catch(error){toast(error.message||'Fusion failed.')}if(ok){closeModal();return}void Promise.resolve(store.revert()).catch(()=>{}).then(()=>{paintMaterials();toast(viewCopy('uiC.fusion.refunded','Fusion cancelled · Gems returned.'))})})},'use-consumable':el=>act(()=>{E.useConsumable(run,Number(el.dataset.index),nativeIds(),{actualLevel:playerLevel()});closeModal()},'use',{action:'use-consumable'}),'use-all-planets':useAllPlanets,'sell-consumable':el=>act(()=>{E.sellConsumable(run,Number(el.dataset.index));closeModal()},'purchase',{action:'sell-consumable'}),'endless':()=>act(()=>E.continueRun(run)),
+'start-daily':startDaily,'set-difficulty':el=>setDifficulty(el.dataset.difficulty),'set-pet':el=>{const id=['none','mothling','beetle'].includes(el.dataset.pet)?el.dataset.pet:'none';const next={...prefs,companionPet:id};try{if(!store(SETTINGS,next)||localStorage.getItem(SETTINGS)!==JSON.stringify(next))throw new Error('Companion pet saving was not confirmed.');prefs=next;refreshPetControls();toast(viewCopy('uiC.pets.title','Companion Pet')+': '+viewName(id==='mothling'?'Mothling':id==='beetle'?'Hive Beetle':'No pet'));}catch(error){toast(error.message)}},'open-fusion':openFusion,'open-skill-tree':openSkillTree,'skill-branch':el=>{skillBranch=el.dataset.branch||'fortune';skillSelected='';refreshSkillModal({focusBranch:skillBranch});},'skill-buy':el=>skillBuy(el.dataset.node),'skill-zoom-in':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-in');},'skill-zoom-out':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-out');},'skill-zoom-reset':()=>{const root=skillRoot(),view=skillView();if(root&&view)view.action(root,'zoom-reset');},'skill-fullscreen':()=>{skillFullscreen=true;refreshSkillModal();},'skill-fullscreen-close':()=>{skillFullscreen=false;refreshSkillModal();},'skill-respec':openSkillRespec,'skill-respec-confirm':skillRespecConfirm,'interest-boost-offer':()=>openInterestOffer(''),'interest-boost-yes':acceptInterestOffer,'interest-boost-no':declineInterestOffer,'interest-boost-export':()=>{interestOfferNode='';exportProgress();},'confirm-fusion':el=>{if(!run||run.deckId==='critical'){toast(viewCopy('uiC.fusion.critical','Critical Deck cannot fuse Jokers.'));return}const cost=E.fusionCost(run),gems=fusionGems();if(gems<cost){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}const store=materialsOwner();if(!store){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}const a=el.dataset.a,b=el.dataset.b;store.spend({gems:cost,stones:0},{at:Date.now(),kind:'joker-fusion'}).then(result=>{if(!result.ok){toast(viewCopy('uiC.fusion.need','Need {cost} Gems.',{cost}));return}let ok=false;try{ok=act(()=>{E.fuseJokers(run,a,b)},'',{action:'confirm-fusion'})===true}catch(error){toast(error.message||'Fusion failed.')}if(ok){closeModal();return}void Promise.resolve(store.revert()).catch(()=>{}).then(()=>{paintMaterials();toast(viewCopy('uiC.fusion.refunded','Fusion cancelled · Gems returned.'))})})},'use-consumable':el=>act(()=>{E.useConsumable(run,Number(el.dataset.index),nativeIds(),{actualLevel:playerLevel()});closeModal()},'use',{action:'use-consumable'}),'use-all-planets':useAllPlanets,'sell-consumable':el=>act(()=>{E.sellConsumable(run,Number(el.dataset.index));closeModal()},'purchase',{action:'sell-consumable'}),'endless':()=>act(()=>E.continueRun(run)),
 'sort-random':()=>{const prev=prefs.handSortMode;const r=act(()=>{E.setHandSort(run,'random');prefs.handSortMode='random'});if(r!==false)saveHandSortChoice('random');else prefs.handSortMode=prev;return r},'sort-rank':()=>{const prev=prefs.handSortMode;const r=act(()=>{E.setHandSort(run,'rank');prefs.handSortMode='rank'});if(r!==false)saveHandSortChoice('rank');else prefs.handSortMode=prev;return r},'sort-suit':()=>{const prev=prefs.handSortMode;const r=act(()=>{E.setHandSort(run,'suit');prefs.handSortMode='suit'});if(r!==false)saveHandSortChoice('suit');else prefs.handSortMode=prev;return r},'toggle-level10-deal':toggleLevel10Deal,'moving-mode':startMovingMode,
 'move-card':el=>act(()=>{if(el.dataset.runId!==run._uiId)throw Error('The run changed. Inspect the card again.');const i=run.hand.findIndex(c=>String(c.id)===el.dataset.id),dir=Number(el.dataset.dir);if(dir!==-1&&dir!==1)throw Error('Choose a card movement direction.');E.moveHandCard(run,i,i+dir);closeModal()}),'toggle-inspected':el=>{if(el.dataset.runId===run?._uiId)toggleCard(el.dataset.id);closeModal()},
 'view-reserve':()=>modal('Saved Jokers',`<p>These Jokers from your previous save are safe, but inactive while your player-level slot limit is lower. They return automatically as slots become available—nothing was sold or deleted.</p><div class="collection-grid">${(run.jokerReserve||[]).map(j=>`<article class="collection-entry"><h3>${esc(jokerDef(j).name)}</h3><p class="effect-description">${descriptionHTML(jokerDef(j).description,j)}</p><small>Inactive reserve · original card preserved</small></article>`).join('')}</div>`),
@@ -6788,6 +6804,48 @@ function spendTapPointer(event){
  if(event.pointerType==='touch'&&event.isPrimary!==false)spendTapTouchAt=Date.now();
  else if(event.pointerType)spendTapTouchAt=0;
 }
+/* The tap that closes a pack is often a double tap, and Leave Shop or an item for sale can appear right
+   under it. For 600 ms from the close, a pointer tap within 80 px of that tap does nothing. Times are
+   event times, so a slow page changes nothing. Keyboard and assistive clicks have no pointerdown and
+   are never touched. Memory only: no save, no random numbers. */
+let packCloseTap=null;const packTapDowns=[];
+function packClosePaint(){
+ const t=packCloseTap;if(!t)return;
+ if(t.phase){if(run?.phase!==t.phase)packCloseTap=null;return;}
+ if(run?.phase!=='pack'){if(run?.phase){t.phase=run.phase;t.at=performance.now();}else packCloseTap=null;}
+}
+function packCloseNear(event,t){return Math.hypot(event.clientX-t.x,event.clientY-t.y)<=80;}
+function packCloseEcho(event){
+ if(!event.isTrusted)return;
+ const t=packCloseTap;let gesture=null;
+ if(event.type==='pointerdown'){
+  gesture={id:event.pointerId,x:event.clientX,y:event.clientY,up:null,absorbed:false};
+  /* One live press per pointer, and never more than a handful in all. */
+  const old=packTapDowns.findIndex(g=>g.id===gesture.id);if(old>=0&&event.pointerType==='mouse')packTapDowns.splice(old,1);
+  packTapDowns.push(gesture);if(packTapDowns.length>8)packTapDowns.shift();
+  if(!t){}
+  else if(!t.phase){if(!packCloseNear(event,t))packCloseTap=null;}
+  else if(run?.phase!==t.phase||event.timeStamp-t.at>600)packCloseTap=null;
+  else gesture.absorbed=packCloseNear(event,t);
+ }else{
+  if(event.detail===0)return;
+  /* Fast touch taps can arrive as press, press, click, click: each click must find its own press.
+     Only a lifted press can own a click, and only at once; the rest are dropped here. */
+  for(let k=packTapDowns.length;k--;){const g=packTapDowns[k];if(g.up!==null&&event.timeStamp-g.up>400)packTapDowns.splice(k,1);}
+  const known=typeof event.pointerId==='number'&&event.pointerId>=0;
+  const at=packTapDowns.findIndex(g=>g.up!==null&&(known?g.id===event.pointerId:Math.hypot(event.clientX-g.x,event.clientY-g.y)<=30));
+  if(at<0)return;
+  gesture=packTapDowns.splice(at,1)[0];
+  /* The pack closed between this tap's own press and its click. */
+  if(!gesture.absorbed&&t?.phase&&run?.phase===t.phase&&event.timeStamp-t.at<=600&&packCloseNear(event,t))gesture.absorbed=true;
+ }
+ if(gesture.absorbed){event.preventDefault();event.stopImmediatePropagation();}
+}
+function packCloseLift(event){if(!event.isTrusted)return;const g=packTapDowns.find(g=>g.up===null&&g.id===event.pointerId);if(g)g.up=event.timeStamp;}
+function packCloseClear(event){
+ if(!event.isTrusted)return;packCloseTap=null;
+ if(event.type==='pointercancel'){const at=packTapDowns.findIndex(g=>g.id===event.pointerId);if(at>=0)packTapDowns.splice(at,1);}
+}
 function spendTapCapture(event){
  const touchAt=spendTapTouchAt,previous=spendTapGuardState;
  if(!event.isTrusted||!touchAt||Date.now()-touchAt>1200)return false;
@@ -6801,6 +6859,7 @@ function spendTapCapture(event){
 }
 function spendTapRecord(event,el){
  const touchAt=spendTapTouchAt,action=el?.dataset?.action||'';
+ if(action==='skip-pack'||action==='choose-pack')packCloseTap=event.isTrusted&&event.detail!==0&&run?.phase==='pack'?{x:event.clientX,y:event.clientY,phase:'',at:0}:null;
  if(!event.isTrusted||!touchAt||Date.now()-touchAt>1200||!spendTapActions.has(action)||typeof handlers[action]!=='function')return;
  spendTapGuardState={at:Date.now(),action,el,x:Number(event.clientX)||0,y:Number(event.clientY)||0};
  spendTapTouchAt=0;
@@ -6914,16 +6973,25 @@ function headerSettings(event){
    tap never reaches the control underneath. The listener lives on window in the
    capture phase so it runs before the pack-stage and document skip handlers. */
 let surfaceBlockClick=false,surfaceBlockTimer=null;
+function transientBoosterAnimation(a,funpack){
+ const t=a.effect?.target,name=a.animationName||'';
+ if(!name||!t||t.closest?.('.funpack-booster')!==funpack)return false;
+ const iterations=a.effect?.getTiming?.().iterations;
+ return Number.isFinite(iterations)&&iterations>0;
+}
 function transientSurface(){
  const pack=document.querySelector('.pack-stage.is-opening');
  if(pack)return true;
- if(document.querySelector('.pack-ghost'))return true;
  if(document.querySelector('.fp-levelup-burst,.fp-levelup-vignette'))return true;
  if(document.querySelector('.is-level-up,.bo-level-roll'))return true;
  if(document.querySelector('#level-celebration'))return true;
  const funpack=document.querySelector('.funpack-booster');
  if(funpack&&typeof document.getAnimations==='function'){
-  try{for(const a of document.getAnimations()){if(a.playState!=='running'&&a.playState!=='pending')continue;const t=a.effect?.target;if(t&&t.closest?.('.funpack-booster')===funpack)return true;}}catch(_){}
+   try{for(const a of document.getAnimations()){
+    if(a.playState!=='running'&&a.playState!=='pending')continue;
+    /* Infinite decoration and button press transitions are not transient. */
+    if(transientBoosterAnimation(a,funpack))return true;
+   }}catch(_){}
  }
  return false;
 }
@@ -6936,7 +7004,11 @@ function skipTransientSurface(){
  try{window.BOLevelUI?.hideLevelArt?.()}catch(_){}
  const funpack=document.querySelector('.funpack-booster');
  if(funpack&&typeof document.getAnimations==='function'){
-  try{for(const a of document.getAnimations()){const t=a.effect?.target;if(t&&t.closest?.('.funpack-booster')===funpack){try{a.finish()}catch(_){try{a.cancel()}catch(__){}}}}}catch(_){}
+   try{for(const a of document.getAnimations()){
+    if(a.playState!=='running'&&a.playState!=='pending')continue;
+    if(!transientBoosterAnimation(a,funpack))continue;
+    try{a.finish()}catch(_){try{a.cancel()}catch(__){}}
+   }}catch(_){}
  }
  try{window.BOMotion?.skip?.()}catch(_){}
 }
@@ -6955,6 +7027,11 @@ function surfaceSkipInput(event){
   skipTransientSurface();
  }
 }
+window.addEventListener('pointerdown',packCloseEcho,true);
+window.addEventListener('pointerup',packCloseLift,true);
+window.addEventListener('click',packCloseEcho,true);
+/* A real scroll moves the page under the finger; the page's own reflow after the pack does not count. */
+for(const type of ['wheel','pointercancel','keydown'])window.addEventListener(type,packCloseClear,{capture:true,passive:true});
 window.addEventListener('pointerdown',spendTapPointer,true);
 window.addEventListener('click',spendTapCapture,true);
 window.addEventListener('pointerdown',surfaceSkipInput,true);
@@ -7048,9 +7125,9 @@ if(window.BODailyStreak&&window.BOStreakUI)dailyStreak=window.BOStreakUI.mount({
  function compoundLifecycleReady(){return !storyEndingActive()&&!cloudRestoring&&!saveReadBlocked;}
   function compoundBusy(){return !compoundLifecycleReady()||slotBusy||maximumChoiceContext!==null||customImageBusy||cloudBusy||cloudPending!==null||nativeFeatureBusy||nativeInstantPreview!==null||!!surveys?.status().pending||['choose','reading','preview','committing'].includes(progressTransferContext?.phase);}
  if(window.BOCompoundInterestController)interest=window.BOCompoundInterestController.create({
-  work:createNativeGameSpeedInterest(),getProfile:()=>profile,saveStatus:()=>writerGuard?.status(),capture:()=>nativeRewardOrigin(),resetWitness:()=>economyResetSignature,commit:(request,origin)=>nativeCICommit(request,origin),enabled:()=>!powerBoundary&&attentiveFeatureEnabled('interest'),featureEnabled:()=>attentiveFeatureEnabled('interest'),busy:compoundBusy,lifecycleReady:compoundLifecycleReady,
+  work:createNativeGameSpeedInterest(),getProfile:()=>profile,saveStatus:()=>writerGuard?.status(),capture:()=>nativeRewardOrigin(),resetWitness:()=>economyResetSignature,commit:(request,origin)=>nativeCICommit(request,origin),consentKey:interestConsentKey,enabled:()=>!powerBoundary&&attentiveFeatureEnabled('interest'),featureEnabled:()=>attentiveFeatureEnabled('interest'),busy:compoundBusy,lifecycleReady:compoundLifecycleReady,
   defer:()=>compoundBusy()||writerGuard?.canWrite()===false,
-  quote:(base,p,at)=>{if(!base||!Number.isSafeInteger(at))return base;const c=playerXpConfig(at,p.potions,p,'interest');/* Per the written interest rules (earned/Joker/Poker boosts); adding the Skill Tree bonus would be a design change. */c.jokerXpMultiplier=E.xpMultiplier?E.xpMultiplier(run):1;return base*PG.jokerXpMultiplier(c)*PG.earnedXpMultiplier(p.progression.level)*PG.pokerXpMultiplier(c)*c.extraRewardMultiplier;},
+  quote:(base,p,at)=>{if(!base||!Number.isSafeInteger(at))return base;const c=playerXpConfig(at,p.potions,p,'interest');/* Skill Tree terms are added by the receipt plan, once; rented pets stay out. */c.jokerXpMultiplier=E.xpMultiplier?E.xpMultiplier(run):1;return base*PG.jokerXpMultiplier(c)*PG.earnedXpMultiplier(p.progression.level)*PG.pokerXpMultiplier(c)*c.extraRewardMultiplier;},
   decayCue:()=>{if(xpAudioAllowed()&&viewAllowed('sound'))window.BOAudio?.sfx('interest_decay');},
   confirmed:result=>{if(result.payments>0)queueLevelUp(result,true);if(result.toLevel>result.fromLevel)queueMicrotask(refreshProgressPresentation);},paint:()=>{if(!surveyViewActive())window.BOLevelUI?.refreshInterest();}
  });
@@ -7175,7 +7252,7 @@ function validateNativeRewardLiveImage(c,before){
 function assertNativeRewardWritable(stage){if(stage?.committing||stage?.recovering){writerGuard.assert();slotStore.assertCurrent();}else assertEconomyWritable();if(!conductAllowed()||saveReadBlocked||cloudRestoring||!storageOK||slotBusy||customImageBusy||cloudPending||cloudBusy||cloudClient?.status().pending||cloudClient?.status().recovery.active)throw Error('The native reward owner is no longer writable.');}
 const nativeFaucetButtonPublications=new WeakSet();
 function finishNativeButtonPublication(intent,acceptedIntent){const id='native-button:'+intent.slot.id+':'+intent.slot.generation+':'+intent.session+':'+intent.sequence,summary=nativePendingPresentations.get(id);nativePendingPresentations.delete(id);try{assertNativeRewardIntent(intent);if(summary)queueLevelUp(summary,true);refreshProgressPresentation();paintExpansionBars();if(acceptedIntent){assertNativeRewardIntent(acceptedIntent);nativeFaucetButtonPublications.add(acceptedIntent);}try{yanmaCompanionUI?.onNativePublication?.();}catch(_){}paintBankrollWatcher();return true;}catch(_){nativeButtonPublicationHealthy=false;return false;}}
-function verifyFaucetButtonPublication(intent){if(intent){assertNativeRewardIntent(intent);if(intent.levelAtIntent>=60&&!nativeFaucetButtonPublications.has(intent))throw Object.assign(Error('Native button publication was not positively confirmed.'),{attempted:true,reloadRequired:true});}if(!nativeButtonPublicationHealthy)throw Error('Native publication is unclassified. Reload safely.');return true;}
+function verifyFaucetButtonPublication(intent){if(intent){assertNativeRewardIntent(intent);}if(!nativeButtonPublicationHealthy)throw Error('Native publication is unclassified. Reload safely.');return true;}
 
 function applyBankroll(next,seen){invalidateNativePair();nativeCIRevoke();if(profile!==seen.profile||run!==seen.run)throw Error('Bankroll live identities changed.');profile.bankroll=next.record;lastProfileWriteRaw=next.raw[PROFILE];}
  function applyFaucetAuthority(next,seen){invalidateNativePair();nativeCIRevoke();if(profile!==seen.profile||run!==seen.run)throw Error('Authority live identities changed.');profile.faucetChatAuthority=structuredClone(next.record);if(run!==null)run.faucetChatAuthority=structuredClone(next.record);lastProfileWriteRaw=next.raw[PROFILE];lastRunWriteRaw=next.raw[SAVE];nativeSettingsWitness=next.raw[SETTINGS];establishOwnedBankWitness(next.raw[PROFILE],next.raw[SAVE],profile);companionCanonicalSignature=companionSignature(profile);economyCanonicalSignature=economySignature(profile.economy);interestCanonicalSignature=interestSignature(profile);rememberSaveReadWitness();}
@@ -7364,7 +7441,7 @@ const instantGameActions=new Set(['play','discard','cashout','start-blind','open
   nativeInstantPreview=null;
   if(!error){hideInstantPreview(turn.node);return;}
   const {node,message,dismiss}=instantPreviewView;
-  previewText(message,(error.reloadRequired||error.attempted?'Save confirmation failed. Reload safely to check this move; do not retry it.':'Preview cancelled. This move was not saved.')+' Earlier Button XP or payments may already be saved.');
+  previewText(message,(error.reloadRequired||error.attempted?'Save confirmation failed. Reload safely to check this move; do not retry it.':'Preview cancelled. This move was not saved.')+' Earlier payments may already be saved.');
   node.classList.add('instant-preview-failed');node.setAttribute('role','alert');message.hidden=false;dismiss.hidden=false;
  }
  function previewTitle(action){return ({play:'Play hand',discard:'Discard',cashout:'Cash Out','start-blind':'Play Blind','choose-pack':'Choose from pack','skip-pack':'Close pack'})[action]||'Open pack';}

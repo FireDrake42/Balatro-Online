@@ -139,14 +139,14 @@
  const ST_VERSION=1,ST_TIERS=8,ST_MAX_LEVEL=3,ST_RESPEC_REFUND=0.5;
  const ST_ROMAN=['I','II','III','IV','V','VI','VII','VIII'];
  const ST_LOCALES=['en','es','fr'];
- const ST_EFFECT_KEYS=Object.freeze(['gemDropPct','stoneDropPct','clusterDropPct','shopDiscountPct','rerollDiscountPct','xpPct','startMoney','interestCap','handSize','handsPerRound','discardsPerRound','jokerSlots','consumableSlots','startHandLevels','rankPct','rankFaceBonus','rankBossBonus','rankAceBonus','rankFlatBonus','rankRetrigger']);
+ const ST_EFFECT_KEYS=Object.freeze(['gemDropPct','stoneDropPct','clusterDropPct','shopDiscountPct','rerollDiscountPct','xpPct','startMoney','interestCap','handSize','handsPerRound','discardsPerRound','jokerSlots','consumableSlots','startHandLevels','rankPct','rankFaceBonus','rankBossBonus','rankAceBonus','rankFlatBonus','rankRetrigger','interestXpPct','interestLuckyPct','interestMoneyPct','interestMomentum','interestStreakPct','interestSpeedCap','interestHeadStart']);
  const ST_EFFECTS=Object.freeze({
   gemDropPct:{kind:'pp',tpl:{en:'+{v} percentage points to Gem drop chance per scored card',es:'+{v} puntos porcentuales a la probabilidad de gema por carta puntuada',fr:'+{v} points de pourcentage au taux de gemme par carte marquée'}},
   stoneDropPct:{kind:'pp',tpl:{en:'+{v} percentage points to Stone drop chance per scored card',es:'+{v} puntos porcentuales a la probabilidad de piedra por carta puntuada',fr:'+{v} points de pourcentage au taux de pierre par carte marquée'}},
   clusterDropPct:{kind:'pp',tpl:{en:'+{v} percentage points to Cluster chance when a Gem drops',es:'+{v} puntos porcentuales a la probabilidad de racimo cuando cae una gema',fr:'+{v} points de pourcentage au taux de grappe quand une gemme tombe'}},
   shopDiscountPct:{kind:'pct',tpl:{en:'+{v}% off shop prices',es:'+{v}% de descuento en precios de tienda',fr:'+{v}% de réduction sur les prix de la boutique'}},
   rerollDiscountPct:{kind:'pct',tpl:{en:'+{v}% off shop rerolls',es:'+{v}% de descuento al relanzar la tienda',fr:'+{v}% de réduction sur les relances de la boutique'}},
-  xpPct:{kind:'pct',tpl:{en:'+{v}% Player XP from run actions and Passive XP (not Compound Interest)',es:'+{v}% de XP de jugador por acciones de la partida y XP pasiva (no el interés compuesto)',fr:'+{v}% d’XP de joueur pour les actions de partie et l’XP passive (pas les intérêts composés)'}},
+  xpPct:{kind:'pct',tpl:{en:'+{v}% Player XP from run actions, Passive XP and Compound Interest',es:'+{v}% de XP de jugador por acciones de la partida, XP pasiva e interés compuesto',fr:'+{v}% d’XP de joueur pour les actions de partie, l’XP passive et les intérêts composés'}},
   startMoney:{kind:'flat',tpl:{en:'+{v} starting money on every new run',es:'+{v} de dinero inicial en cada partida nueva',fr:'+{v} d’argent de départ à chaque nouvelle partie'}},
   interestCap:{kind:'flat',tpl:{en:'+{v} to the interest cap',es:'+{v} al límite de intereses',fr:'+{v} au plafond des intérêts'}},
   handSize:{kind:'flat',tpl:{en:'+{v} card in hand size',es:'+{v} carta de tamaño de mano',fr:'+{v} carte de taille de main'}},
@@ -160,7 +160,14 @@
   rankBossBonus:{kind:'flat',tpl:{en:'+{v} Rank card when a Boss Blind hand scores',es:'+{v} carta de rango cuando puntúa una mano de ciega jefe',fr:'+{v} carte de rang quand une main de boss est marquée'}},
   rankAceBonus:{kind:'flat',tpl:{en:'+{v} Rank card when an Ace scores',es:'+{v} carta de rango cuando puntúa un as',fr:'+{v} carte de rang quand un as est marqué'}},
   rankFlatBonus:{kind:'flat',tpl:{en:'+{v} Rank card on every scored hand',es:'+{v} carta de rango en cada mano puntuada',fr:'+{v} carte de rang à chaque main marquée'}},
-  rankRetrigger:{kind:'flat',tpl:{en:'Scoring-card retriggers count again toward Rank progress (Red Seal, Echo and other retriggers). Held-in-hand effects never count.',es:'Los retriggers de cartas puntuadas cuentan otra vez para el progreso de rango (sello rojo, eco y otros retriggers). Los efectos en mano nunca cuentan.',fr:'Les relances de cartes marquées comptent à nouveau pour la progression de rang (sceau rouge, écho et autres relances). Les effets gardés en main ne comptent jamais.'}}
+  rankRetrigger:{kind:'flat',tpl:{en:'Scoring-card retriggers count again toward Rank progress (Red Seal, Echo and other retriggers). Held-in-hand effects never count.',es:'Los retriggers de cartas puntuadas cuentan otra vez para el progreso de rango (sello rojo, eco y otros retriggers). Los efectos en mano nunca cuentan.',fr:'Les relances de cartes marquées comptent à nouveau pour la progression de rang (sceau rouge, écho et autres relances). Les effets gardés en main ne comptent jamais.'}},
+  interestXpPct:{kind:'pct',tpl:{en:'+{v}% XP Interest payouts',es:'+{v}% en los pagos de interés de XP',fr:'+{v}% aux paiements d’intérêts d’XP'}},
+  interestLuckyPct:{kind:'pp',tpl:{en:'+{v} percentage points to the chance that a normal XP Interest payout pays double',es:'+{v} puntos porcentuales a la probabilidad de que un pago normal de interés de XP pague el doble',fr:'+{v} points de pourcentage à la chance qu’un paiement normal d’intérêts d’XP soit doublé'}},
+  interestMoneyPct:{kind:'pct',tpl:{en:'+{v}% Money Interest',es:'+{v}% de interés de dinero',fr:'+{v}% d’intérêts d’argent'}},
+  interestMomentum:{kind:'flat',tpl:{en:'After 1,000 XP Interest payouts in a row, each payout comes a bit faster, up to double speed. Closing the game pauses the streak',es:'Tras 1.000 pagos seguidos de interés de XP, cada pago llega un poco antes, hasta el doble de velocidad. Cerrar el juego pausa la racha',fr:'Après 1 000 paiements d’intérêts d’XP d’affilée, chaque paiement arrive un peu plus vite, jusqu’au double de la vitesse. Fermer le jeu met la série en pause'}},
+  interestStreakPct:{kind:'pct',tpl:{en:'+{v}% XP Interest payouts while Momentumous speed is active',es:'+{v}% en los pagos de interés de XP con la velocidad Momentumous activa',fr:'+{v}% aux paiements d’intérêts d’XP quand la vitesse Momentumous est active'}},
+  interestSpeedCap:{kind:'flat',tpl:{en:'Momentumous top speed rises from 2x to 2.5x',es:'La velocidad máxima de Momentumous sube de 2x a 2,5x',fr:'La vitesse maximale de Momentumous passe de 2x à 2,5x'}},
+  interestHeadStart:{kind:'flat',tpl:{en:'Momentumous speed starts {v} payouts sooner',es:'La velocidad Momentumous empieza {v} pagos antes',fr:'La vitesse Momentumous commence {v} paiements plus tôt'}}
  });
  const ST_LEVEL_MULT=[1,1.6,2.4],ST_COL_MULT=[1,1.05,1.1,1.15,1.2];
  const ST_GEM_BASE=[1,1,1,1,1,2,2],ST_STONE_BASE=[3,5,8,14,26,44,70];
@@ -199,6 +206,14 @@
    {name:{en:'Boss Rank',es:'Rango de jefe',fr:'Rang de boss'},effect:'rankPct',base:0.25,special:{2:{effect:'rankBossBonus',value:1,maxLevel:1},5:{effect:'rankBossBonus',value:1,maxLevel:1}}},
    {name:{en:'Ace Rank',es:'Rango de as',fr:'Rang d’as'},effect:'rankPct',base:0.25,special:{3:{effect:'rankAceBonus',value:1,maxLevel:1},6:{effect:'rankAceBonus',value:1,maxLevel:1}}},
    {name:{en:'Rank Mastery',es:'Maestría de rango',fr:'Maîtrise du rang'},effect:'rankPct',base:0.25,special:{4:{effect:'rankFlatBonus',value:1,maxLevel:1},7:{effect:'rankRetrigger',value:1,maxLevel:1,cost:{gems:100,stones:1000}},8:{name:{en:'Rank Mastery VIII',es:'Maestría de rango VIII',fr:'Maîtrise de rang VIII'},effect:'rankFlatBonus',value:1,maxLevel:1,cost:{gems:3,stones:150}}}}
+  ]},
+  // v19-96. `pending` keeps the branch out of the view list until its UI and notice ship.
+  {id:'interest',name:{en:'Interest',es:'Interés',fr:'Intérêts'},desc:{en:'Bigger, luckier and faster interest payouts.',es:'Pagos de interés mayores, con más suerte y más rápidos.',fr:'Des paiements d’intérêts plus gros, plus chanceux et plus rapides.'},cols:[
+   {name:{en:'Bigger Payouts',es:'Pagos mayores',fr:'Paiements plus gros'},effect:'interestXpPct',base:0.25},
+   {name:{en:'Lucky Payouts',es:'Pagos con suerte',fr:'Paiements chanceux'},effect:'interestLuckyPct',base:0.05},
+   {name:{en:'Money Interest',es:'Interés de dinero',fr:'Intérêts d’argent'},effect:'interestMoneyPct',base:0.25},
+   {name:{en:'Hot Streak',es:'Racha caliente',fr:'Série brûlante'},effect:'interestStreakPct',base:0.2,special:{1:{name:{en:'Momentumous Payouts',es:'Pagos Momentumous',fr:'Paiements Momentumous'},effect:'interestMomentum',value:1,maxLevel:1,cost:{gems:5,stones:50}},8:{name:{en:'Momentumous Max',es:'Momentumous máximo',fr:'Momentumous maximal'},effect:'interestSpeedCap',value:1,maxLevel:1,cost:{gems:100,stones:1000}}}},
+   {name:{en:'Head Start',es:'Ventaja inicial',fr:'Longueur d’avance'},effect:'interestHeadStart',base:5}
   ]}
  ];
  const stPlain=o=>o!==null&&typeof o==='object'&&[Object.prototype,null].includes(Object.getPrototypeOf(o));
@@ -298,7 +313,7 @@
  const stvClamp=z=>Math.max(0.25,Math.min(2.2,z));
  const STV_DEFAULT_ZOOM=0.6;
  const STV_GRAPH=Object.freeze({nodeW:112,nodeH:98,nodeR:26,circleCy:28,colPitch:112,rowPitch:132,bandW:640,branchGap:96,marginX:80,topMargin:170,bottomMargin:60});
- const STV_COLORS=Object.freeze({fortune:'#7fd8a4',wealth:'#ffd76a',craft:'#c9a7ff',insight:'#7cc7ff',rankFarming:'#ff9d6b',depth:'#7fe7ff',instinct:'#ff9d6b',charm:'#ff8fd6'});
+ const STV_COLORS=Object.freeze({interest:'#ffb347',fortune:'#7fd8a4',wealth:'#ffd76a',craft:'#c9a7ff',insight:'#7cc7ff',rankFarming:'#ff9d6b',depth:'#7fe7ff',instinct:'#ff9d6b',charm:'#ff8fd6'});
  function stvColor(key){
   const raw=String(key||'');if(/^#[0-9a-f]{3,8}$/i.test(raw))return raw;
   return STV_COLORS[raw]||'#a9a0ff';

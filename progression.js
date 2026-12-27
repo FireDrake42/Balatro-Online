@@ -48,6 +48,19 @@
   function foldHas(fold, hash) {
     return typeof fold === 'string' && fold.length > 0 && (fold + '|').indexOf('|' + hash + '|') !== -1;
   }
+  // The last canonical folds this code wrote itself, with their hashes as a set.
+  // Only an exactly equal string matches, so nothing unchecked is ever trusted.
+  var CANON_FOLDS = [];
+  function canonFold(value) {
+    if (typeof value !== 'string' || value === '') return null;
+    for (var i = 0; i < CANON_FOLDS.length; i++) if (CANON_FOLDS[i].text === value) return CANON_FOLDS[i].set;
+    return null;
+  }
+  function rememberFold(text) {
+    if (!text || canonFold(text)) return;
+    CANON_FOLDS.unshift({text: text, set: new Set(text.slice(1).split('|'))});
+    if (CANON_FOLDS.length > 3) CANON_FOLDS.length = 3;
+  }
   function parseHashFold(value, label) {
     if (value === undefined) return [];
     if (typeof value !== 'string' || (value !== '' && !/^(?:\|[0-9a-z]{14})+$/.test(value))) throw new RangeError('Invalid saved ' + label + ' fold.');
@@ -117,25 +130,35 @@
   function compactFold(p) {
     // Reinsert fold fields in one fixed order so normalize is byte-idempotent.
     // Capture all four inputs before deleting anything.
-    var explicit = {}, fold = {}, foldList = parseHashFold(p.receiptsFold, 'XP receipt');
+    var explicit = {}, fold = {}, oldFold = p.receiptsFold, known = canonFold(oldFold), foldList = known ? null : parseHashFold(oldFold, 'XP receipt');
     var raw = record(p.receipts) ? p.receipts : {};
     var cur = {}, cmap = {}, cf = parseCursorFold(p.cursorsFold, 'run cursor');
     var rawCur = record(p.cursors) ? p.cursors : {};
     delete p.receipts; delete p.receiptsFold; delete p.cursors; delete p.cursorsFold;
     // Receipts: preserve recent foldable entries and every non-foldable proof.
-    foldList.forEach(function (h) { fold[h] = true; });
     var foldable = Object.keys(raw).filter(function (id) { return foldableReceipt(id) && raw[id] === true; });
     var keepRecent = {};
     foldable.slice(Math.max(0, foldable.length - FOLD_RECENT)).forEach(function (id) { keepRecent[id] = true; });
+    var drop = [], fresh = [], kept = [];
     Object.keys(raw).forEach(function (id) {
       if (raw[id] !== true) return;
-      if (!foldableReceipt(id)) { put(explicit, id, true); delete fold[foldHash(id)]; }
+      if (!foldableReceipt(id)) { put(explicit, id, true); drop.push(foldHash(id)); }
     });
     foldable.forEach(function (id) {
-      if (keepRecent[id]) { put(explicit, id, true); delete fold[foldHash(id)]; }
-      else fold[foldHash(id)] = true;
+      if (keepRecent[id]) { put(explicit, id, true); kept.push(foldHash(id)); }
+      else fresh.push(foldHash(id));
     });
-    var rf = formatHashFold(fold);
+    var rf;
+    // Nothing leaves or enters an already canonical fold: the same text results.
+    if (known && !drop.concat(kept).some(function (h) { return known.has(h); }) && fresh.every(function (h) { return known.has(h); })) rf = oldFold;
+    else {
+      (foldList || parseHashFold(oldFold, 'XP receipt')).forEach(function (h) { fold[h] = true; });
+      drop.forEach(function (h) { delete fold[h]; });
+      fresh.forEach(function (h) { fold[h] = true; });
+      kept.forEach(function (h) { delete fold[h]; });
+      rf = formatHashFold(fold);
+      rememberFold(rf);
+    }
     if (Object.keys(explicit).length) p.receipts = explicit; else delete p.receipts;
     if (rf) p.receiptsFold = rf; else delete p.receiptsFold;
     // Cursors: preserve protected ids; keep recent 64 others explicit.
@@ -608,7 +631,7 @@
       });
       if (Object.keys(receipts).length) p.receipts = receipts;
     }
-    if (own(existing, 'receiptsFold')) { parseHashFold(existing.receiptsFold, 'XP receipt'); p.receiptsFold = existing.receiptsFold; }
+    if (own(existing, 'receiptsFold')) { if (!canonFold(existing.receiptsFold)) parseHashFold(existing.receiptsFold, 'XP receipt'); p.receiptsFold = existing.receiptsFold; }
     if (record(existing.faucet)) {
       var f = existing.faucet;
       if (integer(f.level, 1, MAX_FAUCET_LEVEL)) p.faucet.level = f.level;

@@ -219,7 +219,7 @@ button.btn.bankroll-real-discount[data-action]{
 .skill-materials{text-align:right;white-space:nowrap}
 .skill-materials strong{display:block;font-size:1.05em}
 .skill-materials .mat-gems{color:#c9a7ff}.skill-materials .mat-stones{color:#cfd6dd}
-.skill-branches{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}
+.skill-branches{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:6px}.skill-branch{min-width:0;overflow-wrap:anywhere}.skill-interest-offer{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .skill-branch{display:flex;flex-direction:column;gap:2px;align-items:center;border:1px solid #ffffff24;border-radius:9px;background:#1b1727;color:#eee8f7;padding:7px 4px;font:inherit;cursor:pointer}
 .skill-branch span{font-size:.78em;opacity:.72}
 .skill-branch.active{border-color:#ffd76a;background:#3a2d1c;color:#fff3c4}

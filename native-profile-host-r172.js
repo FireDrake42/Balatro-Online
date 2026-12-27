@@ -246,6 +246,8 @@
      check(state===null,'the current activation already has a whole witness');
      const entropy=()=>{const r=new Uint32Array(1);do{globalThis.crypto.getRandomValues(r);}while(!r[0]);return r[0];};
      result={state:C.init(profile,c.at,C.legacySeed(profile)??entropy()),consumedWork:0,switched:true};
+    }else if(admission.kind==='upgrade'){
+     check(state&&state.version<C.BRANCH_VERSION,'no plain record to upgrade');result={state:C.upgrade(state,c.at),consumedWork:0,switched:true};
     }else if(admission.kind==='shift'){
      check(state&&ms<state.anchor.ms,'no proven cadence shift');result={state:C.shift(state,c.at,ms,M.BO.readWorld(profile).area==='ocean'?'ocean':'none'),consumedWork:0,switched:true};
     }else{
@@ -400,7 +402,7 @@
      }:null;
      return transact((snapshot,c,preview)=>{
        if(owned||fixed||money)M.CS.bindRankRewards(snapshot.profile,snapshot.run);
-       if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixedFence)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3){
+       if(owned){fixedOwnedPlay.assertCurrent();check(!activeOwnedPlay,'owned model source reentry');ownedState={frame:null,snapshot,postludeStarted:false};activeOwnedPlay=ownedState;fixedOwnedPlay.verify();check(fixedOwnedPlay.prepare(snapshot,{...c,ownedPlayActionId:sourceId,ownedPlaySelection:selection})===undefined,'fixed preparation must remain synchronous and detached');fixedOwnedPlay.verify();fixedOwnedPlay.assertCurrent();}else if(fixedFence)fixedFence();else request.assertCurrent?.();if(fixed&&!replace&&snapshot.run?.phase==='cashout'&&(snapshot.run.payout?.bankrollInterest?.interestPct>0||bankrollModel()?.view(JSON.parse(c.before[PROFILE]),0).levels.interest>=3)){
       // Live time/level presentation may already have applied a no-authority
       // refresh. Replay only the original action from the verified raw bill.
        snapshot.run=M.CS.bindRankRewards(snapshot.profile,JSON.parse(c.before[RUN]));
