@@ -67,7 +67,8 @@
  const tableFor=version=>version===CURRENT_PAYOUT_VERSION?PAYOUTS_CURRENT:PAYOUTS;
  const targetBonusFor=version=>version===CURRENT_PAYOUT_VERSION?{xp:cutUnit(100,CUT.targetXp),fpHalf:cutUnit(10,CUT.targetFp)}:{xp:100,fpHalf:10};
  const LEVEL_THRESHOLDS=Object.freeze([0,100,1000,2000,3000,4000,5000,7000,9000,...Array.from({length:25},(_,i)=>11000+2000*i),80000,100000,150000,200000,250000,300000]);
- function available(ownLevel){return Number.isInteger(ownLevel)&&ownLevel>=5&&ownLevel<=50}
+ const OWN_UNLOCK_LEVEL=5;
+ function available(ownLevel){return Number.isInteger(ownLevel)&&ownLevel>=OWN_UNLOCK_LEVEL&&ownLevel<=50}
  function levelInfo(totalPXP){check(count(totalPXP),'Poker PXP must be a nonnegative safe integer.');let index=0;while(index<39&&totalPXP>=LEVEL_THRESHOLDS[index+1])index++;const max=index===39,floor=LEVEL_THRESHOLDS[index],next=max?null:LEVEL_THRESHOLDS[index+1],required=max?0:next-floor,progress=max?0:totalPXP-floor;return freeze({level:index+1,totalPXP,floor,next,progress,required,remaining:max?0:required-progress,percent:max?100:100*progress/required,multiplier:1+index*.01,max})}
  function card(id){check(validCard(id),'Invalid Poker card ID.');const rank=id%13+2,suitIndex=Math.floor(id/13);return freeze({id,rank,suit:SUITS[suitIndex],name:(rank===14?'A':rank===13?'K':rank===12?'Q':rank===11?'J':String(rank))+SYMBOLS[suitIndex]})}
  function evaluation(cards){
@@ -206,5 +207,5 @@
   }
   return freeze({version:VERSION,revision:s.revision,roundCounter:s.roundCounter,completedRounds:s.completedRounds,totalPXP:s.totalPXP,results:{...s.results},matchedTargets:s.matchedTargets,totals:l.totals,level:levelInfo(safeAdd(s.totalPXP,declared(s))),...(own(s,'manualRestoration')?{declaredPXP:declared(s)}:{}),phase:s.phase,roundId,target:targetInfo,hand,held,deckRemaining:remaining,result,receipt,can:{draw:s.phase==='idle'||s.phase==='settled',toggleHold:s.phase==='holding',redraw:s.phase==='holding'}});
  }
- return Object.freeze({VERSION,SUITS,CATEGORIES,PAYOUTS,PAYOUTS_CURRENT,CUT,CURRENT_PAYOUT_VERSION,LEVEL_THRESHOLDS,available,create,validate,copy,move,publicState,card,evaluate,payoutFor,payoutForVersion,roundVersion,ledger,levelInfo,rewardTotals});
+ return Object.freeze({VERSION,SUITS,CATEGORIES,PAYOUTS,PAYOUTS_CURRENT,CUT,CURRENT_PAYOUT_VERSION,LEVEL_THRESHOLDS,OWN_UNLOCK_LEVEL,available,create,validate,copy,move,publicState,card,evaluate,payoutFor,payoutForVersion,roundVersion,ledger,levelInfo,rewardTotals});
 });

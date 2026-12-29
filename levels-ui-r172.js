@@ -110,13 +110,23 @@ let faucetAssisting=false,fskSolving=false,fskChallenge=null,fskConfirmation=nul
 const fskOwnedControls=new WeakSet(),fskOwnedRequests=new WeakSet(),fskFencedControls=new WeakMap();
 const FSK_CONFIRM='Please Emerald, claim it!!!';
 // Host owns actual Emerald E5/slot/conduct/cloud eligibility. Never infer E5 from player level.
-function emeraldAssistView(f){try{if(f===null||f===undefined)return null;const view=api?.emeraldAssist?.();return !document.hidden&&f?.level>=7&&f.unlocked&&claimable(f)&&view?.eligible===true&&typeof view.stamp==='string'&&view.stamp.length?view:null}catch(_){return null}}
+function emeraldAssistView(f){try{if(f===null||f===undefined)return null;const view=api?.emeraldAssist?.();return !document.hidden&&f.unlocked&&claimable(f)&&view?.eligible===true&&typeof view.stamp==='string'&&view.stamp.length?view:null}catch(_){return null}}
 // Controls are minted as owned nodes in paint; parsed HTML/console-created copies never authorize jobs.
 function emeraldAssistButton(f){return ''}
+/* v19-98: while the button is away an invisible twin keeps its room, so Play and everything below never slides under a finger.
+   The twin has no action, no focus and no hit area; it cannot claim. */
+function holdEmeraldSpace(box,track,visible){
+ let room=box.querySelector('.emerald-faucet-space');const wanted=visible?false:api?.emeraldAssistSpace?.();
+ if(wanted===null&&(room||!box.querySelector('[data-level-action="emerald-claim"]')))return;
+ if(wanted===false||wanted===undefined){room?.remove();return}
+ if(room)return;room=document.createElement('button');room.type='button';room.className='btn small emerald-faucet-assist emerald-faucet-space';room.tabIndex=-1;room.setAttribute('aria-hidden','true');room.style.setProperty('visibility','hidden','important');room.style.setProperty('pointer-events','none','important');
+ _auxSetText(room,'fsk.request','Emerald, Claim The Faucet!!!');track.insertAdjacentElement('beforebegin',room);
+}
 function paintEmeraldAssist(f){
  const visible=!faucetAssisting&&!!emeraldAssistView(f);
  document.querySelectorAll('.faucet-mini,.faucet-progress-box').forEach(box=>{
   const track=box.querySelector('.faucet-claim-track'),buttons=box.querySelectorAll('[data-level-action="emerald-claim"]');
+  if(box.id==='faucet-mini'&&track)holdEmeraldSpace(box,track,visible);
   if(!visible||!track||box.closest('#faucet-level-preview')){buttons.forEach(el=>el.remove());return}
   let button=[...buttons].find(el=>fskOwnedControls.has(el));buttons.forEach(el=>{if(el!==button)el.remove()});
   if(!button){button=document.createElement('button');button.type='button';button.className='btn small emerald-faucet-assist';button.dataset.levelAction='emerald-claim';fskOwnedControls.add(button);_auxSetText(button,'fsk.request','Emerald, Claim The Faucet!!!');track.insertAdjacentElement('beforebegin',button)}

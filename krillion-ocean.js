@@ -643,6 +643,855 @@
     POOLS[id] = {};
     for (const locale of ['en', 'es', 'fr']) POOLS[id][locale] = parsePool(RAW_POOLS[id][locale], locale);
   }
+  /* v19-98: ten topics Dani approved, real things only.  One line per answer:
+     tier|en=other spellings|es|fr|tags.  A "?" line is a question; its tag says
+     which answers really fit it (* = the whole pool), "-" = no such answer in
+     that tongue.  The Jokers are the 150 official ones, named as in the game. */
+  const TOPIC_DATA = `
+@flyingBug
+? c *|Name a bug that can fly|Nombra un bicho que pueda volar|Nomme un insecte qui peut voler
+? u k|Which beetle can open its wings and fly?|¿Qué escarabajo puede abrir las alas y volar?|Quel coléoptère peut ouvrir ses ailes et voler ?
+? r w|Name a flying insect that grows up underwater|Nombra un insecto volador que crece bajo el agua|Nomme un insecte volant qui grandit sous l’eau
+? c b|Name a flying insect that can bite or sting you|Nombra un insecto volador que te puede picar|Nomme un insecte volant qui peut te piquer
+? u c|Which flying insect lives in a colony with a queen?|¿Qué insecto volador vive en una colonia con reina?|Quel insecte volant vit en colonie avec une reine ?
+? l m|Name one exact kind of butterfly or moth|Nombra un tipo concreto de mariposa o polilla|Nomme une espèce précise de papillon
+c bee=honeybee=honey bee|abeja=abeja melífera=aveja|abeille=abeille domestique=abeile|b c
+c butterfly=buterfly|mariposa|papillon=papillon de jour=papilon|
+c fly=housefly=house fly|mosca=mosca común|mouche=mouche domestique|
+c mosquito=mosquitoe|mosquito=zancudo|moustique|w b
+c ladybug=ladybird=lady bug|mariquita=catarina=vaquita de san antonio|coccinelle=bête à bon dieu=coccinele|k
+c wasp=yellowjacket=yellow jacket=paper wasp|avispa=abispa|guêpe=guepe|b c
+u moth|polilla=palomilla|papillon de nuit|
+u dragonfly=dragon fly|libélula|libellule=libelule|w
+u bumblebee=bumble bee|abejorro=avejorro|bourdon|b c
+u firefly=lightning bug=fire fly|luciérnaga=luciernaga|luciole=lampyre|k
+u hornet=giant hornet|avispón=avispon|frelon=frelon asiatique|b c
+u grasshopper=grass hopper|saltamontes|sauterelle=criquet|
+u locust|langosta=langosta migratoria|criquet pèlerin=locuste|
+u beetle=beatle|escarabajo|scarabée=coléoptère=scarabé|k
+u flying ant=winged ant|hormiga voladora=hormiga alada|fourmi volante=fourmi ailée|c
+u cicada|cigarra=chicharra|cigale|
+u gnat=fungus gnat|mosquito del mantillo=jején|moucheron|
+s damselfly=damsel fly|caballito del diablo|demoiselle|w
+s mayfly=may fly|efímera=efemera|éphémère=ephemere|w
+s horsefly=horse fly|tábano=tabano|taon|b
+s midge=biting midge|cínife|cératopogon|w b
+s black fly=blackfly|mosca negra=simúlido|mouche noire=simulie|w b
+s praying mantis=mantis=preying mantis|mantis=mantis religiosa=santateresa|mante=mante religieuse|
+s stag beetle|ciervo volante=escarabajo ciervo|lucane=lucane cerf-volant|k
+s dung beetle|escarabajo pelotero|bousier|k
+s crane fly=daddy longlegs fly|típula=tipula|tipule|
+s hoverfly=hover fly=flower fly|sírfido=mosca de las flores|syrphe|
+s termite=winged termite|termita=termita alada|termite=termite ailé|c
+s lacewing=green lacewing|crisopa|chrysope|
+s stink bug=shield bug|chinche hedionda=chinche verde|punaise=punaise verte|
+s cockchafer=may bug=maybug=june bug|escarabajo sanjuanero=melolonta|hanneton|k
+r caddisfly=caddis fly|frigánea=tricóptero|phrygane=trichoptère|w
+r stonefly=stone fly|plecóptero=perla|perle=plécoptère|w
+r alderfly=alder fly|sialis=mosca del aliso|sialis=mouche de l'aulne|w
+r tsetse fly=tsetse|mosca tsetsé=tsetse|mouche tsé-tsé=tsetse|b
+r robber fly=assassin fly|mosca asesina=asílido|asile=mouche asilide|
+r carpenter bee|abeja carpintera|abeille charpentière=xylocope|b
+r scorpionfly=scorpion fly|mosca escorpión|mouche scorpion=panorpe|
+r rhinoceros beetle=rhino beetle|escarabajo rinoceronte|scarabée rhinocéros|k
+r jewel beetle|escarabajo joya=bupréstido|bupreste|k
+r click beetle|escarabajo de resorte=elatérido|taupin|k
+r longhorn beetle=longhorned beetle|escarabajo longicornio=longicornio|longicorne=capricorne|k
+r diving beetle=water beetle=great diving beetle|escarabajo buceador=ditisco|dytique|k w
+r monarch=monarch butterfly|mariposa monarca=monarca|monarque=papillon monarque|m
+r swallowtail=swallowtail butterfly|macaón=mariposa cola de golondrina|machaon|m
+r painted lady|vanesa de los cardos=cardera|belle-dame=vanesse des chardons|m
+r peacock butterfly|mariposa pavo real|paon du jour|m
+r red admiral|almirante rojo=vulcana=numerada|vulcain|m
+r cabbage white=cabbage butterfly|mariposa de la col=blanca de la col|piéride du chou=piéride|m
+l blue morpho=morpho|morfo azul=morpho azul=morpho|morpho bleu=morpho|m
+l hercules beetle|escarabajo hércules|scarabée hercule=dynaste hercule|k
+l goliath beetle|escarabajo goliat|goliath=scarabée goliath|k
+l atlas moth|mariposa atlas=polilla atlas|bombyx atlas=papillon atlas|m
+l luna moth|polilla luna=mariposa luna|papillon lune|m
+l emperor moth|pavón nocturno=pequeño pavón|petit paon de nuit=paon de nuit|m
+l hawk moth=hawkmoth=sphinx moth=hummingbird hawk-moth|esfinge=polilla esfinge=esfinge colibrí|sphinx=sphinx colibri=moro-sphinx|m
+k death's-head hawkmoth=death head hawk moth=deaths head moth|esfinge de la calavera=polilla de la muerte=mariposa de la muerte|sphinx tête de mort|m
+k tarantula hawk=tarantula hawk wasp|avispa caza tarántulas=avispa halcón de las tarántulas|guêpe pepsis=pepsis|b
+k birdwing=queen alexandra's birdwing=birdwing butterfly|alas de pájaro=mariposa alas de pájaro de la reina alejandra|ornithoptère=ornithoptère de la reine alexandra|m
+@shapeShift
+? c *|Name something that changes shape as it grows up|Nombra algo que cambia de forma al crecer|Nomme quelque chose qui change de forme en grandissant
+? u p|Which insect turns into a pupa before it is an adult?|¿Qué insecto pasa por pupa antes de ser adulto?|Quel insecte devient une nymphe avant d’être adulte ?
+? r s|Name a sea animal whose baby looks nothing like its parents|Nombra un animal marino cuya cría no se parece nada a sus padres|Nomme un animal marin dont le petit ne ressemble pas du tout à ses parents
+? u g|Which animal starts life with gills and later breathes air?|¿Qué animal nace con branquias y luego respira aire?|Quel animal naît avec des branchies puis respire à l’air libre ?
+? l f|Name a fish whose body really transforms as it grows|Nombra un pez cuyo cuerpo se transforma de verdad al crecer|Nomme un poisson dont le corps se transforme vraiment en grandissant
+c butterfly=caterpillar=buterfly|mariposa=oruga|papillon=chenille=papilon|p
+c frog=tadpole|rana=renacuajo|grenouille=têtard=grenouile|g
+c moth=silkworm=silk moth|polilla=gusano de seda|papillon de nuit=ver à soie|p
+c toad|sapo|crapaud|g
+c ladybug=ladybird|mariquita=catarina|coccinelle=coccinele|p
+c bee=honeybee=bumblebee|abeja=abejorro=aveja|abeille=bourdon=abeile|p
+c fly=housefly=maggot=fruit fly|mosca=mosca de la fruta=larva de mosca|mouche=asticot=drosophile|p
+c ant|hormiga=ormiga|fourmi|p
+c beetle=stag beetle=dung beetle=beatle|escarabajo=ciervo volante|scarabée=coléoptère=lucane|p
+c mosquito=mosquitoe|mosquito=zancudo|moustique|p
+u wasp=hornet|avispa=avispón|guêpe=frelon|p
+u dragonfly=dragon fly|libélula|libellule|g
+u jellyfish=jelly fish|medusa|méduse|s
+u starfish=sea star|estrella de mar|étoile de mer|s
+u crab|cangrejo|crabe|s
+u lobster|bogavante=langosta|homard=langouste|s
+u shrimp=prawn|gamba=camarón=langostino|crevette|s
+u mushroom=toadstool|seta=hongo=champiñón|champignon|
+u dandelion=dandylion|diente de león|pissenlit|
+u sunflower|girasol|tournesol|
+u oak tree=oak=acorn|roble=bellota|chêne=gland|
+u fern|helecho|fougère|
+s salamander|salamandra|salamandre|g
+s newt|tritón=triton|triton|g
+s flea|pulga|puce|p
+s firefly=lightning bug|luciérnaga|luciole|p
+s damselfly|caballito del diablo|demoiselle|g
+s mayfly|efímera|éphémère|g
+s sea urchin=urchin|erizo de mar|oursin|s
+s oyster|ostra|huître=huitre|s
+s mussel|mejillón=mejillon|moule|s
+s clam|almeja|palourde|s
+s coral|coral|corail|s
+s eel=european eel|anguila|anguille|f s
+s flounder|platija=lenguado europeo|flet|f s
+s sole|lenguado|sole|f s
+s flatfish=flat fish|pez plano|poisson plat|f s
+s halibut|fletán=halibut|flétan|f s
+s salmon|salmón|saumon|f
+r plaice|solla=platija|plie=carrelet|f s
+r turbot|rodaballo|turbot|f s
+r lacewing=antlion=ant lion|crisopa=hormiga león|chrysope=fourmilion|p
+r caddisfly|frigánea=tricóptero|phrygane=trichoptère|p
+r barnacle|percebe=bálano|balane=pouce-pied=bernacle|s
+r sea cucumber|pepino de mar|concombre de mer=holothurie|s
+r krill|kril=krill|krill|s
+r sea snail=limpet|caracol de mar=lapa|escargot de mer=patelle|s
+r bullfrog=tree frog|rana toro=rana arborícola|grenouille taureau=rainette|g
+l lamprey=sea lamprey|lamprea|lamproie|f s
+l conger eel=conger|congrio|congre|f s
+l tarpon|tarpón=sábalo real|tarpon|f s
+l ocean sunfish=mola mola=sunfish|pez luna=mola mola|poisson-lune=môle=mola mola|f s
+l sea squirt=tunicate|ascidia=tunicado|ascidie=tunicier|s
+k moray eel=moray|morena|murène|f s
+@nightAnimal
+? c *|Name an animal that is awake at night|Nombra un animal que está despierto de noche|Nomme un animal qui est éveillé la nuit
+? u b|Name a bird that is active in the dark|Nombra un ave que está activa en la oscuridad|Nomme un oiseau actif dans le noir
+? r m|Which night animal carries its babies in a pouch?|¿Qué animal nocturno lleva a sus crías en una bolsa?|Quel animal nocturne porte ses petits dans une poche ?
+? c h|Name a night animal small enough to sit in your hand|Nombra un animal nocturno que te quepa en la mano|Nomme un animal nocturne qui tient dans ta main
+? s a|Name a night animal that lives in the wild in Africa|Nombra un animal nocturno que viva salvaje en África|Nomme un animal nocturne qui vit à l’état sauvage en Afrique
+c owl|búho=buho=lechuza|hibou=chouette|b a
+c bat|murciélago=murcielago|chauve-souris=chauve souris|h a
+c hedgehog=hedge hog|erizo|hérisson=herisson|h a
+c raccoon=racoon|mapache|raton laveur|
+c mouse=mice=house mouse|ratón=raton|souris|h a
+c rat|rata|rat|a
+c moth|polilla=palomilla|papillon de nuit|h a
+c hamster=hampster|hámster=hamster|hamster|h
+u firefly=lightning bug=fireflies|luciérnaga|luciole|h
+u badger|tejón=tejon|blaireau|
+u fox=red fox|zorro=zorro rojo|renard=renard roux|a
+u gecko=geko|gecko=salamanquesa=perenquén|gecko=tarente|h a
+u cricket|grillo|grillon|h a
+u cockroach=roach|cucaracha|cafard=blatte=cancrelat|h a
+u koala|koala|koala|m
+u skunk|mofeta=zorrillo|moufette=mouffette|
+u leopard|leopardo|léopard|a
+u hyena=spotted hyena=hiena|hiena|hyène=hyene|a
+u scorpion|escorpión=alacrán|scorpion|h a
+u tarantula|tarántula|tarentule=mygale|h a
+u beaver|castor|castor|
+u toad=common toad|sapo|crapaud|h a
+u barn owl|lechuza común=lechuza blanca|effraie=chouette effraie=effraie des clochers|b a
+u porcupine=crested porcupine|puercoespín=puerco espín|porc-épic=porc épic|a
+s opossum=virginia opossum|zarigüeya=zarigueya=tlacuache|opossum=sarigue|m
+s possum=brushtail possum|falangero=pósum|phalanger=possum|m
+s wombat|wombat=uombat|wombat|m
+s tasmanian devil|demonio de tasmania=diablo de tasmania|diable de tasmanie|m
+s sugar glider|petauro del azúcar=petauro|phalanger volant=pétaure|m h
+s armadillo|armadillo=tatú|tatou|
+s aardvark=ardvark|cerdo hormiguero=oricteropo|oryctérope=oryctérope du cap|a
+s hippopotamus=hippo|hipopótamo=hipopotamo|hippopotame|a
+s crocodile=nile crocodile|cocodrilo=crocodrilo|crocodile|a
+s kiwi=kiwi bird|kiwi|kiwi|b
+s chinchilla|chinchilla|chinchilla|
+s flying squirrel|ardilla voladora|écureuil volant=polatouche|h
+s dormouse|lirón=liron|loir=lérot|h
+s fruit bat=flying fox|zorro volador=murciélago de la fruta|roussette=renard volant|a
+s vampire bat|vampiro=murciélago vampiro|vampire=chauve-souris vampire|h
+s eagle owl|búho real|grand-duc=hibou grand-duc|b
+s tawny owl|cárabo=cárabo común|chouette hulotte=hulotte|b
+r nightjar|chotacabras|engoulevent|b a h
+r bush baby=bushbaby=galago|gálago=galago|galago|a h
+r slow loris=loris|loris perezoso=loris|loris lent=loris|
+r pangolin|pangolín=pangolin|pangolin|a
+r tarsier|tarsero=tarsio|tarsier|h
+r ocelot|ocelote|ocelot|
+r civet=african civet|civeta|civette|a
+r genet|gineta=jineta|genette|a
+r jerboa|jerbo|gerboise|h a
+r tapir|tapir=danta|tapir|
+r platypus|ornitorrinco|ornithorynque|
+r night heron|martinete|bihoreau=bihoreau gris|b a
+r owl monkey=night monkey|mono nocturno=mico nocturno|singe de nuit=douroucouli|
+r stone-curlew=stone curlew=thick-knee|alcaraván|oedicnème|b a
+r woodcock|chocha perdiz=becada|bécasse=bécasse des bois|b
+l aye-aye=aye aye=ayeaye|aye-aye|aye-aye|a
+l kakapo=owl parrot|kakapo=kakapú|kakapo=strigops|b
+l frogmouth=tawny frogmouth|podargo|podarge|b
+l bilby=greater bilby|bilby=bandicut conejo|bilby=grand bilby|m
+l quoll|cuol=quoll|chat marsupial=quoll|m
+l kinkajou|kinkajú=kinkajou|kinkajou|
+l binturong=bearcat|binturong=manturón|binturong|
+k potoo|nictibio=urutaú|ibijau=nyctibius|b
+k oilbird|guácharo|guacharo|b
+k bettong=potoroo|bettong=potoroo=canguro rata|bettong=potoroo=kangourou-rat|m
+k aardwolf|lobo de tierra=proteles|protèle|a
+c cat=house cat|gato=gato doméstico|chat=chat domestique|
+u lion|león=leon|lion|a
+u wolf=wolves=gray wolf=grey wolf|lobo|loup|
+u spider|araña=arana|araignée|h a
+@balatroJoker
+? c *|Name a Joker from Balatro|Nombra un comodín de Balatro|Nomme un joker de Balatro
+? u e|Which Balatro Joker can earn you money?|¿Qué comodín de Balatro te puede dar dinero?|Quel joker de Balatro peut te rapporter de l’argent ?
+? r r|Which Balatro Joker retriggers cards?|¿Qué comodín de Balatro reactiva cartas?|Quel joker de Balatro redéclenche des cartes ?
+? u f|Name a Balatro Joker that you could eat or drink in real life|Nombra un comodín de Balatro que en la vida real se come o se bebe|Nomme un joker de Balatro qui se mange ou se boit dans la vraie vie
+? s x|Which Balatro Joker gives XMult?|¿Qué comodín de Balatro da multi con X?|Quel joker de Balatro donne du multi en X ?
+? k l|Name one of the five Legendary Jokers|Nombra uno de los cinco comodines legendarios|Nomme un des cinq jokers légendaires
+c Joker|Comodín|Joker|
+c Riff-Raff=riff raff|Gentuza=La chusma|Racaille|
+u Hiker=hicker|Senderista=Excursionista|Randonneur|
+c Swashbuckler|Aventurero|Cape et épée|
+c Mad Joker=Mad|Comodín demente=demente|Joker fêlé=fêlé|
+c Clever Joker=Clever|Comodín astuto=astuto|Joker futé=futé|
+u Spare Trousers|Pantalones de repuesto|Pantalon de rechange|
+u Madness|Locura|Folie|x
+u Erosion|Erosión|Érosion|
+l Perkeo=perko=perkio|Perkeo|Perkeo|l
+u Mime|Mimo|Mime|r
+r Baseball Card=base ball card|Carta de béisbol|Carte de baseball|x
+c Greedy Joker=Greedy|Comodín codicioso=codicioso|Joker avide=avide|
+c Lusty Joker=Lusty|Comodín lujurioso=lujurioso|Joker lubrique=lubrique|
+c Wrathful Joker=Wrathful|Comodín irascible=irascible|Joker furieux=furieux|
+c Gluttonous Joker=Gluttonous|Comodín glotón=glotón|Joker glouton=glouton|
+c Jolly Joker=Jolly|Comodín contento=contento=Comodín alegre=alegre|Joker joyeux=joyeux|
+c Zany Joker=Zany|Comodín chiflado=chiflado|Joker blagueur=blagueur|
+c Crazy Joker=Crazy|Comodín loco=loco|Joker déjanté=déjanté|
+c Droll Joker=Droll|Comodín gracioso=gracioso|Joker plaisantin=plaisantin|
+c Sly Joker=Sly|Comodín artero=artero|Joker rusé=rusé|
+c Wily Joker=Wily|Comodín taimado=taimado|Joker habile=habile|
+c Devious Joker=Devious|Comodín ladino=ladino|Joker sournois=sournois|
+c Crafty Joker=Crafty|Comodín mañoso=mañoso|Joker roublard=roublard|
+c Half Joker=Half|Medio comodín|Demi-joker|
+u Joker Stencil=Stencil|Plantilla de comodín|Pochoir de joker=Pochoir de|x
+u Four Fingers|Cuatro dedos|Quatre doigts|
+c Credit Card|Tarjeta de crédito|Carte de crédit|
+u Ceremonial Dagger|Daga ceremonial|Dague de cérémonie|
+c Banner|Estandarte|Bannière|
+c Mystic Summit|Cumbre mística|Sommet mystique|
+u Marble Joker=Marble|Comodín de mármol=de mármol|Joker de marbre=de marbre|
+u Loyalty Card|Tarjeta de fidelización=Tarjeta de lealtad|Carte de fidélité|x
+c 8 Ball=eight ball=8ball|Bola 8|N° 8|
+c Misprint|Error de imprenta=Mala impresión|Erreur d'impression|
+u Dusk|Atardecer|Crépuscule|r
+c Raised Fist|Puño en alto=Puño elevado|Poing levé|
+c Chaos the Clown=chaos clown|Caos el payaso|Chaos le clown|
+u Fibonacci=fibonnaci=fibonaci|Fibonacci|Fibonacci|
+u Steel Joker=Steel|Comodín de acero=de acero|Joker d'acier=d'acier|x
+c Scary Face|Cara aterradora|Figures d'effroi|
+c Abstract Joker=Abstract|Comodín abstracto=abstracto|Joker abstrait=abstrait|
+c Delayed Gratification|Satisfacción retrasada=Satisfacción demorada|Récompense différée|e
+u Hack|Comediante|Imposteur|r
+u Pareidolia=paredolia|Pareidolia|Paréidolie|
+c Gros Michel=gros michael=gross michel|Banano=Gros Michel|Gros Michel|f
+c Even Steven|Pares=El par|Pair gagnant|
+c Odd Todd|Nones=El impar|Impair pépère|
+c Scholar|Erudito|Érudit|
+c Business Card|Tarjeta de presentación|Carte de visite|e
+c Supernova|Supernova|Supernova|
+c Ride the Bus|Al autobús|Tour en bus|
+u Space Joker=Space|Comodín espacial=espacial|Joker de l'espace=de l'espace|
+c Egg|Huevo|Œuf|e f
+u Burglar|Ladrón|Cambrioleur|
+u Blackboard|Pizarrón|Tableau noir|x
+c Runner|Corredor|Coureur|
+c Ice Cream|Helado|Crème glacée|f
+r DNA|ADN|ADN|
+c Splash|Salpicadura|Plouf|
+c Blue Joker=Blue|Comodín azul=azul|Joker bleu=bleu|
+u Sixth Sense|Sexto sentido|Sixième sens|
+u Constellation|Constelación|Constellation|x
+c Faceless Joker=Faceless|Comodín sin cara=sin cara|Joker sans visage=sans visage|e
+c Green Joker=Green|Comodín verde=verde|Joker vert=vert|
+c Superposition|Superposición|Superposition|
+c To Do List|Lista de tareas=Lista de pendientes|Liste des tâches|e
+c Cavendish=cavendich|Cavendish|Cavendish|f x
+u Card Sharp|Fullero=Carta filosa|Maître des cartes|x
+c Red Card|Tarjeta roja=Carta roja|Carton rouge|
+c Square Joker=Square|Comodín cuadriculado=cuadriculado=Comodín cuadrado=cuadrado|Joker carré=carré|
+u Séance=seance|Espiritismo|Séance|
+u Vampire=vampir|Vampiro|Vampire|x
+u Shortcut|Atajo|Raccourci|
+u Hologram=holo gram|Holograma|Hologramme|x
+r Vagabond|Vagabundo|Vagabond|
+r Baron|Barón|Baron|x
+u Cloud 9|La 9º puerta|Neuvième ciel|e
+u Rocket|Cohete|Fusée|e
+r Obelisk|Obelisco|Obélisque|x
+u Midas Mask|Máscara de Midas|Masque de Midas|
+u Luchador|Luchador|Luchador|
+c Photograph|Fotografía|Photographie|x
+u Gift Card|Carta de regalo|Carte cadeau|e
+u Turtle Bean|Habichuela negra=Frijol negro|Haricot noir|f
+c Reserved Parking|Estacionamiento reservado|Place réservée|e
+c Mail-In Rebate|Reembolso por correo|Remise par courrier|e
+u To the Moon=to moon|Hasta la luna=A la luna|Vers les étoiles|e
+c Hallucination|Alucinación|Hallucination|
+c Fortune Teller|Adivino|Voyant|
+c Juggler|Malabarista|Jongleur|
+c Drunkard|Borracho|Ivrogne|
+u Stone Joker=Stone|Comodín de piedra=de piedra|Joker de pierre=de pierre|
+c Golden Joker=Golden|Comodín dorado=dorado|Joker d'or=d'or|e
+u Lucky Cat|Gato de la suerte|Porte-bonheur|x
+u Bull|Toro|Bull run|
+u Diet Cola|Cola sin azucar=Refresco dietético|Cola zéro|f
+u Trading Card|Carta de colección|Carte à collectionner|e
+u Flash Card|Carta sorpresa|Carte mémoire|
+c Popcorn|Palomitas de maíz|Popcorn|f
+r Ancient Joker=Ancient|Comodín antiguo=antiguo|Joker antique=antique|x
+u Ramen|Ramen|Ramen|f x
+c Walkie Talkie=walky talky|Walkie-talkie|Talkie-walkie|
+u Seltzer=selzer|Agua con gas=Refresco|Seltz|r f
+u Castle|Castillo|Château|
+c Smiley Face|Cara sonriente|Figures souriantes|
+r Campfire|Fogata|Feu de camp|x
+c Golden Ticket|Billete dorado=Boleto dorado|Ticket d'or|e
+u Mr. Bones=mister bones=mr bones|Sr. Huesos|Défaucheuse|
+u Acrobat|Acróbata|Acrobate|x
+u Sock and Buskin=sock & buskin|Tragicomedia=Tragedia y comedia|Tragicomédie|r
+u Troubadour|Trovador|Troubadour|
+u Certificate|Certificado|Certificat|
+u Smeared Joker=Smeared|Comodín borroso=borroso|Joker barbouillé=barbouillé|
+u Throwback|Retro|Rappel|x
+c Hanging Chad|Papel perforado|Carte de vote|r
+u Rough Gem|Gema en bruto|Gemme brute|e
+u Bloodstone|Heliotropo|Pierre de sang|x
+u Arrowhead|Punta de flecha|Pointe de flèche|
+u Onyx Agate|Ágata ónix|Pierre Onyx|
+u Glass Joker=Glass|Comodín de vidrio=de vidrio|Joker de verre=de verre|x
+u Showman|Jefe de pista=Director de circo|Maître du jeu|
+u Flower Pot|Florero|Pot de fleurs|x
+r Blueprint=blue print=bluprint|Plano|Modèle|
+r Wee Joker=Wee|Comodín pequeño=pequeño|P'tit joker=P'tit|
+u Merry Andy|Loco por el circo=Andy el alegre|Andy le gentil|
+u Oops! All 6s=oops all sixes=oops all 6=all 6s|Solo seises|Oups ! Que des 6|
+u The Idol|El ídolo|L'idole|x
+u Seeing Double|Visión doble|Vision double|x
+u Matador|Torero=Matador|Matador|e
+r Hit the Road|Al camino|Prendre la route|x
+r The Duo|El dúo|Le duo|x
+r The Trio|El trío|Le trio|x
+r The Family|La familia|La famille|x
+r The Order|La orden|L'Ordre|x
+r The Tribe|La tribu|La tribu|x
+r Stuntman|Doble de riesgo|Cascadeur|
+r Invisible Joker=Invisible|Comodín invisible=invisible|Joker invisible=invisible|
+r Brainstorm=brain storm|Lluvia de ideas|Remue-méninges|
+u Satellite|Satélite|Satellite|e
+c Shoot the Moon|Disparo a la luna|Objectif lune|
+r Driver's License=driver licence=drivers license=driver's licence|Permiso de conducir=Licencia de conducir|Permis de conduire|x
+u Cartomancer|Cartomante|Cartomancien|
+u Astronomer|Astrónomo|Astronome|
+r Burnt Joker=Burnt|Comodín quemado=quemado|Joker calciné=calciné|
+u Bootstraps|Botas|Débrouillardise|
+l Canio=caino|Canio|Caino|x l
+l Triboulet=tribulet|Triboulet|Triboulet|x l
+l Yorick=yorik|Yorick|Yorick|x l
+l Chicot|Chicot|Chicot|l
+@fromEgg
+? c *|Name an animal that hatches from an egg|Nombra un animal que sale de un huevo|Nomme un animal qui sort d’un œuf
+? k m|Name one of the few mammals that lay eggs|Nombra uno de los pocos mamíferos que ponen huevos|Nomme un des rares mammifères qui pondent des œufs
+? u r|Name a reptile that lays eggs|Nombra un reptil que pone huevos|Nomme un reptile qui pond des œufs
+? s n|Which bird hatches from an egg but will never fly?|¿Qué ave sale de un huevo pero nunca volará?|Quel oiseau sort d’un œuf mais ne volera jamais ?
+? s w|Name a sea animal that starts out as an egg|Nombra un animal del mar que empieza siendo un huevo|Nomme un animal de la mer qui commence dans un œuf
+? r x|Name an extinct animal that laid eggs|Nombra un animal extinto que ponía huevos|Nomme un animal disparu qui pondait des œufs
+c chicken=chick=hen=rooster=chiken|gallina=pollito=pollo=gallo|poule=poussin=poulet=coq|
+c duck=duckling|pato=patito|canard=caneton|
+c turtle=tortoise=turtel|tortuga|tortue|r
+c snake=python=cobra|serpiente=culebra=pitón=cobra|serpent=python=cobra|r
+c frog=tadpole|rana=renacuajo|grenouille=têtard|
+c fish|pez=pescado|poisson|w
+c dinosaur=dinosuar=dinasaur|dinosaurio|dinosaure|x
+c crocodile|cocodrilo=crocodrilo|crocodile|r
+c penguin=emperor penguin=pinguin|pingüino=pinguino=pingüino emperador|manchot=manchot empereur=pingouin|n
+c spider|araña=arana|araignée|
+c butterfly=caterpillar|mariposa=oruga|papillon=chenille|
+u ostrich|avestruz|autruche|n
+u eagle|águila=aguila|aigle|
+u owl|búho=lechuza|hibou=chouette|
+u parrot|loro=papagayo|perroquet|
+u goose=geese=gosling|ganso=oca|oie=oison|
+u turkey|pavo|dinde=dindon|
+u pigeon=dove|paloma|pigeon=colombe|
+u swan=cygnet|cisne|cygne|
+u peacock=peafowl|pavo real|paon|
+u flamingo|flamenco|flamant rose=flamant|
+u crow=raven|cuervo|corbeau=corneille|
+u robin|petirrojo|rouge-gorge|
+u seagull=gull|gaviota|mouette=goéland|
+u alligator=aligator|caimán=aligátor|alligator=caïman|r
+u lizard|lagarto=lagartija|lézard|r
+u gecko|gecko=salamanquesa=perenquén|gecko|r
+u iguana|iguana|iguane|r
+u sea turtle|tortuga marina|tortue de mer=tortue marine|r w
+u octopus|pulpo|pieuvre=poulpe|w
+u squid|calamar|calamar=calmar|w
+u snail|caracol|escargot|
+u bee=honeybee|abeja|abeille|
+u ant|hormiga|fourmi|
+u ladybug=ladybird|mariquita|coccinelle|
+u mosquito|mosquito|moustique|
+u toad|sapo|crapaud|
+u salmon|salmón|saumon|
+u t-rex=tyrannosaurus rex=tyrannosaurus=trex=t rex|tiranosaurio=tiranosaurio rex=t-rex=trex|tyrannosaure=t-rex=trex|x
+s clownfish=clown fish|pez payaso|poisson-clown|w
+s seahorse=sea horse|caballito de mar|hippocampe|w
+s cuttlefish|sepia=choco|seiche|w
+s crab|cangrejo|crabe|w
+s lobster|bogavante=langosta|homard=langouste|w
+s starfish=sea star|estrella de mar|étoile de mer|w
+s sea urchin|erizo de mar|oursin|w
+s tuna|atún|thon|w
+s emu|emú=emu|émeu|n
+s kiwi|kiwi|kiwi|n
+s quail|codorniz|caille|
+s hummingbird|colibrí|colibri|
+s woodpecker|pájaro carpintero|pic=pivert|
+s chameleon=veiled chameleon|camaleón|caméléon|r
+s komodo dragon|dragón de komodo=dragón de comodo|dragon de komodo=varan de komodo|r
+s dodo|dodo|dodo|n x
+r cassowary|casuario|casoar|n
+r rhea|ñandú=nandu|nandou|n
+r platypus=duck-billed platypus|ornitorrinco|ornithorynque|m
+r echidna=spiny anteater|equidna=hormiguero espinoso|échidné|m
+r kakapo|kakapo=kakapú|kakapo|n
+r pterodactyl=pterosaur=pterodactylus|pterodáctilo=pterosaurio|ptérodactyle=ptérosaure|x
+l moa=giant moa|moa=moa gigante|moa=moa géant|n x
+l great auk|alca gigante=gran alca|grand pingouin|n x
+l nautilus|nautilo=nautilus|nautile|w
+l tuatara|tuátara=tuatara|tuatara=hattéria|r
+k elephant bird=aepyornis|ave elefante=aepyornis|oiseau-éléphant=æpyornis|n x
+k long-beaked echidna|equidna de hocico largo=zagloso|échidné à long bec|m
+k short-beaked echidna|equidna de hocico corto=equidna común|échidné à nez court=échidné à bec court|m
+u shark=catshark=dogfish|tiburón=tiburon=pintarroja|requin=roussette|w
+@smellsBad
+? c *|Name something that smells really bad|Nombra algo que huele fatal|Nomme quelque chose qui sent très mauvais
+? r f|Name a stinky food that people really eat|Nombra una comida apestosa que la gente come de verdad|Nomme un aliment qui pue et que des gens mangent vraiment
+? c b|Which bad smell can come out of a person?|¿Qué mal olor puede salir de una persona?|Quelle mauvaise odeur peut venir d’une personne ?
+? l l|Name a real animal or plant that is famous for stinking|Nombra un animal o planta real famoso por apestar|Nomme un animal ou une plante connus pour leur puanteur
+? u h|What could be making your house stink?|¿Qué puede estar apestando tu casa?|Qu’est-ce qui peut faire puer ta maison ?
+c poop=poo=dung=feces|caca=popó=heces|caca=crotte|b h
+c fart=farts=gas|pedo=pedos=gases|pet=prout=gaz|b
+c garbage=trash=rubbish=bin=garbage can|basura=cubo de basura=vasura|poubelle=ordures=déchets|h
+c dirty socks=smelly socks=socks=old socks|calcetines sucios=calcetines|chaussettes sales=chaussettes|h
+c feet=smelly feet=stinky feet=foot|pies=pies sudados=pie|pieds=pieds qui puent=pied|b
+c rotten egg=rotten eggs=bad egg|huevo podrido=huevos podridos|œuf pourri=œufs pourris|h
+c skunk=skunk spray|mofeta=zorrillo|moufette=mouffette=sconse|l
+c sweat=body odor=body odour|sudor=olor corporal|sueur=transpiration=odeur corporelle|b
+c vomit=puke=throw up=barf|vómito=vomito|vomi|b h
+c toilet=dirty toilet=bathroom|váter sucio=váter=retrete=inodoro=baño|toilettes=toilettes sales=wc|h
+c garlic|ajo|ail|f
+c onion=onions|cebolla|oignon=ognon|f
+c rotten fish=old fish|pescado podrido=pescado pasado|poisson pourri|h
+u bad breath=morning breath|mal aliento=halitosis|mauvaise haleine|b
+u armpit=armpits|axila=axilas=sobaco|aisselle=aisselles|b
+u burp|eructo|rot|b
+u pee=urine=cat pee|pis=orina=pis de gato|pipi=urine=pipi de chat|b h
+u diaper=dirty diaper=nappy|pañal=pañal sucio|couche=couche sale|h
+u litter box=cat litter|arenero=arena del gato=caja de arena|litière=litière du chat|h
+u wet dog|perro mojado|chien mouillé|h
+u old shoes=smelly shoes=sneakers=shoes|zapatos viejos=zapatillas=zapatos|vieilles chaussures=baskets=chaussures|h
+u spoiled milk=sour milk=rotten milk|leche agria=leche cortada=leche podrida|lait caillé=lait tourné|h
+u rotten meat=rotten food|carne podrida=comida podrida|viande pourrie=nourriture pourrie|h
+u blocked drain=drain=clogged drain|desagüe atascado=desagüe=tubería|évier bouché=canalisation=siphon|h
+u mold=mould=mildew=moldy bread|moho=pan mohoso=humedad|moisissure=pain moisi|h
+u sewer=sewage|alcantarilla=aguas residuales=cloaca|égout=égouts=eaux usées|
+u manure=fertilizer=cow poop|estiércol=abono=boñiga|fumier=engrais=bouse|
+u landfill=dump=garbage dump|vertedero=basurero|décharge=déchetterie|
+u garbage truck=bin lorry|camión de la basura|camion poubelle=camion-poubelle|
+u blue cheese=bleu cheese|queso azul|fromage bleu=bleu|f
+u stinky cheese=cheese|queso apestoso=queso|fromage qui pue=fromage|f
+u cabbage=boiled cabbage|col=repollo=col hervida|chou=chou bouilli|f
+u boiled egg=hard-boiled egg|huevo cocido=huevo duro|œuf dur|f
+u stink bug|chinche hedionda=chinche apestosa|punaise=punaise verte|l
+s broccoli=brocoli|brócoli=brocoli|brocoli|f
+s cauliflower=brussels sprouts|coliflor=coles de bruselas|chou-fleur=choux de bruxelles|f
+s ammonia|amoniaco=amoníaco|ammoniac=ammoniaque|
+s compost|compost=compostera|compost|h
+s swamp=bog|pantano=ciénaga|marais=marécage|
+s burnt hair=burning hair|pelo quemado|cheveux brûlés|
+s sardines=sardine|sardinas=sardina|sardines=sardine|f
+s kimchi|kimchi|kimchi|f
+s sauerkraut|chucrut|choucroute|f
+s roquefort|roquefort|roquefort|f
+s camembert|camembert|camembert|f
+s billy goat=goat|macho cabrío=cabra=chivo|bouc=chèvre|l
+s ferret|hurón=uron|furet|l
+s polecat|turón|putois|l
+r durian|durián=durian|durian|f l
+r natto|natto|natto|f
+r stinky tofu|tofu apestoso=tofu maloliente|tofu puant|f
+r limburger=limburger cheese|limburger=queso limburger|limbourg=limburger|f
+r munster=munster cheese|munster=queso munster|munster=münster|f
+r fish sauce|salsa de pescado|sauce de poisson=nuoc-mam|f
+r shrimp paste|pasta de gambas=pasta de camarones|pâte de crevettes|f
+r skunk cabbage|col de mofeta=repollo de mofeta|chou puant=symplocarpe fétide|l
+r wolverine|glotón=carcayú|glouton=carcajou|l
+r ginkgo=ginkgo tree=gingko=ginkgo seeds|ginkgo=ginkgo biloba|ginkgo=ginkgo biloba|l
+r hydrogen sulfide=hydrogen sulphide|sulfuro de hidrógeno=ácido sulfhídrico|sulfure d'hydrogène=hydrogène sulfuré|
+l rafflesia|raflesia=rafflesia|rafflésie=rafflesia|l
+l corpse flower=titan arum=corpse plant|flor cadáver=aro gigante=titan arum|arum titan=fleur cadavre|l
+l carrion flower=stapelia|flor de lagarto=estapelia=stapelia|stapélie=stapelia=fleur charogne|l
+l dead horse arum|cala mosquera|arum mange-mouches=gouet mange-mouches|l
+l lutefisk|lutefisk|lutefisk|f
+l époisses=epoisses|époisses|époisses|f
+k surströmming=surstromming=fermented herring|surströmming=arenque fermentado|surströmming=hareng fermenté|f
+k hákarl=hakarl=fermented shark|hákarl=tiburón fermentado|hákarl=requin fermenté|f
+k hoatzin=stinkbird=stink bird|hoacín=hoatzin=pava hedionda|hoazin=hoatzin|l
+k striped polecat=zorilla|zorilla|zorille|l
+@canPop
+? c *|Name something that can pop or explode|Nombra algo que puede reventar o explotar|Nomme quelque chose qui peut éclater ou exploser
+? c p|What goes pop at a party?|¿Qué hace pum en una fiesta?|Qu’est-ce qui fait pop dans une fête ?
+? r n|Name something in nature that really bursts or explodes|Nombra algo de la naturaleza que estalla de verdad|Nomme quelque chose dans la nature qui éclate ou explose vraiment
+? u k|What could burst while you are in the kitchen?|¿Qué puede reventar mientras estás en la cocina?|Qu’est-ce qui peut éclater pendant que tu es en cuisine ?
+? u f|What can you pop with just your fingers?|¿Qué puedes explotar solo con los dedos?|Qu’est-ce que tu peux faire éclater avec les doigts ?
+c balloon=baloon=ballon|globo|ballon=ballon de baudruche=balon|p f
+c bubble=soap bubble=bubbles=buble|burbuja=pompa=pompa de jabón=burbujas|bulle=bulle de savon=bulles|p f
+c popcorn=pop corn=popcorn kernel=corn|palomitas=palomitas de maíz=cotufas=maíz|popcorn=pop-corn=maïs|p k
+c bomb|bomba|bombe|
+c firework=fireworks|fuegos artificiales=fuego artificial=cohete|feu d'artifice=feux d'artifice|p
+c volcano=volcanoes=vulcano|volcán=bolcán|volcan|n
+c firecracker=banger=firecrackers|petardo=petardos|pétard=pétards|p
+c bubble gum=bubblegum=chewing gum=gum|chicle|bubble-gum=chewing-gum|f
+c dynamite|dinamita|dynamite|
+u tnt|tnt=trinitrotolueno|tnt|
+u grenade=granade=hand grenade|granada|grenade|
+u bubble wrap|plástico de burbujas=papel burbuja|papier bulle=papier à bulles|f
+u pimple=zit=spot|grano=espinilla|bouton=bouton d'acné|f
+u water balloon|globo de agua|bombe à eau=ballon d'eau|p f
+u tire=tyre=flat tire=car tire|neumático=rueda=llanta=goma|pneu=roue|
+u ball=football=soccer ball=beach ball|pelota=balón=pelota de playa|ballon de foot=ballon de plage=balle|
+u party popper=confetti popper|cañón de confeti=lanzaconfeti=tubo de confeti|canon à confettis=lance-confettis|p
+u champagne=champagne cork=cork=champagne bottle|champán=corcho=corcho de champán=cava|champagne=bouchon de champagne=bouchon|p k
+u christmas cracker=cracker|cracker de navidad=petardo de navidad|cracker de noël=papillote de noël|p
+u mine=land mine=landmine|mina=mina terrestre|mine=mine antipersonnel|
+u missile=rocket|misil|missile=fusée|
+u torpedo|torpedo|torpille|
+u soda can=soda=coke can=can of soda|lata de refresco=refresco=lata|canette=canette de soda=soda|k
+u egg in the microwave=microwaved egg=egg|huevo en el microondas=huevo|œuf au micro-ondes=œuf|k
+u pressure cooker|olla a presión=olla exprés|cocotte-minute=autocuiseur|k
+u star=dying star|estrella|étoile|n
+s supernova=super nova|supernova|supernova|n
+s gunpowder=black powder|pólvora=polvora|poudre à canon=poudre noire|
+s gas=natural gas=gas leak=propane|gas=butano=fuga de gas|gaz=fuite de gaz=butane|k
+s gas tank=fuel tank=gas cylinder=gas bottle|depósito de gasolina=bombona=bombona de butano|réservoir d'essence=bouteille de gaz=bonbonne de gaz|
+s spray can=aerosol can=aerosol|aerosol=bote de spray=spray|bombe aérosol=aérosol=spray|
+s battery=lithium battery=phone battery|batería=batería de litio=pila|batterie=batterie au lithium=pile|
+s blister|ampolla|ampoule=cloque|f
+s knuckles=knuckle|nudillos=nudillo|articulations|f
+s airbag=air bag|airbag=bolsa de aire|airbag|
+s geyser=geiser|géiser=geiser|geyser|n
+s chestnut=chestnuts|castaña=castañas|châtaigne=marron=châtaignes|k
+s sausage=hot dog|salchicha=perrito caliente|saucisse=hot-dog|k
+s potato=potatoes=baked potato|patata=papa=patata asada|pomme de terre=patate|k
+s boiler=steam boiler=water heater|caldera=calentador|chaudière=chauffe-eau|
+s hydrogen=hydrogen balloon|hidrógeno|hydrogène|
+s asteroid=meteor=meteorite|meteorito=asteroide=meteoro|météorite=astéroïde=météore|n
+r pop rocks=popping candy|peta zetas=petazetas=caramelos explosivos|sucre pétillant=bonbons pétillants|
+r boba=popping boba=bubble tea pearl|perlas explosivas=boba|perles éclatantes=perles de bubble tea|
+r nitroglycerin=nitroglycerine|nitroglicerina|nitroglycérine|
+r flour=flour dust=dust|harina=polvo de harina|farine=poussière de farine|k
+r c4=plastic explosive=semtex|c4=explosivo plástico|c4=plastic=explosif plastique|
+r touch-me-not=impatiens=himalayan balsam=jewelweed|impaciencia=balsamina=nometoques|impatiente=balsamine=ne-me-touchez-pas|n f
+l squirting cucumber=exploding cucumber|pepinillo del diablo=pepino explosivo|concombre d'âne=momordique=concombre explosif|n
+l bombardier beetle|escarabajo bombardero|bombardier=scarabée bombardier=coléoptère bombardier|n
+k sandbox tree=dynamite tree|jabillo=árbol dinamita|sablier=arbre dynamite=hura crepitans|n
+k exploding ant=exploding ants|hormiga explosiva=hormiga kamikaze|fourmi kamikaze=fourmi explosive|n
+@hasKeys
+? c *|Name something with keys that is not a door|Nombra algo con teclas o llave que no sea una puerta|Nomme quelque chose avec des touches ou une clé, mais pas une porte
+? u i|Which musical instrument has keys?|¿Qué instrumento musical tiene teclas o llaves?|Quel instrument de musique a des touches ou des clés ?
+? c t|What do you type on?|¿En qué puedes teclear?|Sur quoi peux-tu taper avec des touches ?
+? s l|What can you lock with a key, apart from a door?|¿Qué se puede cerrar con llave, aparte de una puerta?|Que peut-on fermer à clé, à part une porte ?
+? u v|Which vehicle can start with a key?|¿Qué vehículo puede arrancar con llave?|Quel véhicule peut démarrer avec une clé ?
+? r w|What do you wind up with a little key?|¿A qué le das cuerda con una llavecita?|Que remonte-t-on avec une petite clé ?
+c piano=grand piano=pianno|piano=piano de cola|piano=piano à queue|i
+c keyboard=key board|teclado|clavier|i t
+c computer=pc=computer keyboard=desktop|ordenador=computadora=pc|ordinateur=pc|t
+c car=automobile|coche=carro=auto|voiture=auto|v l
+c laptop|portátil=laptop=ordenador portátil|ordinateur portable=portable|t
+c phone=cell phone=old phone=telephone|teléfono=móvil=celular=telefono|téléphone=portable=telephone|t
+c padlock=lock|candado=cerradura|cadenas=serrure|l
+u calculator=calculater|calculadora|calculatrice=calculette|t
+u typewriter=type writer|máquina de escribir|machine à écrire|t
+u motorcycle=motorbike|moto=motocicleta|moto=motocyclette|v
+u truck=lorry=van|camión=furgoneta|camion=camionnette|v l
+u bus=school bus|autobús=guagua=bus|bus=autobus=car|v
+u scooter=moped|scooter=ciclomotor=vespa|scooter=mobylette=vespa|v
+u tractor|tractor|tracteur|v
+u keychain=key ring=keyring|llavero|porte-clés|
+u treasure chest=chest|cofre=cofre del tesoro=baúl|coffre=coffre au trésor=malle|l
+u safe=vault|caja fuerte|coffre-fort|l
+u locker=school locker|taquilla=casillero|casier=vestiaire|l
+u diary=secret diary=journal|diario=diario secreto|journal intime=journal|l
+u bike lock=bicycle lock|candado de bici=candado de bicicleta|antivol=antivol de vélo|l
+u music box|caja de música|boîte à musique|w
+u map=map legend|-|-|
+u cash register=till|caja registradora|caisse enregistreuse=caisse|t l
+u handcuffs=cuffs|esposas|menottes|l
+s organ=pipe organ=church organ|órgano=organo|orgue|i
+s accordion=acordion=piano accordion|acordeón=acordeon|accordéon|i
+s synthesizer=synth=synthesiser|sintetizador=sinte|synthétiseur=synthé|i
+s mailbox=letterbox=post box|buzón=buzon|boîte aux lettres|l
+s suitcase=luggage=briefcase|maleta=maletín|valise=mallette|l
+s drawer=desk=desk drawer|cajón=escritorio|tiroir=bureau|l
+s cabinet=cupboard=wardrobe=filing cabinet|armario=archivador=vitrina|armoire=placard=classeur|l
+s jewelry box=jewellery box=cash box|joyero=caja de joyas|boîte à bijoux=coffret à bijoux|l
+s boat=speedboat=motorboat|barco=lancha|bateau=bateau à moteur|v
+s jet ski=jetski|moto de agua|jet-ski=scooter des mers|v
+s clock=wind-up clock=grandfather clock=old clock|reloj=reloj de cuerda=reloj de péndulo|horloge=pendule=réveil|w
+s wind-up toy=wind up toy=clockwork toy=toy|juguete de cuerda=juguete|jouet mécanique=jouet à remonter=jouet|w
+s locksmith|cerrajero|serrurier|
+s forklift=digger=excavator|carretilla elevadora=excavadora|chariot élévateur=pelleteuse|v
+s golf cart=go-kart=quad=atv|carrito de golf=kart=quad|voiturette de golf=karting=quad|v
+r harpsichord|clavecín=clave=clavicémbalo|clavecin|i
+r saxophone=sax|saxofón=saxo|saxophone=saxo|i
+r clarinet|clarinete|clarinette|i
+r flute|flauta travesera=flauta|flûte traversière=flûte|i
+r oboe|oboe|hautbois|i
+r bassoon|fagot|basson|i
+r music=song=sheet music|-|-|
+r encryption=encrypted message|-|-|
+r wind-up doll=wind-up robot=automaton|autómata=muñeca de cuerda=robot de cuerda|automate=poupée mécanique=robot mécanique|w
+r melodica|melódica=melodica|mélodica=melodica|i
+l harmonium|armonio|harmonium|i
+l celesta|celesta|célesta|i
+l clavichord|clavicordio|clavicorde|i
+l keytar|keytar=teclado guitarra|keytar=clavier guitare|i
+k hurdy-gurdy=hurdy gurdy|zanfona=zanfoña|vielle à roue=vielle|i
+k stenotype=steno machine|estenotipia=estenotipo|sténotype|t
+k nyckelharpa|nyckelharpa|nyckelharpa|i
+@hauntedHouse
+? c *|Name something you would find in a haunted house|Nombra algo que encontrarías en una casa encantada|Nomme quelque chose qu’on trouve dans une maison hantée
+? u a|Name a real animal that fits in a haunted house|Nombra un animal real que pega en una casa encantada|Nomme un vrai animal qui va bien dans une maison hantée
+? s s|What sound would make you jump in a haunted house?|¿Qué sonido te asustaría en una casa encantada?|Quel bruit te ferait sursauter dans une maison hantée ?
+? u r|Which part of a haunted house would you explore last?|¿Qué parte de una casa encantada explorarías la última?|Quelle partie d’une maison hantée explorerais-tu en dernier ?
+? r l|What could light your way in a haunted house?|¿Qué te daría luz en una casa encantada?|Qu’est-ce qui pourrait t’éclairer dans une maison hantée ?
+? c m|Name a classic monster from scary stories|Nombra un monstruo clásico de los cuentos de miedo|Nomme un monstre classique des histoires qui font peur
+c ghost=spirit=gost=phantom=spectre|fantasma=espíritu=espectro|fantôme=esprit=spectre|m
+c spider=spiders|araña=arañas|araignée=araignées|a
+c cobweb=spider web=spiderweb=cobwebs=web|telaraña=telarañas=tela de araña|toile d'araignée=toiles d'araignée|
+c bat=bats|murciélago=murciélagos|chauve-souris=chauves-souris|a
+c skeleton=skeletons=skelton=bones|esqueleto=huesos|squelette=os|m
+c candle=candles|vela=velas|bougie=chandelle=bougies|l
+c zombie=zombies|zombi=zombie|zombie=zombi|m
+c vampire=dracula=vampires|vampiro=drácula|vampire=dracula|m
+c witch=witches|bruja|sorcière|m
+c monster|monstruo|monstre|
+c skull=skulls|calavera=cráneo|crâne=tête de mort|
+c black cat=cat|gato negro=gato|chat noir=chat|a
+c pumpkin=jack-o'-lantern=jack o lantern|calabaza=calabaza de halloween|citrouille=citrouille d'halloween|l
+u mummy|momia|momie|m
+u werewolf=wolfman|hombre lobo=licántropo|loup-garou|m
+u rat=mouse=rats=mice|rata=ratón=ratas|rat=souris=rats|a
+u coffin=casket|ataúd=féretro|cercueil|
+u attic=loft|ático=desván=buhardilla|grenier|r
+u basement=cellar|sótano=bodega|sous-sol=cave|r
+u stairs=staircase=creaky stairs|escalera=escaleras|escalier=escaliers|r
+u creaky door=creaking door=squeaky door=creak|puerta que chirría=puerta chirriante=crujido=chirrido|porte qui grince=grincement|s
+u scream=screaming=screams|grito=gritos|cri=cris=hurlement|s
+u footsteps=steps|pasos=pisadas|pas=bruits de pas|s
+u graveyard=cemetery|cementerio=camposanto|cimetière|r
+u tombstone=gravestone=grave=tomb|lápida=tumba|pierre tombale=tombe|
+u mirror=broken mirror|espejo=espejo roto|miroir=miroir brisé|
+u creepy doll=doll|muñeca=muñeca siniestra|poupée|
+u old painting=painting=portrait=creepy painting|retrato=cuadro=pintura|portrait=tableau=peinture|
+u rocking chair|mecedora|fauteuil à bascule=rocking-chair|
+u dust|polvo|poussière|
+u fog=mist|niebla|brouillard=brume|
+u owl|búho=lechuza|hibou=chouette|a
+u flashlight=torch light|linterna|lampe torche=lampe de poche|l
+u torch|antorcha|torche=flambeau|l
+u thunder|trueno=truenos|tonnerre|s
+u broken window=window|ventana rota=ventana|fenêtre cassée=fenêtre|
+u frankenstein=frankenstein's monster|frankenstein=monstruo de frankenstein|frankenstein=monstre de frankenstein|m
+u clown=scary clown|payaso|clown|
+s raven=crow|cuervo|corbeau=corneille|a
+s lantern=oil lamp=lamp|farol=quinqué=lámpara=lámpara de aceite|lanterne=lampe=lampe à huile|l
+s chandelier|lámpara de araña=candelabro de techo|lustre|l
+s candelabra=candlestick|candelabro=candelero|candélabre=chandelier|l
+s fireplace|chimenea|cheminée|l
+s lightning|relámpago=rayo|éclair=foudre|l
+s moonlight=moon=full moon|luz de luna=luna=luna llena|clair de lune=lune=pleine lune|l
+s grandfather clock=old clock=clock|reloj de pie=reloj de péndulo=reloj|horloge=horloge comtoise=pendule|s
+s chains=rattling chains=chain|cadenas=cadena|chaînes=chaîne=bruit de chaînes|s
+s evil laugh=laugh=laughter=cackle|risa malvada=risa=carcajada|rire maléfique=rire=ricanement|s
+s howl=howling=wolf howl|aullido=aullidos|hurlement de loup=hurlement|s
+s whisper=whispers=whispering|susurro=susurros|chuchotement=murmure|s
+s wind=howling wind|viento|vent|s
+s knock=knocking=bang|golpe=golpes=portazo|coup=coups=claquement de porte|s
+s secret passage=hidden door=secret door=secret room|pasadizo secreto=puerta secreta=pasaje secreto|passage secret=porte secrète|r
+s trapdoor=trap door|trampilla|trappe|
+s hallway=corridor=dark hallway|pasillo=pasillo oscuro|couloir=couloir sombre|r
+s library|biblioteca|bibliothèque|r
+s bathroom=bedroom=kitchen|baño=dormitorio=cocina|salle de bains=chambre=cuisine|r
+s suit of armor=suit of armour=armor=knight armor|armadura|armure|
+s cauldron|caldero|chaudron|
+s curtains=curtain|cortinas=cortina|rideaux=rideau|
+s old book=spell book=book|libro viejo=libro de hechizos=libro|vieux livre=grimoire=livre|
+s snake|serpiente|serpent|a
+s cockroach=beetle=bug|cucaracha=escarabajo=bicho|cafard=scarabée=insecte|a
+s moth|polilla|papillon de nuit|a
+s wolf=wolves|lobo|loup|a
+r pipe organ=organ=piano|órgano=piano|orgue=piano|s
+r dungeon|mazmorra=calabozo|donjon=cachot=oubliettes|r
+r crypt=mausoleum|cripta=mausoleo|crypte=mausolée|r
+r tower|torre|tour|r
+r poltergeist|poltergeist|poltergeist=esprit frappeur|m
+r ghoul|gul=necrófago|goule|m
+r toad|sapo|crapaud|a
+r centipede|ciempiés|mille-pattes=scolopendre|a
+r ouija board=ouija|ouija=tabla ouija|ouija=planche ouija|
+l gargoyle|gárgola|gargouille|m
+l banshee|banshee|banshee|m
+l séance=seance|sesión de espiritismo=espiritismo|séance de spiritisme=spiritisme|
+k headless horseman|jinete sin cabeza|cavalier sans tête|m
+k death watch beetle=deathwatch beetle|escarabajo del reloj de la muerte|horloge de la mort=grosse vrillette|a
+@canMelt
+? c *|Name something that can melt|Nombra algo que se puede derretir|Nomme quelque chose qui peut fondre
+? c f|Which food melts when it gets warm?|¿Qué comida se derrite cuando se calienta?|Quel aliment fond quand il chauffe ?
+? r m|Name a metal that people melt|Nombra un metal que la gente funde|Nomme un métal que l’on fait fondre
+? u n|What melts when winter ends?|¿Qué se derrite cuando acaba el invierno?|Qu’est-ce qui fond quand l’hiver se termine ?
+? s h|What would melt in your warm hand?|¿Qué se derretiría en tu mano caliente?|Qu’est-ce qui fondrait dans ta main chaude ?
+c ice=ice cube=ice cubes|hielo=cubito de hielo=yelo|glace=glaçon=glaçons|n h
+c snow|nieve|neige|n h
+c ice cream=icecream=ice-cream|helado=elado|crème glacée=glace à la vanille|f h
+c chocolate=choclate=chocolate bar|chocolate=tableta de chocolate|chocolat=tablette de chocolat|f h
+c butter=buter|mantequilla=mantequila|beurre=beure|f h
+c cheese=melted cheese|queso=queso fundido|fromage=fromage fondu|f
+c candle=wax=candle wax|vela=cera|bougie=cire|
+c snowman=snowmen=snow man|muñeco de nieve|bonhomme de neige|n
+c popsicle=ice lolly=ice pop|polo=paleta|glace à l'eau=bâtonnet glacé=esquimau|f h
+u iceberg=ice berg|iceberg|iceberg|
+u glacier|glaciar|glacier|
+u icicle=icicles|carámbano|stalactite de glace=glaçon pendant|n h
+u snowball=snow ball|bola de nieve|boule de neige|n h
+u snowflake|copo de nieve|flocon de neige=flocon|n h
+u gold|oro|or|m
+u silver|plata|argent|m
+u iron|hierro|fer|m
+u plastic=plastic bottle|plástico=plastico|plastique=bouteille en plastique|
+u crayon=crayons|cera de colores=crayola=ceras|crayon de cire=crayon gras|
+u marshmallow=marshmellow=marshmallows|nube=malvavisco=nubes=esponjita|guimauve=chamallow=marshmallow|f
+u glass|vidrio=cristal|verre|
+u sugar=caramel|azúcar=caramelo|sucre=caramel|f
+u hail=hailstone|granizo|grêle=grêlon|h
+u mozzarella=cheddar|mozzarella=cheddar|mozzarella=cheddar|f
+u margarine|margarina|margarine|f
+u ice rink=frozen lake=frozen pond|lago helado=lago congelado=pista de hielo|lac gelé=étang gelé=patinoire|n
+u sorbet=sherbet=slushie=frozen yogurt|sorbete=granizado=yogur helado|sorbet=granité=yaourt glacé|f h
+s steel|acero|acier|m
+s copper|cobre|cuivre|m
+s lead|plomo|plomb|m
+s tin|estaño=estano|étain|m
+s aluminum=aluminium|aluminio|aluminium|m
+s bronze|bronce|bronze|m
+s brass|latón=laton|laiton|m
+s metal|metal|métal|
+s rock=stone|roca=piedra|roche=pierre|
+s lip balm=lipstick=chapstick|bálsamo labial=pintalabios=cacao de labios|baume à lèvres=rouge à lèvres|h
+s coconut oil|aceite de coco|huile de coco|f h
+s lard=fat|manteca=manteca de cerdo=grasa|saindoux=graisse|f h
+s gelatin=jelly=jello=jell-o|gelatina|gélatine=gelée|f
+s igloo|iglú=iglu|igloo|
+s ice sculpture=ice castle=ice hotel|escultura de hielo=castillo de hielo|sculpture de glace=château de glace|n
+s raclette|raclette|raclette|f
+r zinc|zinc=cinc|zinc|m
+r nickel|níquel=niquel|nickel|m
+r platinum|platino|platine|m
+r titanium|titanio|titane|m
+r solder|soldadura de estaño=estaño de soldar|brasure=étain à souder|m
+r salt|sal|sel|
+r sulfur=sulphur|azufre|soufre|
+r cocoa butter|manteca de cacao|beurre de cacao|f h
+l tungsten=wolfram|tungsteno=wolframio|tungstène|m
+l mercury=frozen mercury|mercurio|mercure|
+k gallium=galium|galio|gallium|m h
+k cesium=caesium|cesio|césium|
+`;
+  const TOPIC_POOLS = {}, TOPIC_QUESTIONS = [];
+  {
+    const TIER = { c: 'common', u: 'uncommon', s: 'schoolar', r: 'rare', l: 'legendary', k: 'krillion' };
+    let pool = null, id = '', count = 0;
+    for (const line of TOPIC_DATA.trim().split('\n')) {
+      if (line.charAt(0) === '@') {
+        id = line.slice(1); count = 0; pool = TOPIC_POOLS[id] = POOLS[id] = {};
+        for (const loc of ['en', 'es', 'fr']) { pool[loc] = {}; for (const r of RARITY_KEYS) pool[loc][r] = []; }
+        continue;
+      }
+      const cells = line.split('|');
+      if (line.charAt(0) === '?') {
+        const head = cells[0].split(' ');
+        TOPIC_QUESTIONS.push({ id: 't98-' + id + '-' + (count += 1), pool: id, rarity: TIER[head[1]], tag: head[2], en: cells[1], es: cells[2], fr: cells[3] });
+        continue;
+      }
+      const tier = TIER[line.charAt(0)], tags = (cells[3] || '').split(' ').filter(Boolean);
+      [cells[0].slice(2), cells[1], cells[2]].forEach((cell, at) => {
+        if (cell === '-') return;
+        const names = cell.split('='), keys = [];
+        for (const name of names) for (const k of keyForms(name)) if (!keys.includes(k)) keys.push(k);
+        pool[['en', 'es', 'fr'][at]][tier].push({ key: wordKey(names[0]), raw: names[0], keys: keys, tags: tags });
+      });
+    }
+  }
+  /* One slip in one long word is still the same answer: a letter missing, extra
+     or swapped, or a wrong vowel.  A wrong consonant or first letter is another
+     word (carrot is not parrot). */
+  const oneSlip = (a, b) => {
+    if (Math.abs(a.length - b.length) > 1) return false;
+    if (a[0] !== b[0]) return false;
+    let i = 0;
+    while (i < a.length && i < b.length && a[i] === b[i]) i += 1;
+    if (a.length === b.length) return (a.length >= 7 && 'aeiouy'.includes(a[i]) && 'aeiouy'.includes(b[i]) && a.slice(i + 1) === b.slice(i + 1)) || (a[i] === b[i + 1] && a[i + 1] === b[i] && a.slice(i + 2) === b.slice(i + 2));
+    return a.length < b.length ? a.slice(i) === b.slice(i + 1) : a.slice(i + 1) === b.slice(i);
+  };
+  const slipMatches = (typed, key) => {
+    const a = typed.split(' '), b = key.split(' ');
+    if (a.length !== b.length) return false;
+    const off = a.map((w, i) => i).filter((i) => a[i] !== b[i]);
+    return off.length === 1 && a[off[0]].length >= 6 && b[off[0]].length >= 6 && oneSlip(a[off[0]], b[off[0]]);
+  };
+  const topicKnows = (forms) => Object.keys(TOPIC_POOLS).some((id) => ['en', 'es', 'fr'].some((loc) => RARITY_KEYS.some((r) => TOPIC_POOLS[id][loc][r].some((e) => forms.some((f) => e.keys.includes(f))))));
+  /* Topic questions only take a listed answer that fits the question.  Another
+     tongue counts too, except its very short words and three false friends: French "pet"
+     or Spanish "pies" would pass as English ones.  Joker names are safe at any length. */
+  /* Other words that only look like a typo of an answer (sky blue, a kite...). */
+  const ODD_WORDS = /^(cerf[ -]volant|celeste|maps|the glace)$/i;
+  const topicRarity = (prompt, locale, text) => {
+    if (ODD_WORDS.test(String(text == null ? '' : text).normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim())) return null;
+    const forms = keyForms(String(text == null ? '' : text).replace(/^\s*(une|some)\s+/i, '')), pool = TOPIC_POOLS[prompt.pool];
+    if (!forms.length) return null;
+    const own = LOCALES.includes(locale) ? locale : 'en', order = [own].concat(LOCALES.filter((l) => l !== own));
+    const find = (hit) => {
+      for (const lang of order) for (const rarity of RARITY_KEYS.slice().reverse()) for (const entry of pool[lang][rarity]) {
+        if (prompt.tag !== '*' && !entry.tags.includes(prompt.tag)) continue;
+        if (hit(entry, lang)) return rarity;
+      }
+      return null;
+    };
+    const exact = find((entry, lang) => forms.some((f) => (lang === own || prompt.pool === 'balatroJoker' || (f.length >= 4 && !['pies', 'cave', 'tour'].includes(f))) && entry.keys.includes(f)));
+    if (exact || topicKnows(forms)) return exact;
+    return find((entry, lang) => lang === own && entry.keys.some((k) => slipMatches(forms[0], k)));
+  };
   const poolSize = (poolId, locale) => {
     const p = POOLS[poolId] && POOLS[poolId][LOCALES.includes(locale) ? locale : 'en'];
     if (!p) return 0;
@@ -668,6 +1517,7 @@
   };
   const answerRarity = (poolOrPrompt, locale, text) => {
     const prompt = poolOrPrompt && typeof poolOrPrompt === 'object' ? poolOrPrompt : null;
+    if (prompt && prompt.tag) return topicRarity(prompt, locale, text);
     const poolId = prompt ? prompt.pool : poolOrPrompt;
     const pool = POOLS[poolId];
     if (!pool) return null;
@@ -700,6 +1550,7 @@
     for (const lang of order) {
       for (const rarity of RARITY_KEYS) {
         for (const entry of pool[lang][rarity]) {
+          if (prompt.tag && prompt.tag !== '*' && !entry.tags.includes(prompt.tag)) continue;
           if (!filter || constraintMatches(filter, entry.raw)) return { text: entry.raw, rarity: rarity };
         }
       }
@@ -1570,7 +2421,7 @@
     return out;
   };
   const POOL_CONSTRAINTS = {};
-  for (const poolId of Object.keys(POOLS)) POOL_CONSTRAINTS[poolId] = Object.freeze(poolConstraintList(poolId));
+  for (const poolId of Object.keys(RAW_POOLS)) POOL_CONSTRAINTS[poolId] = Object.freeze(poolConstraintList(poolId));
   const CONSTRAINT_CLAUSE = {
     start: { en: (v) => ' and starts with the letter ' + v.toUpperCase(), es: (v) => ' y que empiece por la letra ' + v.toUpperCase(), fr: (v) => ' et qui commence par la lettre ' + v.toUpperCase() },
     end: { en: (v) => ' and ends with -' + v.toUpperCase(), es: (v) => ' y que termine en -' + v.toUpperCase(), fr: (v) => ' et qui se termine par -' + v.toUpperCase() },
@@ -1598,10 +2449,12 @@
       ));
     }
   }
+  /* v19-98: no frames and no letter filters for these; each one is its own question. */
+  const TOPIC_PROMPTS = Object.freeze(TOPIC_QUESTIONS.map((q) => Object.assign(Q(q.id, q.pool, q.rarity, q.en, q.es, q.fr), { tag: q.tag })));
   const PROMPTS = Object.freeze(BASE_PROMPTS.concat.apply(BASE_PROMPTS, PROMPT_FRAMES.map((frame, fi) => BASE_PROMPTS.map((base) => Q(
     'g53-' + fi + '-' + base.id, base.pool, base.rarity,
     frame.en + base.en, frame.es + base.es, frame.fr + base.fr
-  )))).concat(GENERATED_PROMPTS));
+  )))).concat(GENERATED_PROMPTS, TOPIC_PROMPTS));
   const PROMPT_BY_ID = {};
   for (const p of PROMPTS) PROMPT_BY_ID[p.id] = p;
 
@@ -1699,7 +2552,7 @@
     const key = seedKey === undefined || seedKey === null
       ? 'krillion-practice|' + String(Date.now()) + '|' + String(Math.random())
       : 'krillion-practice|' + String(seedKey);
-    return shufflePrompts(key);
+    return topicsFirst(shufflePrompts(key).map((p) => p.id), hashDate(key)).map((id) => PROMPT_BY_ID[id]);
   };
   /* Classic dives walk a bank order: today's shelf first, then the rest of
      the shuffled sea.  Each replay starts at the next prompt so no prompt
@@ -1805,6 +2658,15 @@
     }
     return out;
   };
+  /* v19-98: a few dozen topic questions would drown among 32,311, so the unseen
+     ones take every other place at the front, a different topic each time. */
+  const topicsFirst = (list, seed) => {
+    const fresh = new Set(list), topics = spreadByPool(TOPIC_PROMPTS.map((p) => p.id).filter((id) => fresh.has(id)), seed);
+    if (!topics.length) return list;
+    const picked = new Set(topics), rest = list.filter((id) => !picked.has(id)), out = [];
+    for (let i = 0; i < topics.length; i += 1) { out.push(topics[i]); if (i < rest.length) out.push(rest[i]); }
+    return out.concat(rest.slice(topics.length));
+  };
   const buildOrder = (seen, seed) => {
     const ids = promptIdSet();
     let kept = (Array.isArray(seen) ? seen : []).filter((id, i, a) => typeof id === 'string' && ids.has(id) && a.indexOf(id) === i);
@@ -1813,7 +2675,7 @@
     const unseen = PROMPTS.map((p) => p.id).filter((id) => !seenSet.has(id));
     /* v19-53: the bank is 10k+, so persist only a bounded window of random
        unseen ids; old 808-id orders still validate and are consumed first. */
-    let order = shuffleWithSeed(unseen, seed).slice(0, ORDER_WINDOW);
+    let order = topicsFirst(shuffleWithSeed(unseen, seed), seed).slice(0, ORDER_WINDOW);
     if (order.length < ORDER_WINDOW) {
       const rest = shuffleWithSeed(kept.filter((id) => !order.includes(id)), seed ^ 0x9e3779b9);
       order = order.concat(rest.slice(0, ORDER_WINDOW - order.length));
@@ -4470,7 +5332,7 @@
       const timedOut = options.timeout === true;
       if (prompt.filter && typed && !timedOut && !constraintMatches(prompt.filter, typed)) return { ok: false, reason: 'not accepted', unlimited: true };
       const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
-      if (weird && weird.gibberish) return { ok: false, reason: 'not accepted', unlimited: true };
+      if (weird && (weird.gibberish || prompt.tag)) return { ok: false, reason: 'not accepted', unlimited: true };
       const rarity = timedOut || !typed ? prompt.rarity : (found || weird.rarity);
       const baseDepth = timedOut || !typed ? 0 : (found ? RARITIES[found].m : weird.depth);
       const crit = baseDepth > 0 && critFor(today, promptId, typed);
@@ -4526,7 +5388,7 @@
        miss: its local weirdness score chooses a depth band.  A timeout still
        stays on the surface and banks nothing. */
     const weird = !timedOut && typed && found === null ? weirdness(typed, options.locale) : null;
-    if (weird && weird.gibberish && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
+    if (weird && (weird.gibberish || prompt.tag) && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
     if (prompt.filter && !timedOut && typed && found === null && !constraintMatches(prompt.filter, typed) && !rescuePowerup) return { ok: false, reason: 'not accepted', staleDay: staleDay };
     const paidRarity = timedOut || !typed ? null : (found || (rescuePowerup ? 'common' : (weird ? weird.rarity : null)));
     const isCorrect = paidRarity !== null;
@@ -5335,7 +6197,7 @@
     constraintMatches: constraintMatches, POOL_CONSTRAINTS: POOL_CONSTRAINTS, GENERATED_PROMPTS: GENERATED_PROMPTS,
     promptsForDay: promptsForDay, unlimitedOrder: unlimitedOrder, classicOrder: classicOrder, classicShelf: classicShelf, ensureOrder: ensureOrder, orderShelf: orderShelf, payFor: payFor,
     WEIRD_BANDS: WEIRD_BANDS, weirdness: weirdness,
-    poolSize: poolSize, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
+    poolSize: poolSize, TOPIC_PROMPTS: TOPIC_PROMPTS, answerRarity: answerRarity, reveal: reveal, PROMPT_BY_ID: PROMPT_BY_ID, VERSION: VERSION, promptById: (id) => PROMPT_BY_ID[id] || null,
     skinById: (id) => SKIN_BY_ID[id] || null, accessoryById: (id) => ACCESSORY_BY_ID[id] || null, trailById: (id) => TRAIL_BY_ID[id] || null, paletteFor: paletteFor,
     DIVE_PACK_VERSION: DIVE_PACK_VERSION, POWERUP_IDS: POWERUP_IDS, POWERUP_BAG_COST: POWERUP_BAG_COST, POWERUP_FREEZE_MS: POWERUP_FREEZE_MS,
     CAPSULE_CRAFT_COST: CAPSULE_CRAFT_COST, GOLDEN_BUCKS: GOLDEN_BUCKS, GOLDEN_GEMS: GOLDEN_GEMS, GOLDEN_KP: GOLDEN_KP,

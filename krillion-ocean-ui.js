@@ -890,6 +890,9 @@
       } catch (_) {}
       return null;
     }
+    /* v19-98: the one Player Level gate of the dive; open() and Levels both read it. */
+    const DIVE_UNLOCK_LEVEL = 50;
+    const diveUnlocked = () => { const lv = divePlayerLevel(); return lv === null || lv >= DIVE_UNLOCK_LEVEL; };
     function showDiveGateToast() {
       try {
         ensureStyle();
@@ -8016,8 +8019,7 @@
     }
     function open() {
       if (overlay) { dispose(); return false; }
-      const lvGate = divePlayerLevel();
-      if (lvGate !== null && lvGate < 50) { showDiveGateToast(); return false; }
+      if (!diveUnlocked()) { showDiveGateToast(); return false; }
       if (!statusNow()) return false;
       ensureStyle();
       diveAudioSession += 1;
@@ -8097,6 +8099,7 @@
     }
 
     return Object.freeze({
+      UNLOCK_LEVEL: DIVE_UNLOCK_LEVEL, unlocked: diveUnlocked,
       open: open,
       close: dispose,
       isOpen: () => !!overlay,
