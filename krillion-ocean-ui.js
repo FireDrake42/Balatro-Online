@@ -9128,7 +9128,7 @@
       ,'.ko-golden-note{font-size:9px;color:#fff6b8}'
       ,'.ko-overlay[data-golden="true"] .ko-scene-sprite{filter:drop-shadow(0 0 8px #ffe14d) drop-shadow(0 0 20px #ffb000)}'
       ,'.ko-overlay[data-golden="true"] .ko-topbar{border-color:#ffe14d}'
-      ,'.ko-overlay[data-golden="true"] .ko-scene-krill{animation:ko-golden-glow 1.6s ease-in-out infinite}'
+      ,'.ko-overlay[data-golden="true"] .ko-scene-krill{animation:ko-golden-glow calc(1.6s * var(--ko-dur,1)) ease-in-out infinite}'
       ,'@keyframes ko-golden-glow{0%,100%{filter:drop-shadow(0 0 3px #ffe14d)}50%{filter:drop-shadow(0 0 12px #ffe14d)}}'
       ,'.ko-mascot-dock.ko-mascot-golden .ko-mascot-aura{background:radial-gradient(circle,#ffe14d 0%,#ffb000 45%,transparent 72%)}'
       ,'.ko-scene-krill.ko-krillion-pet{animation:ko-krillion-pet .6s ease}'

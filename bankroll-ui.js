@@ -29,6 +29,7 @@
   const sameOwner=(a,b)=>!!a&&!!b&&a.owner===b.owner&&a.slot===b.slot&&a.context===b.context;
   const same=(a,b)=>sameOwner(a,b)&&a.run===b.run;
   const ownerBound=k=>!!k?.owner&&k.slot!=null&&typeof k.context==='string';
+  const TAP_WAIT_MS=3000;
   const canBuild=(d,k)=>d.visible===true&&d.writable===true&&d.ownerGood!==false&&ownerBound(k)&&same(k,binding);
   function getView(d,at){try{return model.view(d.profile,at);}catch(_){return null;}}
   function txt(el,value){
@@ -320,11 +321,22 @@
   }
   async function send(d,v,command,control){
    const initial=scope(d);
-   if(pending||uncertain||d.uncertain||!canBuild(d,initial))return false;
+   if(pending||uncertain||d.uncertain)return false;
+   const busy=!canBuild(d,initial);
+   if(busy&&(command.kind==='complete'||d.visible!==true||d.ownerGood===false||!ownerBound(initial)||!same(initial,binding)))return false;
    const ctl=new AbortController();pending=ctl;feedback='';paint(d,v);
    const current=()=>{const live=host.get();return !ctl.signal.aborted&&same(initial,scope(live))&&live.visible===true&&live.ownerGood!==false;};
    let ack;
    try{
+    // Another save is finishing (about 0.1 s). Keep this one tap and send it
+    // once, only if the same Bank, slot, run and build record are still there.
+    // Price, owner and locks are checked again by the command itself.
+    if(busy){
+     const end=host.monotonic()+TAP_WAIT_MS;let live;
+     do{await new Promise(done=>setTimeout(done,20));live=host.get();}while(current()&&!canBuild(live,initial)&&host.monotonic()<end);
+     const seen=current()&&canBuild(live,initial)&&!uncertain&&!live.uncertain?inspect(live):null;
+     if(!seen||seen.revision!==v.revision||seen.job!==v.job||seen.expectedVersion!==v.expectedVersion)throw Error('The Bank tap could not reach a ready save.');
+    }
     ack=await host.command(Object.freeze(command),ctl.signal,control);
     if(ack?.committed!==true&&current()){
      if(command.kind==='complete')waiting=v.job;

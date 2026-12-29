@@ -86,7 +86,11 @@
   }
   function confirmed(proof){
    if(failed||!binding||!proof||!exact(binding,proof.before)||!same(binding,proof.after)||!proof.take())return false;
-   version++;binding=proof.after;anchor=null;return true;
+   // Same rule as checkpoint(): another confirmed save is honest foreground time,
+   // so the anchor survives it unless the Game Speed window itself changed.
+   version++;binding=proof.after;
+   if(anchor){const a=proof.before.gameSpeed,b=proof.after.gameSpeed;if(a!==b&&(a?.startedAt!==b?.startedAt||a?.activeUntil!==b?.activeUntil||a?.revision!==b?.revision))anchor=null;else anchor.c=proof.after;}
+   return true;
   }
   function checkpoint(){
    check(arguments.length===0,'checkpoint takes no public witness or budget');if(failed||!binding)return null;

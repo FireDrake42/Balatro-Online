@@ -196,6 +196,20 @@
     keys.forEach(function (key) { delete p[key]; });
     Object.keys(ordered).forEach(function (key) { put(p, key, ordered[key]); });
   }
+  // The Faucet record always keeps the exact key order the normalizer rebuilds.
+  // An optional receipt added late (observed WAIT, ocean, potion) would otherwise
+  // sit last and make an identical live record read as a different saved image.
+  var FAUCET_ORDER = ['level','claims','totalClaims','nextClaimAt','lastClaimAt','pokerClaims','gameSpeedCooldown','oceanWait','cooldownPotionReceipts','cooldownPotionApplied','coinRemainderHundredths','earnedLifetimeHundredths','lifetimeEarningsKnown','daily','runQualifications'];
+  function canonicalFaucetOrder(f) {
+    if (!record(f)) return f;
+    var before = Object.keys(f), known = FAUCET_ORDER.filter(function (key) { return own(f, key); });
+    var after = known.concat(before.filter(function (key) { return FAUCET_ORDER.indexOf(key) < 0; }));
+    if (after.join() === before.join()) return f;
+    var values = after.map(function (key) { return f[key]; });
+    before.forEach(function (key) { delete f[key]; });
+    after.forEach(function (key, i) { put(f, key, values[i]); });
+    return f;
+  }
   function validLevel(level) {
     if (!integer(level, 1, MAX_PLAYER_LEVEL)) throw new RangeError('Player level must be an integer from 1 to 100.');
     return level;
@@ -719,6 +733,7 @@
     draft.capProgress = {version: 1, cap: MAX_PLAYER_LEVEL, clears: 0, runs: {}};
     compactFold(draft);
     canonicalCostOrder(draft);
+    canonicalFaucetOrder(draft.faucet);
     // Retain unrelated extension data; replace the model's nested data with clean copies.
     // Reinsert model-owned keys in draft order. defineProperty on an existing key
     // does not move it, and a raw legacy object can therefore keep a different
@@ -1380,6 +1395,7 @@
       put(receipts, active.uid, true);
       p.faucet = Object.assign({}, f, {nextClaimAt: next, cooldownPotionReceipts: receipts});
       if (applied) p.faucet.cooldownPotionApplied = true;
+      canonicalFaucetOrder(p.faucet);
     }
     var base = (600 - 10 * (f.level - 1)) * 1000;
     return {ok: true, applied: applied, duplicate: duplicate, nextClaimAt: next, remainingMs: Math.max(0, next - now),
@@ -2780,5 +2796,5 @@
     create: create, normalize: normalize, captureCostContext:captureCostContext, discountSavings:XP.savings, costPolicy:XP.read, validateCostMirror:XP.validateMirror, buffs: buffs, extraRewardMultiplier:extraRewardMultiplier, coinSourceMultiplier:coinSourceMultiplier, jokerXpMultiplier:jokerXpMultiplier, deckXpMultiplier:deckXpMultiplier, modeXpMultiplier:modeXpMultiplier, interestCostMultiplier: interestCostMultiplier, cost: cost, costForProfile:costForProfile, addXp: addXp, addAwardedXp: addAwardedXp, addEarnedXp: addEarnedXp, earnedXpMultiplier: earnedXpMultiplier,
     applyEvents: applyEvents, setGateMode: setGateMode, progress: progress, format: format, applyCooldownPotion: applyCooldownPotion,
     readLevelInterest: readLevelInterest, selectLevelInterest: selectLevelInterest, isInterestChoiceLevel: isInterestChoiceLevel, reverseShaveUnits: reverseShaveUnits, reverseRateUnits: reverseRateUnits,
-     faucetCosts: faucetCosts, faucetDay: faucetDay, faucetFromRunEvents:faucetFromRunEvents, faucetInfo: faucetInfo, claimFaucet: claimFaucet, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker,coinBalance:coinBalance,Pets:PETS};
+     faucetCosts: faucetCosts, faucetDay: faucetDay, faucetFromRunEvents:faucetFromRunEvents, faucetInfo: faucetInfo, claimFaucet: claimFaucet, canonicalFaucetOrder: canonicalFaucetOrder, creditPokerClaims:creditPokerClaims, pokerEffects:pokerEffects, pokerCooldownDuration:pokerCooldownDuration, pokerXpMultiplier:pokerXpMultiplier, spendCoinsHalf:spendCoinsHalf,unlockJoker: unlockJoker,coinBalance:coinBalance,Pets:PETS};
 }));

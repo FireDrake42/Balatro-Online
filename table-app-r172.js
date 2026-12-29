@@ -266,7 +266,7 @@ let nativeCoreProjection=null,nativeCoreSequence=0,nativeOwnedCIHistory=null,nat
   if(!nativeInstantPreview)return;event.preventDefault();event.stopImmediatePropagation();
  },true);
 // Native source adapters only; the original kernels and whole-bank host own money/XP.
-let nativeGSState=null,nativeGSLastIntent=null,nativeGSFaucetBusy=false,nativeGSKnowledgeBusy=false,nativeGSMoneyDepth=0,nativeGSMoneyPhase=null;
+let nativeGSState=null,nativeGSLastIntent=null,nativeGSFaucetBusy=false,nativeGSKnowledgeBusy=false,nativeGSMoneyDepth=0,nativeGSMoneyPhase=null,nativeGSHides=0,nativeGSFaucetCarry=null,nativeGSFaucetYieldUntil=0;
 const passiveMoneyNativePauses=new WeakSet();
 const nativeGSPublications=new Map(),nativeGSConfirmations=new WeakSet();
 function nativeGameSpeedContext(flags){
@@ -332,15 +332,24 @@ function nativeCIConfirm(scope,result){
 function nativeCILifecycle(){cancelInstantPreview('The game left the foreground.');invalidateNativePair();nativeCIRevoke();}
  document.addEventListener('visibilitychange',nativeCILifecycle);window.addEventListener('pagehide',nativeCILifecycle);window.addEventListener('pageshow',nativeCILifecycle);
  function nativeFaucetGameSpeedSource(flags){
+  // A finished boost cannot count any more: the observer never bridges a gap over
+  // 2500 ms, and nothing payable is queued. Owner, slot and settings are still
+  // checked; only the whole-save comparison is skipped. It returns with the next
+  // boost, and every write keeps its own full validation.
+  if(flags===undefined&&writerGuard&&slotStore&&profile?.gameSpeed&&Date.now()-profile.gameSpeed.activeUntil>2500&&nativeGSState?.faucet.amount()<1){
+   writerGuard.assert();slotStore.assertCurrent();confirmedPowerPreferences();
+   return {eligible:false,owner:null,epoch:nativeRewardEpoch(),key:''};
+  }
   const c=nativeGameSpeedContext(flags),f=profile?.progression?.faucet;
   return {...c,key:c.key+':'+JSON.stringify([f?.totalClaims,f?.lastClaimAt]),eligible:c.eligible&&playerLevel()>=50&&!!profile.gameSpeed&&f?.totalClaims>0&&(flags?.confirmedNative===true||Date.now()<PG.faucetInfo(profile.progression,Date.now(),faucetConfig(Date.now(),null)).effectiveNextClaimAt)};
 }
 function nativeGameSpeedPublished(next){
+ const carry=nativeGSFaucetCarry;nativeGSFaucetCarry=null;
  const publish=nativeGSPublications.get(next.sourceId);
  if(publish){
   for(const key of [PROFILE,SAVE,SETTINGS])if(localStorage.getItem(key)!==next.raw[key])throw Error('Confirmed native Game Speed publication changed before private debit.');
   publish(next);nativeGSPublications.delete(next.sourceId);
- }
+ }else if(carry)try{carry();}catch(_){/* claim, boost or owner changed: the observer clears as before */}
  if(nativeGSMoneyDepth===0&&nativeGSMoneyPhase===null)observeNativeGameSpeed();
 }
 async function nativeGameSpeedActivate(intent=window.BONativePlayerXP.current()){
@@ -366,17 +375,35 @@ async function commandNativeGameSpeed(){
  try{return await nativeGameSpeedActivate(intent);}catch(error){nativeRewardUnavailable(error);return false;}
 }
 async function nativeFaucetGameSpeedHeartbeat(){
- if(!nativeGSState||nativeGSFaucetBusy)return;const cap=nativeGSState.faucet;let token,id;nativeGSFaucetBusy=true;
+ if(!nativeGSState||nativeGSFaucetBusy)return;// An interest payment waiting for the save lock goes first. A Faucet save landing
+ // before it would expire its lease every time; admitted Faucet time stays queued.
+ if(interest?.isCommitInFlight?.()===true||performance.now()<nativeGSFaucetYieldUntil)return;
+ const cap=nativeGSState.faucet,hides=nativeGSHides;let token,d,paid=0,id,published=false;nativeGSFaucetBusy=true;
  try{
-  const faucetLevel=playerLevel();if(Number.isFinite(faucetLevel)&&faucetLevel<50)return;token=cap.lease();if(!token)return;const intent=nativeRewardOrigin(),d=cap.details(token);id='native-gs-faucet:'+crypto.randomUUID();
-  nativeGSPublications.set(id,()=>cap.consume(token,d.amount));
+  const faucetLevel=playerLevel();if(Number.isFinite(faucetLevel)&&faucetLevel<50)return;token=cap.lease();if(!token||cap.details(token).amount<1)return;token=null;const intent=nativeRewardOrigin();id='native-gs-faucet:'+crypto.randomUUID();
+  nativeGSPublications.set(id,()=>{published=true;cap.consume(token,paid);});
   await nativeRewardHost.transact((snapshot)=>{
+   // Lease under the save lock. Another confirmed save may land while this waits
+   // its turn; a lease taken before the wait would then be stale by design.
+   token=cap.lease();if(!token)return {accepted:false};d=cap.details(token);
+   // The receipt holds whole milliseconds. A capped queue ends on a fraction;
+   // that fraction stays queued for the next payment.
+   paid=Math.floor(d.amount);if(paid<1)return {accepted:false};
    cap.assert(token);if(powerBoundary)throw Error('Power changed before the native Faucet observation.');
    const f=snapshot.profile.progression.faucet,g=snapshot.profile.gameSpeed,old=f.gameSpeedCooldown,same=old?.gameSpeedRevision===g.revision;
-   f.gameSpeedCooldown={version:1,revision:(old?.revision||0)+1,claimOrdinal:f.totalClaims,lastClaimAt:f.lastClaimAt,gameSpeedRevision:g.revision,gameSpeedStartedAt:g.startedAt,gameSpeedActiveUntil:g.activeUntil,windowObservedMs:(same?old.windowObservedMs:0)+d.amount,totalObservedMs:(old?.totalObservedMs||0)+d.amount,lastObservedUntil:d.until};
+   f.gameSpeedCooldown={version:1,revision:(old?.revision||0)+1,claimOrdinal:f.totalClaims,lastClaimAt:f.lastClaimAt,gameSpeedRevision:g.revision,gameSpeedStartedAt:g.startedAt,gameSpeedActiveUntil:g.activeUntil,windowObservedMs:(same?old.windowObservedMs:0)+paid,totalObservedMs:(old?.totalObservedMs||0)+paid,lastObservedUntil:d.until};
+   PG.canonicalFaucetOrder(f);
    return {profile:snapshot.profile,run:snapshot.run,id};
   },intent);
- }catch(error){cap.fail();nativeRewardUnavailable(error);}finally{if(id)nativeGSPublications.delete(id);nativeGSFaucetBusy=false;}
+ }catch(error){
+  // Two refusals happen before any write, so nothing was paid and the admitted
+  // time stays queued for a later tick: the page was hidden while waiting for the
+  // lock, or the lock queue gave up on its own bound. Every other failure stays loud.
+  const queueGaveUp=error?.code==='native-profile-lock-timeout'&&error.attempted===false&&error.prewrite===true;
+  let refused=(hides!==nativeGSHides||queueGaveUp)&&!published&&!error?.attempted&&!error?.reloadRequired&&!(error instanceof TypeError||error instanceof ReferenceError);
+  if(refused)try{refused=nativeRewardHost.status().paused===false;writerGuard.assert();slotStore.assertCurrent();}catch(_){refused=false;}
+  if(refused){if(!queueGaveUp)cap.hold();}else{cap.fail();nativeRewardUnavailable(error);}
+ }finally{if(id)nativeGSPublications.delete(id);nativeGSFaucetBusy=false;if(interest?.isCommitInFlight?.()===true)nativeGSFaucetYieldUntil=performance.now()+400;}
 }
 async function nativeKnowledgeGameSpeedHeartbeat(){
  if(!nativeGSState?.knowledge)return false;if(nativeGSKnowledgeBusy)return true;
@@ -401,8 +428,8 @@ function observeNativeGameSpeed(){
 function installNativeGameSpeed(){
  if(nativeGSState)return;nativeGSState={faucet:window.BONativeObservedWork.create(nativeFaucetGameSpeedSource,'overlap'),knowledge:null,timer:null};
  observeNativeGameSpeed();nativeGSState.timer=setInterval(()=>{observeNativeGameSpeed();void nativeFaucetGameSpeedHeartbeat();},100);
- document.addEventListener('visibilitychange',()=>{if(document.hidden){nativeGSState.faucet.hold();nativeGSState.knowledge?.resetObservation();}else observeNativeGameSpeed();});
- window.addEventListener('pagehide',()=>{nativeGSState.faucet.hold();nativeGSState.knowledge?.resetObservation();});
+ document.addEventListener('visibilitychange',()=>{if(document.hidden){nativeGSHides++;nativeGSState.faucet.hold();nativeGSState.knowledge?.resetObservation();}else observeNativeGameSpeed();});
+ window.addEventListener('pagehide',()=>{nativeGSHides++;nativeGSState.faucet.hold();nativeGSState.knowledge?.resetObservation();});
 }
 
 function coreActionNow(){return nativeCoreProjection?.at??Date.now();}
@@ -1614,8 +1641,11 @@ async function slotLocks(fn,surveyOnly=false,queueProfile=false,unavailable=null
  const keys=surveyOnly?[SS.SURVEY_LOCK]:[SS.SURVEY_LOCK,PROFILE,'danis-table.daily-streak.v1','danis-table.daily-tasks.v1'];
  async function entered(){
   if(nativeRewardLockScope!==null)throw Error('The native financial scope is already in use.');
+  // Another feature's confirmed save must not throw away admitted Faucet time.
+  // Any mismatch keeps the original rule: the observer drops the old queue.
+  nativeGSFaucetCarry=null;try{nativeGSFaucetCarry=nativeGSState?.faucet.checkpoint()??null;}catch(_){nativeGSFaucetCarry=null;}
   const scope=Object.freeze({});nativeRewardLockScope=scope;nativeCIBeginScope(scope);
-   try{const result=await fn();if(typeof nativeSpeechActions!=='undefined')nativeSpeechActions?.criticalResult(result);nativeCIConfirm(scope,result);return result;}catch(error){nativeCIRevoke();if(typeof nativeSpeechActions!=='undefined')nativeSpeechActions?.criticalError(error);throw error;}finally{nativeCIStage=null;if(nativeRewardLockScope===scope)nativeRewardLockScope=null;if(nativeCIProof)nativeCIObserved?.confirmed(nativeCIProof);}
+   try{const result=await fn();if(typeof nativeSpeechActions!=='undefined')nativeSpeechActions?.criticalResult(result);nativeCIConfirm(scope,result);return result;}catch(error){nativeCIRevoke();if(typeof nativeSpeechActions!=='undefined')nativeSpeechActions?.criticalError(error);throw error;}finally{nativeCIStage=null;if(nativeRewardLockScope===scope)nativeRewardLockScope=null;if(nativeCIProof)nativeCIObserved?.confirmed(nativeCIProof);nativeGSFaucetCarry=null;}
  }
   async function queuedProfile(i){
    const abort=new AbortController();let granted=false;
@@ -1651,10 +1681,11 @@ function slotMessageText(message){
  const key=keys[raw];
  return key?viewText(key,raw):raw;
 }
+let slotFailureShown=false;
 function slotFailure(error){if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}
  // A full storage is never a dead end: keep the game on screen, stop saving
  // and let the player free space from the panel. Nothing is erased here.
- if(error&&error.storageFull===true){saveReadBlocked=true;storageOK=false;storageGuard.sheet(error);return}expansionHost?.cancelAudio();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);cloudRestoring=true;slotChosen=false;suspendDisplayViews();document.querySelector('#emerald-dialog-slot')?.remove();document.body.classList.add('save-slot-pending');const root=$('#app');root.replaceChildren();root.setAttribute('role','alert');const heading=document.createElement('h2'),p=document.createElement('p'),retry=document.createElement('button');heading.textContent=viewText('slots.paused.title','Save slots paused');p.textContent=companionSystemText(slotMessageText(error?.message)||viewText('slots.paused.headline','Save recovery needs attention.'))+' '+viewText('slots.paused.tail','No default profile was loaded. Keep browser data and backups. Close other game/survey tabs, free storage if necessary, then reload.');retry.className='btn primary';retry.textContent=viewText('slots.paused.reload','Reload safely');retry.onclick=()=>window.location.reload();root.append(heading,p,retry);appendNativeRecoveryTools(root);__boGPDiagD1.append(root)}
+ if(error&&error.storageFull===true){saveReadBlocked=true;storageOK=false;storageGuard.sheet(error);return}expansionHost?.cancelAudio();tutorialView?.destroy();tutorialView=null;nativeStoryView?.destroy();nativeStoryView=null;clearInterval(nativeStoryTimer);cloudRestoring=true;slotFailureShown=true;slotChosen=false;suspendDisplayViews();document.querySelector('#emerald-dialog-slot')?.remove();document.body.classList.add('save-slot-pending');const root=$('#app');root.replaceChildren();root.setAttribute('role','alert');const heading=document.createElement('h2'),p=document.createElement('p'),retry=document.createElement('button');heading.textContent=viewText('slots.paused.title','Save slots paused');p.textContent=companionSystemText(slotMessageText(error?.message)||viewText('slots.paused.headline','Save recovery needs attention.'))+' '+viewText('slots.paused.tail','No default profile was loaded. Keep browser data and backups. Close other game/survey tabs, free storage if necessary, then reload.');retry.className='btn primary';retry.textContent=viewText('slots.paused.reload','Reload safely');retry.onclick=()=>window.location.reload();root.append(heading,p,retry);appendNativeRecoveryTools(root);__boGPDiagD1.append(root)}
 function slotNotice(error){if(storageGuard.isSoft(error)){storageGuard.sheet(error);return}const node=$('#save-slot-message')||$('#slot-startup-message');if(node){node.textContent=companionSystemText(slotMessageText(error?.message)||viewText('slots.error.generic','The slot could not be changed. Nothing was erased.'));node.setAttribute('role','alert')}else toast(companionSystemText(slotMessageText(error?.message)||viewText('slots.error.genericShort','The slot could not be changed.')))}
 function slotIdleChecks(phase){if(cloudBusy||cloudClient?.status().pending||cloudClient?.status().recovery.active)throw new Error('Finish or cancel the current cloud/password action before changing slots.');if(animating||surveyViewActive()||surveys?.status().screenPhase||surveys?.status().pending||dailyStreak?.status().pending||dailyTasks?.status().pending||(nativeRewardLockScope===null&&phase?.queuePassiveMoney!==true&&interest?.status().pending))throw new Error('Finish the current action or survey, then retry save slots.');}
 function slotIdle(phase){if(nativeRewardLockScope!==null&&phase?.nativeTransaction===true)assertNativeRewardWritable({committing:true});else if(phase?.cachedEconomy===true)assertEconomyWritableOnPaint();else assertEconomyWritable();slotIdleChecks(phase);}
@@ -1839,6 +1870,22 @@ const moneySkip='script,style,input,textarea,select,svg,math,.sm-multi,.sm-dock,
 // move them back into freshly rendered entries instead of painting new images.
 const collectionArtCache=new Map(),COLLECTION_ART_CACHE_LIMIT=1024;
 function collectionArtKey(kind,id,position){return kind+':'+id+':'+position;}
+// Only art near the viewport is drawn. Until then the same <img> holds an empty
+// picture of the same 128x128 size, so no entry changes size or place.
+const COLLECTION_ART_EMPTY="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'/%3E";let collectionArtWatch=null;
+function collectionArtHTML(id){
+ if(!JA)return '';if(typeof IntersectionObserver!=='function')return JA.html(id)||'';
+ return '<img class="joker-art" width="128" height="128" alt="" aria-hidden="true" draggable="false" decoding="async" src="'+COLLECTION_ART_EMPTY+'" data-art-wait="'+esc(id)+'">';
+}
+function drawCollectionArt(img){
+ const src=/ src="([^"]*)"/.exec(JA.html(img.getAttribute('data-art-wait')))?.[1];
+ if(src){img.src=src;img.removeAttribute('data-art-wait');}
+}
+function watchCollectionArt(root){
+ collectionArtWatch?.disconnect();collectionArtWatch=null;const waiting=root.querySelectorAll('img[data-art-wait]');if(!waiting.length)return;
+ const watch=collectionArtWatch=new IntersectionObserver(items=>{for(const item of items)if(item.isIntersecting){watch.unobserve(item.target);drawCollectionArt(item.target);}},{rootMargin:'1200px 0px'});
+ for(const img of waiting)watch.observe(img);
+}
 function restoreCollectionArt(root){
  if(!root?.querySelectorAll)return;
  for(const slot of root.querySelectorAll('.collection-joker-art')){
@@ -1850,6 +1897,7 @@ function restoreCollectionArt(root){
  if(collectionArtCache.size>COLLECTION_ART_CACHE_LIMIT)for(const key of collectionArtCache.keys()){
   if(collectionArtCache.size<=COLLECTION_ART_CACHE_LIMIT)break;collectionArtCache.delete(key);
  }
+ watchCollectionArt(root);
 }
 function decorateMoney(root){
  if(root?.id==='home-content'&&tab==='collection')restoreCollectionArt(root);
@@ -2743,7 +2791,7 @@ function foodNameHTML(id,canonical){return typeof canonical==='string'&&window.B
  * v19-26·j: generated from version.json by qa/build-stamp.py and gated by
  * qa/check-build-stamp.py — never hand-edited, because a hand-copied stamp is
  * exactly how the stale-build banner ended up firing on every single load. */
-const BUILD_STAMP='v19-96';
+const BUILD_STAMP='v19-97';
 
 // ---- v19-11 stale-build detector -------------------------------------------------
 // A tab left open across a deploy keeps running old code against new saves; that
@@ -4211,7 +4259,7 @@ function renderCollection(){
    const owned=found(j),rank=pro&&!owned&&PRO_COLLECTION_JOKERS.has(j.id);
    const cat=jokers&&jokerSortMode?jokerSortCat(j):'';
    const artKey=jokers?collectionArtKey(collectionKind,j.id,artPositions.get(j)):'';
-   return `<article class="collection-entry${jokers?bugSkinClass(j.id):''} ${owned?'earned':''}"${rank?` data-rank-collection-joker="${esc(j.id)}"`:''}${cat?` data-joker-category="${cat}"`:''}${jokers?` data-collection-art-key="${esc(artKey)}"`:''}>${cat?`<span class="joker-cat-badge">${esc(jokerSortLabel(cat))}</span>`:''}<span class="meta-badge">${owned?'✓ Acquired':rank?rankBadge:esc(j.rarity||categories[collectionKind])}</span>${jokers?`<span class="joker-emblem collection-joker-art" aria-hidden="true">${collectionArtCache.has(artKey)?'':JA?.html(j.id)||''}</span>`:''}<h3 style="margin-top:12px">${viewNameHTML(j.name)}</h3><p class="effect-description">${descriptionHTML(j.description,j,true)}</p>${jokers?jokerScaleHTML(j,'collection'):''}${jokers?coinJokerCard(j):''}</article>`;
+   return `<article class="collection-entry${jokers?bugSkinClass(j.id):''} ${owned?'earned':''}"${rank?` data-rank-collection-joker="${esc(j.id)}"`:''}${cat?` data-joker-category="${cat}"`:''}${jokers?` data-collection-art-key="${esc(artKey)}"`:''}>${cat?`<span class="joker-cat-badge">${esc(jokerSortLabel(cat))}</span>`:''}<span class="meta-badge">${owned?'✓ Acquired':rank?rankBadge:esc(j.rarity||categories[collectionKind])}</span>${jokers?`<span class="joker-emblem collection-joker-art" aria-hidden="true">${collectionArtCache.has(artKey)?'':collectionArtHTML(j.id)}</span>`:''}<h3 style="margin-top:12px">${viewNameHTML(j.name)}</h3><p class="effect-description">${descriptionHTML(j.description,j,true)}</p>${jokers?jokerScaleHTML(j,'collection'):''}${jokers?coinJokerCard(j):''}</article>`;
   });
  return `<div class="section-head"><h2>Your growing collection.</h2><p>${acquired} / ${entries.length} acquired</p></div><div class="catalog-controls"><select id="collection-kind" aria-label="Collection category">${Object.entries(categories).map(([id,name])=>`<option value="${id}" ${collectionKind===id?'selected':''}>${esc(name)}</option>`).join('')}</select><select id="collection-rarity" aria-label="${esc(viewText('uiC.collection.filterRarity','Rarity'))}">${['all','common','uncommon','rare','legendary'].map(r=>`<option value="${r}" ${collectionRarity===r?'selected':''}>${esc(r==='all'?viewText('uiC.collection.all','All'):viewText('uiC.collection.rarity.'+r,r[0].toUpperCase()+r.slice(1)))}</option>`).join('')}</select><select id="collection-owned" aria-label="${esc(viewText('uiC.collection.filterOwned','Ownership'))}">${['all','owned','missing'].map(o=>`<option value="${o}" ${collectionOwned===o?'selected':''}>${esc(o==='all'?viewText('uiC.collection.all','All'):o==='owned'?viewText('uiC.collection.owned','Owned'):viewText('uiC.collection.unowned','Unowned'))}</option>`).join('')}</select><input class="search" id="catalog-search" aria-label="${esc(viewText('uiC.collection.search','Search collection'))}" placeholder="${esc(viewText('uiC.collection.searchPlaceholder','Search names or effects…'))}" value="${esc(search)}">${jokers?jokerSortButton():''}<span class="count">${esc(viewText('app.collection.results',list.length+' results',{count:list.length}))}</span></div><p class="build-note">Entries are available content, not automatic discoveries. Acquiring a card or buying a voucher updates this ledger; viewing the catalog does not.${jokers&&E.jokers.length<150?' '+(150-E.jokers.length)+' additional Jokers are still in development.':''}</p>${rankNote}<div class="collection-grid">${cards.join('')||'<p class="empty-message">'+esc(viewText('uiC.collection.empty','No matching entries.'))+'</p>'}</div>`;
 }
@@ -5581,7 +5629,7 @@ function renderDialogEmerald(){
 }
 function compactSettings50(){if(playerLevel()<50||!document.querySelector('#dialog-body #power-settings-controls'))return;const root=$('#dialog-body'),notes=[...root.querySelectorAll(':scope > p.build-note')].filter(p=>!p.children.length&&(/^(Level 17 |Audio starts after a tap\.)/.test(p.textContent)));if(!notes.length)return;const details=document.createElement('details'),summary=document.createElement('summary');details.className='settings-background-notes';summary.dataset.i18n='settings.backgroundNotes';summary.textContent='Game notes · luck and audio';details.append(summary,...notes);root.append(details)}
 function modal(title,html,nameSource=null,onMount=null,repairNavigation=false,freshSheet=false){if(cloudRestoring||surveyViewActive()||movingPanels?.status().editing)return;expansionHost?.cancelAudio();clearMaximumDialog();discardCardPresentation();chillActions?.resetObservation();invalidateProgressTransfer();if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation(freshSheet&&E.kartOpen(run)?'kart-fresh-sheet':undefined);closeCloud();settingsSaveBinding=settingsDealBinding=viewSettingsBinding=null;syncLevel20Polish();lastFocus=document.activeElement;const titleNode=$('#dialog-title');titleNode.removeAttribute('data-i18n');titleNode.removeAttribute('data-i18n-params');titleNode.textContent=title;if(['authored-name','authored-message'].includes(nameSource?.kind)&&typeof nameSource.source==='string'&&window.BOI18nCatalogs?.['en-US']?.[nameSource.key]===nameSource.source&&(nameSource.source===title||(nameSource.kind==='authored-message'&&title===i18n?.t(nameSource.key,nameSource.params||{})))){titleNode.setAttribute('data-i18n',nameSource.key);if(nameSource.params)titleNode.setAttribute('data-i18n-params',JSON.stringify(nameSource.params))}const body=$('#dialog-body');body.innerHTML=html;/* Lead with the existing Levels rank, before the roadmap. */const rank=body.lastElementChild;if(rank?.classList.contains('levels-ranks'))body.prepend(rank);refreshMusicStatus();for(const p of $('#dialog-body').querySelectorAll('.collection-entry > p:not(.effect-description)')){if(p.children.length)continue;p.classList.add('effect-description');p.innerHTML=descriptionHTML(p.textContent)}decorateMoney($('#overlay'));$('#overlay').hidden=false;market?.viewChanged();stageDObservationBarrier();paintStageD();compactSettings50();bindViewOptions();onMount?.();window.__boBrowserFPSCounter?.refreshSettings();if($('#language-settings'))bindLanguageSettings();if($('#faucet-cooldown-settings'))bindFaucetUiSettings();i18n?.apply($('#overlay'));if(typeof renderDialogEmerald==='function')renderDialogEmerald();window.BONativePlayerXP.bindDisclosures($('#dialog-body'),'details:not(.darts-rules):not(.bo-optional-help)>summary','app:dialog-disclosure');$('.sheet').scrollTop=0;$('.sheet').focus({preventScroll:true});if(repairNavigation!==true)emerald?.update()}
-function closeModal(){if(cloudRestoring)return;if(nativeCoreProjection){nativeCoreProjection.uiEffects.push(()=>closeModal());return;}if(maximumChoiceContext)acknowledgeMaximum();clearMaximumDialog();queueMicrotask(showMaximumLevel);surveys?.dismissScreen?.();invalidateProgressTransfer();if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();settingsSaveBinding=settingsDealBinding=viewSettingsBinding=null;pendingRankStart=null;usernameContext=null;slotRenameContext=null;languageContext=null;pendingAbandonRun=null;closeCloud();pendingRunReplacement=null;suppressClickUntil=0;suppressedCardId=null;$('#overlay').hidden=true;$('#dialog-body').innerHTML='';market?.viewChanged();stageDObservationBarrier();paintStageD();updatePassiveMoneyButton();const returnToEmerald=typeof emeraldRoadmapFocus!=='undefined'?emeraldRoadmapFocus:null;if(returnToEmerald){emeraldRoadmapFocus=null;emerald?.update();const replacement=document.querySelector('[data-emerald-roadmap="'+returnToEmerald+'"]');if(replacement){replacement.focus({preventScroll:true});return}}if(lastFocus?.isConnected)lastFocus.focus()}
+function closeModal(){if(cloudRestoring){/* Paused saves: only uncover the Reload panel. No save, reward or model code runs. */if(slotFailureShown){$('#overlay').hidden=true;$('#dialog-body').innerHTML='';}return;}if(nativeCoreProjection){nativeCoreProjection.uiEffects.push(()=>closeModal());return;}if(maximumChoiceContext)acknowledgeMaximum();clearMaximumDialog();queueMicrotask(showMaximumLevel);surveys?.dismissScreen?.();invalidateProgressTransfer();if(typeof passiveMoneyController!=='undefined')passiveMoneyController?.resetObservation();settingsSaveBinding=settingsDealBinding=viewSettingsBinding=null;pendingRankStart=null;usernameContext=null;slotRenameContext=null;languageContext=null;pendingAbandonRun=null;closeCloud();pendingRunReplacement=null;suppressClickUntil=0;suppressedCardId=null;$('#overlay').hidden=true;$('#dialog-body').innerHTML='';market?.viewChanged();stageDObservationBarrier();paintStageD();updatePassiveMoneyButton();const returnToEmerald=typeof emeraldRoadmapFocus!=='undefined'?emeraldRoadmapFocus:null;if(returnToEmerald){emeraldRoadmapFocus=null;emerald?.update();const replacement=document.querySelector('[data-emerald-roadmap="'+returnToEmerald+'"]');if(replacement){replacement.focus({preventScroll:true});return}}if(lastFocus?.isConnected)lastFocus.focus()}
 function inspectCard(id,context){
  const c=(context==='hand'?run?.hand:run?.cards)?.find(c=>String(c.id)===String(id));if(!c)return;
  if(c.faceDown||context==='deck'&&deckHiddenIds().has(String(c.id))){modal('Face-down card','<p>This Boss has hidden the card. Its rank, suit and modifiers stay hidden until it is revealed.</p>');return;}
@@ -6099,6 +6147,7 @@ function progressTransferSpaceText(key,params={}){
  const locale=progressTransferLocale();
  const text={
   en:{
+   leftPage:'Import refused: You left this page while the preview was open. Nothing was changed. Open Import Progress again.',
    refused:'Import refused: restore needs about {needed} KB of browser storage, but this browser estimate is {limit} KB (currently used {used} KB; over by {over} KB). Restore did not start. Keep your browser data and export a copy.',
    freeIntro:'Safe space can be freed here. Only the items listed below are removed; live saves, slots, journals and the latest backup are kept. Freeing is optional and needs your confirmation.',
    legacyLabel:'Legacy save-slots migration backup',
@@ -6110,6 +6159,7 @@ function progressTransferSpaceText(key,params={}){
    retry:'Space freed. Retrying the import…'
   },
   es:{
+   leftPage:'Importación rechazada: saliste de esta página con la vista previa abierta. No se ha cambiado nada. Abre Importar progreso otra vez.',
    refused:'Importación rechazada: la restauración necesita unos {needed} KB de almacenamiento del navegador, pero la estimación de este navegador es {limit} KB (usados ahora {used} KB; sobran {over} KB). La restauración no empezó. Conserva los datos del navegador y exporta una copia.',
    freeIntro:'Aquí se puede liberar espacio seguro. Solo se quitan los elementos de la lista; las partidas guardadas, ranuras, diarios y la última copia se conservan. Liberar es opcional y necesita tu confirmación.',
    legacyLabel:'Copia antigua de migración de ranuras',
@@ -6121,6 +6171,7 @@ function progressTransferSpaceText(key,params={}){
    retry:'Espacio liberado. Reintentando la importación…'
   },
   fr:{
+   leftPage:'Importation refusée : tu as quitté cette page pendant que l’aperçu était ouvert. Rien n’a été modifié. Rouvre l’importation de la progression.',
    refused:'Importation refusée : la restauration nécessite environ {needed} Ko de stockage du navigateur, mais l’estimation de ce navigateur est de {limit} Ko (utilisés actuellement {used} Ko ; dépassement de {over} Ko). La restauration n’a pas commencé. Conservez les données du navigateur et exportez une copie.',
    freeIntro:'De l’espace sûr peut être libéré ici. Seuls les éléments listés ci-dessous sont supprimés ; les sauvegardes actives, les emplacements, les journaux et la dernière copie sont conservés. Libérer est facultatif et demande votre confirmation.',
    legacyLabel:'Ancienne sauvegarde de migration des emplacements',
@@ -6190,6 +6241,7 @@ function progressTransferFailure(context,error){
  context.snapshot=null;context.materials=null;context.pickerFile=null;context.phase='choose';$('#progress-transfer-preview').replaceChildren();
  $('#progress-transfer-message').textContent=estimate
   ?progressTransferSpaceText('refused',{needed:estimate.neededKB,limit:estimate.limitKB,used:estimate.usedKB,over:estimate.overKB})
+  :error?.code==='import-page-hidden'?progressTransferSpaceText('leftPage')
   :'Import refused: '+(companionSystemText(error.message)||'Invalid progress file.');
  if(retry)renderProgressTransferSpace(retry);
  const input=$('#progress-transfer-file');if(input)input.disabled=cloudRestoring;
@@ -6205,6 +6257,12 @@ function resumeProgressTransferPicker(){
  },0);
 }
 document.addEventListener('visibilitychange',resumeProgressTransferPicker);
+// Leaving the page saves the visible time, so an open preview can never be
+// confirmed afterwards. Refuse it at once instead of at the Replace button.
+document.addEventListener('visibilitychange',()=>{
+ const context=progressTransferContext;
+ if(document.hidden&&context?.phase==='preview')progressTransferFailure(context,Object.assign(new Error('Page hidden during the import preview.'),{code:'import-page-hidden'}));
+});
 window.addEventListener('pagehide',()=>{
  const context=progressTransferContext;
  if(context?.pickerFile)progressTransferFailure(context,new Error('Choose the file again after leaving this page.'));

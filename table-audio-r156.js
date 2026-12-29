@@ -1497,8 +1497,15 @@
         (metadata.duration+.05)*ctx.sampleRate*metadata.channels > maxSamples) throw new Error('asset_decode_limit');
     if (typeof root.fetch!=='function') throw new Error('asset_fetch_unavailable');
     const url = addedAssetURL(metadata);
-    const response = await root.fetch(url,{method:'GET',cache:'no-store',credentials:'omit',redirect:'error',signal});
-    const bytes = await AUDIO_ADDITIONS.readVerifiedMP3(response,url,metadata,signal);
+    // The browser's ordinary HTTP cache may answer. The SHA-256 check is the same for
+    // every answer; a stored copy that fails it is replaced by one fresh download.
+    const read = async cache => AUDIO_ADDITIONS.readVerifiedMP3(await root.fetch(url,{method:'GET',cache,credentials:'omit',redirect:'error',signal}),url,metadata,signal);
+    let bytes;
+    try { bytes = await read('default'); }
+    catch (error) {
+      if (signal.aborted || !/^asset_(?:integrity_mismatch|size_limit|read_failed)$/.test(error?.message)) throw error;
+      bytes = await read('reload');
+    }
     if (signal.aborted || !valid()) throw new Error('asset_cancelled');
     decoding?.();
     const buffer = await ctx.decodeAudioData(bytes);

@@ -4,37 +4,41 @@ BALATRO ONLINE - UPLOAD ORDER (do top to bottom)
  2. game-speed.css
  3. late-levels.css
  4. style-r168.css
- 5. bankroll.js
- 6. compound-interest-controller-v1.js
- 7. compound-interest-policy-v1.js
- 8. compound-interest-receipt-v1.js
- 9. engine.js
-10. i18n-en-US.js
-11. i18n-es.js
-12. i18n-fr.js
-13. interest-graphs-r168.js
-14. levels-ui-r172.js
-15. native-player-xp-r168.js
-16. native-profile-host-r172.js
-17. progression.js
-18. table-app-r172.js
-19. combo-lab.html
-20. manual-recovery.html
-21. originalgames/circuit-weaver.html
-22. originalgames/crystal-catch.html
-23. originalgames/dodge-slimes.html
-24. originalgames/dragon-drill.html
-25. originalgames/emerald-clicker.html
-26. originalgames/honey-hop.html
-27. originalgames/idle-dice.html
-28. originalgames/lantern-guard.html
-29. originalgames/money-idle-maker.html
-30. originalgames/mossbound-critters.html
-31. originalgames/prism-stack.html
-32. originalgames/rocket-hit.html
-33. originalgames/snake.html
-34. originalgames/star-harbor.html
-35. version.json
-36. index.html   <-- LAST, ALWAYS
+ 5. bankroll-ui.js
+ 6. bankroll.js
+ 7. compound-interest-controller-v1.js
+ 8. compound-interest-policy-v1.js
+ 9. compound-interest-receipt-v1.js
+10. engine.js
+11. i18n-en-US.js
+12. i18n-es.js
+13. i18n-fr.js
+14. interest-graphs-r168.js
+15. krillion-ocean-ui.js
+16. levels-ui-r172.js
+17. native-observed-work.js
+18. native-player-xp-r168.js
+19. native-profile-host-r172.js
+20. progression.js
+21. table-app-r172.js
+22. table-audio-r156.js
+23. combo-lab.html
+24. manual-recovery.html
+25. originalgames/circuit-weaver.html
+26. originalgames/crystal-catch.html
+27. originalgames/dodge-slimes.html
+28. originalgames/dragon-drill.html
+29. originalgames/emerald-clicker.html
+30. originalgames/honey-hop.html
+31. originalgames/idle-dice.html
+32. originalgames/lantern-guard.html
+33. originalgames/money-idle-maker.html
+34. originalgames/mossbound-critters.html
+35. originalgames/prism-stack.html
+36. originalgames/rocket-hit.html
+37. originalgames/snake.html
+38. originalgames/star-harbor.html
+39. version.json
+40. index.html   <-- LAST, ALWAYS
 
 After the last upload: close every tab and reopen the game.
