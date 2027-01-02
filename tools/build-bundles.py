@@ -271,7 +271,14 @@ def build():
     by_key = {(b.family, b.ext): b for b in bundles}
     for b in bundles:
         b.plan()
-    split_defer_main(by_key[('main', 'js')], by_key[('main-late', 'js')] if ('main-late', 'js') in by_key else _add_late(bundles, by_key))
+    split_defer_main(by_key[('main', 'js')], _add_late(bundles, by_key))
+    # Merge the late (defer) bundle into main so the shipped game is a
+    # single JS file: its two scripts register/mount only, and run at the
+    # end of the bundle in the same order (verified by differential tests).
+    late = by_key[('main-late', 'js')]
+    main_bundle = by_key[('main', 'js')]
+    main_bundle.sources = main_bundle.sources + late.sources
+    bundles.remove(late)
     for b in bundles:
         b.build()
         raw = sum(s.stat().st_size for s in b.sources)
@@ -293,7 +300,7 @@ def _add_late(bundles, by_key):
 def repack():
     """After hand-edits inside a bundle: re-hash filenames and patch pages,
     sw.js and vercel.json references (filenames + SRI integrity)."""
-    families = [('main', 'js'), ('main-late', 'js'), ('main', 'css'),
+    families = [('main', 'js'), ('main', 'css'),
                 ('games', 'js'), ('games', 'css'), ('combo', 'js'), ('combo', 'css'),
                 ('cabinet', 'js'), ('cabinet', 'css'), ('recovery', 'js')]
     changed = []
@@ -342,8 +349,142 @@ def repack():
     print('Repack done. Bump the VERSION string in sw.js if the main bundle changed.')
 
 
+
+
+# ---------------------------------------------------------------------------
+# Packing: every file except the few physical entry files is stored
+# byte-for-byte inside game-1.pack / game-2.pack and served at its original
+# URL by sw.js (see PACK_INDEX in sw.js). --unpack restores plain files.
+# ---------------------------------------------------------------------------
+import json as _json
+import struct as _struct
+
+PACK_PHYSICAL = {
+    'index.html', 'sw.js', 'vercel.json', 'manifest.webmanifest',
+    'icon-192.png', 'icon-512.png', 'icon-apple-180.png',
+    'README.md', 'LICENSES.md', '.vercelignore', 'tools/build-bundles.py',
+}
+PACK_MIME = {
+    '.html': 'text/html; charset=utf-8', '.js': 'text/javascript',
+    '.css': 'text/css', '.mp3': 'audio/mpeg', '.m4a': 'audio/mp4',
+    '.mp4': 'video/mp4', '.ogg': 'audio/ogg', '.wav': 'audio/wav',
+    '.ttf': 'font/ttf', '.woff2': 'font/woff2', '.png': 'image/png',
+    '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.svg': 'image/svg+xml',
+    '.json': 'application/json', '.webmanifest': 'application/manifest+json',
+    '.txt': 'text/plain', '.md': 'text/plain',
+}
+
+
+def _is_physical(rel):
+    if rel in PACK_PHYSICAL:
+        return True
+    if re.fullmatch(r'main\.[0-9a-f]{12}\.(js|css)', rel):
+        return True
+    if re.fullmatch(r'game-\d+\.pack', rel):
+        return True
+    return False
+
+
+def _pack_files():
+    out = []
+    for path in sorted(ROOT.rglob('*')):
+        if not path.is_file() or '.git' in path.parts:
+            continue
+        rel = path.relative_to(ROOT).as_posix()
+        if not _is_physical(rel):
+            out.append(path)
+    return out
+
+
+def pack():
+    files = _pack_files()
+    if not files:
+        print('Nothing to pack.')
+        return
+    # Balance two packs greedily by size (each stays well under GitHub's
+    # 100 MB single-file limit).
+    packs = [[], []]
+    totals = [0, 0]
+    for path in sorted(files, key=lambda p: -p.stat().st_size):
+        i = 0 if totals[0] <= totals[1] else 1
+        packs[i].append(path)
+        totals[i] += path.stat().st_size
+    index = {}
+    for pi, group in enumerate(packs):
+        if not group:
+            continue
+        group.sort(key=lambda p: p.relative_to(ROOT).as_posix())
+        rel_offsets = {}
+        offset = 0
+        for path in group:
+            rel = path.relative_to(ROOT).as_posix()
+            rel_offsets[rel] = [offset, path.stat().st_size,
+                                PACK_MIME.get(path.suffix.lower(), 'application/octet-stream')]
+            offset += path.stat().st_size
+        header = _json.dumps({'files': rel_offsets}, separators=(',', ':'), sort_keys=True).encode('utf-8')
+        prefix_len = 8 + len(header)
+        pack_name = f'game-{pi + 1}.pack'
+        with open(ROOT / pack_name, 'wb') as fh:
+            fh.write(b'PKT1' + _struct.pack('>I', len(header)) + header)
+            for path in group:
+                rel = path.relative_to(ROOT).as_posix()
+                fh.write(path.read_bytes())
+                rel_offsets[rel][0] += prefix_len
+                index[rel] = [pack_name, rel_offsets[rel][0], rel_offsets[rel][1], rel_offsets[rel][2]]
+        print(f'{pack_name}: {len(group)} files, {totals[pi] / 1e6:.1f} MB data')
+    # Patch sw.js PACK_INDEX between its markers.
+    sw_path = ROOT / 'sw.js'
+    sw = sw_path.read_text(encoding='utf-8')
+    replacement = '/* PACK_INDEX_START */\nconst PACK_INDEX = ' + _json.dumps(index, separators=(',', ':'), sort_keys=True) + ';\n/* PACK_INDEX_END */'
+    sw2, n = re.subn(r'/\* PACK_INDEX_START \*/.*?/\* PACK_INDEX_END \*/', replacement, sw, count=1, flags=re.S)
+    assert n == 1, 'sw.js PACK_INDEX markers not found'
+    sw_path.write_text(sw2, encoding='utf-8')
+    # Delete the packed plain files and prune empty directories.
+    for path in files:
+        path.unlink()
+    for path in sorted(ROOT.rglob('*'), key=lambda p: -len(str(p))):
+        if path.is_dir() and path != ROOT and '.git' not in path.parts:
+            try:
+                path.rmdir()
+            except OSError:
+                pass
+    print(f'Packed {len(files)} files into {sum(1 for g in packs if g)} pack(s); sw.js index patched.')
+
+
+def unpack():
+    packs = sorted(ROOT.glob('game-*.pack'))
+    if not packs:
+        print('No packs found.')
+        return
+    count = 0
+    for pack_path in packs:
+        data = pack_path.read_bytes()
+        assert data[:4] == b'PKT1', f'bad pack magic in {pack_path}'
+        header_len = _struct.unpack('>I', data[4:8])[0]
+        header = _json.loads(data[8:8 + header_len].decode('utf-8'))
+        base = 8 + header_len
+        for rel, (offset, length, _mime) in header['files'].items():
+            target = ROOT / rel
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_bytes(data[base + offset: base + offset + length])
+            count += 1
+        pack_path.unlink()
+    sw_path = ROOT / 'sw.js'
+    sw = sw_path.read_text(encoding='utf-8')
+    sw2, n = re.subn(r'/\* PACK_INDEX_START \*/.*?/\* PACK_INDEX_END \*/',
+                     '/* PACK_INDEX_START */\nconst PACK_INDEX = {};\n/* PACK_INDEX_END */',
+                     sw, count=1, flags=re.S)
+    assert n == 1, 'sw.js PACK_INDEX markers not found'
+    sw_path.write_text(sw2, encoding='utf-8')
+    print(f'Unpacked {count} files from {len(packs)} pack(s).')
+
+
 if __name__ == '__main__':
     if '--repack' in sys.argv:
         repack()
+    elif '--pack' in sys.argv:
+        pack()
+    elif '--unpack' in sys.argv:
+        unpack()
     else:
         build()

@@ -11,22 +11,15 @@ and cached **on the player's device** by the service worker (`sw.js`):
 
 | File | Contents |
 | --- | --- |
-| `main.<hash>.js` | All index-page scripts, verbatim, in original tag order |
-| `main-late.<hash>.js` | The two scripts that were originally `defer` (timing kept) |
+| `index.html` | The table page (markup + inline auth/boot/pack-shell scripts) |
+| `main.<hash>.js` | All index-page scripts, verbatim, in original order (incl. the two originally-`defer` scripts, now at the end) |
 | `main.<hash>.css` | All index-page stylesheets, verbatim, in original link order |
-| `games.<hash>.js` / `.css` | Shared scripts/styles for `originalgames/*.html` |
-| `combo.<hash>.js` / `.css` | Combo Lab page |
-| `cabinet.<hash>.js` / `.css` | Cabinet pages (`prism-lock.html`, …) |
-| `recovery.<hash>.js` | Manual-recovery page middle scripts |
+| `sw.js` | Service worker: on-device cache + pack server (below) |
+| `game-1.pack`, `game-2.pack` | Everything else, byte-for-byte: `originalgames/*.html` + their `games.<hash>.js/css`, Combo Lab, cabinet and arcade pages, manual-recovery page + `recovery.<hash>.js`, utility pages, pinned `manual-recovery-host.js` / `manual-restoration-model.js` / `view-options-r172.js`, `local-storage-backup-v1.js`, all MP3/M4A/MP4 music & video, fonts, portraits and icons |
+| `icon-192.png` etc. | PWA/manifest icons (must stay physical files) |
 
-First visit transfers the bundles once (gzip/brotli by the host). Every
-repeat visit is served from the browser/Service-Worker cache — the only
-network traffic is the small `index.html` revalidation. Audio/video files
-are likewise cached on-device after first play (the service worker answers
-`<audio>` Range requests from the stored whole file). Saves stay in
-`localStorage` and are never touched by the cache.
-
-Two files intentionally stay separate, exactly as before:
+Inside the packs, three files keep their separate `<script>` tags exactly
+as before (their bytes are packed, their tags/pins/timing are unchanged):
 
 * `manual-restoration-model.js` and `manual-recovery-host.js` — the
   recovery host reads its own `<script>` tag's `data-sha256` pin.
@@ -49,7 +42,10 @@ stubs to the working `originalgames/<name>.html` versions.
 ## Editing the bundles
 
 Each bundle section is marked `/* ==== original-file.js ==== */` and is
-byte-for-byte the original file. To change game code, edit the section in
+byte-for-byte the original file. Packed files are plain files again after
+`python3 tools/build-bundles.py --unpack` (edit any of them, then
+`--pack` to rebuild `game-1.pack`/`game-2.pack` and the `sw.js` index).
+To change code inside the physical `main.<hash>.js`, edit the section in
 place, then run:
 
 ```
@@ -67,11 +63,114 @@ invisible in normal play.
 
 ## Layout
 
-* `index.html` — the table (markup + inline auth/boot scripts + bundles)
-* `originalgames/*.html` — arcade mini-games (shared `games.*` bundle)
-* `arcade-*.html` — standalone single-file cabinets
-* `manual-recovery.html`, `combo-lab.html`, cabinet/utility pages
-* `*.mp3`, `*.mp4`, `*.m4a` — music & survey videos (unchanged originals)
-* `assets/fonts/` — SIL/OFL fonts (see the `*-COPYRIGHT.txt` files there)
-* Licenses/credits: `DEADLY-ROULETTE-LICENSE.md`,
-  `MACLEOD-PLAYER36-LICENSES.md`, `PACK-MUSIC-CREDITS.md`, `IPAD-SETUP.md`
+* `index.html` + `main.<hash>.js/css` — the table page and its bundles
+* `game-1.pack` / `game-2.pack` — all other pages (arcade mini-games in
+  `originalgames/`, standalone `arcade-*.html` cabinets, Combo Lab,
+  manual recovery, cabinet and utility pages), their JS/CSS bundles, and
+  the unchanged originals of all music (`*.mp3`/`*.m4a`), survey videos
+  (`*.mp4`), fonts (`assets/fonts/*.ttf`) and portraits — served by
+  `sw.js` at their original URLs, byte-for-byte
+* Licenses/credits: all texts consolidated verbatim in `LICENSES.md`
+* `game-1.pack` / `game-2.pack` — every other file (mini-game and utility
+  pages, their JS/CSS bundles, all music/video/fonts/images), packed
+  losslessly and served at its original URL by the service worker.
+  Run `python3 tools/build-bundles.py --unpack` to get the plain files
+  back for editing, edit, then `--pack` to rebuild the packs.
+
+
+---
+
+## iPad / hosting setup (formerly IPAD-SETUP.md, verbatim)
+
+# Poker Table — Darts + Levels 50–100 website
+
+## Protect your existing saves
+
+This is a complete static website, not a deployment, account or automatic update.
+An attachment does not change an already hosted website. Export a private JSON
+backup of each important slot before updating. Keep the SAME existing origin and
+directory, and replace the complete website bundle together. Never clear site
+storage, reset a slot or move to another domain to install an update.
+
+Close every older game/survey tab and Home Screen window after finishing pending
+actions. Reopen the approved HTTPS URL online to obtain the complete update.
+A failed, incomplete or mixed release must not replace the active offline bundle.
+Do not minify, rewrite or inject into the packaged files: their exact bytes are
+verified. Serve JavaScript and media with their correct MIME types, the manifest
+as application/manifest+json, and sw.js with revalidation/no-cache.
+
+## What is in this update
+
+- Native 501 Darts: moving aim, three-dart visits, double-out, whole-visit busts,
+  Emerald's visible dart turns and per-dart saved receipts.
+- The final agreed Level 50–100 costs, experience-interest caps/cadences and
+  critical interest payments. Boosts apply before the nominal cap; a genuine
+  critical doubles that capped payment. Level 57 adds a relative 10% to the
+  existing 1.25 luck multiplier, for 1.375 total. Level 59 normal starting money
+  is $10; special-deck starting-money rules remain.
+- 100 Foods, three saved offers and a ticket per two newly completed whole Antes.
+  Purchases use the native run transaction; refresh/reload is not a reroll.
+- Original late music and game sound effects respect gesture, mute, volume,
+  visibility and motion preferences. Audio requires a trusted user gesture.
+- Level 61 table presentation and Level 62's six additional local, licensed fonts.
+  Existing font/colour preferences are retained; locked fonts are inactive rather
+  than erased. Font and music attribution/licences remain in this website.
+- Public-context Emerald responses for the native cardgames. These use authored
+  English rule-based grammar, not an online chatbot or hidden-card predictions;
+  existing quotes, translations and legacy rules remain available.
+- Completing all ten goals hides that arcade campaign immediately. After 24 hours
+  a new fictional title, goals and XP/coin rewards use the same original engine.
+  This is not a downloaded third-party game or a claim of new mechanics. Each
+  campaign has its own journal; earlier paid receipts and source proofs stay.
+  Old completed saves without a known completion time begin a conservative
+  24-hour wait when safely recognised. History is bounded: if full, new campaigns
+  are refused rather than deleting paid history. Existing partial campaigns keep
+  their original start, seed and 30-day expiry; unstarted offers refresh every
+  14 days. Local clocks and hashes are consistency guards, not server anti-cheat.
+- Exact Level 100 choices. Continue retains the current save. Starting from save
+  file 2 never silently deletes or resets an occupied slot: opening its existing
+  progress needs a separate explicit choice. Typed slot deletion stays separate.
+
+Tutorial / Emerald's Revenge follow-on work is not part of this first package.
+All currencies, prizes, cards and games are fictional. No real-money gambling.
+
+## Browser, slots and uncertain saves
+
+Progress belongs to this browser and origin. Safari and a Home Screen web app may
+have different storage contexts; another device or domain does not inherit it.
+JSON/cloud transfer replaces only the selected slot, not every slot. Account login
+is shared by the browser but is not archived in individual slots. Cloud actions
+contact the configured service only when explicitly requested.
+
+Modern same-origin Web Locks are required for safe slot replacement and standalone
+arcade saving. Original Games must launch from their native main-site offer, not
+by opening a downloaded game HTML file. Their pages write only a slot/generation/
+offer-specific gameplay journal; the main app alone verifies and pays milestones.
+No hidden/offline minigame earnings are promised. A previously paid journal that
+is missing or inconsistent is not silently reinitialised.
+
+If a write/readback becomes uncertain, that session pauses permanently. Do not
+retry a payment, refund, reset, clear data or bypass the owner guard. Keep the
+private backup and browser data; reload safely to confirm what actually saved.
+A confirmed transport receipt, website publication and physical-device operation
+are separate facts.
+
+## Safari / Home Screen
+
+1. Open the parent-approved HTTPS game URL directly in Safari.
+2. Use Share → Add to Home Screen if wanted.
+3. Open online once and let offline setup finish before trying offline mode.
+4. Tap an audio control to permit sound; keep your existing mute/volume choices.
+
+The offline worker caches only this exact named static release. It does not cache
+private saves, cross-origin requests, unknown URLs or queries. Updates wait until
+old clients close; they do not forcibly replace a live hand. Repair accepts only
+an entire checksum-identical bundle, never a mixture of releases. Cache cleanup
+is restricted to this app's own prefix and hosting directory, not localStorage.
+
+An HTML attachment or Files/Telegram preview is not an installable Safari URL.
+Insecure LAN HTTP does not enable service workers; localhost is only an exception
+on that same device. File/content previews and unsupported browsers have no
+universal storage-durability guarantee. Browsers can evict storage, so keep exports.
+Local automated Chromium evidence is not a physical iPad/Safari/Android test,
+and numerical audio checks are not a human listening test.
